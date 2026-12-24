@@ -117,9 +117,9 @@ async function open(hash, { width = 1280, height = 720, phone = false, query = '
     step: n => run(n => { __step(n); }, n), who: () => run(() => T.who()),
     /** keys pressed one after another, each down for two steps */
     key: async (...codes) => { for (const c of codes) { await page.keyboard.down(c); await run(() => { __step(2); }); await page.keyboard.up(c); await run(() => { __step(2); }); } },
-    /** the title's PLAY TOGETHER, by player 1's keys or his pad 0 */
+    /** the title's MULTIPLAYER, by player 1's keys or his pad 0 */
     async lobby(pad = false) {
-      const n = await run(() => { __step(30); const T0 = T.X.UI.hot.map(h => h.label).filter(Boolean); return T0.indexOf('PLAY TOGETHER'); });
+      const n = await run(() => { __step(30); const T0 = T.X.UI.hot.map(h => h.label).filter(Boolean); return T0.indexOf('MULTIPLAYER'); });
       for (let i = 0; i < n; i++) if (pad) await run(() => { T.tap(0, 13); }); else await this.key('ArrowDown');
       if (pad) await run(() => { T.tap(0, 0); }); else await this.key('Enter'); await run(() => { __step(6); }); return run(() => T.X.UI.isOpen('join'));
     } };
@@ -155,7 +155,7 @@ async function down(P, walk, use, choose) {
 const PARTY_SECS = 420;   // (game seconds a played depth may take)
 async function pads() {
   console.log('pads: players 2 and 3 on controllers, player 1 at the keyboard');
-  const P = await open('', { width: 1600, height: 900 }); check('PLAY TOGETHER opens the lobby', await P.lobby());
+  const P = await open('', { width: 1600, height: 900 }); check('MULTIPLAYER opens the lobby', await P.lobby());
   const a = await P.run(() => { T.pad(0); __step(2); T.tap(0, 9); return T.who(); });
   check('Options on a pad seats P2, and the lobby stays', a.players === 'P1:own P2:gamepad0' && a.open === 'join', JSON.stringify(a));
   const pick = await P.run(() => { const S = () => [...T.Y.JOIN.picks.values()].map(p => p.id + (p.ready ? '!' : '')).join(' '), out = [S()]; T.pad(0, [], [1, 0]); __step(2); T.pad(0); __step(2); out.push(S()); T.tap(0, 14); out.push(S()); T.tap(0, 0); out.push(S()); T.tap(0, 15); out.push(S()); T.tap(0, 1); out.push(S()); return out; });
@@ -249,8 +249,8 @@ async function halves() {
   await P.key('Backspace'); const p = await P.who(); await P.shot('guest-pause'); await P.key('Escape'); const p2 = await P.who(); await P.key('ArrowDown', 'Enter'); const bag = await P.run(() => [T.who(), T.Y.UI_hero() === T.ED.heroes[1]]); await P.step(4); await P.shot('guest-bag'); await P.key('Backspace', 'Backspace'); const p3 = await P.who();
   check('Backspace opens P2\'s pause, player 1\'s Esc leaves it be; his bag is his; Backspace backs out of each', p.open === 'pause' && p.owner === 'P2' && p2.open === 'pause' && bag[0].open === 'pause inventory' && bag[1] && p3.open === '', JSON.stringify([p, p2, bag, p3]));
   await P.key('Escape'); const e1 = await P.who(); await P.key('Escape'); check('Esc is player 1\'s own pause, and closes it', e1.open === 'pause' && e1.owner === null && (await P.who()).open === '', JSON.stringify(e1));
-  await P.run(() => { T.X.UI.open('settings', { tab: 'controls' }); __step(2); }); await P.shot('controls-player-1'); await P.run(() => { [...document.querySelectorAll('.ed-ctl-tabs button')].find(b => b.textContent === 'Player 2').click(); __step(2); }); await P.shot('controls-player-2');
-  const ctl = await P.run(() => { const rows = [...document.querySelectorAll('.ed-binding')].map(r => r.querySelector('strong').textContent + ': ' + r.querySelector('button').textContent); T.X.UI.closeAll(); __step(2); return rows; }); check('Controls: a page for Player 2, his half on it', ctl.some(r => /: Enter/.test(r)) && ctl.includes('Move up: ↑'), JSON.stringify(ctl.slice(0, 14)));
+  await P.run(() => { T.X.UI.open('settings', { tab: 'controls' }); __step(2); }); await P.shot('controls-player-1'); await P.run(() => { T.X.UI.panels.settings.api.go('controls/p2'); __step(2); }); await P.shot('controls-player-2');
+  const ctl = await P.run(() => { const rows = T.X.UI.panels.settings.api.rows().filter(r => r.kind === 'bind').map(r => r.label + ': ' + r.value); T.X.UI.closeAll(); __step(2); return rows; }); check('Controls: a page for Player 2, his half on it', ctl.some(r => /: Enter/.test(r)) && ctl.includes('Move up: ↑'), JSON.stringify(ctl.slice(0, 14)));
   await P.key('Backspace'); for (let i = 0; i < 5; i++) await P.key('ArrowDown'); await P.key('Enter'); await P.step(10); const gone = await P.run(() => [T.who(), !!T.Y.PTY.half, T.X.game.input.map.skills.join()]);
   check('LEAVE THE PARTY: one player, one hero, the whole keyboard his', gone[0].players === 'P1:own' && gone[0].heroes === 'wanderer' && !gone[1] && /KeyK/.test(gone[2]) && gone[0].open === '', JSON.stringify(gone)); await P.shot('guest-left');
   const back = await hold('ArrowLeft'); check('the arrows move player 1 again', back === '1', back); clean(P, 'the halves'); await P.close();
@@ -399,7 +399,7 @@ async function versusSplit() {
   const home = await P.run(() => { __step(180); T.tap(0, 15, 0); __step(120); return [T.who(), T.Y.PTY.view, T.Y.PTY.vs]; }); check('home: the title, one screen', home[0].mode === 'title' && home[0].views === 0 && home[1] === 'same' && home[2] === null, JSON.stringify(home)); clean(P, 'versus, split screen'); await P.close();
 }
 /** what versus looks like: the lobby, the 3-2-1, GO, a fight, a knock-out, the result, for two and for four; split, for two,
- *  three and four views */
+ *  three and four views. (Who falls, and when, is the seed's: their life is held down, lower by the second, so that somebody does) */
 async function vsLooks(split) {
   const ns = split ? [2, 3, 4] : [2, 4], pic = (P, n) => P.shot((split ? '../ed-split/' : '') + n); let P;
   for (const [name, o] of [['laptop', { width: 1280, height: 720 }], ['tv', { width: 1920, height: 1080 }], ['phone-upright', { width: 390, height: 844, phone: true }], ['phone-side', { width: 844, height: 390, phone: true }]]) {
@@ -408,7 +408,7 @@ async function vsLooks(split) {
       const at = await P.run(([n, split]) => { T.X.UI.closeAll(); __step(2); T.Y.PTY.view = split ? 'split' : 'same'; T.Y.versus.start(['wanderer', 'codex', 'dan', 'codex'].slice(0, n).map(id => ({ id }))); __step(120, () => T.ED.mode === 'proving' && T.Y.PTY.vs.ready < 3 ? false : undefined); for (let k = 1; k < n; k++) T.hand(k); __step(70); return T.middle(); }, [n, split]); await pic(P, `versus-${name}-${n}-ready`);
       await P.run(() => { __step(400, () => T.Y.PTY.vs.ready <= 0 ? false : undefined); __step(12); }); await pic(P, `versus-${name}-${n}-go`);
       await P.run(() => { for (const h of T.ED.heroes) { h.bot = T.Y.mind(h); h.bot.think = 1e9; } __step(60 * 7); }); await pic(P, `versus-${name}-${n}-fight`);
-      const ko = await P.run(() => { let d = null; const f = e => { d = e.h; }; T.X.BUS.on('heroDie', f, 'global'); for (const h of T.ED.heroes) h.hp = Math.min(h.hp, h.maxHp * .25); __step(60 * 40, () => d ? false : undefined); T.X.BUS.off('heroDie', f); __step(14); return d && d.vs.falls; }); await pic(P, `versus-${name}-${n}-ko`);
+      const ko = await P.run(() => { let d = null; const f = e => { d = e.h; }; T.X.BUS.on('heroDie', f, 'global'); __step(60 * 40, i => { if (d) return false; if (i % 60 === 0) for (const h of T.ED.heroes) if (h.alive) h.hp = Math.min(h.hp, h.maxHp * Math.max(.02, .25 - i / 6000)); }); T.X.BUS.off('heroDie', f); __step(14); return d && d.vs.falls; }); await pic(P, `versus-${name}-${n}-ko`);
       const end = await P.run(() => { const R = T.Y.PTY.vs, g = T.X.game; for (const h of T.ED.heroes) h.vs.lives = Math.min(h.vs.lives, 1); __step(60 * 200, i => { if (R.over) return false; if (i % 60 === 0) for (const h of T.ED.heroes) if (h.alive) h.hp = Math.min(h.hp, h.maxHp * .5); }); __step(180); const D = T.X.UI.panels.versus, w = D.w(g.W, g.H), h = D.h(g.W, g.H), L = T.X.UI.hot.filter(q => ['REMATCH', 'BACK TO THE TITLE'].includes(q.label)), y0 = (g.H - h) / 2; return { open: T.who().open, W: g.W, H: g.H, w, h, L: L.length, in: L.every(q => q.x >= 0 && q.y >= y0 - 80 && q.x + q.w <= g.W && q.y + q.h <= g.H), finger: Math.min(...L.map(q => q.h)) * g.screen.S / g.screen.dpr, table: R.over && R.over.rank.length }; }); await pic(P, `versus-${name}-${n}-result`);
       fits.push((split ? at.length === n && at.every(Boolean) : !at.length) && ko === 1 && end.open === 'versus' && end.table === n && end.L === 2 && end.in && end.w <= end.W && end.h <= end.H - 8 + 8 && (!o.phone || end.finger >= 43.9) ? '' : JSON.stringify([at, ko, end]));
     }
@@ -420,7 +420,7 @@ async function vsLooks(split) {
 async function touch() {
   console.log('touch: a phone, player 1 on the glass');
   const P = await open('', { width: 390, height: 844, phone: true }), tap = async label => { const at = await P.run(label => { __step(2); const h = T.X.UI.hot.find(h => h.label === label), sc = T.X.game.screen, rc = sc.canvas.getBoundingClientRect(); return h && [rc.left + ((h.x + h.w / 2) * sc.S + sc.OX) / sc.dpr, rc.top + ((h.y + h.h / 2) * sc.S + sc.OY) / sc.dpr]; }, label); if (!at) return false; await P.page.touchscreen.tap(...at); await P.step(6); return true; };
-  await P.step(30); const on = await tap('PLAY TOGETHER'), l = await P.run(() => [T.who(), T.Y.lines()]); await P.shot('lobby-phone'); check('a tap opens the lobby, which asks for controllers', on && l[0].open === 'join' && l[1].join(' | ') === 'Press Options on a controller | Each other player needs a controller', JSON.stringify(l));
+  await P.step(30); const on = await tap('MULTIPLAYER'), l = await P.run(() => [T.who(), T.Y.lines()]); await P.shot('lobby-phone'); check('a tap opens the lobby, which asks for controllers', on && l[0].open === 'join' && l[1].join(' | ') === 'Press Options on a controller | Each other player needs a controller', JSON.stringify(l));
   await P.key('Digit2', 'Digit2'); const k = await P.who(); check('2 on a keyboard seats nobody', k.players === 'P1:own', JSON.stringify(k));
   const a0 = await P.run(() => T.X.CHAR.selected); await tap('HERO AFTER'); const a1 = await P.run(() => T.X.CHAR.selected); await tap('HERO BEFORE'); const a2 = await P.run(() => T.X.CHAR.selected); check('a finger on his card turns his hero', a0 === 'wanderer' && a1 === 'codex' && a2 === 'wanderer', [a0, a1, a2].join());
   await P.run(() => { T.pad(0); __step(2); T.tap(0, 9, 0); __step(4); }); await P.shot('lobby-phone-2'); const s = await P.who(); await tap('START'); await P.step(120); const t = await P.who(); await P.shot('phone-town'); check('a pad seats P2, a tap on START plays', /P2:gamepad0/.test(s.players) && t.mode === 'level' && t.heroes === 'wanderer codex', JSON.stringify([s, t]));
@@ -454,10 +454,10 @@ async function rules() {
   const down = await P.run(() => { const e = T.ED.L.exit; T.put(1, e.x + 5, e.y); const n = __step(300, () => T.ED.depth === 3 ? false : undefined); return [T.ED.depth, n]; });
   check('the waystone waits for P2 and then takes both', /Waiting for P2/.test(way[0] || '') && way[1] === 2 && down[0] === 3, JSON.stringify([way, down]));
   // Settings, Tools: a companion, and away
-  await P.run(() => { __step(200); T.Y.end(); T.X.UI.open('settings', { tab: 'tools' }); __step(2); });
-  const press = t => P.run(t => { const b = [...document.querySelectorAll('.ed-dialog button')].find(b => b.textContent === t); if (!b) return false; b.click(); return true; }, t);
-  const a = [await press('Add a bot companion'), await P.run(() => [T.ED.heroes.length, T.ED.heroes[1] && T.ED.heroes[1].character, !!(T.ED.heroes[1] && T.ED.heroes[1].bot)])], b = [await press('Send the companions away'), await P.run(() => T.ED.heroes.length)];
-  check('the Developer\'s button seats a companion the autopilot plays, and sends him away', a[0] && a[1][0] === 2 && a[1][1] === 'codex' && a[1][2] && b[0] && b[1] === 1, JSON.stringify([a, b]));
+  await P.run(() => { __step(200); T.Y.end(); T.X.UI.open('settings', { tab: 'tools/spawn' }); __step(2); });
+  const press = t => P.run(t => { const on = T.X.UI.panels.settings.api.press(t); __step(2); return on; }, t);
+  const a = [await press('Add a bot'), await P.run(() => [T.ED.heroes.length, T.ED.heroes[1] && T.ED.heroes[1].character, !!(T.ED.heroes[1] && T.ED.heroes[1].bot)])], b = [await press('Send the bots away'), await P.run(() => T.ED.heroes.length)];
+  check('Tools\' button seats a bot the autopilot plays, and sends him away', a[0] && a[1][0] === 2 && a[1][1] === 'codex' && a[1][2] && b[0] && b[1] === 1, JSON.stringify([a, b]));
   clean(P, 'the rules'); await P.close();
 }
 

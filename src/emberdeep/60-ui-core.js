@@ -22,7 +22,7 @@ const UI = {
   isOpen(id) { return this.stack.some(s => s.id === id); },
   get modal() { return this.stack.some(s => this.panels[s.id] && this.panels[s.id].modal !== false); },
   open(id, data) { if (HUB.active && (id === 'pause' || id === 'death' || id === 'settings')) return;   // (nothing leaves a 52in1 round: Esc, Options, a lost focus and a fall open none of them, 98-hub.js)
-    const P0 = this.panels[id]; if (!P0) return; if (this.isOpen(id)) return this.close(id); const K = UI_in(); this.stack.push({ id, data }); this.focus = 0; this.keyNav = K.lastDevice === 'gamepad' || performance.now() - this.keyT < 250; if (P0.open) P0.open(data); sfx('select'); K.clear(); },
+    const P0 = this.panels[id]; if (!P0) return; if (this.isOpen(id)) return this.close(id); const K = UI_in(); this.stack.push({ id, data }); this.focus = 0; this.keyNav = K.lastDevice === 'gamepad' || performance.now() - this.keyT < 250; if (P0.open) P0.open(data); sfx('select'); K.clear(); BUS.emit('panel', { id, h: UI_hero() }); },   // (heard by the tips: whoever has opened his bag is not told of it, 94-tips.js)
   close(id) { const i = id ? this.stack.findIndex(s => s.id === id) : this.stack.length - 1; if (i < 0) return; const K = UI_in(), s = this.stack.splice(i, 1)[0], P0 = this.panels[s.id]; if (!this.stack.length) this.who = null; if (P0 && P0.close) P0.close(s.data); this.focus = 0; sfx('cancel', { vol: .5 }); K.clear(); },
   closeAll() { while (this.stack.length) this.close(); },
   data(id) { const s = this.stack.find(q => q.id === id); return s && s.data; }
@@ -99,11 +99,11 @@ function UI_panelAt(P0, W, H) {
   let y = P0.y !== undefined ? P0.y : Math.round((H - h) / 2); if (P0.y === undefined && y < bb && bb + h <= H) y = bb;
   return [x, y, w, h];
 }
-/** the open panels' rectangles (the modal ones drawn on the canvas), worked out once a step: what drawPanels draws over the HUD */
+/** the open panels' rectangles (the modal ones), worked out once a step: what drawPanels draws over the HUD */
 const UI_OVER = { at: -1, n: 0, W: 0, H: 0, list: [] };
 function UI_over() {
   const O = UI_OVER, W = game.W, H = game.H, n = UI.stack.length; if (O.at === game.real && O.n === n && O.W === W && O.H === H) return O.list;
-  Object.assign(O, { at: game.real, n, W, H }); return O.list = UI.stack.map(q => UI.panels[q.id]).filter(P0 => P0 && !P0.dom && P0.modal !== false).map(P0 => UI_panelAt(P0, W, H));
+  Object.assign(O, { at: game.real, n, W, H }); return O.list = UI.stack.map(q => UI.panels[q.id]).filter(P0 => P0 && P0.modal !== false).map(P0 => UI_panelAt(P0, W, H));
 }
 /** would an open panel cover part of the rectangle x, y (w x h, in the HUD's frame) and not all of it */
 function UI_cut(x, y, w, h) {
@@ -207,7 +207,7 @@ const inRect = (m, r0) => m.x >= r0.x && m.x < r0.x + r0.w && m.y >= r0.y && m.y
 function updateUI(dt) {
   const inp = game.input, K = UI_in(), m = mouseHUD();   // (inp: player 1's pointer, touch and swipes; K: the panel owner's keys)
   syncTouchControls();
-  if (UI.top() && UI.top().dom) { UI.top().update(dt); return true; }
+  if (UI.top() && UI.top().grabs && UI.top().grabs()) { UI.top().update(dt); return true; }   // (it waits for a key to be chosen: that press is nothing else's, 61-controls.js)
   UI.cardT -= dt; UI.updAt = performance.now();
   NT_pull(); NT_age(dt); RUN_step(dt);
   // a hero's stash is fitted once (an old save's, or none): its items' uids stay above every new item's (42-inventory)
@@ -767,6 +767,7 @@ function drawLevelCard(g, W, H, cx, c) {
  *    under the boss bar, well clear of the hero. It holds (its lines wait, their clocks stopped) while a level card or
  *    a boss's name card is up, so no title is ever talked over, and while a hero leaps into a waystone, who turns over
  *    right there; a queue past four lines hurries the oldest out;
+ *  - a tip about the very moment (first: 94-tips.js, 2) stands before all of them and alone, while they wait;
  *  - a line that repeats merges with the live one ('BAG FULL  x3'), and level-ups fold into one line;
  *  - over a panel every line moves to a band above the panel (over its title strip when there is no room), never
  *    over its body and always under its tooltips; the death screen shows none.
@@ -783,7 +784,7 @@ function NT_pull() { while (notes.length) NT_route(notes.shift()); if (NT.named.
 function NT_route(n) {
   if (!n || UI.isOpen('death')) return;
   {
-    const e = { text: String(n.text), color: n.color, t: 0, dur: n.dur || 3, n: 1 };
+    const e = { text: String(n.text), color: n.color, t: 0, dur: n.dur || 3, n: 1 }; if (n.tip) { e.tip = n.tip; e.first = !!n.first; }   // (first: it stands before all the others and alone, about this very moment: 94-tips.js)
     const k = NT.named.findIndex(q => q.name === e.text);
     if (k >= 0) {   // an item he just picked up: the pickup log (the same name twice counts)
       const it = NT.named.splice(k, 1)[0].it, same = NT.picks.find(q => q.text === e.text && q.t < q.dur - .6);
@@ -801,7 +802,7 @@ function NT_route(n) {
     }
     if (lv) e.lv = lv;
     if (e.dur <= 1.6) { NT.quick.push(e); if (NT.quick.length > 2) NT.quick.shift(); }
-    else { NT.top.push(e); if (NT.top.length > 12) NT.top.shift(); }
+    else if (e.first) NT.top.unshift(e); else { NT.top.push(e); if (NT.top.length > 12) NT.top.splice(NT.top[0].first ? 1 : 0, 1); }
   }
 }
 /** a level card or a boss's name card is up (and no panel: over a panel the band shows everything) */
@@ -813,7 +814,7 @@ const NT_held = () => NT_card() || NT_clear() < 1;
 function NT_age(dt) {
   const held = NT_held(), tick = (list, n) => { for (let i = 0; i < list.length; i++) if (i < n) list[i].t += dt; for (let i = list.length - 1; i >= 0; i--) if (list[i].t > list[i].dur) list.splice(i, 1); };
   if (UI.modal) tick(NT.top, NT.top.length);   // over a panel only the newest shows: the rest runs out unseen
-  else if (!held) { const n = NT.shown || 1, q = NT.top[0]; if (q && NT.top.length - n > 3) q.dur = Math.min(q.dur, Math.max(q.t + .5, 1.5)); tick(NT.top, n); }   // a long queue hurries the oldest line out
+  else if (!held) { const n = NT.top[0] && NT.top[0].first ? 1 : NT.shown || 1, q = NT.top[0]; if (q && !q.first && NT.top.length - n > 3) q.dur = Math.min(q.dur, Math.max(q.t + .5, 1.5)); tick(NT.top, n); }   // a long queue hurries the oldest line out
   tick(NT.quick, 2); tick(NT.picks, 6);
 }
 const NT_alpha = n => n.t < .15 ? n.t / .15 : n.t > n.dur - .5 ? (n.dur - n.t) / .5 : 1;
@@ -863,7 +864,7 @@ function drawNoticeFeed(g, W, H, rect, hud) {
     const F = UI.frame, grid = TOUCH.el && F.actT > 0 && F.actT < 28 + UI_up() + HUD_under() + 5 * UI_lh(10) + 8, gr = grid && F.actL - F.l > W / 2, [gl, gg] = HUD_gap(W, 28 + UI_up() + HUD_under(), 4, true, 5 * UI_lh(10));
     const L0 = Math.max(UI.feedL || 118, gl, grid && !gr ? F.actR - F.l + 4 : 0), R0 = Math.max(W - gg - 2, gr ? W - (F.actL - F.l) + 4 : 0), SF = SPL.on ? SPL_feed(W) : null, ww = SF ? SF.w : clamp(W - L0 - R0 - 8, 110, 300), fx = SF ? SF.x : Math.round(clamp((L0 + W - R0) / 2, ww / 2 + 4, W - ww / 2 - 4)), m = UI.mouse, rows = [];
     let shown = 0;   // whole lines from the oldest, at most five rows (the first always shows); the rest wait their turn
-    for (const n of NT.top.slice(0, NT_TOP)) { const L = E.font.wrap(label(n), ww); if (shown && rows.length + L.length > 5) break; shown++; const a = NT_alpha(n) * NT_clear(); for (const s of L) rows.push({ s, n, a }); }
+    for (const n of NT.top.slice(0, NT_TOP)) { const L = E.font.wrap(label(n), ww); if (shown && (NT.top[0].first || rows.length + L.length > 5)) break; shown++; const a = NT_alpha(n) * NT_clear(); for (const s of L) rows.push({ s, n, a }); }
     NT.shown = shown;
     const st = UI_lh(10), y0 = SF ? SF.y : 28 + UI_up() + HUD_under() + VS_under(), o0 = UI.hotO || [0, 0], mx = m.x - o0[0], my = m.y - o0[1], ghost = rows.length && mx > fx - ww / 2 - 4 && mx < fx + ww / 2 + 4 && my > y0 - 3 && my < y0 + rows.length * st + 2 ? .3 : 1;   // (under the boss bar, which is lower where the letters are taller)
     rows.forEach((r0, i) => { if (r0.a > 0) line(r0.s, fx, y0 + i * st, r0.n.color, r0.a * ghost); });
@@ -922,11 +923,13 @@ function skillTip(h, id) {
   return out;
 }
 /** the minimap: explored floor, walls, the exit, monsters nearby, the hero. It is drawn through the camera's own
- *  projection (flattened to the ground), so it turns and tilts with the view like Diablo's automap */
+ *  projection (flattened to the ground), so it turns and tilts with the view like Diablo's automap; from the side, where the
+ *  ground is a line, from above, with that line across it */
+const MAP_VIEW = new E.View('map', 'Map' /* not words: a view's name, never shown */, 0, 75, 1.5);
 function drawMinimap(g, r, L0, who, h = who, part = null) {   // (who: whose map key; h: who stands in its middle; part: [x, y, w, h], the part of the screen it fills, with nobody's own middle: a split's spare corner)
   const big = !part && (ED.heroes.length > 1 && !r.viewport ? playerKeys().some(K => K.down('map')) : (heroKeys(who) || PTY_NONE).down('map')) && !UI.modal, yb = Math.max(25 + HUD_under(), HUD_pan() ? HUD_pan().b + 4 : 0);   // (d-pad ↑ walks a panel's list: not the map then)
   if (!part && !big && !HUD_map(r.W)[2]) return;
-  const [x0, y0, W0, H0] = part || (big ? [r.viewport ? 8 : 30, yb, r.W - (r.viewport ? 16 : 60), r.H - 25 - yb] : HUD_map(r.W)), v = r.view, k = (big || part ? 3.2 : 1.3) / (T16 * v.scale / (v.zoom || 1)) * T16 / T16;
+  const [x0, y0, W0, H0] = part || (big ? [r.viewport ? 8 : 30, yb, r.W - (r.viewport ? 16 : 60), r.H - 25 - yb] : HUD_map(r.W)), v = r.view.isSide ? MAP_VIEW : r.view, k = (big || part ? 3.2 : 1.3) / (T16 * v.scale / (v.zoom || 1)) * T16 / T16;
   const hp0 = v.p(h.x, h.y, 0), cxm = x0 + W0 / 2, cym = y0 + H0 / 2;
   const M = (wx, wy) => { const q = v.p(wx, wy, 0); return [cxm + (q[0] - hp0[0]) * k, cym + (q[1] - hp0[1]) * k]; };
   const inside = ([sx, sy]) => sx >= x0 && sy >= y0 && sx < x0 + W0 - 1 && sy < y0 + H0 - 1;
@@ -957,6 +960,7 @@ function drawMinimap(g, r, L0, who, h = who, part = null) {   // (who: whose map
   const dx0 = Math.round(cxm - (hx - sx0)), dy0 = Math.round(cym - (hy - sy0)), bw = Math.min(c.cv.width - sx0, x0 + W0 - 1 - dx0), bh = Math.min(c.cv.height - sy0, y0 + H0 - 1 - dy0);
   if (bw > 0 && bh > 0) g.drawImage(c.cv, sx0, sy0, bw, bh, dx0, dy0, bw, bh);
   const seenAt = (x, y) => L0.seen[Math.floor(y / T16) * L0.w + Math.floor(x / T16)];
+  if (v === MAP_VIEW && !part) for (let x = x0 + 2; x < x0 + W0 - 2; x += 4) px.rect(g, x, cym, 2, 1, '#8a7ab0');   // (the line the picture is cut at)
   if (L0.exit && seenAt(L0.exit.x, L0.exit.y)) { const q = M(L0.exit.x, L0.exit.y); if (inside(q)) px.rect(g, q[0] - 1, q[1] - 1, 3, 3, L0.exit.open ? '#6fd6cc' : '#8a7a9a'); }
   if (L0.waystone) { const q = M(L0.waystone.x, L0.waystone.y); if (inside(q)) px.rect(g, q[0] - 1, q[1] - 1, 3, 3, '#6fd6cc'); }
   if (L0.portal) { const q = M(L0.portal.x, L0.portal.y); if (inside(q)) px.rect(g, q[0] - 1, q[1] - 1, 3, 3, '#8ab4ff'); }
@@ -982,7 +986,7 @@ function drawPanels(r) {
   r.overlay(g => {
     let rect = null;   // the top modal panel's rectangle: the notices keep off it
     for (const s of UI.stack) {
-      const P0 = UI.panels[s.id]; if (!P0 || P0.dom) continue;
+      const P0 = UI.panels[s.id]; if (!P0) continue;
       const top = s === UI.stack[UI.stack.length - 1];
       if (P0.modal !== false && top && P0.dim !== false) px.blend(g, .45, 'normal', () => px.rect(g, 0, 0, r.W, r.H, '#05030c'));
       const [x, y, w, h] = UI_panelAt(P0, r.W, r.H);
@@ -1053,9 +1057,9 @@ function setDiff(k, v) {
   if (k === 'foeHp') for (const m of ED.foes) if (m.alive && m.maxHp) { m.maxHp *= q; m.hp *= q; }
   for (const h of ED.heroes) computeStats(h);
 }
-/* the views Emberdeep plays in, in V's order (the engine's side view sees the floor edge on; overhead is for flat games) */
-const VIEW_IDS = ['iso', 'threequarter', 'topdown', 'brawler'];
-const VIEW_TIPS = { iso: TX('ui.view.iso'), threequarter: TX('ui.view.threequarter'), topdown: TX('ui.view.topdown'), brawler: TX('ui.view.brawler') };
+/* the views Emberdeep plays in, in V's order (the owner's three, 2026-12-23) */
+const VIEW_IDS = ['iso', 'topdown', 'side'];
+const VIEW_TIPS = { iso: TX('ui.view.iso'), topdown: TX('ui.view.topdown'), side: TX('ui.view.side') };
 /** look from another view (an id of VIEW_IDS), kept with the options: Settings > Graphics and the V key (which names it) */
 function chooseView(id) { game.setView(id); OPT.view = game.baseView.id; saveOpts(); }
 const settingsReset = () => { for (const k in DIFF_DEFAULT) setDiff(k, DIFF_DEFAULT[k]); };

@@ -5,10 +5,10 @@
 <script src="../../dist/my-3d2dge.js"></script>
 <script>
 // the motion suite's page (tools/motion-test.mjs): two scenes to go between. The query picks what it shows:
-// ?view=threequarter|iso|topdown, &fade=black|white (window.__go() goes from a to b with it), &seconds=.4,
+// ?view=topdown|iso|side, &fade=black|white (window.__go() goes from a to b with it), &seconds=.4,
 // &filter=scanlines|crt
 (() => {
-const E = My3D2dge, Q = new URLSearchParams(location.search), view = Q.get('view') || 'threequarter';
+const E = My3D2dge, Q = new URLSearchParams(location.search), view = Q.get('view') || 'topdown';
 const game = new E.Game({ canvas: 'screen', res: 'ps1', view, menu: false, fullscreen: false, corner: false });
 if (Q.get('filter')) game.settings.set('filter', Q.get('filter'));
 const map = new E.TileMap({

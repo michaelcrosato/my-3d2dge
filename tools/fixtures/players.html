@@ -9,7 +9,7 @@
 // hero), &layout=columns|rows|grid, &two=1 (a second player on the keyboard's right half from the start), &record=1
 (() => {
 const E = My3D2dge, Q = new URLSearchParams(location.search);
-const game = new E.Game({ canvas: 'screen', res: 'ps1', view: 'threequarter', menu: false, fullscreen: false, corner: false });
+const game = new E.Game({ canvas: 'screen', res: 'ps1', view: 'topdown', menu: false, fullscreen: false, corner: false });
 const rows = Array.from({ length: 28 }, (_, y) => Array.from({ length: 32 }, (_, x) => x % 31 === 0 || y % 27 === 0 || (x % 8 === 4 && y % 6 === 3) ? '#' : (y === 12 || y === 16) && (x === 10 || x === 20) ? '@' : '.').join(''));   // (big enough for each camera to follow)
 const map = new E.TileMap({ rows, legend: { '#': 1, '@': 'start' }, types: { 1: { h: 22, top: '#8a80a0', side: '#4a4560' } }, floorTex: (x, y) => E.tex.flagstone(x, y, { stones: [[90, 84, 110], [80, 74, 100], [100, 94, 120]], mortar: [40, 36, 54], hi: [120, 114, 140], lo: [60, 56, 76], speck: [70, 66, 90] }, 16) });
 const starts = map.findAll('start');

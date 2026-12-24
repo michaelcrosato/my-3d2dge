@@ -1,0 +1,21 @@
+{
+  "lines": {
+    "rows.on": "On",
+    "rows.off": "Off",
+    "rows.press": "Press one…",
+    "rows.none": "None"
+  },
+  "notes": {
+    "rows.on": "Settings, beside a switch: it is turned on.",
+    "rows.off": "Settings, beside a switch: it is turned off. Also the lowest place of a bar that turns a thing off (Screen shake).",
+    "rows.press": "Settings, Controls: in place of an action's keys while the game waits for the player to press the new key or button. Short.",
+    "rows.none": "Settings, Controls: an action has no key or button."
+  },
+  "max": {
+    "rows.on": 8,
+    "rows.off": 8,
+    "rows.press": 18,
+    "rows.none": 12
+  },
+  "brief": "The small words of the pixel-drawn settings rows (60a-rows.js): a switch, a key being chosen."
+}

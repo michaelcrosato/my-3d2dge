@@ -13,7 +13,7 @@
 //   falls    the hero falls three times: a frame while the camera leans in on him (the middle one, the longest), and the page's nodes, canvases nearly
 //            all, after each: what a fall leaves behind (each once left 18,000, some 350 MB)
 //   start    from the page's address to the title on the screen, its scripts read and run (three times, the middle one)
-// Usage: node tools/bench.mjs [page.html] [--against other.html] [--only frames,places,turns,falls,start] [--at town,depth-1,depth-5,depth-9,depth-14,proving,playground,playground/side]
+// Usage: node tools/bench.mjs [page.html] [--against other.html] [--only frames,places,turns,falls,start] [--at town,depth-1,depth-5,depth-9,depth-14,proving,playground]
 //          [--frames 240] [--rate 4] [--phone] [--profile depth-5]   (node tools/build.mjs first: the page is examples/emberdeep.html by default)
 //   --against   a second build (a copy of the page from before a change): each place played by one, then the other, and how they compare
 //   --rate      the page's processor slowed so many times, as a phone's or an old laptop's (the graphics process is not)

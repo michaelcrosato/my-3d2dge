@@ -185,14 +185,15 @@ function foeAslant(u, view, on = true) {
 function foeLiesShadow(m, r, alpha, lay = foeAslant(m, r.view)) {
   const J = m.rig.J, S = m.rig.o.size || 1, a = lay.turned || 0, c = Math.cos(a), s = Math.sin(a); for (const p of [J.shC, J.hipC]) { const o = m.rig.worldOffset(p); r.shadow(m.x + o[0] * c - o[1] * s, m.y + o[0] * s + o[1] * c, 4.4 * S, .4 * alpha); }
 }
-/** a slain person's body: darkened, sorted under whoever stands, with no light of its own; kept as one picture once it is still */
+/** a slain person's body: darkened, sorted under whoever stands, with no light of its own; kept as one picture once it is still. (own, here and at the bones: what darkens it and what rubs it out does so to a picture of its
+ *  own. With the outlines off it would be drawn straight into the frame, and the floor with it: r.actor's) */
 function foeLiesDraw(m, r, alpha) {
   const L0 = m.lies, view = r.view, S = m.rig.o.size || 1, fl = m.flash > 0; if (L0.bones) { FAL_drawBones(m, r, alpha); return; }
-  if (L0.sunk) { r.actor(m.x, m.y, 0, (g, ox, oy) => { m.rig.draw(g, ox, oy, view); if (m.drawExtra) m.drawExtra(g, ox, oy, view); foeRubbed(g, ox, oy, view, m); }, { flash: fl ? FLASH : undefined, flashMix: .3, alpha, outline: OPT.outlines !== false && !PERF.low, rim: false, top: -99 }); return; }
+  if (L0.sunk) { r.actor(m.x, m.y, 0, (g, ox, oy) => { m.rig.draw(g, ox, oy, view); if (m.drawExtra) m.drawExtra(g, ox, oy, view); foeRubbed(g, ox, oy, view, m); }, { own: true, flash: fl ? FLASH : undefined, flashMix: .3, alpha, outline: OPT.outlines !== false && !PERF.low, rim: false, top: -99 }); return; }
   const lay = foeAslant(m, view, !L0.paired); if (m.deadT > .3 || L0.paired) foeLiesShadow(m, r, alpha, lay); else r.shadow(m.x, m.y, (m.r + 1) * S, .5 * alpha);
   const [col, k] = FAL_dim(m), n = Math.ceil(24 * S * (view.scale || 1.5));
   r.actor(m.x, m.y, m.z, (g, ox, oy) => { m.rig.draw(g, ox, oy, lay); if (m.drawExtra) m.drawExtra(g, ox, oy, lay); if (L0.ice) FAL_iced(g, ox, oy, n, L0); else FAL_dark(g, ox - n, oy - n, 2 * n, Math.round(1.5 * n), col, k); },
-    { flash: fl ? FLASH : undefined, flashMix: .3, alpha, outline: OPT.outlines !== false && !PERF.low, outlineColor: L0.ice ? FAL.frost : undefined, rim: L0.ice, top: foeVeils(m), bias: m.EXE_x ? 0 : -1, every: fl || m.EXE_x ? 1 : L0.still ? 1e9 : FAL_every() / 2, key: L0.key || m });
+    { own: true, flash: fl ? FLASH : undefined, flashMix: .3, alpha, outline: OPT.outlines !== false && !PERF.low, outlineColor: L0.ice ? FAL.frost : undefined, rim: L0.ice, top: foeVeils(m), bias: m.EXE_x ? 0 : -1, every: fl || m.EXE_x ? 1 : L0.still ? 1e9 : FAL_every() / 2, key: L0.key || m });
 }
 
 /* ---------- ice ---------- */
@@ -285,7 +286,7 @@ function FAL_drawBones(m, r, alpha) {
       else { line(p, -1, 1, b.sh, p.w * 1.7); line(p, -.9, .9, b.lt, p.w * .8); for (const u of [-1, 1]) { const [X, Y] = at(P0(p, u)); px.disc(g, X, Y, Math.max(1, p.w * sc * .52), b.base); } }
     }
     const n = Math.ceil(54 * sc); FAL_dark(g, ox - n, oy - n, 2 * n, 2 * n, FAL.dark.plain[0], k);
-  }, { alpha, outline: OPT.outlines !== false && !PERF.low, rim: false, bias: -1, margin: 110, every: L0.key ? 1e9 : 1, key: L0.key || m });
+  }, { own: true, alpha, outline: OPT.outlines !== false && !PERF.low, rim: false, bias: -1, margin: 110, every: L0.key ? 1e9 : 1, key: L0.key || m });
 }
 
 /** the lumps of ice: each a block with its top to the light and its side in the dark, less and less of it, and the floor wet under it */
@@ -456,7 +457,7 @@ function FAL_holes(dt) {
   for (const m of ED.foes) if (foeSunk(m)) on(m); for (const m of ED.corpses) if (m.lies && m.lies.sunk && !m.gone) on(m); for (const [m, q] of H) { if (!q.on && (q.k -= dt * 3) <= 0) H.delete(m); q.on = false; }
 }
 BUS.on('levelEnd', () => FAL.holes.clear(), 'global');
-/** what of it is under the floor is rubbed out of its picture, all that is below the near rim of the hole; and the clods of the rim lie before it (after its own drawing, in its canvas) */
+/** what of it is under the floor is rubbed out of its picture, all that is below the near rim of the hole; and the clods of the rim lie before it (after its own drawing, in its canvas: its actor says own) */
 function foeRubbed(g, ox, oy, view, m) {
   const u = FAL_outBy(m), S = m.rig.o.size || 1, sc = view.scale || 1.5, gone = clamp((u - .7) / .06, 0, 1); if (gone >= 1) return;   // (both its feet are up by then)
   const e = FAL_hole(view, S, FAL_open(u)), X = Math.round(ox), Y = Math.round(oy + gone * 12 * sc), H = Math.ceil(e.H), w = Math.ceil(30 * S * sc), lo = Math.ceil(46 * S * sc);

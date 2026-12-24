@@ -14,7 +14,7 @@
  * draws on Math.random or rnd: one player alone plays exactly as before. tools/ed-party-sim.mjs pins how many literal
  * uses of player 1's accessor and of player 1's input each file keeps (its CENSUS): a new one fails there until it is
  * filed on purpose, under a helper or a row of the table.
- * A seat after the first is another player's (85-join.js: PLAY TOGETHER, a pad's Options in play) or a bot's (__ed.party,
+ * A seat after the first is another player's (85-join.js: MULTIPLAYER, a pad's Options in play) or a bot's (__ed.party,
  * 99-start.js: the tests' parties; Settings, Tools, Add a bot companion). The party's own rules (falls and raising, the
  * camera that holds everyone, the plates, the rings) are 86-party.js's; what a core file asks of them is here, and so are
  * the keyboard's halves, which 61-controls.js asks for at its load. No words.
@@ -160,8 +160,16 @@ function heroPrompt(h, text, verb, fn) {
  *  1's (the engine's game.players is read only with a party seated) */
 function playerKeys() { return ED.heroes.length > 1 ? game.players : [game.input]; }
 /** a short notice about one hero alone (no ember, no potions, his bag is full, what he picked up): player 1's in the feed;
- *  a seat's over his own head, where his player looks */
-function heroNote(h, text, color, dur) { if (heroSeat(h)) P.text(h.x, h.y, (h.z || 0) + (h.head || 26) + 12, text, color); else notify(text, color, dur); }
+ *  a seat's over his own head, where his player looks. A sentence (it names a key, or is wider than SEAT_NOTE) would run off
+ *  both sides of the screen up there, and be gone before it is read: it stands in the feed as player 1's do, for as long,
+ *  under his name and in his colour, with his own player's keys in it (who plays on another device reads it there) */
+const SEAT_NOTE = 200;
+function heroNote(h, text, color, dur) {
+  if (!heroSeat(h)) { notify(text, color, dur); return; }
+  const s = keyText(text, heroKeys(h) || undefined);
+  if (s === String(text) && E.font.width(s) <= SEAT_NOTE) P.text(h.x, h.y, (h.z || 0) + (h.head || 26) + 12, s, color);
+  else if (!h.net) notify(TX('party.note', { name: seatName(h), text: s }), seatColor(h), dur);
+}
 /** the line of h's prompt now (empty: none) */
 function promptOf(h) { return heroSeat(h) ? (h.prompt && h.prompt.text) || null : UI.prompt; }
 /** what interact does for h now (null: nothing, or the source handles its own press) */

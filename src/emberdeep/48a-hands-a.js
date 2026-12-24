@@ -17,7 +17,8 @@
  *    what he carries, and he runs, rolls, strikes, casts and drives his blade with it; the engine sends it to his belt where both hands are wanted (section 30) or the flask has that one, and it burns on there. What this part draws in a hand goes
  *    through HNA_onHim: a steep view draws a body taller than its place in the world. The light it gives is one like any other (L.add), so the
  *    dark's own rule (47-mechanics-b.js MKB_lightAt) Exposes whom it falls on. HNA_takes(h, t), HNA_lets(h, t, at) (at: thrown there; null: set down, or hung back in its bare place), HNA_knocked(h, ang).
- *    The button: a tap sets it down (he bends to it), held it is drawn back (a ring shows where it would burst), let go it flies, from the top of his arm's way over. While he has it that use comes after everything else he could use (rank -1), and its line stands for five seconds only.
+ *    The button: a tap sets it down (he bends to it), held it is drawn back (a ring shows where it would burst), let go it flies, from the top of his arm's way over. While he has it that use comes after everything else he could use (rank -1), and its line stands for five seconds only;
+ *    the word on a touch screen's button is what letting go does: Set down, and Throw from when the ring shows. People hammer that button in a fight, for whoever is on its knees: a press of a run that has done something already neither takes a light nor sets his down (HNA_presses).
  *    What a flame touches as he goes (HNA_kindles): a cold lantern, a keg's fuse, a web, and any thing with a kindle(h) of its own; a brand burns foes, by itself and with his blade.
  * 3. THE GUST RIDDEN: HNA_gale(h, a, push) -> [the way, x, y] or null: may a roll the way a, the stick held, be a ride, and where would he come down. It changes nothing and draws no number. HNA_ride(h, plan) rides it, over their heads, as long
  *    as the stick is held that way, and comes down on a knee and a fist (hnaLand), which he has for an eighth of a second whatever his player holds. Where it would carry him the wind lifts off the floor at his feet (HNA_liftDraw), for everybody
@@ -349,8 +350,8 @@ BUS.on('draw', ({ r }) => { const L0 = ED.L; if (!L0 || MOV.off) return; for (co
  *  its breaking (x TUNE.lightHit); off: what the engine has him hold (section 30); glow: [reach, and how much more of it while it is whole, strength, and how much more] */
 const HNA_LIGHTS = { lantern: { off: 'postlamp', burn: () => TUNE.lanternBurn, back: 20, pool: 27, last: 4.5, hit: 1, glow: [44, 88, .55, .78], tall: 11, color: '#ffb060' }, torch: { off: 'torch', burn: () => TUNE.brandBurn, back: 9, pool: 19, last: 2.6, hit: .7, glow: [40, 62, .5, .55], tall: 5, color: '#ff9a4a' } };
 /** grab: how long his hand is on its way to it (s), and take: how long he brings it to him, till it hangs from his hand by the engine's hold (HNA_brought); tap: a press shorter than this sets it down; cock: when his arm begins to go back (a tap is over by then, and nothing has moved), and how long that takes; still: how long he stands before he holds it up; high: how much further it reaches then; go: how long the throw's arm takes, lead: how far into that it leaves his hand; down: how long he bends to set it down; near: how near one is to be taken, past his edge and its own: an arm's length, for he takes it on the run; far, arc: the shortest throw, how high it flies;
- *  heavy: the share of his life a blow takes that knocks it out of his hand; touch: how near a flame lights (a cold lantern from twice as far); said: how long the word on throwing stands (s) */
-const HNA_L = { grab: .1, take: .19, tap: .17, cock: [.08, .16], still: .55, high: 1.16, go: .3, lead: .085, down: .32, near: 14, far: 22, arc: 20, heavy: .11, touch: 7, said: 5 };
+ *  heavy: the share of his life a blow takes that knocks it out of his hand; touch: how near a flame lights (a cold lantern from twice as far); said: how long the word on throwing stands (s); again: a press of the use button that comes so soon after the last is one of a run (as HLD_K's: 34a-holds.js) */
+const HNA_L = { grab: .1, take: .19, tap: .17, cock: [.08, .16], still: .55, high: 1.16, go: .3, lead: .085, down: .32, near: 14, far: 22, arc: 20, heavy: .11, touch: 7, said: 5, again: .45 };
 /** which fires have a brand in them to be had: those of warm light in a bowl, a drum or on a stand */
 const HNA_FIRES = { brazier: 11, firedrum: 14, torch: 0 }, HNA_warm = c => { const v = parseInt((c || '#000000').slice(1), 16); return (v >> 16 & 255) > 200 && (v & 255) < 150; };
 /** a light that can be carried, at home in `home` (a post of the dark's, or a fire of the level's): st 3 at home, 1 in a hand (by), 2 in the air (fl: its flight), 0 on the floor, 4 gone, and another comes (back) */
@@ -408,12 +409,17 @@ function HNA_lightStep(t, dt) {
   t.x = h.x; t.y = h.y; t.z = h.z || 0; t.grab = Math.max(0, t.grab - dt); if (t.what === 'torch' && (h.z || 0) < 2 && MOV_deep(L0, h.x, h.y)) { if (ED.net !== 'client') HNA_out(t); return; }   // (a brand is out in the water)
   const calm = h.idleT > HNA_L.still && t.lent; t.up = approach(t.up, calm ? 1 : 0, dt * (calm ? 3 : 6)); if (t.cock >= 0) HNA_cocked(h, t, dt); if (t.st === 1 && t.grab <= 0) HNA_kindles(h, t, dt);
 }
-/** he has drawn it back: it goes where he aims as he lets go, once his arm is back and at the top of its way over; a short press sets it down. (Another player's hero: his own copy says which it was: NET_DID, HNA_let) */
+/** hero h has pressed the use button, now, for whatever it was: the run of presses that this is one of, each less than HNA_L.again after the one before. { at: when the last came, did: has one of them been taken, by whatever takes a press (a foe on its knees, a thing at his feet, a light),
+ *  keeps: the press that is down would set his light down, and must not }. What comes of a press in a run that has done something was not meant: he who hammers it by a brazier had the brand in his hand and on the floor four times a second. In a run that has had nothing to do yet it was: he pressed too soon, and again */
+function HNA_presses(h) { let R = h.HNA_run; if (!R || !(game.time - R.at < HNA_L.again)) R = h.HNA_run = { at: 0, did: false, keeps: false }; R.at = game.time; return R; }
+/** each step, for a hero whose keys a player here has: has he pressed it, and has something taken the press since */
+function HNA_runs(h) { const K = h.bot || h.net ? null : heroKeys(h), R = h.HNA_run; if (!K) return; if (K.pressed('interact')) HNA_presses(h); else if (R && !R.did && !K.buffered('interact', 9)) R.did = true; }
+/** he has drawn it back: it goes where he aims as he lets go, once his arm is back and at the top of its way over; a short press sets it down, but not one of a run (HNA_presses). (Another player's hero: his own copy says which it was: NET_DID, HNA_let) */
 function HNA_cocked(h, t, dt) {
   const K = HNA_L, lets = at => { if (ED.net) netAs(null, () => HNA_lets(h, t, at)); else HNA_lets(h, t, at); t.NET_own = game.time + 1; }; if (t.goes) { if ((t.goes[0] -= dt) <= 0) lets(t.goes[1]); return; }
   t.cock += dt; if (ED.net === 'client' && h !== netOwn()) return; if (useDown(h) || (ED.net === 'host' && h.net && !h.bot && (t.late = (t.late || 0) + dt) < .5)) { if (useDown(h)) t.late = 0; return; }
-  const thrown = t.cock > K.tap; if (thrown && t.cock < K.cock[0] + K.cock[1]) return; const at = thrown ? MOV_aim(h) : null; if (ED.net === 'client') netDid('HNA_let' /* not words */, h, h.aim, at ? [1, netR1(at[0]), netR1(at[1])] : [0]);
-  if (!at) { lets(null); return; } h.HNA_go = K.go; t.goes = [K.lead, at];
+  const thrown = t.cock > K.tap; if (thrown && t.cock < K.cock[0] + K.cock[1]) return; const at = thrown ? MOV_aim(h) : null, keeps = !thrown && !!h.HNA_run && h.HNA_run.keeps; if (ED.net === 'client') netDid('HNA_let' /* not words */, h, h.aim, at ? [1, netR1(at[0]), netR1(at[1])] : [keeps ? 2 : 0]);
+  if (keeps) { t.cock = -1; return; } if (!at) { lets(null); return; } h.HNA_go = K.go; t.goes = [K.lead, at];
 }
 /** what its flame touches as he goes: a cold lantern catches, a keg's fuse, a web, and any thing with a kindle(h) of its own (a dead camp's fire); a brand burns foes too */
 function HNA_kindles(h, t, dt) {
@@ -533,12 +539,13 @@ def('leftArm', 'light', { rank: 30, rate: [14, 7], state: HNA_lampRig, want: (h,
 }
 
 /* ---- where they are to be had ---- */
-/** what the button does with light t: take it, or, in his own hand, set it down or throw it. In his hand it comes after everything else he could use, and is offered while he draws it back as well (or a touch screen's button would go from under the finger) */
+/** what the button does with light t: take it, or, in his own hand, set it down or throw it. In his hand it comes after everything else he could use, and is offered while he draws it back as well (or a touch screen's button would go from under the finger). Its word is what letting go
+ *  now would do, as a finisher's is: the tap's, till it is held back and the ring shows */
 const HNA_lightUse = t => ({ thing: t, sight: false, fight: true, get rank() { return t.st === 1 ? -1 : 0; },
   near(h, more) { if (t.st === 1) return t.by === h ? 0 : null; if (h.HNA_l) return null; const d = Math.hypot(t.x - h.x, t.y - h.y) - (t.st === 3 ? t.home.r || 4 : 2); return d < h.r + HNA_L.near + more && (d < 7 || HNA_clear(h, t)) ? Math.max(0, d) : null; },
   can: h => (t.st === 1 ? t.by === h : HNA_isLit(t) && !h.HNA_l && !(h.act && !h.act.free && h.act.holds)),
-  text: h => (t.st === 1 ? (t.t < HNA_L.said ? TX('light.prompt.throw') : '') : TX(t.what === 'lantern' ? 'light.prompt.lantern' : 'light.prompt.brand')), verb: () => TX(t.st === 1 ? 'light.verb.throw' : 'light.verb.take'),
-  press(h) { if (t.st !== 1) return HNA_takes(h, t); if (t.cock >= 0) return false; t.cock = 0; t.late = 0; }, bot: h => t.st !== 1 && !((h.bot.HNA_next || 0) > game.time) });
+  text: h => (t.st === 1 ? (t.t < HNA_L.said ? TX('light.prompt.throw') : '') : TX(t.what === 'lantern' ? 'light.prompt.lantern' : 'light.prompt.brand')), verb: () => TX(t.st !== 1 ? 'light.verb.take' : t.cock > HNA_L.tap ? 'light.verb.throw' : 'light.verb.down'),
+  press(h) { const R = HNA_presses(h), ran = R.did && !h.net; R.did = true; if (t.st !== 1) return ran ? false : HNA_takes(h, t); if (t.cock >= 0) return false; t.cock = 0; t.late = 0; R.keeps = ran; }, bot: h => t.st !== 1 && !((h.bot.HNA_next || 0) > game.time) });
 def('placers', 'lanterns', { place(L0) { for (const p of L0.things.filter(q => q.kind === 'MKB_lantern' && !q.dead)) { const t = addThing(L0, HNA_light('lantern', p, 17)); p.HNA_l = t; addUse(L0, HNA_lightUse(t)); } } });
 /** the way from where he lands to the waystone, as he who knows it runs it: a point every six units, n at the most: [x, y, the way there] */
 function HNA_wayOf(L0, n = 400) {
@@ -557,7 +564,7 @@ function HNA_firstFires(L0) {
   }
 }
 def('placers', 'brands', { proving: true, place(L0) { HNA_firstFires(L0); for (const b of L0.torches || []) if (HNA_FIRES[b.kind] !== undefined && HNA_warm(b.color)) { const t = addThing(L0, HNA_light('torch', b, HNA_FIRES[b.kind])); addUse(L0, HNA_lightUse(t)); } } });
-BUS.on('step', e => { for (const h of ED.heroes) { if (h.HNA_go > 0) h.HNA_go = Math.max(0, h.HNA_go - e.dt); if (h.HNA_dn > 0) h.HNA_dn = Math.max(0, h.HNA_dn - e.dt); if (h.HNA_l && (!ED.L || !ED.L.things.includes(h.HNA_l) || h.HNA_l.by !== h)) h.HNA_l = null; } }, 'global');
+BUS.on('step', e => { for (const h of ED.heroes) { HNA_runs(h); if (h.HNA_go > 0) h.HNA_go = Math.max(0, h.HNA_go - e.dt); if (h.HNA_dn > 0) h.HNA_dn = Math.max(0, h.HNA_dn - e.dt); if (h.HNA_l && (!ED.L || !ED.L.things.includes(h.HNA_l) || h.HNA_l.by !== h)) h.HNA_l = null; } }, 'global');
 BUS.on('levelEnd', () => { for (const h of ED.heroes) if (h.HNA_l) { h.HNA_l.st = 0; HNA_free(h.HNA_l); } }, 'global');
 
 /* ---------- 3. THE GUST RIDDEN ---------- */
@@ -818,7 +825,7 @@ netFile({ things: {
   HNA_sluice: { read: s => [s.st, s.paid ? 1 : 0, s.st === 2 ? Math.round(s.t * 100) / 100 : 0], put(s, r) { const L0 = ED.L; s.paid = !!r[1]; if (r[0] === 1 && s.st === 0) HNA_runsDry(L0, s); if (r[0] === 2) { if (s.st === 0) HNA_runsDry(L0, s); if (s.st === 1) HNA_comesBack(L0, s, null); } if (s.st === 2) { HNA_washes(L0, s, r[0] === 2 ? r[2] : 99); if (r[0] === 0) { s.st = 0; s.t = 0; } } }, step(s, dt, L0) { HNA_sluiceStep(s, dt, L0); } }
 }, makers: { HNA_runeWakes: [() => HNA_runeWakes, f => { HNA_runeWakes = f; }], HNA_runeBlast: [() => HNA_runeBlast, f => { HNA_runeBlast = f; }], HNA_runeSum: [() => HNA_runeSum, f => { HNA_runeSum = f; }], HNA_nestTorn: [() => HNA_nestTorn, f => { HNA_nestTorn = f; }], HNA_earthed: [() => HNA_earthed, f => { HNA_earthed = f; }],
   HNA_catches: [() => HNA_catches, f => { HNA_catches = f; }], HNA_shatters: [() => HNA_shatters, f => { HNA_shatters = f; }], HNA_sinks: [() => HNA_sinks, f => { HNA_sinks = f; }], HNA_touches: [() => HNA_touches, f => { HNA_touches = f; }] },
-  did: { HNA_let: { go(h, g) { const t = h.HNA_l; if (!t || t.st !== 1) return false; t.cock = -1; netAs(null, () => HNA_lets(h, t, g[0] && Number.isFinite(g[1]) && Number.isFinite(g[2]) ? [g[1], g[2]] : null)); return true; } },
+  did: { HNA_let: { go(h, g) { const t = h.HNA_l; if (!t || t.st !== 1) return false; t.cock = -1; if (g[0] === 2) return true; netAs(null, () => HNA_lets(h, t, g[0] && Number.isFinite(g[1]) && Number.isFinite(g[2]) ? [g[1], g[2]] : null)); return true; } },
     HNA_ride: { go: (h, g) => g.length > 2 && g.every(Number.isFinite) && Math.hypot(g[1] - h.x, g[2] - h.y) < HNA_R.far + 60 && HNA_floor(g[1], g[2]) && (!h.act || h.act.cancel !== false) && !!HNA_ride(h, g) } } });
 
 /** for tests and tools */

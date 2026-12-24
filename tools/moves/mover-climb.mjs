@@ -16,9 +16,9 @@
 //   8. random input round towers and into corners, through a view, with leaps, hits and the game moving it: every number a
 //      number, never in a wall, no leap along a face, the same run twice
 // Usage: node tools/moves/mover-climb.mjs   (needs no build and no browser). Exit code 1 on failure.
-import { load } from '../engine-lib.mjs';
+import { load, ownViews } from '../engine-lib.mjs';
 
-const warns = [], E = load({ modules: [], console: { log() {}, warn: (...a) => warns.push(a.join(' ')), error: (...a) => warns.push(a.join(' ')) } });
+const warns = [], E = ownViews(load({ modules: [], console: { log() {}, warn: (...a) => warns.push(a.join(' ')), error: (...a) => warns.push(a.join(' ')) } }));
 const problems = [], check = (name, ok, detail) => { console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${name}${detail ? ': ' + detail : ''}`); if (!ok) problems.push(name + (detail ? ': ' + detail : '')); };
 const DT = 1 / 120, T = 16, f1 = v => (+v).toFixed(1), f2 = v => (+v).toFixed(2), hyp = Math.hypot, near = (a, b, e = .01) => Math.abs(a - b) <= e;
 E.SHAPES.mcTower = { parts: [['box', 'stone', [0, 0, 0], [48, 48, 200]]] };
@@ -49,7 +49,7 @@ for (const kind of ['cells', 'solid']) {
 }
 
 console.log('2. the stick held to one side of the screen');
-for (const id of ['iso', 'threequarter', 'topdown', 'brawler']) {
+for (const id of ['iso', 'steep', 'topdown', 'low']) {
   const bad = [];
   for (const way of [1, -1]) { const map = tower(), m = onto(map), faces = [side(m)]; let leap = 0, was = [m.x, m.y]; for (let i = 0; i < 120 * 14; i++) { m.update(DT, map, pad(way), E.VIEWS[id]); if (!m.wall) break; leap = Math.max(leap, hyp(m.x - was[0], m.y - was[1])); was = [m.x, m.y]; if (side(m) !== faces[faces.length - 1]) faces.push(side(m)); }
     const order = way > 0 ? 'SENWSENW' : 'SWNESWNE', s = faces.join(''); if (!(s.length >= 5 && s.length <= 8 && order.startsWith(s)) || leap > .5) bad.push(`${way > 0 ? 'right' : 'left'}: ${s.slice(0, 24)}${s.length > 24 ? '...' : ''} (${s.length} faces), ${f2(leap)} a step`); }
@@ -76,7 +76,7 @@ console.log('3. at a corner');
 
 console.log('4. let go, and held anew');
 {
-  const view = E.VIEWS.threequarter, map = tower(), m = onto(map); let i = 0; for (; i < 2000 && !(side(m) === 'N' && m.x < 190); i++) m.update(DT, map, pad(1), view);
+  const view = E.VIEWS.steep, map = tower(), m = onto(map); let i = 0; for (; i < 2000 && !(side(m) === 'N' && m.x < 190); i++) m.update(DT, map, pad(1), view);
   const a = m.x; for (let k = 0; k < 10; k++) m.update(DT, map, pad(0), view); const b = m.x; for (let k = 0; k < 30; k++) m.update(DT, map, pad(1), view);
   check('on the far side the stick held on takes it on round, west; let go and held anew, right is right on the screen, east', side(m) === 'N' && a < 190 && near(a, b, .3) && m.x > b + 5, `west to x ${f1(a)}, then east to ${f1(m.x)}`);
 }
@@ -115,7 +115,7 @@ console.log('7. with the rest of a body, on a shape that moves, in no time');
 
 console.log('8. random input');
 {
-  const ids = ['iso', 'threequarter', 'topdown', 'brawler'];
+  const ids = ['iso', 'steep', 'topdown', 'low'];
   const once = seed => {
     let s = seed; const rnd = () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296, map = tower('cells', true); map.solid('mcTower', 320, 120, 0);
     const m = onto(map, { acrobatics: true, ledge: seed % 2 === 0, glide: seed % 3 === 0, analog: seed % 4 < 2, climbMax: 30, staminaMax: 100 }); let c = pad(0), view = E.VIEWS.iso, bad = 0, inside = 0, leaps = 0, held = 0, round = 0, f = '', sum = 0, was = null;

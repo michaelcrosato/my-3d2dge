@@ -12,7 +12,7 @@
  *    From its first planks, with a pack on it, only a blow aimed at the post itself counts (HNB_aimed), from further out none. At the last blow but one it groans, and hangs lower from then on. A blade
  *    swung over its planks does nothing, however hard, so nobody fells it under himself by fighting on it, and under him alone it never goes: it gives and creaks and sheds dust, which is its sign.
  *    HOW IT GOES: a crack, a fifth of a second, then plank after plank from there to both ends, whoever stands on them with them, to the name of whose doing it is (B.by, m.flungBy). Behind a hero who
- *    runs it keeps to his heels; one whose plank goes comes to hang from the rock ahead (MOV_hang) and climbs up. Its state: st 0 whole, 1 going, 2 gone; f: how far the break has come either way.
+ *    runs it keeps to his heels; one whose plank goes, under his feet or his hands, comes to hang from the rock ahead (MOV_hang) and climbs up. Its state: st 0 whole, 1 going, 2 gone; f: how far the break has come either way.
  *
  * 2. FINGERS ON THE EDGE (placer 'fingers'; the foe acts 'fingers' and 'totters'; the use 'stamp'). HNB_catches(L, m) is asked wherever a monster goes over the side, whoever sent it (46-mechanics-a.js,
  *    30-monsters-core.js): one with a person's body (HNB_hands) catches the lip TUNE.lipCatch of the time, hangs by it TUNE.lipHang seconds, scrabbling, and falls by itself: the fall stays won.
@@ -206,13 +206,13 @@ function HNB_goes(B, dt, L0) {
   const S = B.S, K = HNB_BR; if ((B.t += dt) < K.snap) return; const gone = [];
   for (const k of [0, 1]) {
     const w = k ? 1 : -1, end = k ? S.len + 12 : -12; if ((end - B.f[k]) * w <= 0) continue; let v = K.run;
-    for (const h of ED.heroes) if (B.on.includes(h)) { const g = (HNB_along(S, h.x, h.y) - B.f[k]) * w, pace = (h.vx * S.ux + h.vy * S.uy) * w; if (g > -2 && g < 70) v = Math.min(v, B.must && (end - HNB_along(S, h.x, h.y)) * w > 46 ? (g > K.heel + 6 ? clamp(pace * 1.25, 30, K.run) : Math.max(0, pace * .9)) : clamp(pace * (g > K.heel ? 1.3 : .97), 55, K.run)); }   // (over a gulf it never takes him in the middle of it, where there is no rock in reach)
+    for (const h of ED.heroes) { const up = B.must && HNB_borne(B, h); if (!up && !B.on.includes(h)) continue; const g = (HNB_along(S, h.x, h.y) - B.f[k]) * w, pace = (h.vx * S.ux + h.vy * S.uy) * w; if (g > -2 && g < 70) v = Math.min(v, B.must && (end - HNB_along(S, h.x, h.y)) * w > 46 ? (g > K.heel + (up ? 20 : 6) ? clamp(pace * 1.25, 30, K.run) : Math.max(0, pace * .9)) : clamp(pace * (g > K.heel ? 1.3 : .97), 55, K.run)); }   // (over a gulf it never takes him in the middle of it, where there is no rock in reach: nor one whom a Brute there has in its arms or on its back, till he is on his own feet there)
     B.f[k] += w * v * dt;
   }
   const passed = s => s > B.f[0] && s < B.f[1], drop = () => { for (const [i, s] of B.cells) if (passed(s) && L0.map.floorTags[i] === 'span') gone.push(i); };
   drop(); if (!gone.length) return HNB_over(B);
-  // a hero whose plank goes leaps for the rock ahead: the last of the way to it goes with him
-  const W = L0.map.w, fall = []; for (const h of ED.heroes) { const i = Math.floor(h.y / T16) * W + Math.floor(h.x / T16); if (gone.includes(i) && !((h.z || 0) > 2.2) && !(h.act && h.act.collide === false)) { const to = HNB_ashore(B, h, L0); if (to) { fall.push([h, to]); B.f[to.e] = to.e ? S.len + 12 : -12; } } }
+  // a hero whose plank goes leaps for the rock ahead: the last of the way to it goes with him. So does one who hangs by it
+  const W = L0.map.w, fall = []; for (const h of ED.heroes) if (HNB_loses(h, gone, W)) { const to = HNB_ashore(B, h, L0); if (to) { fall.push([h, to]); B.f[to.e] = to.e ? S.len + 12 : -12; } }
   if (fall.length) { gone.length = 0; drop(); }
   for (const u of B.on) if (u.team === 'foe' && B.by && gone.includes(Math.floor(u.y / T16) * W + Math.floor(u.x / T16))) u.flungBy = B.by;   // (one that came onto it since it broke is his too)
   changeFloor(L0, gone.map(i => ({ cx: i % W, cy: (i / W) | 0, tag: 'pit' })), { paint: false, force: true });
@@ -220,6 +220,17 @@ function HNB_goes(B, dt, L0) {
   HNB_over(B);
 }
 const HNB_over = B => { if (B.f[0] <= -12 && B.f[1] >= B.S.len + 12) { B.st = 2; B.mapColor = null; for (const t of ED.L.things) if (t.of === B) t.dead = true; } };
+/** is hero h over it though his feet are not on it: in the arms or on the back of one who stands there, in the air, or by his hands at its side */
+const HNB_borne = (B, h) => h.alive && !h.dead && !B.on.includes(h) && HNB_stands(B, (h.act && h.act.name === 'MOV_hang' && h.act.to) || h);
+/** does hero h lose what he stands on, or hangs by (24-moves.js MOV_hang), as these cells go */
+function HNB_loses(h, gone, W) { const a = h.act, p = a && a.name === 'MOV_hang' && !a.done ? a.to : (h.z || 0) > 2.2 || (a && a.collide === false) ? null : h; return !!p && gone.includes(Math.floor(p.y / T16) * W + Math.floor(p.x / T16)); }
+/** all that still stands of it toward its end e goes at once, with whoever leaps for the rock there (on another copy of a shared world too, a moment before the host's word: 17-hands.js, told) */
+function HNB_lets(B, e, L0) {
+  const W = L0.map.w; B.f[e] = e ? B.S.len + 12 : -12; const gone = [...B.cells].filter(([i, s]) => s > B.f[0] && s < B.f[1] && L0.map.floorTags[i] === 'span'); if (!gone.length) return;
+  HND.told++; try { changeFloor(L0, gone.map(([i]) => ({ cx: i % W, cy: (i / W) | 0, tag: 'pit' })), { paint: false, force: true }); } finally { HND.told--; }
+}
+/** where hero h can hang who has found the open floor `to` beside him: there, but by the planks of a bridge that is coming down he would hang from what falls past him: then from the rock at an end of it */
+function HNB_firm(L0, h, to) { const i = Math.floor(to.y / T16) * L0.map.w + Math.floor(to.x / T16), B = (L0.HNB_ropes || []).find(b => b.st === 1 && b.cells.has(i)), rock = B && HNB_ashore(B, h, L0); if (rock) HNB_lets(B, rock.e, L0); return rock || to; }
 /** the rock at an end of it that hero h can reach from his place: the nearer, the way he runs first ({ x, y, e: which end }) */
 function HNB_ashore(B, h, L0) {
   const S = B.S, W = L0.map.w; let best = null, bd = 1e9; for (const e of [0, 1]) for (const i of S.ends[e]) { const [x, y] = HNB_mid(W, i), d = Math.hypot(x - h.x, y - h.y) - .25 * (h.vx * S.ux + h.vy * S.uy) * (e ? 1 : -1); if (d < bd && botWalkable(L0, x, y)) { bd = d; best = { x, y, e }; } } return best;
@@ -408,8 +419,8 @@ function HNB_edge(L0, to, E0) {
 }
 /** the rope bridges whose decks come within r of (x, y): what asks about a deck for every pixel of a picture asks these alone */
 const HNB_decks = (L0, x, y, r) => (L0.HNB_ropes || []).filter(B => { const s = HNB_along(B.S, x, y); return B.st < 2 && s > -r && s < B.S.len + r && Math.abs(HNB_across(B.S, x, y)) < r + 42; });
-/** is a cell void: nothing of the floor's own is there */
-const HNB_void = (L0, cx, cy) => { const m = L0.map; return m.cell(cx, cy) === 0 && HND_void(m.floorTags[cy * m.w + cx]); };
+/** is a cell void: nothing of the floor's own is there (no cell is on a map that tells no floor from another: the Proving Grounds) */
+const HNB_void = (L0, cx, cy) => { const m = L0.map; return !!m.floorTags && m.cell(cx, cy) === 0 && HND_void(m.floorTags[cy * m.w + cx]); };
 /** is there nothing at the floor's level there: neither a floor nor a plank */
 const HNB_open = (L0, x, y) => HNB_void(L0, Math.floor(x / T16), Math.floor(y / T16)) && !HNB_planked(L0, x, y);
 /** what a body that falls into a painted void shows of itself: rubbed out behind the rock and the planks in front of it, in strips of four pixels (MKA_drawFall, 46-mechanics-a.js) */
@@ -894,7 +905,7 @@ netFile({ local: { foe: ['HNB_dip' /* not words */, 'HNB_dipT' /* not words */],
 makers: { HNB_slips: [() => HNB_slips, f => { HNB_slips = f; }], HNB_trod: [() => HNB_trod, f => { HNB_trod = f; }], HNB_bump: [() => HNB_bump, f => { HNB_bump = f; }] } });
 /** another copy's floor goes as the host's has gone (its record: put) */
 function HNB_drops(B, L0) {
-  const W = L0.map.w, gone = []; for (const [i, s] of B.cells) if (s > B.f[0] && s < B.f[1] && L0.map.floorTags[i] === 'span') gone.push(i); if (!gone.length) return; const h = netOwn(), i = h ? Math.floor(h.y / T16) * W + Math.floor(h.x / T16) : -1, to = h && gone.includes(i) && !((h.z || 0) > 2.2) && !(h.act && h.act.collide === false) ? HNB_ashore(B, h, L0) : null;
-  changeFloor(L0, gone.map(j => ({ cx: j % W, cy: (j / W) | 0, tag: 'pit' })), { paint: false, force: true }); if (to && !h.dead) MOV_hang(h, to);
+  const W = L0.map.w, gone = []; for (const [i, s] of B.cells) if (s > B.f[0] && s < B.f[1] && L0.map.floorTags[i] === 'span') gone.push(i); if (!gone.length) return; const h = netOwn(), to = h && HNB_loses(h, gone, W) ? HNB_ashore(B, h, L0) : null;
+  changeFloor(L0, gone.map(j => ({ cx: j % W, cy: (j / W) | 0, tag: 'pit' })), { paint: false, force: true }); if (to && !h.dead) { HNB_lets(B, to.e, L0); MOV_hang(h, to); }
 }
 window.__edEdge = { CH: HNB_CH, CG: HNB_CG, chains: () => ED.L.things.filter(t => t.kind === 'HNB_chain'), cages: () => ED.L.things.filter(t => t.kind === 'HNB_cage'), whirl: HNB_whirl, ring: HNB_ringStruck, BR: HNB_BR, CT: HNB_CT, carts: () => ED.L.things.filter(t => t.kind === 'HNB_cart'), ride: HNB_ride, off: HNB_offCart, railWays: HNB_railWays, railRun: HNB_railRun, FG: HNB_FG, hang: HNB_hang, loose: HNB_loose, catches: HNB_catches, stamp: HNB_stamp, ashore: (x, y, r) => MOV_ashore(ED.L, x, y, r), spans: HNB_spans, snap: HNB_snap, bridges: () => ED.L.things.filter(t => t.kind === 'HNB_bridge'), low: HNB_low, along: HNB_along, point: HNB_point };

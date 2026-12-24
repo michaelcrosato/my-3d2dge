@@ -24,7 +24,7 @@ console.log('3. the sledge');
 const G = await S.visit({ into: .5 }, F => { F.PG.ready('sledge'); F.put(1176, 24, Math.PI / 2, 32).tick(10); F.press('attack'); F.go(0, 1); let top = 0, ice = false; const off = F.watch(() => { top = Math.max(top, Math.hypot(F.h.vx, F.h.vy)); ice = ice || F.h.grip < .5; }); const out = F.until(() => F.h.y > 250, 5); off(); F.go(); return { on: F.h.underfoot, top, ice, out }; });
 check(G && G.on === 'sledge' && G.top > 150 && G.ice && G.out > 0, 'he runs with it, leaps on, and it goes down the slope and far out over the rink', G);
 
-const D = await S.visits(['iso', 'brawler'].flatMap(view => [1064, 1080].map(x => [{ view, into: .5 }, (F, x) => { F.PG.ready('sledge'); F.put(x, 34, Math.PI / 2, 96).tick(20); F.press('attack').tick(3); F.keys(0, 1); let n = 0, air = 0; const off = F.watch(() => { n = Math.max(n, F.PG.ground('gorge').lights.sledge.n); if (F.h.y > 160 && F.h.y < 200) air = Math.max(air, F.h.z); }); F.until(() => F.h.y > 215, 5); off(); F.keys(); return { x, n, air, on: F.h.underfoot, words: F.words }; }, x])));
+const D = await S.visits(['iso', 'side'].flatMap(view => [1064, 1080].map(x => [{ view, into: .5 }, (F, x) => { F.PG.ready('sledge'); F.put(x, 34, Math.PI / 2, 96).tick(20); F.press('attack').tick(3); F.keys(0, 1); let n = 0, air = 0; const off = F.watch(() => { n = Math.max(n, F.PG.ground('gorge').lights.sledge.n); if (F.h.y > 160 && F.h.y < 200) air = Math.max(air, F.h.z); }); F.until(() => F.h.y > 215, 5); off(); F.keys(); return { x, n, air, on: F.h.underfoot, words: F.words }; }, x])));
 every(D, r => r && r.n === 7 && r.air > 12 && r.on === 'sledge', 'and from the top of the ladder\'s hill straight down, off the lip and through all seven of its lights');
 
 console.log('4. the skates');

@@ -90,7 +90,7 @@ const pickOnStart = m => { const P = game.players; if (P.some(I => I.pressed('st
 const MENU_IN = { ...E.Input.MENU, start: ['Enter', 'NumpadEnter'], options: ['Escape', 'Pad9'] };
 let titleMenu = null;   // the title's menu of the slices in this file (an E.Menu, made at the start, once they are known)
 scenes.title = {
-  view: 'side', views: ['side', 'brawler'], input: MENU_IN, res: 'ps1',
+  view: 'side', views: ['side'], input: MENU_IN, res: 'ps1',
   enter() { A.music('title'); game.resetCamera(); game.follow(null); game.cam.room = null; game.cam.bounds = null; L.enabled = false; },
   update(dt) {
     if (!titleMenu.update(dt)) pickOnStart(titleMenu);

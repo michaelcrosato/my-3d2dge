@@ -1,5 +1,5 @@
 /* =============================================================================
- * PLAYABLE CHARACTERS: the heroes the player picks (CHARACTER on the title). Each is registered in a file of its own:
+ * PLAYABLE CHARACTERS: the heroes the player picks (NEW GAME on the title). Each is registered in a file of its own:
  *   def('characters', id, spec)
  * and the game asks the entry wherever heroes differ (never the id), so a new hero needs no edits to shared code.
  * docs/CHARACTERS.md is the recipe; `npm run new:character -- <id>` writes a starting point; `npm run character:check --
@@ -39,7 +39,7 @@
  *   preview(h, part, t)                -> rig state added to the character menu's preview (part 0 idle, 1 run, 2 dodge, 3 cast)
  *   titleZoom: [short, tall]           the title camera's zoom on short and tall screens (default [1.05, 1.75])
  *   dollHeight (31)                    its height in world units, to fit it on the bag's paper doll
- *   menuNotes(el, C)                   extra lines in the character menu (formElement('p', text, el))
+ *   menuNotes(C) -> [words]            what else the character select says of him (63-character-menu.js), as much of it as there is room for
  *
  * BODY CONTRACT: what the game calls on h.rig. E.Humanoid keeps all of it; CodexRig (21-codex.js) is a custom body that
  * does. checkRig(id) drives a body through every state in CHAR_STATES and every view and names what is missing or broken
@@ -295,7 +295,7 @@ const CHAR_STATES = [
   ['cheer', { pose: 'cheer', expr: 'shout' }, .6], ['wave', { pose: 'wave' }, .6]
 ];
 const CHAR_MOVED = ['hipC', 'shC', 'head', 'handL', 'handR'], CHAR_FEET = ['footL', 'footR'];   // (the joints a move must stir: CHAR_STATES' move rows; the feet where a body has them)
-const CHAR_VIEWS = ['iso', 'threequarter', 'topdown', 'brawler', 'side'];
+const CHAR_VIEWS = ['iso', 'topdown', 'side'];
 const CHAR_JOINTS = ['hipC', 'shC', 'head', 'handL', 'handR', 'bladeDir'];
 /** something to say by each name a pose may be made of, for a body to answer: checkRig's trial of the names a body says it knows */
 const CHAR_TRY = { hands: [9, 9, 30, 40, 60], L: [9, 9, 30, 40, 60], R: [9, 9, 30, 40, 60], arms: [8, 6, 6, 60, 60], armL: [8, 6, 6, 60, 60], armR: [8, 6, 6, 60, 60], feet: [6, 8, 6], footL: [6, 8, 6], footR: [6, 8, 6], z: 28, at: [5, 5], tilt: [1, .6], turn: .8, roll: .8, over: 1,

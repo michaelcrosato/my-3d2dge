@@ -6,8 +6,8 @@
 //   4. seed that lies dry brings the birds in a few seconds, and is gone when they have been at it; watered, or with him among them, they leave it be
 //   5. what is planted beside the beds swells with its water, and seed thrown where no bed is lies there for the birds
 //   6. all thirty-six at once: it is said, and there are butterflies; and at the reset point the plot is bare again
-//   7. to be seen: the water begins at the spout as it is drawn, in the four views and whichever way he faces, wherever in the yard he tips the can, and how much is left shows over him; the birds sit on the shed's ridge in the
-//      four views, seen from the south
+//   7. to be seen: the water begins at the spout as it is drawn, in every view and whichever way he faces, wherever in the yard he tips the can, and how much is left shows over him; the birds sit on the shed's ridge in the
+//      three views, seen from the south
 // Usage: node tools/build.mjs, then node tools/stations/beds.mjs   (or node tools/stations-test.mjs beds). Pictures: check-output/stations/beds-sow.png, beds-pour.png, beds-flower.png
 import { station, check, every, done } from './lib.mjs';
 
@@ -51,14 +51,14 @@ const A = await S.visit({}, F => { const go = n => { for (let i = 0; i < n; i++)
 check(A && A.open === 36 && A.said && A.flies === 5, 'the whole plot in flower is told, and butterflies come', A); check(A && !A.left, 'and at the reset point it is bare again', A);
 
 console.log('7. to be seen');
-const V7 = (await S.visits(['iso', 'threequarter', 'topdown', 'brawler'].map(view => [{ view }, (F, view) => {
+const V7 = (await S.visits(['iso', 'topdown', 'side'].map(view => [{ view }, (F, view) => {
   const L = F.E.px, line = L.line, rect = L.rect, out = [], P = F.PG; let ends = [], gauge = 0; L.line = function (g, x0, y0, x1, y1, c) { if (c === '#7cc4f0' || c === '#e8f8ff') ends.push([x0, y0]); return line.apply(this, arguments); }; L.rect = function (g, x, y, w, h, c) { if (c === '#58b4f0') gauge++; return rect.apply(this, arguments); };
   for (const [n, x, y, z] of [['the plot', 800, 1100, 0], ['the shelf', 942, 1024, 0], ['the fair', 1216, 1112, 0], ['the stage', 1200, 1016, 12]]) for (const a of [0, Math.PI / 2, 3.9]) {
     P.ready('can'); P.make.THINGS.can.water = 1; F.put(x, y, a, z).tick(20); F.hold('attack').tick(44); let near = 99, all = 0; gauge = 0; for (let i = 0; i < 16; i++) { ends = []; F.tick(1); const s = F.rig.heldAt('spout'), q = s && P.ground('farm').beds.pouring ? F.px(s, F.h) : null; if (!q || !ends.length) continue; all++; near = Math.min(near, ...ends.map(e => Math.hypot(e[0] - q[0], e[1] - q[1]))); }
     F.hold('attack', false).tick(70); out.push({ view, at: n, a, near, all, gauge }); }
   L.line = line; L.rect = rect; return out; }]))).flatMap(r => r || []);
 every(V7, w => w.all >= 14 && w.near < 2.5, 'the water runs, and from the spout'); every(V7, w => w.gauge > 0, 'and how much is left is over him');
-const R7 = await S.visits(['iso', 'threequarter', 'topdown', 'brawler'].map(view => [{ view }, (F, view) => {
+const R7 = await S.visits(['iso', 'topdown', 'side'].map(view => [{ view }, (F, view) => {
   F.put(789, 1022, -Math.PI / 2).tick(60); const b = F.game.screen.buf, d = b.getContext('2d').getImageData(0, 0, b.width, b.height).data, B = F.PG.ground('farm').beds.birds.filter(q => q.st === 'sit'), seen = B.filter(q => { const [x, y] = F.px([q.x, q.y, 0]); let n = 0; for (let Y = 0; Y < b.height; Y++) for (let X = Math.max(0, Math.round(x) - 7); X < Math.min(b.width, x + 8); X++) { const i = (Y * b.width + X) * 4; if (Y < y && d[i + 2] > d[i] + 45 && d[i + 2] > d[i + 1] + 18) n++; } return n >= 8; }).length; return { view, sit: B.length, seen };   // (blue, over the place it sits above: nothing else is, there)
 }, view]));
 every(R7, r => r && r.sit === 5 && r.seen >= 4, 'the birds are seen on the ridge');

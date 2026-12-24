@@ -6,7 +6,9 @@
 //   2. sfxBody: the floor chooses (stone, planks, soft, water), or what a crash says it went into; the heavier the deeper, the
 //      harder the louder; a skeleton rattles
 //   3. sfxRun: once each `every` of the way whatever the steps, forward or back; quicker, higher and louder with speed
+//   4. every name given to sfx, sfxAt and sfxRun anywhere in the game's sources is a sound the page has: one that is none is silence, and a line in a console nobody reads
 // Usage: node tools/build.mjs, then node tools/hands/heard.mjs [--file <a built page>]   (no browser; exit code 1 on a failure)
+import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { open } from '../page.mjs';
@@ -42,4 +44,11 @@ console.log('3. what turns or rolls');
 const run = (step, k, n = 240) => { const o = there(0), T = []; const C = heard(() => { for (let j = 0; j < n; j++) if (H.run(o, 'hnd_cart', step, 24, k)) T.push(j); }); return { n: C.length, T, o: C[0] && C[0][1] }; };
 const slow = run(.5, .2), fast = run(2, .9), back = run(-2, .9), fine = run(.25, .2, 480); ok(slow.n === 5 && fast.n === 20 && back.n === 20 && fine.n === 5 && slow.T.length === 5, 'once every 24 units, whatever the steps, and back as well', [slow.n, fast.n, back.n, fine.n]);
 ok(fast.o.pitch > slow.o.pitch && fast.o.vol > slow.o.vol, 'faster is higher and louder', [slow.o, fast.o]); { const o = there(0), C = heard(() => { for (let j = 0; j < 48; j++) { H.run(o, 'hnd_cart', 1, 24); H.run(o, 'hnd_chain', 1, 12); } }); ok(C.filter(k => k[0] === 'hnd_cart').length === 2 && C.filter(k => k[0] === 'hnd_chain').length === 4, 'two of them on one thing, each by its own way', C.map(k => k[0])); }
+console.log('4. every sound asked for is one there is');
+{ // (the words of a call's own argument: sfxAt(e < 2 ? 'a' : 'b', at) asks for a or b. Not what is compared with, nor what another call in it is given (isHis('shield') ? ...), nor a piece of a name put together as it is asked for; nor a sound that is made there and then, [{ wave: ... }])
+  const dir = join(root, 'src/emberdeep'), asked = new Map(); for (const f of readdirSync(dir).filter(f => f.endsWith('.js'))) {
+    const s = readFileSync(join(dir, f), 'utf8'); for (const m of s.matchAll(/(?<![\w$])(sfx|sfxAt|sfxRun)\(/g)) {
+      if (/function\s*$/.test(s.slice(Math.max(0, m.index - 12), m.index))) continue; const args = ['']; let d = 0, q = ''; for (let i = m.index + m[0].length; i < s.length; i++) { const c = s[i]; if (q) { args[args.length - 1] += c; if (c === '\\') args[args.length - 1] += s[++i]; else if (c === q) q = ''; continue; } if (c === "'" || c === '"' || c === '`') q = c; else if ('([{'.includes(c)) d++; else if (')]}'.includes(c)) { if (!d--) break; } else if (c === ',' && !d) { args.push(''); continue; } args[args.length - 1] += c; }
+      const own = (args[m[1] === 'sfxRun' ? 1 : 0] || '').trim(), a = (/^[[{]/.test(own) ? '' : own).replace(/[\w$.]+\([^()]*\)/g, '').replace(/[=!]==?\s*(['"])[^'"]*\1|(['"])[^'"]*\2\s*[=!]==?/g, ''); for (const w of a.matchAll(/(\+\s*)?(['"])([\w:-]+)\2(\s*\+)?/g)) if (!w[1] && !w[4]) asked.set(w[3], f + ':' + s.slice(0, m.index).split('\n').length); } }
+  const none = [...asked].filter(([n]) => !Object.hasOwn(A.presets, n)); ok(asked.size > 150 && !none.length, `${asked.size} of them in the sources, each one of the page's ${Object.keys(A.presets).length}`, none.length ? none : asked.size); }
 ok(!page.errors.length && !X.game.errors.length, 'no error in the page', page.errors.slice(0, 2)); console.log(fails ? `heard: FAILED (${fails})` : 'heard: all passed'); process.exit(fails ? 1 : 0);

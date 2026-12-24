@@ -3,7 +3,7 @@
 // line with every change (tools/ed-syntax.mjs, a quick check), and once more by tools/title-test.mjs.
 //   1. the playground is one name     93-playground.js holds PG and nothing beside it. The home leaves out what PG holds and no more: a table, a helper or a listener next to it would be in it (the build stops on this one)
 //   2. it is asked in its own mode    another part asks PG for something only where ED.mode is 'playground', and says so right there: an if, a ? :, an && or a ||, an early way out before it. In the home PG is the door
-//                                     (PG_DOOR, 93-door.js), which has the two places to go in by and nothing else, and a guard like 'PG.art && PG.art(id)' only hides that the picture is missing
+//                                     (PG_DOOR, 93-door.js), which has the way in and nothing else, and a guard like 'PG.art && PG.art(id)' only hides that the picture is missing
 //   3. nothing is kept for it alone   what the other parts hold that only the playground names: some helpers (FEW characters), not its tables. They belong inside it, whatever file they are in
 // What only the playground files under a name (a shape, a sound, a pose), and another part asks for, is seen where it is filed: tools/title-test.mjs, 3.
 import { parse } from 'acorn';

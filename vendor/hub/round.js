@@ -93,11 +93,12 @@ export const MOMENTS = Object.freeze({
 
 /**
  * The challenges longer than a moment (the session protocol, *Challenges*): a hub:short, hub:medium or hub:long tag
- * each, "ID VERB GOAL", and the time its round ends at. A round of one short challenge is dealt in the moments mode;
- * medium and long ones are read and kept for the rounds that will deal them.
+ * each, "ID VERB GOAL", and the time its round ends at. The moments mode deals them too, one a round.
  */
 export const CHALLENGES = Object.freeze({ short: 150_000, medium: 300_000, long: 600_000 });
 export const CHALLENGE_KINDS = Object.freeze(Object.keys(CHALLENGES));
+/** Every kind of challenge a round in the moments mode can deal, shortest first: three moments in a row, or one of the others. */
+export const KINDS = Object.freeze(['moment', ...CHALLENGE_KINDS]);
 
 const MOMENT_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
@@ -196,8 +197,11 @@ export function hasMoments(game) {
   return momentsOf(game).length >= minimum;
 }
 
-/** Whether the moments mode has something to deal a game in: enough moments for a round (hasMoments), or a short challenge. */
-export const hasChallenges = (game) => hasMoments(game) || challengesOf(game, 'short').length > 0;
+/** The kinds of challenge a game can be dealt in (KINDS): moments when it has enough for a round (hasMoments), the others when it has one. */
+export const kindsOf = (game) => KINDS.filter((kind) => (kind === 'moment' ? hasMoments(game) : challengesOf(game, kind).length > 0));
+
+/** Whether the moments mode has something to deal a game in, of any kind. */
+export const hasChallenges = (game) => kindsOf(game).length > 0;
 
 /** mulberry32, as the client's: numbers in [0, 1), the same sequence everywhere for the same 32-bit start. */
 function generator(a) {
@@ -229,15 +233,22 @@ export function pickMoments(moments, seed, count = MOMENTS.perRound) {
   return deck.slice(0, count);
 }
 
+/** What a round deals when nothing says which kinds: the quick ones, and only a game with neither its longer ones. */
+const QUICK = ['moment', 'short'];
+
 /**
  * What a round in the moments mode plays (the session protocol, *Challenges*): three of the game's moments, or one of
- * its short challenges, picked by the seed, so every seat agrees. A game with both takes turns by the seed.
+ * its other challenges, picked by the seed, so every seat agrees. `kinds` says which of KINDS it may be (Solo's
+ * Moments deals moments alone, its Short short challenges alone); with none given, QUICK. A game with several of them
+ * takes turns by the seed. Empty when the game has none of them.
  */
-export function pickChallenges(game, seed) {
-  const moments = hasMoments(game) ? momentsOf(game) : [];
-  const shorts = challengesOf(game, 'short');
-  if (moments.length && (!shorts.length || (seed >>> 0) % 2 === 0)) return pickMoments(moments, seed);
-  return shorts.length ? pickMoments(shorts, seed, 1) : [];
+export function pickChallenges(game, seed, kinds = null) {
+  const has = kindsOf(game);
+  const asked = kinds?.length ? has.filter((kind) => kinds.includes(kind)) : has.filter((kind) => QUICK.includes(kind));
+  const from = asked.length || kinds?.length ? asked : has;
+  if (!from.length) return [];
+  const kind = from[(seed >>> 0) % from.length];
+  return kind === 'moment' ? pickMoments(momentsOf(game), seed) : pickMoments(challengesOf(game, kind), seed, 1);
 }
 
 /* --- every way a game plays together (hub:multiplayer) ------------------------- */
@@ -349,13 +360,13 @@ const rangeOf = (text) => {
  * hub:session-mode tag names; one that names no local modes has one screen's,
  * from hub:players and its co-op or versus tag. Online modes are listed
  * whatever hub:session says: whether a session can deal one is the hub's call.
- * Moments are listed only for a game with the moments a round needs, and they
+ * Moments are listed only for a game with the challenges a round needs, and they
  * add to a game's modes: one whose hub:multiplayer names moments and no other
  * online mode still plays the mode its session tag names, as it did before
  * (an older race game keeps its unseeded start).
  */
 export function modesOf(game) {
-  // Moments are a mode only for a game that has what a round needs: enough moments, or a short challenge.
+  // Moments are a mode only for a game that has what a round needs: enough moments, or another challenge.
   const declared = (game?.multiplayer ? parseMultiplayer(game.multiplayer).modes : []).filter((m) => m.where !== 'moments' || hasChallenges(game));
   const online = declared.filter(isOnline);
   const local = declared.filter((m) => !isOnline(m));

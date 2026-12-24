@@ -31,7 +31,7 @@
 // tags and ${...} are taken out) and a space, a capital or a leading or trailing space: 'Talk', 'click to talk', ' damage',
 // 'DODGE', `${n} kills`. Passed over: a word of lower case letters alone (an id, a key, an event: 'phys', 'lot:bag');
 // camelCase, key codes (KeyW, Pad3, PadRAxisLeft, Escape), CONSTANT_NAMES, colours, CSS, selectors, URLs and paths, 'use strict'; a
-// row of a map ('..hW.....'), an id with a set's name before it (LAB:mocap-lab), what a shape is (E.SHAPES.x = { about }: its author's); a
+// row of a map ('..hW.....'), what a shape is (E.SHAPES.x = { about }: its author's); a
 // property's key; a literal compared (===, case, in) or matched (includes, startsWith, split, replace); what is thrown,
 // logged (console.*, E.warn, game.fail) or handed to the DOM's plumbing (querySelector, createElement, addEventListener, classList, a
 // setAttribute's name, className, style, but a style: of words and no colon, a character's, counts); the id and the
@@ -49,7 +49,7 @@ import { ID, engineAll, labsLines, rtlFlips } from './lines.mjs';
 const args = process.argv.slice(2), flag = k => args.includes('--' + k), opt = k => { const i = args.indexOf('--' + k); return i >= 0 ? args[i + 1] || '' : ''; };
 const root = join(dirname(fileURLToPath(import.meta.url)), '..'), dir = opt('dir') ? resolve(opt('dir')) : join(root, 'src/emberdeep');
 const STAY = ['01-tune.js', '62-developer.js'];   // the developer's tuning and tools pages: English, out of the block
-const LEFT = { '92-gallery.js': ['HERO', 'YARD', 'QUATERNIUS', 'MESH2MOTION', 'CMU'] };   // no words, and nothing but a reader tells: the captured sets' names in window.MOCAP (--strict passes over them; an entry the code has lost is a problem)
+const LEFT = {};   // { file: [text, ...] }: no words, and nothing but a reader tells (--strict passes over them; an entry the code has lost is a problem)
 let parse; try { ({ parse } = await import('acorn')); } catch (e) { console.error('ed-words: acorn is not installed: run npm ci'); process.exit(2); }
 
 // the parts, joined as the page joins them (one classic script), and each one's first line in it
@@ -137,7 +137,7 @@ function wordy(raw) {
   if (!/\s/.test(s)) {   // one token, nothing round it
     if (!/[A-Z]/.test(t)) return false;   // an id, a key, an event, a sound: 'phys', 'lot:bag', 'swing2'
     if (/^[a-z][a-z0-9]*[A-Z]\w*$/.test(t) || KEYCODE.test(t) || /^[A-Z][A-Z0-9]*(_[A-Z0-9]+)+$/.test(t)) return false;   // camelCase, key codes, CONSTANTS
-    if (/^\.[.\w]+$/.test(t) || /^[A-Z]+:[a-z][\w-]*$/.test(t)) return false;   // a map's row ('..hW.....'), an id with a set's name before it ('LAB:mocap-lab')
+    if (/^\.[.\w]+$/.test(t)) return false;   // a map's row ('..hW.....')
     if (/^[a-z]{2,3}(-[A-Za-z0-9]{2,8})+$/.test(t) || /^[\w.-]+\/[\w./-]+$/.test(t) || /^\w+(\.\w+)+$/.test(t) && /[a-z]\.[a-z]/.test(t) && !/^[A-Z][a-z]+\.$/.test(t)) return false;   // a language's code, a path, a.b.c
   }
   return true;
@@ -308,7 +308,6 @@ async function lookThrough() {
   await visit('#depth-1', async (X, tick, look) => { for (let d = 2, last = planned(X); d <= last; d++) { X.game.go('level', { depth: d }, { fade: 0 }); await tick(4); look('depth ' + d); } X.goTown(); for (let i = 0; i < 90 && X.ED.mode !== 'town'; i++) await tick(1); await tick(3); look('town'); });
   await visit('#playground/yard/wanderer/new', async (X, tick, look, t) => {
     for (const id of Object.keys(X.PG.spots)) { X.PG.spot(id); X.PG.howto(id); t('playground.sign.' + id); await tick(1); look('the yard, at ' + id); } X.PG.pauseRows(); X.PG.helpGroups(); look('the playground\'s menu and help');
-    X.game.go('playside', { place: 'side', hero: 'wanderer' }, { fade: 0 }); await tick(2); for (const id of Object.keys(X.PG.spots)) { X.PG.spot(id); X.PG.howto(id); t('playground.sign.' + id); look('the side course, at ' + id); }
   });
   await visit('#gallery', async (X, tick, look) => { for (const reel of X.GAL.reels) { X.galOpen(reel); X.galReset(); const n = X.galItems().length; for (let i = 0; i < n; i++) { X.GAL.i = i; X.galReset(); await tick(1); look(`the Gallery, ${reel}, entry ${i + 1}`); } } });
   console.log(`ed-words --shown: the page looked at in ${places} places${found.size ? '' : ', every line it asks for is one'}`); if (found.size) console.log([...found].map(([id, at]) => `  ${id}  ${at}: no such line, a player reads its id (the part's .lines.json)`).join('\n')); if (errors.length) console.log('  the walk met an error:\n    ' + [...new Set(errors)].slice(0, 5).join('\n    '));

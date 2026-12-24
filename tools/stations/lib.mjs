@@ -11,12 +11,12 @@
 // node tools/build.mjs first; then node tools/stations/<name>.mjs runs one alone, --file <a built page> on another build.
 // What runs in the page is a function sent there as its text: it knows F, the hand in the page (tools/ed-page.mjs, its header lists the calls: go, press, until,
 // watch, act, prompt, words, hand('L'), near(p), shot('name') ...), its second word and the page, and nothing of the file it is written in.
-// station(id, { side })   the station's name in the yard, or with side: true on the side course ->
+// station(id)             the station's name ->
 //   visit(o, fn, arg)     a page of its own at the station's address, a second and a half after it opened, and what fn(F, arg) gives back there. o: hero ('wanderer'),
 //                         size (1, .5, 1.5, 2: the yard's), view ('iso'), version ('new'), query, into (seconds)
 //   visits(list)          several side by side: [[o, fn, arg], ...] -> what each gave
 //   stands(heroes)        at its address he is at its reset point, at rest, facing it, its own sign the nearest, its how-to lines whole: checked for each hero (all three)
-//   walkUps(o, fn)        (the yard's) he is put so far from a thing on each side and walks at it until its prompt shows; on that frame the stick is let go and the key pressed, and fn(F, w)
+//   walkUps(o, fn)        he is put so far from a thing on each side and walks at it until its prompt shows; on that frame the stick is let go and the key pressed, and fn(F, w)
 //                         goes on from there. o: prompt: the id, or several; from: sides of it by the compass (['n', 'e', 's', 'w']; a wall's thing has fewer) or degrees;
 //                         to: F => the thing or its point (without it the one straight ahead of the reset point that the prompt is for); press ('interact'; null: none); sizes ([1, .5, 2]); far (44; nearer where that is no floor); held (0: seconds he
 //                         still pushes after the press); heroes (['wanderer']), views (['iso']), secs (4: to get there). -> a row a walk: { hero, view, size, from,
@@ -42,13 +42,13 @@ export function done() { if (told.length) check(false, 'nothing went wrong in th
 /** the runner's: the browser every file shares, shut */
 export const close = async () => { if (browser) await (await browser).close(); browser = null; };
 
-export function station(id, { side = false } = {}) {
+export function station(id) {
   /** a page at the station; what fn gives there. An error in it is the case's: printed, and null */
   async function visit(o = {}, fn = () => null, arg) {
-    const { hero = 'wanderer', size = 1, version = 'new', view = 'iso', query = '', into = 1.5 } = o, addr = side ? `playground/side/${hero}/${id}` : `playground/yard/${hero}/${version}/${id}`; let V = null;
+    const { hero = 'wanderer', size = 1, version = 'new', view = 'iso', query = '', into = 1.5 } = o, addr = `playground/yard/${hero}/${version}/${id}`; let V = null;
     try {
       V = await open(await (browser || (browser = launch())), { at: addr, hero, view, query, into, page: FILE }); const there = await V.run((F, [id, size]) => { if (!F.PG.spots[id]) return Object.keys(F.PG.spots); if (size !== 1) F.size(size).spot(id).tick(12); F.zero(); return null; }, [id, size]);
-      if (there) throw new Error(`no station "${id}" ${side ? 'on the side course' : 'in the yard'} (there are ${there.join(', ')})`);
+      if (there) throw new Error(`no station "${id}" in the yard (there are ${there.join(', ')})`);
       const out = await V.run(fn, arg), shots = await V.run(F => F.shots); for (const name in shots) { const file = join(OUT, `${id}-${name}.png`); mkdirSync(OUT, { recursive: true }); writeFileSync(file, Buffer.from(shots[name].split(',')[1], 'base64')); note('picture: ' + file.slice(root.length + 1).replace(/\\/g, '/')); }
       return out;
     } catch (e) { told.push(`${addr}: ${e.message}`); return null; } finally { if (V) { for (const p of V.problems()) told.push(`${addr}: ${p}`); await V.close(); } }
@@ -56,7 +56,7 @@ export function station(id, { side = false } = {}) {
   async function visits(list) { const out = [], left = list.map((q, i) => [q, i]); await Promise.all(Array.from({ length: AT_ONCE }, async () => { for (let q; (q = left.shift());) out[q[1]] = await visit(...q[0]); })); return out; }
   /** its address, for each hero */
   async function stands(heroes = HEROES) {
-    const R = await visits(heroes.map(hero => [{ hero, into: .3 }, (F, [id, side]) => { const s = F.PG.spots[id], h = F.h, how = F.PG.howto(id); return { off: side ? Math.hypot(h.x - s[0], h.z - s[2]) : Math.hypot(h.x - s[0], h.y - s[1]) + Math.abs((h.z || 0) - s[2]), v: Math.hypot(h.vx || 0, h.vy || 0, h.vz || 0), turn: side ? 0 : Math.abs(F.E.angDiff(h.facing, s[3])), sign: F.PG.station, plate: F.line('sign.' + id), how, act: F.act }; }, [id, side]]));
+    const R = await visits(heroes.map(hero => [{ hero, into: .3 }, (F, id) => { const s = F.PG.spots[id], h = F.h, how = F.PG.howto(id); return { off: Math.hypot(h.x - s[0], h.y - s[1]) + Math.abs((h.z || 0) - s[2]), v: Math.hypot(h.vx || 0, h.vy || 0, h.vz || 0), turn: Math.abs(F.E.angDiff(h.facing, s[3])), sign: F.PG.station, plate: F.line('sign.' + id), how, act: F.act }; }, id]));
     const words = s => /[a-z]{2}/i.test(s) && !/^[a-z0-9_]+(\.[a-z0-9_]+)+$/i.test(s) && !/\{key/.test(s);
     R.forEach((r, i) => check(!!r && r.off < 3 && r.v < 1 && r.turn < .05 && r.sign === id && words(r.plate) && r.how.length > 0 && r.how.every(words), `${heroes[i]} at its address: at its reset point, at rest, facing it; its sign ("${r && r.plate}"), its how-to of ${r && r.how.length}`, r || 'no page'));
     return R;

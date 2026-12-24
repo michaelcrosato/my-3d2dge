@@ -34,7 +34,7 @@ const TRS_BOONS = {
     step(h, b, dt) {
       h.potions = 0; if (!TRS_through(h)) { b.at = null; return; }
       if (b.at && Math.hypot(h.x - b.at[0], h.y - b.at[1]) < 10) return; b.at = [h.x, h.y];
-      if ((h.z || 0) < 14) TRS_fires(h, h.x, h.y, 12); sfx('burn', { vol: .3 });
+      if ((h.z || 0) < 14) TRS_fires(h, h.x, h.y, 12); sfxAt('hnd_fire', h, { vol: .3 });
     } },
   /* every chest is cursed, and holds twice */
   greed: { color: '#c060ff', sign: 'skull', ok: (L0, later) => TRS_of(L0).chests.length > 1 && TRS_of(L0).chests.some(later), left: L0 => TRS_of(L0).chests.some(t => !t.st), once: true, take(h, b, L0) { TRS_greed(L0); } },
@@ -125,8 +125,9 @@ E.addAssets({ set: 'trsaltar', format: 1, shapes: {
 function TRS_altar(x, y, facing, boon, stone) {
   return { kind: 'TRS_altar' /* not words */, x, y, r: 9, top: 13, solid: true, hittable: false, keep: true, mapColor: TRS_BOONS[boon].color, facing, boon, stone, lit: 0, took: [], t: 0, ph: (x + y) % 7, update(dt) { TRS_altarStep(this, dt); }, draw(r) { TRS_drawAltar(this, r); } };
 }
-/** who a hero is on every copy of a shared world, and by his seat elsewhere */
-const TRS_who = h => (h.pid !== undefined ? h.pid : heroSeat(h));
+/** who a hero is to whatever remembers that he has had his share of it (an altar, a camp's fire, a tome): in a shared world his player's number, which is one on every copy; else a number of his own, given to him the first time it
+ *  is asked. Never his seat: once its player is gone the next one sits there, who has had nothing yet */
+const TRS_who = h => (h.pid !== undefined ? h.pid : h.TRS_id || (h.TRS_id = ++TRS_ids.n)), TRS_ids = { n: 0 };
 function TRS_altarStep(t, dt) {
   t.t += dt; t.lit = Math.max(0, t.lit - dt * .5); const B = TRS_BOONS[t.boon], open = TRS_offers(t);
   TRS_quiet(() => { if (open && Math.random() < dt * 7) P.add({ kind: 'ember', x: t.x + TRS_r(-11, 11), y: t.y + TRS_r(-6, 6), z: 11, vx: TRS_r(-3, 3), vy: TRS_r(-3, 3), vz: TRS_r(10, 22), drag: .3, max: 1.5, color: B.color }); });

@@ -738,10 +738,5 @@ def('characters', 'dan', {
   preview(h, part) { h.brood = part === 3 ? 6 : 2; return { dan: part === 3 ? 'roar' : null }; },
   titleZoom: [.82, 1.25],
   dollHeight: 40,
-  menuNotes(el, C) {
-    formElement('p', TX('character.dan.menu_notes_1', { hatch: TX('skill.dan_hatch.name'), burst: TX('skill.dan_burst.name') }), el);
-    formElement('p', TX('character.dan.menu_notes_2'), el);
-    const list = formElement('ul', '', el);
-    for (const id of C.skills) { const S = REG.skills[id]; if (S) formElement('li', TX('dan.menu.skill', { skill: S.name, desc: S.desc(1, null) }), list); }
-  }
+  menuNotes: () => [TX('character.dan.menu_notes_1', { hatch: TX('skill.dan_hatch.name'), burst: TX('skill.dan_burst.name') }), TX('character.dan.menu_notes_2')]
 });

@@ -24,9 +24,9 @@
 //  11. random input on a map of many heights, with every option on and with ledge alone: no error, no number that
 //      isn't one, hanging only from a lip that is there; the same seed gives the same run
 // Usage: node tools/moves/mover-ledge.mjs   (needs no build and no browser). Exit code 1 on failure.
-import { load } from '../engine-lib.mjs';
+import { load, ownViews } from '../engine-lib.mjs';
 
-const warns = [], E = load({ modules: [], console: { log() {}, warn: (...a) => warns.push(a.join(' ')), error: (...a) => warns.push(a.join(' ')) } });
+const warns = [], E = ownViews(load({ modules: [], console: { log() {}, warn: (...a) => warns.push(a.join(' ')), error: (...a) => warns.push(a.join(' ')) } }));
 const problems = [], check = (name, ok, detail) => { console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${name}${detail ? ': ' + detail : ''}`); if (!ok) problems.push(name + (detail ? ': ' + detail : '')); };
 const DT = 1 / 120, f1 = v => (+v).toFixed(1), f2 = v => (+v).toFixed(2), near = (a, b, e = .01) => Math.abs(a - b) <= e;
 const TYPES = { 1: { h: 48 }, 2: { h: 12 }, 3: { h: 24 }, 4: { h: 100 }, 5: { h: 36 }, 6: { h: 220 }, 7: { h: 60 } };
@@ -330,7 +330,7 @@ console.log('\nMover ledges (engine/my-3d2dge.js, section 17j)\n');
   check('hand over hand: each lifts off the lip in its turn, never both at once', liftL > 10 && liftR > 10 && both === 0, `left off ${liftL} steps, right ${liftR}, both ${both}`);
   const end = R.t[R.t.length - 1], ie = idle.t[idle.t.length - 1], dh = Math.max(...[0, 1, 2].map(k => Math.max(Math.abs(end.hl[k] - ie.hl[k]), Math.abs(end.hr[k] - ie.hr[k]), Math.abs(end.fl[k] - ie.fl[k]), Math.abs(end.fr[k] - ie.fr[k]))));
   check('at rest again its hands and feet are where they are for a body that never moved along the lip', dh < .05, `${f2(dh)} off at most`);
-  const VIEWS = ['iso', 'threequarter', 'topdown', 'brawler', 'side', 'overhead']; let err = null; const n = {};
+  const VIEWS = ['iso', 'steep', 'topdown', 'low', 'side', 'overhead']; let err = null; const n = {};
   const mid = sim({ o: { climb: false }, go: jumpAt(i => i < 200 ? still : south), steps: 330 });
   for (const v of VIEWS) { try { const g = pen(); mid.rig.draw(g, 100, 100, E.VIEWS[v]); n[v] = g.calls.length; if (!g.calls.every(c => [c.x, c.y, c.w, c.h].every(Number.isFinite))) err = v + ': a pixel that is no number'; } catch (e) { err = v + ': ' + e.message; } }
   check('a figure in mid-shimmy is drawn in every view without error', !err && VIEWS.every(v => n[v] > 50), err || VIEWS.map(v => `${v} ${n[v]}`).join(', '));

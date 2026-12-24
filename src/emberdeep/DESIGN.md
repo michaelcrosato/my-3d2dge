@@ -62,11 +62,16 @@ The **core** files are:
 58-way-down.js      the leap into the waystone, how each theme lands a hero (def('landings')), the step through a portal, the line of light who blinks goes by (Hands: the way down, and in)
 59-opening.js       the first two depths of whoever begins: which levels they are, what is laid out in them, the signs that stand for words (Hands: the opening)
 60-ui-core.js       UI kit (UI.def/open/close, hot(), button, tipBox, panelBox, menuKeys), HUD, minimap, the pause,
-                    death and waystone panels (Settings, the HTML window for everything, is 64-menu.js)
+                    death and waystone panels
+60a-rows.js         a window of rows: switches, bars, choices and their lists, numbers typed, buttons, keys to bind (`Rows`); Settings is made of them
+61-controls.js      the keys and buttons, the touch buttons, a binding being chosen; Settings' Controls page
+62-developer.js     Settings' Tools and Tuning pages, the inspectors, what the screen says of a switch in force
+63-character-menu.js the character select, behind the title's NEW GAME
+64-menu.js          Settings: its pages and tabs, the search, the foot, a sheet of words to copy or paste (Where everything is: the menus)
 70-audio.js         extra sfx (zap freeze portal clang thud crack bloop roar chime slash slash2), songs: town deep deep2 title
 71-hands.js         what hands do, heard and told: the sounds hnd_*, sfxAt(), sfxBody(), sfxRun(), handsEvent() (Hands: sounds and events)
 72-music.js         four instruments and a crowd for the synthesizer, a song with a part for whoever plays: musicPart(), musicFlourish(), musicCall() (Hands: the yard)
-85-join.js          players joining on one device: PLAY TOGETHER's lobby, drop-ins, a save each, a guest's pause, a lost pad, Controls' Player tabs (Several heroes)
+85-join.js          players joining on one device: MULTIPLAYER's lobby, drop-ins, a save each, a guest's pause, a lost pad, Controls' Player tabs (Several heroes)
 86-party.js         two to four heroes on one screen: falls and raising, the waystone's wait, the camera's frame and the leash, plates and rings (Several heroes)
 87-versus.js        versus in the Proving Grounds: trial heroes, the blows between them, lives and knock-outs, the clock, the result (Several heroes)
 88-split.js         the split screen: a view, a camera and a HUD for each hero, what is drawn once over them (Several heroes)
@@ -112,7 +117,7 @@ Converting a core file's words is allowed: the core is closed to new content, no
     `18-characters` character, characters; `20-hero` hero; `21-codex` codex; `22-char-dan` dan; `23-executions` execution; `23b-throw` hurl; `24-moves` move; `25-skills-core` slot; `26-skills-melee` melee;
     `28-progression` tree (passives, P), skills (the skills panel, K); `29-codex-skills` codex_skills; `30-monsters-core` monsters; `31-monsters` bestiary; `32-wardens` warden; `33-beasts` beast; `35-bosses-core` bosses;
     `36-bosses` arena; `40-loot-core` item (rarity, slot, grade, deep, name), loot; `41-loot` pickup; `42-inventory` bag, smith, vendor, mystic, stash; `45-mechanics-core` mechanics; `48a-hands-a` light; `50-levels-core` depth;
-    `53-scenes` room; `54-treasure` treasure; `54b-altars` altar; `54c-braziers` brazier; `54c-hound` hound; `54d-banner` banner; `55-town-core` npc; `56-town` town; `56a-animals` animals; `56b-town-life` home; `57-quarter` quarter; `60-ui-core` hud, ui, pause, death, waystone, card;
+    `53-scenes` room; `54-treasure` treasure; `54b-altars` altar; `54c-braziers` brazier; `54c-hound` hound; `54d-banner` banner; `55-town-core` npc; `56-town` town; `56a-animals` animals; `56b-town-life` home; `57-quarter` quarter; `60-ui-core` hud, ui, pause, death, waystone, card; `60a-rows` rows;
     `61-controls` controls, action (the engine reads `action.<action>` itself for its controls screen and touch buttons); `63-character-menu` chooser; `64-menu` menu;
     `85-join` join (the lobby, a player's card, his pause's way out, his Controls page); `86-party` party; `87-versus` versus; `89-feelings` feel; `90-scenes` title, scene; `91-reel` moment (a moment's goal and progress:
     `moment.<id with _>.goal`); `92-gallery` gallery; `93-autopilot` autopilot; `93-door` door; `93-playground` playground; `95-perf` perf; `96-hero-manners` manners; `97-rumble` rumble; `98-hub-card` lineup; `98-net` net; `98-hub` round;
@@ -598,6 +603,14 @@ The thing's row (`def('moves', ...)`, `gives: 'hand'`) is for the other two and 
   - `startAction(h, { name, update(dt) -> keep, rig: {...}, moveK, cancel, face, z, ghost, speed, free, draw(r), end() })`, and the flags that say what others need to know of it (the file's head).
   - `rig` fields go straight into `Humanoid.update`: `attack` (an E.Attack state), `pose`, `air`, `dash`, `run`, `down`, `expr`, `stance`, `point`, `aim`.
 - **Stats**: `statSource((h, add) => add('incFire', 10))` adds a source. Stat keys are listed in STATS (15-stats.js). Temporary buffs go in `h.buffs.push({ id, name, color, t, stats: {...} }); computeStats(h)`.
+- **The three views** (`VIEW_IDS`, 60-ui-core.js; V, or Settings, Graphics; the owner's three, 2026-12-23): isometric, top-down and from the side.
+  From the side (the engine's section 13g) the world is cut open at one line, under the hero whose view it is (`sideLine`, 90-scenes.js; of a party on one picture whoever stands nearest the eye; in a talk or a scene
+  where the camera looks), and he walks into the picture and out of it by up and down. What is drawn goes through that by itself, with three things to know:
+  - scenery gives way before the line: the map's walls, `r.shape` and `r.prop` do unasked, a `r.queue` of your own says `gives: true` (a fire on a brazier); a body or an effect stays;
+  - what lies flat is edge on: `r.groundDisc`, `r.groundRing` and `r.groundArc` are drawn as what they cover of the line, a polygon of your own on the floor is not seen;
+  - what hangs over a thing (a bar, a name, a label) asks `r.shows(x, y, z)` first, and `view.toGround` is null: a point of the ground is `game.mouseGround()`'s, on the line.
+  The mouse over a foe means him, wherever he stands into the picture (`sideAim`, 20-hero.js); an arrow in the earth under a foe, an item, a person or a way on says which way it is from the line (`sideMarks`, 90-scenes.js);
+  the minimap is drawn from above, the line across it; the distance takes on `map.air`, a depth's own dark or the dusk over the town.
 - **UI kit**, inside an `r.overlay(g => ...)` or a panel's `draw(g, x, y, w, h)`:
   - widgets: `button(g, x, y, w, h, label, onClick, {focus, disabled, tip, color, active})`, `hot(x, y, w, h, { click, rclick, tip: lines | fn })`;
   - drawing: `tipBox(g, lines, x, y)`, `panelBox(...)`, `E.ui.box`, `E.font.text(g, s, x, y, color, { font: 'tiny', align, outline, shadow })`;
@@ -664,7 +677,7 @@ A part plays and tells these, and makes none of its own while one here says it. 
   - SKILLS plays every `REG.skills` entry on straw training dummies (the `dummy` archetype).
   - BESTIARY plays every archetype except bossBody ones: it walks in, attacks the hero and dies.
   - POSES is the hero's pose vocabulary.
-  - PLAYGROUND opens the playground's two places (below, `93-playground.js`); CLIPS plays every captured clip the page carries, by name.
+  - CLIPS plays every captured clip the page carries, by name.
   - Your content shows up there automatically, so make it look good there too.
 - `93-autopilot.js`: `botOn(h)` or `__ed.bot(true)` lets an autopilot drive the hero through a virtual input (`h.bot.input`).
   `__ed.botRun({ to: N, speed: 3 })` plays depth after depth and logs time, level, deaths and kills in `__ed.BOT_RUN.log`.
@@ -822,7 +835,7 @@ A part plays and tells these, and makes none of its own while one here says it. 
   A theme gets them from its `SCENES` entry there (`scenes`: each `{ w, edge, parts: [[id, u, v, o]] }`; `scatter`).
 - **The Lantern Quarter** (56-town.js; D136, `git show c90d6af:docs/HANDOFF-MUSEUM.md`): Emberhold is 64 x 40 cells.
   Past the old town's 48, where its east wall stood, the archway's two gate pillars span a lane of setts that climbs, lamp after lamp, from the well's path to a square on the north edge:
-  the Hall of the Road and the Workshop, the Notice Board between their doors.
+  the Hall of the Road and the Workshop.
   The town's people keep their rounds in the old 48 x 40.
   The town's `L.quarter` says where each piece lies; `TOWN.kit` lends the town's painters, shapes, lights and sounds to the rooms.
 - **The houses you walk into** (57-quarter.js; D135): a house is the town scene with another map.
@@ -850,27 +863,23 @@ A part plays and tells these, and makes none of its own while one here says it. 
   Past the hall's five slots the rest stand in the annex (`INSIDE.annex`, through an arch in the north wall: the Annex rule, D123).
 - **The Workshop's stations** (57-quarter.js; `git show c90d6af:docs/HANDOFF-MUSEUM.md` 3.5): the labs, chosen by the page each entry's play-file route opens (its `pid`; `QTR_workshop`):
   the 2D kit (the shooter's page, `?play=shooter`) the great anvil and its hearth (the hero's swing near it strikes sparks:
-  BUS `strike`), the first 3D kit (`?play=3d-action`) a door ajar on a 3D world's light, the Tools the Asset Lab's shelf of samples (a crystal turning) and the Mocap Lab's stage of walking markers,
+  BUS `strike`), the first 3D kit (`?play=3d-action`) a door ajar on a 3D world's light, the Tools the Playground's mannequin and the Asset Lab's shelf of samples (a crystal turning),
   a Temporary prototype a scaffold with its question (`QTR_WS.spare`).
   Stations are pieces on the floor (`plinth: false`), drawn at the thing's level.
   Every other kit is folded into its kind's station (D133; the 3D shooter at the door): its panel opens at its host's by `#at/<key>` only.
-  The Notice Board stands before the door: USE (Read) opens the `inbox` panel, the notes to check in pages, each opening its note's panel:
-  PLAY (it marks the note tried), its links, Mark tried or untried, Copy a note (the note's title, the build, its route;
-  where the clipboard refuses, and in a recorded session, the `copybox` window with the text selected), All notes.
-  The tried marks are the hall's (D129: `front:tried`, an FNV-1a hash of the note's words and route with the version it was tried on), so marks set in the hall show here.
-  The Board, outside too, glows amber while a note is left to try (`TOWN.notesLeft`).
 - **The play file's home** (D139; `tools/play.mjs`): at the play file's root Emberdeep's page is written over the root as a pick is, its title the first paint, the address's hash kept (every route above works there;
-  at the root `#check` and `#list` are the list's own, so the inbox's address there is `#board`).
+  at the root `#list` and a section's id, such as `#kits`, are the list's own).
   `TOWN.playFile()` tells the play file's copy from the game's own file (its Labs page's address, which the play file's build rewrites to its way home);
-  there the title adds Every page and To check, and Settings' Every page opens `?list`.
+  there Settings' Every page opens `?list`.
   A boot that fails (no `window.__ed` once written, a boot step that fails, a boot that doesn't end in 30 s of the page's visible time, or no step of the game in 3 s after it) falls back to the list.
   Emberdeep's page, after the shared parts it refers to, is the first thing in the file after its head, and opens as soon as it is in (`__play.come`, D251);
   the engine, its first part, has run by then (`__play.first`), and the game's script has been read (`__play.read`).
 - **What the home goes without** (`tools/play.mjs`, THE PLAYGROUND APART; `tools/shed.mjs`; `node tools/title-test.mjs`): a visitor waits for every byte of it before the title, so what it never needs comes after it in the file.
-  That is the playground (93-playground.js and its lines), and every class of the engine's that no part but the playground makes (`E.Mover`, `E.Platformer`), with what hangs on it.
+  That is the playground (93-playground.js and its lines), and every class of the engine's that no part but the playground makes (`E.Mover`), with what hangs on it.
   There `PG` is the door (`PG_DOOR`, 93-door.js): going in writes the playground's address, and the play file, which opens what its address names, is read again as Emberdeep's whole page.
   The door asks first whether the file can be had, and there is a way back for as long as he waits (Esc, ○, a button, by himself after ten seconds), so a line that is lost costs him nothing;
   and what it wrote in the address is taken out as he goes on from there, so a page loaded again opens the game.
+  Every way out leads to the title, the last row of the playground's menu too.
   A recorded or replayed session has the whole page from its start. `examples/emberdeep.html`, which most suites play, is always whole. So, for whoever writes a part:
   - the other parts know the playground by `PG` alone, and ask it for something only while `ED.mode` is `'playground'`, saying so right there (`if (ED.mode === 'playground') ...`).
     `node tools/ed-syntax.mjs` names the part and the line that do not (`tools/home-rules.mjs`), with every change;
@@ -879,9 +888,9 @@ A part plays and tells these, and makes none of its own while one here says it. 
   - a class of the engine's (`new E.Mover(...)`) can be used anywhere: the home has it from the build on that finds it said.
   Opened by 52in1 for a round, the root is its home whatever the address says; there a boot that fails tells the hub, which skips the copy (D250).
 - **The quarter's words** (D140): every word of the Lantern Quarter is a line, read with `E.t(id, values, the English)` so no id ever shows.
-  Its own are `57-quarter.lines.json` (`quarter.*`, each with a note for its translator: the houses, the signs over the doors and the Board's, the plates, the uses' prompts and touch words,
-  the panel's and the inbox's words and buttons, Copy a note's box, the lens's views, the Waystone Hall's exhibit, Wren); the list's prose is its `labs.*` lines (`QTR_say(entry, field)`, `QTR_secTitle`, `QTR_linkLabel`;
-  the entries themselves stay English, since a note's tried mark hashes its words).
+  Its own are `57-quarter.lines.json` (`quarter.*`, each with a note for its translator: the houses, the signs over the doors, the plates, the uses' prompts and touch words,
+  the panel's words and buttons, the lens's views, the Waystone Hall's exhibit, Wren); the list's prose is its `labs.*` lines (`QTR_say(entry, field)`, `QTR_secTitle`, `QTR_linkLabel`;
+  the entries themselves stay English).
   A new word in the quarter is a new line in that file (quarter-test's group 7 fails on one the code reads that the file lacks, or one drawn in English under `?lang=en-XA`).
   The play file's head carries the block and the boot puts it, with any translations beside it (a `game-translations` block, made by hand: 52in1 translates nothing, D253), into Emberdeep's page:
   a translation of any of Emberdeep's lines shows there, listed in the head or not.
@@ -903,26 +912,23 @@ A part plays and tells these, and makes none of its own while one here says it. 
   Since Part C it plays the hub's online rounds: Sessions (52in1), below.
 - **The gallery's MOVES reel** (92-gallery.js): the engine's actions on the hero on a little set (a stone block and a low wall drawn with `r.box`, built to face the camera in any view):
   the execution and the takedown on real monsters, getting up, climbing up and down, hopping down, vaulting, a roll.
-- **The playground** (93-playground.js, its header the manual; the Gallery's PLAYGROUND reel, `#playground`; D259): every move a hero can make, to try in the hands, with Emberdeep's own heroes.
+- **The playground** (93-playground.js, its header the manual; the title's PLAYGROUND, `#playground`; D259): every move a hero can make, to try in the hands, with Emberdeep's own heroes.
   It answers two questions. For Emberdeep: does a new animation beat the one the game plays now (the new run kept, the new swing not)?
   For a builder of another game: what can a body do, and what captured movement is there to play?
-  Two places, the top-down yard (an Emberdeep world) and the side course (`#playground/side`, E.Platformer), and in the yard two versions of the same hero, switched with G (the touch bar's GAME / NEW) where he stands:
+  One walled yard, an Emberdeep world seen as the game's own places are (V: isometric, top-down, from the side), and in it two versions of the same hero, switched with G (the touch bar's GAME / NEW) where he stands:
   *as in the game*, the game's own hero code (updateHero and worldStep, the game's keys, skills, dodge, potion and swimming, training dummies to swing at;
   what the game does not do he does not do there either), and *the new moves*, the same body on E.Mover's analog body with the natural gait:
   every move the engine has and the yard's things, some of them captured (`src/mocap/sets/yard.js`, `MOCAP.YARD`).
+  Every clip of that set has a part there: those that belong to no work are cards in a hat by the fair's stage (`CARDS`: he acts one and the fair guesses), so a clip that joins the set gets a card or a use (`tools/stations/charades.mjs`, 6).
   N (the touch bar's HERO) takes the next hero.
-  The side course is the new moves only: Emberdeep is not played from the side.
-  Its east end (past the wall jump's shaft) shows what else E.Platformer has, each at a station with an address:
-  a ladder and one-way planks, a hill with momentum (the run downhill, the roll, the charge), ice and a belt (a tile's `friction` and `carry`), an air jump, a dash and the wall cling;
-  the four that are a switch on the whole body the page turns on by place, as it does the yard's (`sideSwitches`), so the older stations keep their moves.
   A body that lacks a move passes over it (the BODY CONTRACT): what the yard asks of a person's hands is the Wanderer's alone.
   Nothing done there is saved: the hero is a copy of his save, `saveGame` does nothing while `ED.mode` is `'playground'`, and the real hero comes back on the way out.
   A move tried first goes into the new version; once the game takes it, it goes into the game's own parts (20-hero.js, 24-moves.js, 89-feelings.js), and so into *as in the game* too.
-  Its test: `tools/ed-playground-test.mjs` (every hero in both versions, the side course, the Clips reel, the addresses, a phone); by the numbers of its parts it runs those alone.
+  Its test: `tools/ed-playground-test.mjs` (every hero in both versions, the Clips reel, the addresses, a phone); by the numbers of its parts it runs those alone.
   Its keys in the new version are the engine's third-person ones with the quick slots (`E.Input.slots`; `docs/CONTROLS.md`, Quick slots and the wheel): E (a pad's △) is use:
   the one thing in front of him, by a set order (a seat, a person, a fixture, a pickup) and then the nearest, kept to while he shifts (the engine's `E.Use`;
   `usable()` lists the yard's things, `useHow` says how each is used), its words the prompt over the foot.
-  A quick full turn of the stick twirls (no face button of its own; the engine's `twirlSpin`, on the yard's body and the side course's).
+  A quick full turn of the stick twirls (no face button of its own; the engine's `twirlSpin`, on the yard's body).
   The right stick has one order (`stickStep`; `docs/CONTROLS.md`, The right stick): an open wheel's, else the drawn bow's aim, or that of the gun he sits at (`game.aimAngle`: he turns to it and the arrow flies there;
   the mouse aims it too once it moves or draws by its button, and one left lying aims nothing), else the view's turn, a step at once and on while held.
   J (□) uses the one thing his hands have ready: the sword cuts, the bow shoots on a tap and draws while held (no chord).
@@ -943,10 +949,10 @@ A part plays and tells these, and makes none of its own while one here says it. 
   A body that is no person's has no slots, and J is its strike.
   Three tools to judge a move by (the plan's B12; `TOOLS`): the comma is slow motion (three tenths of the game's speed, as the Gallery's),
   the full stop stops time and from then on lets one step of the game through a press (1/120 s, whole; held down, twenty a second; the label counts them), and the slash is the sheet:
-  the yard's four views side by side at the game's own size, the engine's split screen with a view to each (`game.splitScreen`'s `views`), in the new version alone,
+  the yard's three views side by side at the game's own size, the engine's split screen with a view to each (`game.splitScreen`'s `views`), in the new version alone,
   each view's camera on him in the middle of what the touch buttons leave clear of it (`sheetClear`), the view the moves go by named in gold.
   Each has a button of the touch bar whose word is what its next tap does, a line under the place's label while it is on, and, the two that need no second press, a row of the menu, which is where a pad finds them.
-  They go with him from the yard to the side course and over START OVER (the stop aside: a way out is a fade in game time), and end with the playground.
+  They go with him over START OVER (the stop aside: a way out is a fade in game time), and end with the playground.
   And a bench for the engine's actions (the plan's B2; `ACTS`), in the yard's new version: the semicolon chooses one of `E.ACTIONS` by the engine's own name, the apostrophe plays it on him (`mover.play`),
   the backslash holds a moment of it on his figure (the state's `act`, `actBeat`, `actU`: each beat's start, middle and end in turn, then none) while he walks and the view turns.
   One that leaves the way to the body's own step plays wherever he stands free; a move of the body plays where the place gives it what it needs (`ACT_PLACE`: a ledge before him, an edge, a low wall, the cliff under his hands, the sentry's back) and a notice says what it needs where it does not.
@@ -998,25 +1004,25 @@ A part plays and tells these, and makes none of its own while one here says it. 
   A second press leaves the skeleton alone, without its lines (six rows of the label, which in the sheet lie over the first view), and a third takes it away.
   Under the layers, three numbers that need no pixels (`bonesStep`): how far his worst limb is from its true length, how far a foot is under the ground he stands on, each the worst of the last second, and how long after a press his weight first shifted.
   The contacts and the locked feet are drawn when the engine publishes them (the plan's B7, B8).
-  And the camera ring (the plan's bigger playground, its second tool; `toolRing`, `ringStep`): O sends the yard's view round its four, isometric, three-quarter, top-down and the brawler's, one every two and a half seconds of the game's time, and turns it an eighth each time round, so eight times round is every view from every side.
-  A line under the place's label says which view it shows and how far it has turned; off, the view and its turn are as they were; it and the four views give way to each other.
+  And the camera ring (the plan's bigger playground, its second tool; `toolRing`, `ringStep`): O sends the yard's view round its three, isometric, top-down and from the side, one every two and a half seconds of the game's time, and turns it an eighth each time round, so eight times round is every view from every side.
+  A line under the place's label says which view it shows and how far it has turned; off, the view and its turn are as they were; it and the sheet of three give way to each other.
   In the south field a figure eight is drawn on the ground (`EIGHT`, `eightAt`; the station `ring`): with the ring on, him on its ground and the stick let go, he runs it by himself (`ringRun`: the yard's body is steered at a point of the eight a little ahead of him), at a run, a sprint with its button held, a walk with the walk key, and the stick takes him back at a touch.
   The slow motion and the step run under it as they do under anything, its time being the game's.
   And his black shape (`toolShade`, `shadeOver`): B fills the figure's own picture with black as it is drawn, in both places and both versions, so what is left to read is his outline alone.
   Each has a row of the menu, which is where a pad and a phone find them; the body is at the game's own scale in every view, the ring changing nothing of the zoom.
-  And starting again at once (the plan's bigger playground, its third tool; `startAgain`): Y puts him back at the reset point of the station he is at, or was last at (`START.last`), on the side course too.
+  And starting again at once (the plan's bigger playground, its third tool; `startAgain`): Y puts him back at the reset point of the station he is at, or was last at (`START.last`).
   In the yard's new version he starts there as `START` says, set from the menu's START AS rows (the pause panel's own list, swapped for eight rows while `PS.sub` says so: each row its next choice at a press, BACK, and the start itself):
   his breath full, half or spent; three hearts, two or one, limping on the last; his hands empty or a pot lifted (the tool's own, `START.pot`, a fourth beside the yard's three); and standing, or at a walk, a run or a sprint from the first step, the way the station faces (`startRun`), until the stick is touched, he is stopped, or four seconds are up.
   Two rows more say what his body is (the engine's `mass` and `size`, the plan's B11; `bodyAs`): its weight (his own, half, double, four times) and its size (his own, half, one and a half, double), his at once and at every start; never chosen, the body is never told them.
   None of it is played for; the label's line says what is not as a visit begins.
   A pot thrown breaks where it lands, the tool's for good and the yard's for two seconds (`crashed`: the engine takes `thrown` off a body on the step its flight ends, so the yard reads both).
-  A change of move keeps its motion there (the plan's B5, the engine's `frame`): the yard's new figure and the side course's say `frame: true` in their state, the game version does not, so G shows the two.
+  A change of move keeps its motion there (the plan's B5, the engine's `frame`): the yard's new figure says `frame: true` in its state, the game version's does not, so G shows the two.
   With it a captured move of the whole body lets go of a body that moves, so the three the yard starts while he is still slowing (the hard landing, the reach at the lever, the listening) say `until: null` and are ended by the page as before.
   Its screen is Emberdeep's own parts (D262): the place label top left (the place in gold, the hero and the version in grey), the level card on the way into a place, the notice feed for N and G,
   at the foot the title legend's band (the body's actions and the playground's keys, from the live bindings of the device in use, in slots that keep their places, a word changing only while a state lasts:
   CLIMB while hanging, THROW while holding), the game's interaction prompt over it for what the use button would do (or how to do the move of the station he is at),
   the stations' signs the Lantern Quarter's wooden plates; Esc and Start open the game's pause panel with the playground's rows (`pauseItems` asks `PG.pauseRows`),
-  and Settings' Keys & help lists the playground's controls first (`helpPage` asks `PG.helpGroups`).
+  and Settings' Help lists the playground's controls first (its Keys tab asks `PG.helpGroups`).
   From above (Top-down, where the engine draws figures and shapes taller than the world: `E.charView`), what he holds or hangs from is drawn on his figure's scale (D263):
   the bars and the rope's frame stand as tall as the figures and his figure over the ground as tall, from the moment he takes them until he lands;
   from a ledge's lip, the world's, his figure is drawn down (by itself where its hands are told the lip, the engine's section 11j; else `MOV_drawZ` with `h.holdZ`, 24-moves.js);
@@ -1025,7 +1031,6 @@ A part plays and tells these, and makes none of its own while one here says it. 
   What comes next, and in what order: `docs/HANDOFF-MOVES.md`.
 - **The gallery's CLIPS reel** (92-gallery.js): every captured clip the page carries (`MOCAP.YARD`), played by name on the Wanderer (a stand-in where the hero's body has no person's skeleton),
   with the line that plays it (`rig.clips.play('Victory')`, `docs/CLIPS.md`).
-  Its last entry opens the Mocap Lab, which carries every library: about 2 MB that Emberdeep's page leaves out, so its title comes up as soon as it did (D251, D259).
 
 ### Hands: a foe's body
 
@@ -1200,7 +1205,7 @@ Emberdeep's own play has none of it: a move goes into the game's parts once the 
   In the saddle the same button is a cut leant out low on the side of the nearest of `LEANT`. The shieldman (`SHIELDMAN`) in the ring's middle is a body of the engine's (`E.Mover`) with a guard that wears: his rules are `knock`'s.
 - **Whoever stands at a sign to read it is let be.** The shieldman and the range's knaves strike only at who has a quarrel with them (`sore`: who cuts, shoots, guards, takes cover or steps up to one), and the street's lookout spares who is at the gun beside him (`byGun`).
 - **What is shot** meets the grounds' `struck(a)`: an arrow and a bolt in flight (`arrows`), a gun's shot on the instant (`rayShot`: `a.shot`), a staff's light (`orbs`: `a.spell`, 2 for the one that bursts). What he aims at is `mark(way)`'s answer, and has four corners about it.
-  It must be seen in all four views: from above the picture reaches some sixty units up and down from him. `shootsAt` names what he shoots at from a place of his (the wall's lawn, the gun, the saddle), and the picture leans that way as far as it must (`pictureLean`).
+  It must be seen in every view: from above the picture reaches some sixty units up and down from him. `shootsAt` names what he shoots at from a place of his (the wall's lawn, the gun, the saddle), and the picture leans that way as far as it must (`pictureLean`).
 - **A rack is a place with pegs** (`RACKS.arms`, `music`, `stand`, `tools`, `garden`, and the range's `bow`, `balls`, `guns` and `stone`). It says nothing of what hangs there: the thing says it. The list of the pegs taken is in the head of RACKS.
   A weapon goes from its peg into the hand that takes it and back (`atPeg`; the engine alone would have it at his hip while that hand is at work), and what goes on his left arm does (`offAt`); `hilt` says how far up its shape he holds it. An attack pressed on the way there is the thing's own, as soon as it is his.
 - **The gestures' wheel** has three pages: `GESTURES` (what he says), `FEELINGS` (what he feels) and `EASES` (dances, a seat on the grass, a knee, hands on hips). A row is `[id, seconds]` for a held pose of the figure's,
@@ -1352,13 +1357,13 @@ A party's rules (H-1b; 86-party.js and a line each where the thing is; D188 to D
   draws with `HUD_pass(r, h, fn)`. The plates come after the HUD: a row of it that a language's longer or taller words would
   run under them stands right of them (`PTY_beside`, `PTY_clearOf`; the level card's rules too, its `keep`).
 - **What one player must know** goes to him: `heroNote(h, text, color, dur)` is player 1's notice, or rises over a seat's own
-  head; `notify` is everyone's. His prompt is in his half or over his head, named with his own keys (`promptText(s,
+  head (a whole sentence, or one with keys in it, is a notice under his name, in his colour); `notify` is everyone's. His prompt is in his half or over his head, named with his own keys (`promptText(s,
   heroKeys(h))`).
 
 How players join, play and leave (H-2; `85-join.js`, prefix `JOIN_`, over the engine's section 10j; D196 to D202). Alone its
 one hook tests a flag, and its one line is the title's item:
 
-- **The lobby** (`UI.def('join')`, the title's PLAY TOGETHER, absent in a 52in1 session): Options on a pad, or 2 on the keyboard,
+- **The lobby** (`UI.def('join')`, the title's MULTIPLAYER, absent in a 52in1 session): Options on a pad, or 2 on the keyboard,
   takes a card; each player's own left and right turn his hero, his confirm readies him, his cancel takes that back, then
   leaves; player 1's card is the title's own character, and START is his once two sit and everyone is ready. A choice of
   how to play or to see it is an entry of **`JOIN_CHOICES`** (`{ id, line, options: [[value, name]] }`): its row shows once it
@@ -1728,7 +1733,7 @@ All of it is `98-net.js` on the engine's module `engine/modules/hub-world.js` (`
   the one cast longest ago goes alone (unlimited ember made the top spender win every time).
 - **The net**: while a scene plays, a `game.go` to another scene that is not the runner's own is held and warned (`scene:go:<name>`); a clip then ends `ended` and the loop goes on. `descend` does nothing then.
 - **The attract mode**: left alone 10 s on the title (`ATT.idle`) the clips play in order and loop.
-  A panel open on the title (CHARACTER, SETTINGS, LANGUAGE) stops the count: a deviation from attr-10s-v3's "title/menu screen" (D165), so a player reading Keys & help keeps it.
+  A panel open on the title (the character select, MULTIPLAYER, SETTINGS) stops the count: a deviation from attr-10s-v3's "title/menu screen" (D165), so a player reading the keys keeps it.
   Any input ends it: capture listeners on the window, before the engine's, take a key (but in a text field), a mouse button, a touch, the wheel and the mouse moved 4 CSS px;
   an `input` hook a pad's button rising past half (but 16, the hub's), its sticks and the touch stick.
   The touch and wheel listeners that stop the event are on only while the attract mode is (`ATT_arm`); the ones always on are passive, so a page's scroll (Settings on a phone) never waits on them.
@@ -1768,25 +1773,26 @@ Emberdeep is the engine's showcase: when the engine gains something a hack-and-s
 | shapes and the asset store (`r.shape`, `E.addAssets`, `docs/ASSETS.md`) | the themes' barrels, crates, rocks and crystals (51-themes.js); scenes in every room and a scatter of objects, from the page's cut of the store, `src/assets/sets/emberdeep.js` (53-scenes.js); the town's barrels, tables, well, crops, graves and yards (56-town.js) |
 | `FlowField`, `TileMap` floors and tags | every level; the mechanics' floors (ice, water, lava, webs, pits) |
 | `TileMap` cutaway (`map.isFront`), painted wall faces (`decorate`), camera bounds | the Lantern Quarter's rooms (57-quarter.js): the front walls cut down, panelling and windows on the dusk, a small room held in the middle |
+| `TileMap` from the side (13g), `r.depthMark`, `r.shows` | V's third view, everywhere: the town, the depths, the Lantern Quarter's rooms, the yard |
 | songs, `audio.layer` | the town, the deep, the title (70-audio.js); the town's song muffled inside a house (57-quarter.js) |
 | `E.session`, `game.debug`, the boot (`game.start({ boot })`) | Settings → Tools → Record a session; the tools' snapshot; the boot screen |
-| `game.fullscreen`, `game.settings` (rumble), `input.rumble` | FULL SCREEN; the Vibration slider; rumble (97-rumble.js) |
+| `game.fullscreen`, `game.settings` (rumble), `input.rumble` | Full screen (Settings, the pause menu); the Vibration bar; rumble (97-rumble.js) |
 
-Left out on purpose: the standard pause menu, corner and `E.Shell` (Emberdeep keeps its own menus, D21: the canvas pause menu and the Settings window);
+Left out on purpose: the standard pause menu, corner and `E.Shell` (Emberdeep keeps its own menus, D21: the pause menu and the Settings window, drawn in its own pixels);
 `E.Mover` itself (the hero keeps Emberdeep's controller and takes the Mover's moves as poses and actions: 24-moves.js, D172), heights and roofs (its levels are flat:
 a hack-and-slash's floor), `E.Bullets` (its projectiles are `FX.bolt`, which carry elements and hits).
 
 ## Where everything is: the menus
 
 Every feature the player or a playtester can reach, and where.
-A new feature takes its place here, in a menu (a Settings page's data in `64-menu.js`, a Tools button in `62-developer.js`) and in Help's keys when it has one; nothing is left to the console alone.
+A new feature takes its place here, in a menu (a row of a Settings page in `64-menu.js`, of Tools in `62-developer.js`) and in Help's keys when it has one; nothing is left to the console alone.
+Every window is drawn in the game's own pixels (`UI.def`, `60-ui-core.js`; one with settings of `Rows`, `60a-rows.js`, whose header says each kind of row) and is worked by keys, a pad, the mouse and a finger alike;
+the page's HTML holds the touch buttons, the field a word is typed into (`TYP_*`) and the sheet of words to copy, nothing else.
 
-- **Title**: Continue, New game, Character (each character's own save; play as, view in the gallery), Proving Grounds, Play together (the lobby:
-  two to four players on this device), Gallery, Settings, Language (when the page has two languages or more and the address names none:
-  each in its own language, a choice kept under `lang:<the page>` starts the game again in it; 90-scenes.js), Full screen (on a touch screen);
-  in the play file, whose home it is (D139), while a note waits, To check · n left (the Notice Board's inbox) under the Gallery;
-  the list of every page is not on the title but in Settings (Keys & help, Every page ↗) and in town (D259).
-  The Gallery's last two reels open the playground and every captured clip (Core features, above).
+- **Title** (the owner's order, 2026-12-23): Continue (where the hero has a save), New game (the character select, `63-character-menu.js`: a card a hero, each with a save of his own; begin, continue, start over by a second press,
+  or look him over in the gallery), Proving Grounds, Playground, Multiplayer (the lobby: two to four players on this device), Gallery, Settings.
+  In the play file, whose home it is (D139), the list of every page is not on the title but in Settings (Help, About) and in town (D259).
+  The Gallery's last reel plays every captured clip (Core features, above); the playground is the title's own item.
   Left alone for 10 s it plays the attract mode's clips in order; any input comes back (Scenes and the attract mode, above).
 - **In play** (the controls standard, `docs/CONTROLS.md`; the map in `00-core.js` INPUT): WASD or the arrows move, the mouse aims; LMB, RMB and 1-4 the six skill slots;
   Space or Shift dodge, Q potion, E use (talk, pick up, execute, take down), T town portal; I (B, C) bag, K skills, P passives, hold Tab the map, hold Z or Alt every loot label;
@@ -1835,38 +1841,41 @@ A new feature takes its place here, in a menu (a Settings page's data in `64-men
     and a row is that star chosen (PRG_fingerTap, PRG_touchList); it keeps beside the stars, under or over them where the open totals leave no room beside, and opening the totals lets it go.
     A loot label on the ground is no target under a finger (they stack 9 px apart): a finger walks over loot, and USE says Pick up for what walking won't take;
     a finger held on a label (not the stick's) shows its tooltip to compare, its hint saying so.
-    Settings on a touch screen (the template's CSS, `pointer: coarse`, below a TV's size): every target 44 CSS px, the pages, the choices, the sliders and their resets, the guide's questions,
-    and a switch's whole row (its head is a label); on a phone on its side the search box stands in the title's row and the page's own title goes, so a page keeps the window's height.
+    Settings on a touch screen: every page, tab and row a finger tall (44 CSS px), a row's whole width its switch; a finger slides along a bar, scrolls the rows, and flicks the window away;
+    on a phone on its side the pages stand two and two as pictures, and tabs that fit in no row are one between two arrows.
   - *A DualSense* (the dualsense module, `97-rumble.js`; each only where the player allowed it in 52in1):
     the light bar shows his life, L2 clicks while a potion is left, R2 pushes back while its skill waits, gyro aim, the speaker plays a potion, a pickup and the small sounds of his hands.
 - **Pause menu** (Esc): Resume, Inventory, Skills, Passives, Settings, Tools, Full screen, Town portal (in a depth), Save and quit.
   Another player's, on his own key: Resume, his Inventory, Skills and Passives, Town portal, Leave the party.
-- **Together** (from PLAY TOGETHER to the title): Options on a pad joins at any time; each player has his own keys (two at one keyboard a half each: `docs/CONTROLS.md`), panels and save.
-- **Settings** (`64-menu.js`), a search box over every page:
-  - *Graphics*: the camera (view, zoom with its default, turn, reset, smoothing, look-ahead); the picture (pixel size, frame rate, full screen); light (GPU lighting, full lighting, darkness);
-    effects (outlines, particles, screen shake and its strength, screen flashes, reduce motion, skip off-screen animation, automatic quality); overlays (frame rate and timings, collision circles).
-  - *Sound*: master volume, music, effects, mute, sound in the background.
-  - *Interface*: damage numbers, health bars, loot labels, hide the HUD, the tips again.
-  - *Controls*: a page per way to play, the one in use first.
+- **Together** (from MULTIPLAYER to the title): Options on a pad joins at any time; each player has his own keys (two at one keyboard a half each: `docs/CONTROLS.md`), panels and save.
+- **Settings** (`64-menu.js`): the list of its pages at the left with a search over all of them, a page's rows at the right under its tabs, and at the foot what the row in focus does, its default and its key.
+  A row that changes the picture has the window step aside for a moment. Delete (□) puts a row's default back; the page last open comes back.
+  - *Graphics*: the camera (view, zoom, turn, smoothing, look-ahead, as the game has it again); the picture (full screen, pixel size, screen filter, frame rate, the frame rate and timings shown);
+    light (GPU lighting, darkness, full lighting); effects (outlines, particles, screen shake, screen flashes, reduce motion); speed (automatic quality, skip off-screen animation).
+  - *Sound*: master volume, music, effects, mute; sound in the background, audio offset.
+  - *Interface*: damage numbers, health bars; loot labels; hide the HUD, the tips again, and, when the page has two languages or more and the address names none, the language
+    (each in its own; on the title alone, since a choice, kept under `lang:<the page>`, starts the game again in it).
+  - *Controls*: a tab per way to play, the one in use first.
     Keyboard & mouse: every action's keys.
-    Controller: every action's buttons, Button symbols (PlayStation, Xbox), stick dead zone, inverted aim, vibration, aim assist, a live controller monitor, the DualSense's rows (light bar, adaptive triggers, gyro aim,
-    controller speaker; locked, saying why, until 52in1 allows them).
+    Controller: every action's buttons, Button symbols (PlayStation, Xbox), stick dead zone, the aim the other way, vibration, aim assist, a live controller monitor, the DualSense's rows (light bar, adaptive triggers,
+    gyro aim, controller speaker; locked, saying why, until 52in1 allows them).
     Touch: the buttons (shown, side, size, opacity) and Touch assists.
-    While others play beside player 1, a page for each (Player 2 to 4: his keys or buttons), and the keyboard page shows player 1's half, to read, while it is shared.
-    Opened from a controller or a finger, the Tuning pages fold into one entry and each row's help shows under the focused row only; at a TV's size the window's type and rows grow.
+    While others play beside player 1, a tab for each (Player 2 to 4: his keys or buttons), and the keyboard tab shows player 1's half, to read, while it is shared.
   - *Difficulty*: the nine 0.25× to 4× multipliers.
-  - *Tools*: invulnerable, unlimited resources, no cooldowns, frozen AI, pause, step a frame, simulation speed, restore life, autopilot; travel (any depth, the town, the Proving Grounds, the Gallery;
-    the attract mode from the title); the autopilot run (depth after depth, logged: `__ed.botRun`); extra mechanics on every depth (`?mechs=`); spawn monsters (kind, count, tier) and bosses, clear them, reveal the map;
-    points, every skill, a level, gold, an item of any level and rarity; record a session; every page (the list: `?list` in the play file, the Labs page beside the game's own file).
-  - *Tuning*: a page per section of `01-tune.js` with its inspectors; Simple or Advanced; copy, paste and reset.
-  - *Help*: every key or button of the device in use as bound now, where to change what, the build, the labs.
+  - *Tools*, in tabs. Cheats: invulnerable, unlimited resources, no cooldowns, monsters that stand still, the world stopped and stepped, the game's speed, life restored, collision circles.
+    Travel: any depth, the town, the Proving Grounds, the Playground, the Gallery, the museum and the Workshop, the title's scenes; extra mechanics on every depth (`?mechs=`).
+    Spawn: monsters (kind, count, tier) and bosses, the level cleared or its map revealed, bots beside you.
+    Hero: a level, points, gold, every skill, every art, an item of any level and rarity. Autopilot: it plays for you; a run, depth after depth, logged (`__ed.botRun`). Report: record a session.
+  - *Tuning*: a tab per section of `01-tune.js` with its inspectors; Simple or Advanced; copy, paste and reset.
+  - *Help*: Keys, every key or button of the device in use as bound now; Where is it?, where to change what; About, the build (and what to copy into a report) and every page
+    (the list: `?list` in the play file, the Labs page beside the game's own file).
 - **In town, by walking up**: the vendors, the smith, the mystic, the stash, the waystone (any depth reached, in fives); the Lantern Quarter's two houses, east of the square (ENTER at the door;
   inside, Leave, or walk out). In the Hall of the Road each exhibit's panel (View: PLAY, its links) and Wren (Talk: the road's story); past five on the road, the annex (Enter at its arch).
-  In the Workshop each station's panel (View), and the Notice Board's inbox (Read: the notes to check, Copy a note).
-- **Links**: `?view=`, `?character=`, `?mechs=`, `?record=1`, `?memory=off` (frames drawn by the browser's canvases, as before the engine drew them in memory: the same picture, slower); `#town`, `#museum`, `#workshop` (just inside the door), `#quarter` (the archway), `#check` (the Notice Board's inbox), `#at/<key>` (an exhibit, a station,
-  a folded kit or a note, its panel open: `#at/line/emberwell`, `#at/check/<slug>`), `#<page id>` (a page's way home:
-  before its exhibit or station, `#emberdeep`, `#shooter`), the Waystone Hall's old addresses (`#hall` the town, `#gate` Emberdeep's exhibit, `#board` and `#board/<slug>` the inbox and a note, `#wing/road` the museum,
-  the other wings the Workshop), `#depth-N`, `#proving`, `#gallery/<reel>/<id>`, `#playground` (`#playground/side`, `#playground/yard/<hero>/<game or new>[/<station>]`, `#playground/side/<hero>[/<station>]`),
+  In the Workshop each station's panel (View).
+- **Links**: `?view=`, `?character=`, `?mechs=`, `?record=1`, `?memory=off` (frames drawn by the browser's canvases, as before the engine drew them in memory: the same picture, slower); `#town`, `#museum`, `#workshop` (just inside the door), `#quarter` (the archway), `#at/<key>` (an exhibit, a station
+  or a folded kit, its panel open: `#at/line/emberwell`), `#<page id>` (a page's way home:
+  before its exhibit or station, `#emberdeep`, `#shooter`), the Waystone Hall's old addresses (`#hall` the town, `#gate` Emberdeep's exhibit, `#wing/road` the museum,
+  the other wings the Workshop), `#depth-N`, `#proving`, `#gallery/<reel>/<id>`, `#playground` (`#playground/yard/<hero>/<game or new>[/<station>]`),
   `#gallery/clips/<set>:<clip>` (`#gallery/clips/yard:wave_hello`).
   `window.__ed` for tools and tests (`__ed.TOWN.quarter`: the panel, the places).
 
@@ -1887,7 +1896,7 @@ A new feature takes its place here, in a menu (a Settings page's data in `64-men
   - Fast, readable, fair.
 - **Modularity:**
   - Your parts must work in any theme, at any depth (scale damage and life with the core curves: monsters via `m.dmg`, hero hits via `heroHit` / `heroHitAmount`),
-    in any view (`V` cycles iso / three-quarter / top-down / brawler; Settings' VIEW row picks one), and at any zoom.
+    in any view (`V` cycles iso / top-down / side; Settings' View row picks one), and at any zoom.
   - They must combine with anything else.
 - **Performance:** 100-200 monsters in a level; keep per-frame work small and cull off-screen drawing with `r.visible`.
   Every map is made with `chunks: true`, so a level's first picture waits for the floor on the screen and not for all of it; a floor that changes in play is repainted a cell at a time (`BST_repaint`, `33-beasts.js`).
@@ -1902,11 +1911,10 @@ A new feature takes its place here, in a menu (a Settings page's data in `64-men
    - Deep links: `#depth-7`, `#town`, `#proving`, and one gallery entry: `#gallery/bestiary/<monster id>`, `#gallery/skills/<skill id>`, `#gallery/bosses/<boss id>`, `#gallery/poses/<pose name>`,
      `#gallery/clips/<set>:<clip>`, and the playground: `#playground/yard/<hero>/<game or new>`, with a station of the yard after it to stand at its reset point (`.../new/cliff`:
      `vault`, `terrace`, `roof`, `bank`, `cliff`, `glide`, `bonk`, `grass`, `drops`, `hills`, `slide`, `lip`, `rink`, `icehill`, `mud`, `oil`, `rope_swing`, `gap`, `climbdown`, `takedown`, `blocks`, `grip`, `ladders`, `measure`, `ring`, `kerb`, `wire`, `coals`, `log`, `gestures`, `drill`, `beams`, `dive`, `carry`, `circuit` and more; `YARD_SPOTS` has them all;
-     put back at one, his figure is snapped to a stand there, `rig.snap`), `#playground/side`, with a hero and a station of the course after it (`#playground/side/wanderer/hill`:
-     `ladder`, `hill`, `dip`, `ice`, `belt`, `airjump`, `dash`, `cling`; `SIDE_SPOTS`) (add `?view=topdown` or `?character=codex` before the `#`).
+     put back at one, his figure is snapped to a stand there, `rig.snap`) (add `?view=topdown` or `?character=codex` before the `#`).
      A wrong name warns with the list of right ones.
    - Steps separated by ` | ` may contain spaces.
-3. Look at your screenshots (Read the PNGs) and judge them against the quality bar. Check several views (`eval:__ed.game.setView('threequarter')`).
+3. Look at your screenshots (Read the PNGs) and judge them against the quality bar. Check several views (`eval:__ed.game.setView('side')`).
 4. `node tools/filmstrip.mjs <page>#depth-N --steps "..." --crop x,y,w,h` records animations frame by frame.
    Use it for every new animation.
    A monster, skill, boss or pose films best from its gallery entry (`<page>#gallery/bestiary/<id> --steps "wait:200 rec:16:36"`).

@@ -17,6 +17,7 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { chromium } from './browser.mjs';
 import { asked, options, refuse } from './asked.mjs';
+import { windows } from './ed-windows.mjs';
 
 const PARTS = ['entry', 'menu', 'walk', 'skills', 'shared', 'doll', 'depth', 'moves', 'void', 'views', 'title', 'phone'];
 options(['character', 'only', 'page', 'out'], ['--all', '--quick']); const ONLY = asked('only', PARTS), on = (...ps) => ps.some(p => ONLY.includes(p));
@@ -24,7 +25,7 @@ const opt = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 &
 const url = pathToFileURL(resolve(opt('page', 'examples/emberdeep.html'))).href, quick = process.argv.includes('--quick');
 if (quick && !on(...PARTS.filter(p => !/shared|phone/.test(p)))) refuse('--quick leaves out shared and phone: nothing is left of --only ' + ONLY.join(','));
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
-const VIEWS = ['iso', 'threequarter', 'topdown', 'brawler'];
+const VIEWS = ['iso', 'topdown', 'side'];
 const WAIT = 60000;   // (how long a moment may take on a busy machine: the wait ends as it comes, and only what never comes waits it out)
 
 /** a page that records page errors, console errors and engine warnings (my-3D2dge: / EMBERDEEP:) */
@@ -47,11 +48,9 @@ async function button(p, label, touch = false) {
   if (touch) await p.touchscreen.tap(...xy); else await p.mouse.click(...xy);
   await p.waitForTimeout(150);
 }
-/** CHARACTER on the title, the hero's button, PLAY AS: as a new hero straight down into depth 1 (58-way-down.js), and from there home; as a saved one into town */
+/** NEW GAME on the title, the hero's card, BEGIN: as a new hero straight down into depth 1 (58-way-down.js), and from there home; CONTINUE, as a saved one, into town */
 async function choose(p, C, touch = false) {
-  const pick = p.getByRole('button', { name: C.name, exact: true }), play = p.getByRole('button', { name: 'PLAY AS ' + C.name.toUpperCase(), exact: true });
-  for (let k = 0; k < 4 && !(await pick.isVisible()); k++) { await button(p, 'CHARACTER', touch); await pick.waitFor({ timeout: 8000 }).catch(() => {}); }   // (a click can fall between two slow frames of a busy machine: again)
-  if (touch) { await pick.tap(); await play.tap(); } else { await pick.click(); await play.click(); }
+  await windows(p, { touch }).begin(C.name);
   await p.waitForFunction(() => __ed.ED.mode === 'town' || (__ed.ED.mode === 'level' && __ed.ED.hero.z === 0 && __ed.ED.hero.act?.name !== 'dropin'), null, { timeout: WAIT });   // (on a phone he strikes at whoever is near by himself)
   const [mode, depth, fresh] = await p.evaluate(() => [__ed.ED.mode, __ed.ED.depth, !!__ed.ED.hero.newcomer]);
   if (mode === 'level') { if (depth !== 1 || !fresh) throw new Error(`a new hero began in depth ${depth}, newcomer ${fresh}`); await p.evaluate(() => __ed.goTown()); await p.waitForFunction(() => __ed.ED.mode === 'town', null, { timeout: WAIT }); }
@@ -104,7 +103,7 @@ for (const C of list) {
       await choose(page, C);
       await page.screenshot({ path: out + '/town.png' });
       const s = await page.evaluate(id => { const h = __ed.ED.hero; h.gold = 4321; __ed.saveGame(); const mine = __ed.characterSaveKey(id), others = Object.keys(__ed.CHARACTERS).filter(o => o !== id).map(o => __ed.characterSaveKey(o)); return { character: h.character, slots: h.slots.filter(Boolean), gold: (My3D2dge.store.get(mine) || {}).gold, others: others.filter(k => My3D2dge.store.get(k)) }; }, C.id);
-      must(s.character === C.id, 'PLAY AS ' + C.name.toUpperCase() + ' started ' + s.character);
+      must(s.character === C.id, C.name + '\'s card started ' + s.character);
       must(JSON.stringify(s.slots) === JSON.stringify(C.skills), 'its slots are ' + s.slots.join(', ') + ', not its starting skills');
       must(s.gold === 4321, 'its progress did not save to its own slot');
       must(!s.others.length, 'it wrote to another character\'s save: ' + s.others.join(', '));

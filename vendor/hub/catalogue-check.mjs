@@ -352,7 +352,7 @@ export function parseError({ code, module }) {
  */
 export const SHELF = Object.freeze({
   hosts: ['cdn.jsdelivr.net', 'unpkg.com', 'esm.sh', 'cdn.skypack.dev', 'ga.jspm.io', 'cdnjs.cloudflare.com'],
-  three: ['0.180.0', '0.181.0', '0.181.1', '0.181.2', '0.182.0', '0.183.0', '0.183.1', '0.183.2', '0.184.0', '0.185.0', '0.185.1', '0.186.0', '0.186.1', '0.187.0'],
+  three: ['0.180.0', '0.181.0', '0.181.1', '0.181.2', '0.182.0', '0.183.0', '0.183.1', '0.183.2', '0.184.0', '0.185.0', '0.185.1', '0.186.0', '0.186.1', '0.187.0', '0.188.0'],
   rapier: ['0.19.3', '0.20.0', '0.21.0'],
 });
 const SHELF_PACKAGE = /^(three|@dimforge\/rapier(?:2d|3d)(?:-(?:simd|deterministic))?(?:-compat)?)@([^/]+)(?:\/|$)/;

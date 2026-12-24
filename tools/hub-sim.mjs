@@ -32,7 +32,9 @@
 //   --page examples/emberdeep.html [--quick] [--play co-op|versus] [--seed 7]   its shared world (co-op to depth 2; versus to its end: both, unless one is asked for): every copy builds each place
 //                     alike and goes there; a client's monsters within 6 px of the host's (p95) at the same time of the
 //                     hub's clock, none moved further in a frame than it had; its own hero within 40 px (p99) of the
-//                     host's but for the second after a blow; no error, no fault, nothing refused, the finish everyone's.
+//                     host's but for the second after a blow; no error (every copy draws a frame now and then, on a stand-in
+//                     canvas), no fault, nothing refused, the finish everyone's. First one player's throws over the shoulder
+//                     as the other's copy draws them, every frame.
 //                     At 2 (--quick: that alone, a minute for both), 3, a server at 2, 30 and 144 Hz, the host leaving at 3, twice
 //                     the same. Versus at 4 too, the hub's time running out, another leaving at 3 and at 2;
 //                     and at its end the hub's record, the host's table and every client's one and the same

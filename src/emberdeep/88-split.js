@@ -152,7 +152,7 @@ const SPL_offset = v => [Math.floor(v.cam.x - v.x), Math.floor(v.cam.y - v.y)];
  *  that way). Null where there is none */
 function SPL_mouseGround(h) {
   const m = heroKeys(h).mouse, v = game.viewports[SPL_viewOf(h)]; if (!m.active || !v || v.cam.x === undefined) return null;
-  const p = UI_hud(m.cx, m.cy), o = SPL_offset(v); return game.view.toGround(p[0] + o[0], p[1] + o[1]);
+  const p = UI_hud(m.cx, m.cy), o = SPL_offset(v); return game.view.inv ? game.view.toGround(p[0] + o[0], p[1] + o[1]) : v.cut === undefined ? null : [(p[0] + o[0]) / game.view.ax, v.cut];   // (from the side: on his view's line)
 }
 /** does any view show unit m (with room round it: isVisible, 30-monsters-core.js) */
 function SPL_sees(m) { const s = game.view.p(m.x, m.y, 0); return game.viewports.some(v => { const x = s[0] - v.cam.x, y = s[1] - v.cam.y; return x > -80 && x < v.w + 80 && y > -60 && y < v.h + 140; }); }

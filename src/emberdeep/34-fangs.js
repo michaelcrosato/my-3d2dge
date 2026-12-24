@@ -92,6 +92,7 @@ function FNG_body(m, o) {
       if (q.fngLain) return; const air = q.z > 0, sp = Math.hypot(q.vx, q.vy);   // (dead: it goes over away from the blow, slides, and lies; once it is still nothing of it is worked out again)
       rig.update(dt, { x: q.x, y: q.y, z: q.z, vx: q.vx, vy: q.vy, vz: q.vz, facing: q.facing, pose: q.fngLies ? null : 'die', down: q.fngLies && !air ? 1 : 0, lie: q.fngLies || undefined, hurt: q.deadT < .12 && !q.fngLies, hitFrom: q.fngFrom || 0, hitK: 1, air, flail: air }); if (!air && sp < 1 && q.deadT > 1.7) q.fngLain = {};
     } };
+  const own = rig.draw; rig.draw = (g, ox, oy, view) => ailThrough(m, () => own.call(rig, g, ox, oy, view));   // (whoever draws it draws it through the ice it is in: rig.actor, a mirror, what is under a lip: 30-foe-ails.js)
   rig.update(0, { x: m.x, y: m.y, z: 0, facing: m.facing }); return B;
 }
 /** monster m has been struck: from which side and how hard, for its body (an archetype's react) */
@@ -102,8 +103,8 @@ function FNG_draw(m, r, alpha) {
   rig.x = m.x; rig.y = m.y; rig.z = sunk ? m.z * MOV_tall(r.view) : m.z || HNB_low(m); if (!sunk) r.shadow(m.x, m.y, rig.shadow * (m.z > 0 ? Math.max(.5, 1 - m.z * .02) : 1), .5 * alpha);
   if (m.alive && m.elite) r.decal(() => r.groundRing(m.x, m.y, m.r * s + 6, m.elite === 2 ? '#ffc040' : '#6a9aff', .6 + .3 * Math.sin(game.time * 5)), { emissive: .6 }); if (r.gpu) L.caster(m.x, m.y, 5 * s, 13 * s);
   const o = { flash: fl, flashMix: fm, alpha, outline: ol || !!fl || oc === FLASH_LINE, outlineColor: oc, rim: ol && m.alive };
-  if (m.alive && sunk) r.actor(m.x, m.y, rig.z, (g, ox, oy) => { rig.draw(g, ox, oy, r.view); if (m.drawExtra) m.drawExtra(g, ox, oy, r.view); }, o);   // (under the floor's edge it is one picture, and gone behind the rock in front of it: HNB_sinks, 48b-hands-b.js)
-  else if (m.alive) rig.actor(r, o); else r.actor(m.x, m.y, rig.z, (g, ox, oy) => { rig.draw(g, ox, oy, r.view); if (dim) FAL_dark(g, ox - 2 * n, oy - 2 * n, 4 * n, 3 * n, FAL.dark.plain[0], dim); }, Object.assign(o, { bias: -1, every: lain && !fl ? 1e9 : 1, key: lain || m }));
+  if (m.alive && sunk) r.actor(m.x, m.y, rig.z, (g, ox, oy) => { rig.draw(g, ox, oy, r.view); if (m.drawExtra) m.drawExtra(g, ox, oy, r.view); }, Object.assign(o, { own: true }));   // (under the floor's edge it is one picture, and gone behind the rock in front of it: HNB_sinks, 48b-hands-b.js. own: that rubs out, and so does the dark of one that is slain tint: r.actor's)
+  else if (m.alive) rig.actor(r, Object.assign(o, { every: fl ? 1 : ailKept(m), key: m })); else r.actor(m.x, m.y, rig.z, (g, ox, oy) => { rig.draw(g, ox, oy, r.view); if (dim) FAL_dark(g, ox - 2 * n, oy - 2 * n, 4 * n, 3 * n, FAL.dark.plain[0], dim); }, Object.assign(o, { own: true, bias: -1, every: lain && !fl ? 1e9 : 1, key: lain || m }));
   if (m.alive) { for (const id of m.affixes) { const A0 = REG.affixes[id]; if (A0 && A0.draw) A0.draw(m, r); } if (m.fngS === FNG_IS.reel || m.fngS === FNG_IS.crash) FNG_stars(m, r); }
 }
 /** three small stars that go round a reeling head */

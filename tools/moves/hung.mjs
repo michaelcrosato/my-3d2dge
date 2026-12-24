@@ -20,7 +20,7 @@ const spread = a => ({ lo: Math.min(...a), hi: Math.max(...a), all: Math.max(...
 
 console.log('\nA figure hung by its hands, the ground told\n');
 console.log('1. the side views\' body on a rope');
-/** a swing from out at the side, as the playground's side course has it; heights of the hands once the hold has settled (a quarter of a second) */
+/** a swing from out at the side, as a side-scroller has it; heights of the hands once the hold has settled (a quarter of a second) */
 function sideSwing(frame) {
   const map = new E.PlatformMap({ rows: [...Array(20).fill('.'.repeat(60)), '#'.repeat(60)], legend: { '#': 1 }, types: { 1: { style: 'stone' } } }), b = new E.Platformer({ x: 380, z: 150, w: 9, h: 28, jump: 300 }), rig = new E.Humanoid({ seed: 7 }), H = [], V = [];
   b.onGround = false; b.swingFrom(470, 250);

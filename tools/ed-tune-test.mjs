@@ -1,11 +1,13 @@
 // Tuning in the Settings window: every knob sits at the shipped default, knobs and inspector overrides change the game,
-// persist, and reset; the pages, tiers, search and guide links work; Copy, Paste and Reset all tuning are Settings' own
-// boxes, never a browser dialog (52in1's frame allows none). Run after npm run build.
+// persist, and reset; the tabs, Simple and Advanced, the search, the guide's links, typing a number and putting one back
+// work by the mouse and the keys; Copy and Paste are a sheet of Settings' own, Reset everything waits for a second press,
+// and none is a browser dialog (52in1's frame allows none). Run after npm run build.
 import assert from "node:assert/strict";
 import { mkdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { chromium } from './browser.mjs';
+import { windows } from './ed-windows.mjs';
 
 const out = resolve("check-output/tune");
 mkdirSync(out, { recursive: true });
@@ -20,7 +22,7 @@ const ready = async () => {
 	await page.waitForFunction(() => window.__ed?.ED.L);
 	await page.waitForTimeout(600);
 };
-const checks = [];
+const W = windows(page), checks = [];
 async function check(name, fn) {
 	await fn();
 	checks.push(name);
@@ -74,77 +76,85 @@ await check("Knobs and overrides change the game, persist, and reset", async () 
 	assert.deepEqual(reset, [1, 30, undefined, 70]);
 });
 
-await check("Settings: tuning pages, tiers, search, guide jump, inspector", async () => {
+await check("Settings: tuning tabs, Simple and Advanced, typing, the default again, the guide's jump, the search, an inspector", async () => {
+	const bars = async () => (await W.rows()).filter((r) => r.kind === "slide").length;
 	await page.evaluate(() => window.__ed.UI.open("settings"));
-	await page.getByRole("tab", { name: "Combat", exact: true }).click();
-	await page.getByRole("button", { name: "Simple", exact: true }).click();
-	const simple = await page.locator(".ed-knob").count();
-	await page.getByRole("button", { name: "Advanced", exact: true }).click();
-	const advanced = await page.locator(".ed-knob").count();
+	await W.press("Tuning");
+	await W.press("Combat");
+	assert.equal(await W.page(), "tuning/combat");
+	await W.pick("Show", "Simple");
+	const simple = await bars();
+	await W.pick("Show", "Advanced");
+	const advanced = await bars();
 	assert.ok(advanced > simple && simple > 0, "Advanced must show more than Simple");
-	await page.getByRole("spinbutton", { name: "Knockback strength value", exact: true }).fill("2");
-	await page.getByRole("spinbutton", { name: "Knockback strength value", exact: true }).press("Enter");
+	await W.type("Knockback strength", 2);
 	assert.equal(await page.evaluate(() => window.__ed.TUNE.knockback), 2);
-	await page.getByRole("button", { name: "Reset Knockback strength", exact: true }).click();
+	assert.equal((await W.read("Knockback strength")).changed, true);
+	await W.clear("Knockback strength");
 	assert.equal(await page.evaluate(() => window.__ed.TUNE.knockback), 1);
-	await page.getByRole("tab", { name: "Keys & help", exact: true }).click();
-	await page.getByRole("button", { name: "Change gravity →" }).click();
-	await page.getByRole("slider", { name: "Gravity", exact: true }).waitFor();
-	await page.getByRole("searchbox", { name: "Find a setting" }).fill("skeleton");
-	await page.getByRole("button", { name: "Monster: Skeleton" }).click();
-	await page.getByRole("spinbutton", { name: "Skeleton hp", exact: true }).fill("99");
-	await page.getByRole("spinbutton", { name: "Skeleton hp", exact: true }).press("Enter");
+	await W.press("Help");
+	await W.press("Where is it?");
+	await W.row("Change gravity");
+	assert.deepEqual([await W.page(), await W.focus()], ["tuning/world", "Gravity"]);
+	await page.keyboard.press("/");
+	await page.keyboard.type("skeleton");
+	await page.keyboard.press("Enter");
+	await W.row("Monster: Skeleton");
+	assert.deepEqual([await W.page(), await W.value("Monster")], ["tuning/monsters", "skeleton"]);
+	await W.type("Life", 99);
 	assert.equal(await page.evaluate(() => window.__ed.REG.archetypes.skeleton.hp), 99);
-	await page.getByRole("button", { name: "Reset this monster", exact: true }).click();
-	assert.equal(await page.evaluate(() => window.__ed.REG.archetypes.skeleton.hp), 24);
 	await page.screenshot({ path: out + "/panel.png" });
+	await W.row("Reset this monster");
+	assert.equal(await page.evaluate(() => window.__ed.REG.archetypes.skeleton.hp), 24);
 });
 
-await check("Copy, paste and reset all tuning: Settings' own boxes, never a browser dialog (52in1's frame allows none)", async () => {
-	const dialogs = [];
+await check("TUNED shows for the game's rules, not for how the game looks to a player (the four bars of Graphics that are knobs)", async () => {
+	const tuned = () => page.evaluate(() => { const T = []; const was = My3D2dge.font.text; My3D2dge.font.text = function (g, s, ...a) { T.push(String(s)); return was.call(this, g, s, ...a); }; return new Promise((ok) => setTimeout(() => { My3D2dge.font.text = was; ok(T.includes("TUNED")); }, 120)); });
+	await W.shut();
+	for (const [id, v] of [["ambient", 2], ["shake", 0.5], ["camLead", 2], ["camSmooth", 0.4]]) await page.evaluate(([id, v]) => window.__ed.tuneSet(id, v), [id, v]);
+	assert.equal(await tuned(), false, "a player's own light, shake and camera are no tuning");
+	await page.evaluate(() => window.__ed.tuneSet("gravity", 2));
+	assert.equal(await tuned(), true, "a rule of the game is");
+	await page.evaluate(() => window.__ed.tuneReset());
+});
+
+await check("Copy, Paste and Reset everything: Settings' own, never a browser dialog (52in1's frame allows none)", async () => {
+	const dialogs = [], sheet = page.locator("#ed-sheet");
 	page.on("dialog", (d) => {
 		dialogs.push(d.type());
 		d.dismiss();
 	});
-	await page.evaluate(() => {
-		window.__ed.UI.close();
-		window.__ed.UI.open("settings");
-	});
-	await page.getByRole("tab", { name: "Combat", exact: true }).click();
+	await W.open("tuning/combat");
 	await page.evaluate(() => window.__ed.tuneSet("knockback", 2));
-	// Copy where the clipboard refuses: the tuning in a box, selected to copy by hand
+	// Copy where the clipboard refuses: the tuning on a sheet, chosen to copy by hand
 	await page.evaluate(() => {
 		navigator.clipboard.writeText = () => Promise.reject(new DOMException("refused", "NotAllowedError"));
 	});
-	await page.getByRole("button", { name: "Copy tuning", exact: true }).click();
-	const box = page.getByRole("textbox", { name: "The tuning", exact: true });
-	await box.waitFor();
-	const copied = await box.inputValue();
-	assert.equal(JSON.parse(copied).tune.knockback, 2, "the box holds the tuning");
-	assert.ok(await box.evaluate((t) => document.activeElement === t && t.selectionStart === 0 && t.selectionEnd === t.value.length), "the tuning is selected");
-	await page.getByRole("button", { name: "Done", exact: true }).click();
-	// Reset all tuning asks first, the safe answer focused
-	await page.getByRole("button", { name: "Reset all tuning", exact: true }).click();
-	assert.equal(await page.evaluate(() => document.activeElement && document.activeElement.textContent), "Keep my tuning");
-	await page.getByRole("button", { name: "Keep my tuning", exact: true }).click();
-	assert.equal(await page.evaluate(() => window.__ed.TUNE.knockback), 2, "Keep my tuning keeps it");
-	await page.getByRole("button", { name: "Reset all tuning", exact: true }).click();
-	await page.getByRole("button", { name: "Reset everything", exact: true }).click();
-	assert.equal(await page.evaluate(() => window.__ed.TUNE.knockback), 1, "Reset everything resets it");
-	// Paste: what is not tuning is refused in the status line; the copied tuning loads
-	await page.getByRole("button", { name: "Paste tuning", exact: true }).click();
-	const into = page.getByRole("textbox", { name: "Tuning to load", exact: true });
-	await into.fill("not tuning");
-	await page.getByRole("button", { name: "Load tuning", exact: true }).click();
-	assert.match(await page.locator("[data-status]").textContent(), /not tuning copied from Settings/);
-	await into.fill(copied);
-	await page.getByRole("button", { name: "Load tuning", exact: true }).click();
+	await W.row("Copy");
+	await sheet.waitFor();
+	const copied = await sheet.inputValue();
+	assert.equal(JSON.parse(copied).tune.knockback, 2, "the sheet holds the tuning");
+	assert.ok(await sheet.evaluate((t) => document.activeElement === t && t.readOnly && t.selectionStart === 0 && t.selectionEnd === t.value.length), "the tuning is chosen");
+	await W.press("DONE");
+	assert.equal(await sheet.count(), 0, "Done takes the sheet away");
+	assert.ok(await page.evaluate(() => window.__ed.UI.isOpen("settings")), "and Settings stays");
+	// Reset everything waits for a second press, and forgets the first after four seconds
+	await W.row("Reset everything");
+	assert.equal(await page.evaluate(() => window.__ed.TUNE.knockback), 2, "one press asks");
+	await W.row("Press again: reset everything");
+	assert.equal(await page.evaluate(() => window.__ed.TUNE.knockback), 1, "the second resets it");
+	// Paste: what is not tuning is refused at the window's foot; the copied tuning loads
+	await W.row("Paste");
+	await sheet.fill("not tuning");
+	await W.press("LOAD IT");
+	assert.match(await W.say(), /not tuning copied from Settings/);
+	await W.row("Paste");
+	await sheet.fill(copied);
+	await W.press("LOAD IT");
 	assert.equal(await page.evaluate(() => window.__ed.TUNE.knockback), 2, "the pasted tuning loads");
 	assert.deepEqual(dialogs, [], "no browser dialog");
-	await page.evaluate(() => {
-		window.__ed.tuneReset();
-		window.__ed.UI.close();
-	});
+	await page.evaluate(() => window.__ed.tuneReset());
+	await W.shut();
 });
 
 assert.deepEqual(errors, [], "page errors: " + errors.join(" | "));

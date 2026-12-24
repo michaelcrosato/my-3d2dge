@@ -451,8 +451,9 @@ function HLD_one(m, g, ox, oy, view) {
 function HLD_joined(h, r) {
   const p = h.act && h.act.pair, m = p ? p.m : ED.net === 'client' && h.net ? ED.foes.find(q => q.act && HLD_whom(q) === h) : null; if (!m || !m.rig || HLD_whom(m) !== h) return false; const s = m.scale || 1; return r.visible(m.x, m.y, m.z, 60 * s, 40 * s, 110 * s);
 }
-/** the use button's cap as hero h's own player has it: '' where he has none to look for (by touch the Use button has the word; an autopilot needs none, and another device shows its own) */
-const HLD_key = h => { const I = h.net ? null : heroKeys(h); return !I || (h.bot && !h.bot.manual) || ctlDevice(I) === 'touch' ? '' : keyLabel('interact', true, undefined, I); };
+/** the use button's cap as hero h's own player has it: '' where he has none to look for (by touch the Use button has the word; an autopilot needs none, and another device shows its own). any: where any button will do (in its arms) a pad shows
+ *  the attack's: its use button is the click of the very stick that the arrows want thrown from side to side, and the hardest of all to press five times in a second */
+const HLD_key = (h, any = false) => { const s = EXE_cap(h), I = heroKeys(h); return (s && any && ctlDevice(I) === 'gamepad' && keyLabel(SLOT_ACTS[0], true, undefined, I)) || s || ''; };
 /** what is left of the hold on him, over the two of them, and the two ways out of it: a key that is hammered, and two arrows that go to and fro; they come nearer as it wears out, and all of it is brighter for each tug */
 BUS.on('draw', e => {
   if (UI_bare()) return; const r = e.r;
@@ -463,18 +464,18 @@ BUS.on('draw', e => {
       const [x, y] = r.w((h.x + m.x) / 2, (h.y + m.y) / 2, top), X = Math.round(x), Y = Math.round(y) - 6, w = 7 + Math.round(9 * k);
       for (const s of [-1, 1]) { const q = Math.round(X + s * (w + 2 + (u * s > 0 ? 2 : 0))), c = hot ? '#ffffff' : u * s > 0 ? HLD_COLOR[1] : HLD_COLOR[0]; px.poly(g, [[q + s * 7, Y], [q - s, Y - 6], [q - s, Y + 6]], '#0c0818'); px.poly(g, [[q + s * 5, Y], [q, Y - 4], [q, Y + 4]], c); }
       px.rect(g, X - w, Y - 2, w * 2 + 1, 4, '#0c0818'); px.rect(g, X - w + 1, Y - 1, w * 2 - 1, 2, hot ? '#ffffff' : HLD_COLOR[0]);
-      const key = r.viewport && !viewHeroes(r).includes(h) ? '' : HLD_key(h); if (key) EXE_key(g, X, Y - 11 + (game.reduceMotion || Math.sin(game.time * 32) > 0 ? 0 : 3), key, HLD_COLOR[0]);
+      const key = r.viewport && !viewHeroes(r).includes(h) ? '' : HLD_key(h, true); if (key) EXE_key(g, X, Y - 11 + (game.reduceMotion || Math.sin(game.time * 32) > 0 ? 0 : 3), key, HLD_COLOR[0]);
     });
   }
 });
-/** over a giant that can be climbed an arrow going up, in a ride's own green, for whoever is about to see from across the room; and under it, for him who is near enough, the key that takes him up: a cap like a finisher's (EXE_key). (On its knees it is the finisher's key, 23-executions.js.)
+/** over a giant that can be climbed an arrow going up, in a ride's own green, for whoever is about to see from across the room; and under it, for each who is near enough, the key that takes him up: a cap like a finisher's (EXE_caps). (On its knees it is the finisher's key, 23-executions.js.)
  *  Up there his hold on it: three notches, one a lurch, and the way to lean against the next one */
 BUS.on('draw', e => {
   if (MOV.off || UI_bare()) return; const r = e.r, near = new Map();
-  for (const h of viewHeroes(r)) { const u = h && h.HND_u, m = u && u.id === 'ride' /* not words */ && u.of; if (m && m.alive && !h.dead && !h.exeCur && !(h.act && !h.act.free && !h.act.skill) && !near.has(m)) near.set(m, HLD_key(h)); }
+  for (const h of viewHeroes(r)) { const u = h && h.HND_u, m = u && u.id === 'ride' /* not words */ && u.of; if (m && m.alive && !h.dead && !h.exeCur && !(h.act && !h.act.free && !h.act.skill)) { const s = HLD_key(h); if (s) near.set(m, (near.get(m) || []).concat({ h, s, col: HLD_RIDE })); } }
   for (const m of ED.foes) {
-    if (!m.HLD_use || (m.act && m.act.name === 'reeling') || !HLD_open(m) || !r.visible(m.x, m.y, m.z, 20, 20, 90)) continue; const top = foeCrown(m, r.view), key = near.get(m), bar = OPT.bars && (m.elite || m.hp < m.maxHp) ? 0 : 3;
-    r.overlay(g => { const [x, y0] = r.w(m.x, m.y, top + 5), y = y0 + bar, b = game.reduceMotion ? 0 : Math.round(Math.abs(Math.sin(game.time * 5)) * 3), Y = Math.round(y) - (key ? 17 : 5) - b; px.poly(g, [[x - 6, Y + 1], [x + 6, Y + 1], [x, Y - 7]], '#0c0818'); px.poly(g, [[x - 4, Y], [x + 4, Y], [x, Y - 5]], HLD_RIDE); if (key) EXE_key(g, x, y - 8, key, HLD_RIDE); });
+    if (!m.HLD_use || (m.act && m.act.name === 'reeling') || !HLD_open(m) || !r.visible(m.x, m.y, m.z, 20, 20, 90)) continue; const top = foeCrown(m, r.view), C = near.get(m), bar = OPT.bars && (m.elite || m.hp < m.maxHp) ? 0 : 3;
+    r.overlay(g => { const [x, y0] = r.w(m.x, m.y, top + 5), y = y0 + bar, b = game.reduceMotion ? 0 : Math.round(Math.abs(Math.sin(game.time * 5)) * 3), Y = Math.round(y) - (!C ? 5 : C.length > 1 ? 20 : 17) - b; px.poly(g, [[x - 6, Y + 1], [x + 6, Y + 1], [x, Y - 7]], '#0c0818'); px.poly(g, [[x - 4, Y], [x + 4, Y], [x, Y - 5]], HLD_RIDE); if (C) EXE_caps(g, x, y - 8, C); });
   }
   for (const p of HLD.pairs) if (p.kind === 'ride' && !p.over && r.visible(p.m.x, p.m.y, p.m.z, 20, 20, 90)) { if (p.fist && p.its && p.m.rig && p.m.rig.drawSmear) p.m.rig.drawSmear(r, CLAW_SMEAR); if (p.his && p.E0.phase === 'on') HLD_ridesign(r, p); }
 });

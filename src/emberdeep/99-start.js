@@ -1,22 +1,21 @@
-/* ---------- START: powers listen, the title (or a deep link: #town, #museum, #workshop, #quarter, #check, #at/<key>, a
- * page's way home #<its id>, the hall's old addresses, #depth-7, #proving, #gallery, #gallery/bestiary/husk) ---------- */
+/* ---------- START: powers listen, the title (or a deep link: #town, #museum, #workshop, #quarter, #at/<key>, a page's way
+ * home #<its id>, the hall's old addresses, #depth-7, #proving, #gallery, #gallery/bestiary/husk) ---------- */
 // the head's theme-color is the catalogue's (Emberdeep's ember orange, the glow of its cabinet on 52in1, which reads it from
 // the file: D150); outside 52in1 the page's own bar stays the game's black, as before (a phone's browser, its home-screen app)
 if (!window.AIHubSettings && typeof document !== 'undefined' && typeof document.querySelector === 'function') { const tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.setAttribute('content', '#05040a'); }
 installPowers();
 // in a 52in1 round (98-hub.js) the page waits in the hub scene for the welcome, then plays the round's level scene; in a
 // shared world (98-net.js) every copy's is the host's, and versus plays in the Proving Grounds
-const scenes = { title: titleScene, town: townScene, level: HUB.active ? netScene(hubLevel(levelScene)) : levelScene, proving: HUB.active ? netScene(hubLevel(VS_scene(provingScene), 'proving'), 'proving') : VS_scene(provingScene), gallery: galleryScene, playground: PG.yard, playside: PG.side, hub: hubScene, scene: sceneScene };   // (playground, playside: the Gallery's playground, 93-playground.js)   // (scene: a clip or a moment, run over one of the others: 91-attract.js)
+const scenes = { title: titleScene, town: townScene, level: HUB.active ? netScene(hubLevel(levelScene)) : levelScene, proving: HUB.active ? netScene(hubLevel(VS_scene(provingScene), 'proving'), 'proving') : VS_scene(provingScene), gallery: galleryScene, playground: PG.yard, hub: hubScene, scene: sceneScene };   // (scene: a clip or a moment, run over one of the others: 91-attract.js)
 for (const s of [scenes.town, scenes.level, scenes.proving]) s.hud = SPL_hud;   // (a split screen's: once over every view, 88-split.js; on the scenes as they are played, whatever wraps one)
 game.views = VIEW_IDS.slice();
 // the Waystone Hall's addresses (the play file's home until v0.121.0, D139), so a bookmark keeps working: its hall the
-// town, its Gate Emberdeep's exhibit, its Board and a note on it the Notice Board's inbox and that note, its wings the house
-const HALL_TO = h => h === 'hall' ? 'town' : h === 'gate' ? 'at/line/emberdeep' : h === 'board' ? 'check' : h.startsWith('board/') ? 'at/check/' + h.slice(6) : h === 'wing/road' ? 'museum' : h.startsWith('wing/') ? 'workshop' : h;
+// town, its Gate Emberdeep's exhibit, its wings the house
+const HALL_TO = h => h === 'hall' ? 'town' : h === 'gate' ? 'at/line/emberdeep' : h === 'wing/road' ? 'museum' : h.startsWith('wing/') ? 'workshop' : h;
 const link = HUB.active ? '' : HALL_TO((location.hash || '').slice(1)), dm = /^depth-(\d+)$/.exec(link), gm = /^gallery(?:\/([\w-]+)(?:\/([\w:.-]+))?)?$/.exec(link);
-// #playground[/yard|/side][/<hero>][/game|/new][/<station>]: the Gallery's playground, a place, a hero, a version and a
-// station of the place to stand at (93-playground.js: YARD_SPOTS, SIDE_SPOTS; the side course has one version, so its
-// station follows its hero: #playground/side/wanderer/hill)
-const pm = /^playground(?:\/(yard|side))?(?:\/([\w-]+))?(?:\/(game|new))?(?:\/([\w-]+))?$/.exec(link);
+// #playground/yard[/<hero>][/game|/new][/<station>]: the playground, a hero, a version and a station to stand at (93-playground.js: YARD_SPOTS). It had
+// a side course and the Gallery a reel for the two until v0.186.0: their addresses open the yard
+const pm = /^(?:gallery\/)?playground(?:\/(?:yard|side))?(?:\/([\w-]+))?(?:\/(game|new))?(?:\/([\w-]+))?$/.exec(link);
 // #scene/<id>[/<seed>]: a clip of the attract mode from its first frame, as window.attract.play(id) starts it (a picture of
 // it: ?noui=1#scene/molten-throne); a name that is no clip opens the title
 const smLink = /^scene\/([a-z0-9-]+)(?:\/(\d+))?$/.exec(link), sm = smLink && Object.hasOwn(REG.scene, smLink[1]) && REG.scene[smLink[1]].clip ? smLink : null;
@@ -31,7 +30,7 @@ if (OPT.pixels) applyPixels();   // Settings > Graphics > Pixel size (Large, the
    play needs is worked out as it comes to it (measureNext, comboAt) */
 const EMBER_LINES = [TX('start.boot.line_1'), TX('start.boot.line_2'), TX('start.boot.line_3'), TX('start.boot.line_4'), TX('start.boot.line_5'),
   TX('start.boot.line_6'), TX('start.boot.line_7'), TX('start.boot.line_8'), TX('start.boot.line_9', { depth: E.lang.num(2000) }), TX('start.boot.line_10')];
-game.start({ scenes, scene: HUB.active ? 'hub' : sm ? 'scene' : link === 'town' || room || spot ? 'town' : dm ? 'level' : link === 'proving' ? 'proving' : gm ? 'gallery' : pm ? (pm[1] === 'side' ? 'playside' : 'playground') : 'title', data: HUB.active ? undefined : sm ? { id: sm[1], seed: sm[2] === undefined ? undefined : +sm[2] } : dm ? { depth: +dm[1] } : link === 'town' ? { arrive: 'waystone' } : room ? { inside: room } : spot || (gm && gm[1] ? { reel: gm[1], item: gm[2] } : pm ? { place: pm[1] || 'yard', hero: pm[2], version: pm[3], station: pm[4] } : undefined),
+game.start({ scenes, scene: HUB.active ? 'hub' : sm ? 'scene' : link === 'town' || room || spot ? 'town' : dm ? 'level' : link === 'proving' ? 'proving' : pm ? 'playground' : gm ? 'gallery' : 'title', data: HUB.active ? undefined : sm ? { id: sm[1], seed: sm[2] === undefined ? undefined : +sm[2] } : dm ? { depth: +dm[1] } : link === 'town' ? { arrive: 'waystone' } : room ? { inside: room } : spot || (pm ? { hero: pm[1], version: pm[2], station: pm[3] } : gm && gm[1] ? { reel: gm[1], item: gm[2] } : undefined),
   boot: { title: 'EMBERDEEP' /* not words: the game's name, shown alone */, version: ED.version, accent: '#ff9a4a', messages: EMBER_LINES } });
 // a boot that failed in a 52in1 round tells the hub, which skips this copy (AIHub.fail)
 game.booted.then(g => { if (g.bootError) HUB.fail(String(g.bootError.message || g.bootError)); }).catch(e => HUB.fail(String((e && e.message) || e)));
@@ -58,7 +57,7 @@ window.__ed = { PG, TUNE, TUNE_OVR, TUNE_KNOBS, tuneSet, tuneReset, ovrSet, CHAR
   // several heroes in one world (19-heroes.js; tools/ed-party-sim.mjs): bot seats for the tests, the helpers they check
   party: { PTY, AI, blast, add: o => PTY_botSeat(o), remove: k => PTY_unseat(ED.heroes[k]), kill: k => { const h = ED.heroes[k]; if (h && h.alive) killUnit(h, { src: null, amount: h.hp, el: 'phys', tags: ['test'] }); return !!h; },
     go: depth => descend(depth), end: () => PTY_end(), list: () => ED.heroes.map((h, k) => ({ seat: k, character: h.character, bot: !!h.bot, alive: !!h.alive, dead: !!h.dead, hp: Math.round(h.hp), maxHp: Math.round(h.maxHp), level: h.level, x: Math.round(h.x), y: Math.round(h.y), kills: h.kills || 0, gold: h.gold, bag: h.bag.length })),
-    target: m => AI.target(m), mark: m => AI.mark(m), standing, nearestHero, heroInput, heroKeys, isHero, heroOf, promptOf, UI_hero, UI_in, stats: PTY.stats,
+    target: m => AI.target(m), mark: m => AI.mark(m), standing, nearestHero, heroInput, heroKeys, isHero, heroOf, heroNote, promptOf, UI_hero, UI_in, stats: PTY.stats,
     // the party's rules (86-party.js): raise seat k (by the first who stands), what its HUD and camera work out
     raise: k => PTY_raise(ED.heroes[k], standing()[0]), down: PTY_down, box: () => PTY_box(standing().map(h => [h.x, h.y])), room: PTY_room, huds: () => HUD_heroes(game.r).length, plates: () => PTY.plates.map(p => ({ x: p.x, y: p.y, color: seatColor(p.h), faded: p.over })), seatName, seatColor, makeInput: makeBotInput, dropFor,
     chest: (x, y) => BOS_chestDrop(x, y, {}), leave: retry => RUN_leave(retry),

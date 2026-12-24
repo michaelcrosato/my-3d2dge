@@ -32,7 +32,7 @@
  *   Its set pieces are pictures: nothing here is a thing of the level, stops anybody or draws from the level's numbers.
  * 4. A PORTAL: DWN_through(h, portal, then): he steps in sideways to the eye, a hand first, then the shoulder; DWN_partyOut(portal, shut) the same out of it, one after another, blinking (the stick ends that at
  *   once); shut: it draws in behind them. It opens round them, from the floor to over their heads (DWN_oval). The key he went in with is often still down as he comes out: he comes out on the side it takes him to, and it
- *   does not take him again until he has left it (DWN_taker, h.DWN_shy).
+ *   does not take him again until he has left it (DWN_taker, h.DWN_shy). While the town welcomes him it takes him only once he has stopped in it: the stone and the merchants may lie on its other side.
  * 5. THE LINE: whoever goes and is there again (Blink, the Echo, a boss that teleports, a rival back in versus) is drawn into a line of light and out of it: thin, 0 (himself) to 1 (gone), a word of a
  *   hero's rig state, and for a monster what fade leaves of it while it blinks (DWN_thinOf). DWN_appear(h) is a hero's arrival by it.
  *
@@ -48,8 +48,8 @@ REG.landings = {};
  *  drop-in ended with (the landing's share is taken from both); hold: how much of a landing is seen before the stick ends it; press: how much faster a press makes it; seen: the seconds of a
  *  landing that keep their own pace all the same, so that what he comes down in is seen before the skill goes off; lead: how many seconds ahead of him the camera looks at the end of a fall; share: how much of
  *  its lift one of a party who does not hurry leaves the view, while a friend does; back: how long after he went in nothing may come of it; burst: how long the ring a boss's fall wakes stands open by itself;
- *  step, out: a portal's step in or out, and the blinking after; line: a rival's way back by the line of light; town: the leap from the town's stone */
-const DWN_K = { leap: .7, gap: .13, rim: 13, hole: 11.5, up: 34, high: 1.3, rest: .335, hold: .55, press: 2.4, seen: .13, lead: .1, share: .5, back: 1.1, burst: 1.3, step: .26, out: .4, line: .62, town: .52 };
+ *  step, out: a portal's step in or out, and the blinking after; stays: how long he has stood in the town's when it takes him in the middle of his welcome; line: a rival's way back by the line of light; town: the leap from the town's stone */
+const DWN_K = { leap: .7, gap: .13, rim: 13, hole: 11.5, up: 34, high: 1.3, rest: .335, hold: .55, press: 2.4, seen: .13, lead: .1, share: .5, back: 1.1, burst: 1.3, step: .26, out: .4, stays: .4, line: .62, town: .52 };
 const DWN_LIGHT = '#6fd6cc', DWN_WHITE = '#e4fffa';
 const DWN_on = () => !MOV.off, DWN_all = () => PTY.all || ED.heroes;   // (DWN_all: a client's step has its own hero alone in the world: 98-net.js netClient)
 
@@ -502,8 +502,12 @@ function DWN_out(h, pt, o = {}) {
 /** a party (every hero, player 1 first) comes out of it, one after another; it draws in behind them where `shut` */
 function DWN_partyOut(pt, shut) { const H = ED.heroes; H.forEach((h, k) => DWN_out(h, pt, { own: k > 0, wait: k * .16 })); if (shut) ED.L.DWN_shut = { x: pt.x, y: pt.y, t: .55 + (H.length - 1) * .16 }; }
 /** who walks into portal pt now, within d of it: the nearest standing hero whom it has not just let out (h.DWN_shy). One who has come out of it is not taken again until he has left it: out of its reach with the
- *  stick at rest, or well away; for the key that took him in is often still down */
-function DWN_taker(pt, d) { let best = null; for (const h of standing()) { const q = Math.hypot(h.x - pt.x, h.y - pt.y); if (!h.DWN_shy && !HLD_in(h) && q < d) { d = q; best = h; } } return best; }
+ *  stick at rest, or well away; for the key that took him in is often still down. Nor, while the town is glad of him (56b-town-life.js), one who only runs through it on his way: who wants to go back stops in it */
+function DWN_taker(pt, d) {
+  const W = ED.L.TWL, glad = !!(W && W.C && W.C.on); let best = null;
+  for (const h of standing()) { const q = Math.hypot(h.x - pt.x, h.y - pt.y); if (!h.DWN_shy && !HLD_in(h) && q < d && !(glad && !(h.DWN_stays >= DWN_K.stays))) { d = q; best = h; } } return best;
+}
+BUS.on('step', ({ dt, L: L0 }) => { for (const h of ED.heroes) h.DWN_stays = L0 && L0.portal && Math.hypot(h.vx, h.vy) < 12 && Math.hypot(h.x - L0.portal.x, h.y - L0.portal.y) < 10 ? (h.DWN_stays || 0) + dt : 0; }, 'global');
 BUS.on('step', ({ L: L0 }) => { for (const h of ED.heroes) if (h.DWN_shy && !(h.act && h.act.pt)) { const p = L0 && L0.portal, d = p ? Math.hypot(h.x - p.x, h.y - p.y) : 99; if (d > 26 || (d > 12 && Math.hypot(...DWN_stick(h)) < .1)) h.DWN_shy = false; } }, 'global');
 /** the oval of portal pt on the picture: [the x and the y of its middle, its size: it is 12 of them high from there, 7 wide]. It hangs a little over the floor, grow (0 to 1) of its own size; round whoever steps through it opens
  *  from the floor to over his head (Codex, who floats, would come out of thin air above it), and closes again behind him */

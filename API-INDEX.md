@@ -1,4 +1,4 @@
-# my-3D2dge API index (v0.185.0)
+# my-3D2dge API index (v0.186.0)
 
 Every public name in `engine/my-3d2dge.js` and its modules (`engine/modules/`: a section each, after the core's), one line each: its signature (and default, for a field) and what its doc comment says (a long one's options on lines of their own: `new E.Game({ expand })`). Written by `node tools/api-index.mjs` from the engine itself; `quick-check` fails when a public name has no description here. Search it for a name; `API.md` is the overview.
 
@@ -62,55 +62,55 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - 421 Lighting; game.lights
 - 440 Particles; E.Particles: game.particles
 - 461 Renderer; r
-- 513 Game; E.Game: game
-- 640 Standard features; settings, fullscreen
-- 657 10c. Boot
-- 662 10e. Paths; E.Path: path
-- 672 Humanoid rig; E.Attack: slash, E.Combo: combo, E.Humanoid: rig
-- 782 11c. Actions; E.Action: action
-- 814 11e. Reactions
-- 828 11f. Gestures
-- 833 11h. Hand to hand
-- 837 Dance and music
-- 841 11j. Contacts
-- 846 11l. Events
-- 850 Blob rig; E.Blob: blob
-- 870 Beasts; E.Beast: beast
-- 906 Tile map; E.TileMap: map
-- 987 Materials
-- 1008 Flow field; E.FlowField: flow
-- 1026 Texture helpers for floortex functions
-- 1037 Platform map; E.PlatformMap: level
-- 1077 Platformer; E.Platformer: hero
-- 1262 Body; E.Body: body
-- 1286 Two bodies
-- 1291 17c. Mover; E.Mover: mover
-- 1720 Catching
-- 1725 Ways
-- 1731 Ailments
-- 1737 17d. Perception; E.Suspicion: suspicion
-- 1754 Friends
-- 1760 Tools
-- 1766 The step and the blade
-- 1771 19z. Mover a seat to ride
-- 1775 Holds; E.Hold: hold, E.Ride: ride
-- 1837 Down, and up again
-- 1841 Bullets; E.Bullets: shots
-- 1861 Audio; game.audio
-- 1895 Backdrops; E.Backdrop: backdrop
-- 1903 21c. Props
-- 1908 21e. Shapes
-- 1920 21g. Solid shapes
-- 1924 Things worked by hand; E.Fixture: fixture
-- 1955 Heavy things; E.Heavy: heavy
-- 1985 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
-- 2091 21d. Shell; E.Shell: shell
-- 2120 Gpu lighting (webgpu); game.gpu
-- 2141 Sessions
-- 2151 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
-- 2186 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
-- 2192 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
-- 2201 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
+- 517 Game; E.Game: game
+- 644 Standard features; settings, fullscreen
+- 661 10c. Boot
+- 666 10e. Paths; E.Path: path
+- 676 Humanoid rig; E.Attack: slash, E.Combo: combo, E.Humanoid: rig
+- 786 11c. Actions; E.Action: action
+- 818 11e. Reactions
+- 832 11f. Gestures
+- 837 11h. Hand to hand
+- 841 Dance and music
+- 845 11j. Contacts
+- 850 11l. Events
+- 854 Blob rig; E.Blob: blob
+- 874 Beasts; E.Beast: beast
+- 910 Tile map; E.TileMap: map
+- 995 Materials
+- 1016 Flow field; E.FlowField: flow
+- 1034 Texture helpers for floortex functions
+- 1045 Platform map; E.PlatformMap: level
+- 1085 Platformer; E.Platformer: hero
+- 1270 Body; E.Body: body
+- 1294 Two bodies
+- 1299 17c. Mover; E.Mover: mover
+- 1728 Catching
+- 1733 Ways
+- 1739 Ailments
+- 1745 17d. Perception; E.Suspicion: suspicion
+- 1762 Friends
+- 1768 Tools
+- 1774 The step and the blade
+- 1779 19z. Mover a seat to ride
+- 1783 Holds; E.Hold: hold, E.Ride: ride
+- 1845 Down, and up again
+- 1849 Bullets; E.Bullets: shots
+- 1869 Audio; game.audio
+- 1903 Backdrops; E.Backdrop: backdrop
+- 1911 21c. Props
+- 1916 21e. Shapes
+- 1928 21g. Solid shapes
+- 1932 Things worked by hand; E.Fixture: fixture
+- 1963 Heavy things; E.Heavy: heavy
+- 1993 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
+- 2099 21d. Shell; E.Shell: shell
+- 2128 Gpu lighting (webgpu); game.gpu
+- 2149 Sessions
+- 2159 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
+- 2194 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
+- 2200 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
+- 2209 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
 
 ## The engine object (E = My3D2dge)
 
@@ -119,7 +119,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `E.build: "dev-build"`: the commit this copy was built from, a placeholder in the repo that tools/stamp.mjs replaces in a copy made to share (e.g. 'a1b2c3d 2026-10-07')
 - `E.current: null`: the latest game made (My3D2dge.current, for tools and tests)
 - `E.name: "my-3D2dge"`: the engine's name, 'my-3D2dge'
-- `E.version: "0.185.0"`: the release (package.json, written everywhere by node tools/version.mjs)
+- `E.version: "0.186.0"`: the release (package.json, written everywhere by node tools/version.mjs)
 - `E.versionLabel()`: 'v0.7.0 · a1b2c3d 2026-10-07': the label to show on screens and in reports
 - `E.warn(key, msg)`: one console warning per distinct problem, prefixed so tools (and people) can spot engine advice: warn(key, message)
 
@@ -221,8 +221,8 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 
 ## 3. Views (projections)
 
-- `E.VIEWS: iso, threequarter, topdown, brawler, side, overhead`: the ready-made views: iso (yaw 45, pitch 30), threequarter (pitch 55), topdown (80), brawler (25), side (0) and overhead (90, scale 1: world x/y = screen pixels); new E.Game({ view: 'iso' }) and game.setView('side') take their names
-- `E.VIEW_ORDER: iso, threequarter, topdown, brawler, side`: the order game.nextView() cycles through when a game doesn't set game.views ('overhead' is left out)
+- `E.VIEWS: iso, topdown, side, overhead`: the ready-made views: iso (yaw 45, pitch 30), topdown (80), side (0) and overhead (90, scale 1: world x/y = screen pixels); new E.Game({ view: 'iso' }) and game.setView('side') take their names. One of your own joins them by its name: E.VIEWS.street = new E.View('street', 'Street', 0, 25, 1.5)
+- `E.VIEW_ORDER: iso, topdown, side`: the order game.nextView() cycles through when a game doesn't set game.views ('overhead' is left out)
 - `new E.View(id, label, yaw, pitch, scale = 1, zBoost = 1) → view`: new E.View(id, label, yaw, pitch, scale, zBoost): an orthographic camera (degrees; scale = screen pixels per world unit; zBoost stretches heights)
 - `view.depth(x, y, z = 0)`: true camera depth: use it to sort parts inside one object
 - `view.groundDirToScreen(dx, dy)`: the other way: the push of the stick on screen that sends a body that way over the ground: input.hold('move', view.groundDirToScreen(1, 0)) walks a test's hero east in any view
@@ -462,12 +462,13 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 
 - `r.H`: the screen's height in game pixels
 - `r.W`: the screen's width in game pixels
-- `r.actor(x, y, z, drawFn, o = {})`: Queue a character. drawFn(g, ox, oy) must draw with (ox, oy) as the projected position of world point (x, y, z). The engine adds outline, rim light, hit flash, afterimages and x-ray silhouettes. opts: {outline=true, rim=true, flash=false, alpha=1, xray=false, ghost:{color, life, alpha, owner}, hides, top, bias, every, key, emissive (it stays bright under lighting, as r.queue's)}
+- `r.actor(x, y, z, drawFn, o = {})`: Queue a character. drawFn(g, ox, oy) must draw with (ox, oy) as the projected position of world point (x, y, z). The engine adds outline, rim light, hit flash, afterimages and x-ray silhouettes. opts: {outline=true, rim=true, flash=false, alpha=1, xray=false, ghost:{color, life, alpha, owner}, hides, top, bias, every, key, own, emissive (it stays bright under lighting, as r.queue's)}
 - `r.actor({ xray })`: true shows the actor's hidden part (a translucent tint with a 1-px outline, r.xrayColor and r.xrayOutline; a checker in E.style.trans 'dither') wherever a wall, a prop or shape at least chest high, or anything queued with hides is drawn in front of it (not one rising less than E.HEIGHTS.level, 8, above its feet: the roof it stands on, a cut-down wall); xray: { color, outline (false: none), actors } picks the colors, and with actors: true other bodies drawn in front hide it too (a hero lost in a crowd keeps his shape)
 - `r.actor({ hides })`: true: this actor counts as an x-ray occluder even when no x-ray actor asked for actors
 - `r.actor({ top })`: its top's height, as r.queue's: one under the other's knees (-99, say) hides nobody (whom a hero has hold of, or up over his head)
 - `r.actor({ ghost })`: ghost.owner (any {x, y, z}, usually the actor itself) keeps its afterimages sorted behind the live body
 - `r.actor({ every, key })`: every: n, key (any object, the character's own): its finished image is drawn again for n - 1 frames before drawFn runs again, at the place it is now (a background character animating at a lower rate, as classic games' townsfolk do: a phone's frame keeps the time for the ones that matter), a crowd's in turns; not while it flashes, with a ghost, x-ray or GPU lighting
+- `r.actor({ own })`: true: its drawing rubs out or tints what it finds (clearRect, 'source-atop', pixels read and put back), so g is always a picture of its own. Left out, one with no outline, no rim and nothing else to be made of it is handed the frame itself, which is quicker: what it rubbed out there would be the floor, and whoever stands behind it
 - `r.actor({ wrap })`: [w, h], as r.sprite's: a world that wraps round shows the actor across each edge it crosses
 - `r.actor({ footprint })`: [x0, y0, x1, y1], as r.sprite's: the ground under one wider than a cell, up on wall blocks or on a hill: the next block would cover an end of it (rig.footprint: a rider's board, a man flat on his belly)
 - `r.actorNow(x, y, z, drawFn, o = {})`: draw an actor at once, over what is drawn so far, not sorted by depth (a pass of the game's own: a body falling into a void painted over the level), with r.actor's options (outline, flash, alpha, ...)
@@ -477,6 +478,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `r.bw`: the buffer's width (W + 2: a pixel of margin each side for the sub-pixel camera)
 - `r.ctx`: the low-resolution buffer's 2D context: draw on it with E.px
 - `r.decal(fn, o)`: draw on the floor before the queue. opts.emissive (0..1) makes it glow under GPU lighting
+- `r.depthMark(x, y, z = 0, color = '#ffe08a')`: in a side view of a tile map (section 13g): an arrow in the earth under a body at (x, y, z) that says which way it stands from the line everybody seems to stand on: up, farther into the picture (push up to reach it), down, nearer. A second and a third for every two cells more; nothing for one that is on the line, nor in any other view. Call it in draw, before the HUD
 - `r.glowDisc(g, cx, cy, rad, color, a)`: a glow drawn at once, in screen pixels, inside a queue or an overlay: r.glowDisc(g, px, py, radius, color, a), a 0..1; a world point's pixel is r.w(x, y, z). From a cache: additive light rings (alpha style) or a dithered disc (dither style)
 - `r.groundArc(x, y, r0, r1, a0, a1, color, alpha = 1, z = 0, g = this.tgt)`: a band of a ring on the ground from radius r0 to r1 and angle a0 to a1 (radians): melee telegraphs, sight cones
 - `r.groundDisc(x, y, rad, color, alpha = 1, z = 0)`: a dithered disc lying on the ground (radius in world units, z its height): shadows, auras, area attacks
@@ -487,9 +489,10 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `r.overlay(fn)`: draw fn(g) on top of everything, in screen pixels (HUD, dialog, menus)
 - `r.ppu`: pixels per world unit on the ground here: the view's scale times the zoom (iso 1.41, the others 1.5, overhead 1, at zoom 1). Rigs, maps and props grow with it; a sprite's pixel is a screen pixel at zoom 1 unless drawn with world: true
 - `r.prop(name, x, y, z, o = {})`: set dressing from E.prop: r.prop('torch', x, y, z, { size, color, flip, light: true, halo: true, bias, hides, footprint }) feet on the world point; flames animate and glow. light: true also adds a warm light to game.lights. A prop at least chest high (E.HEIGHTS.chest, 22: a pillar, a statue, a lamp) drawn in front of an x-ray actor shows the actor's silhouette through it; a lower one (grass, a crate, a barrel) doesn't; hides: true or false says so.
-- `r.queue(x, y, z, fn, o)`: queue a depth-sorted draw. fn(g) draws into g. opts: {bias, occluder, hides, xray, emissive, solid (hides a glow behind it), footprint, box, top} occluder: a wall (x-ray silhouettes show through it, it sorts as a block). hides: only lets x-ray silhouettes show through it (props, sprites, bodies), nothing else changes. box: [x0, y0, x1, y1], what it covers in buffer pixels: an occluder joins the x-ray only where its box meets a silhouette (without one, a 48 x 140 box round its foot: give a long wall its box); top: its top's height (one under the knees hides nothing). It sorts by its one point (x, y, z): a long thing that other things stand along sorts wrong somewhere: queue it a cell-long piece at a time (r.shape does so with a long solid)
+- `r.queue(x, y, z, fn, o)`: queue a depth-sorted draw. fn(g) draws into g. opts: {bias, occluder, hides, xray, emissive, solid (hides a glow behind it), footprint, box, top} occluder: a wall (x-ray silhouettes show through it, it sorts as a block). hides: only lets x-ray silhouettes show through it (props, sprites, bodies), nothing else changes. gives: scenery: in a side view it gives way where it stands nearer the eye than the cut (section 13g; an occluder, what hides and what has a footprint do unasked; false: it stays). box: [x0, y0, x1, y1], what it covers in buffer pixels: an occluder joins the x-ray only where its box meets a silhouette (without one, a 48 x 140 box round its foot: give a long wall its box); top: its top's height (one under the knees hides nothing). It sorts by its one point (x, y, z): a long thing that other things stand along sorts wrong somewhere: queue it a cell-long piece at a time (r.shape does so with a long solid)
 - `r.shadow(x, y, rad, alpha = .5, color = '#0c0818', z = 0)`: soft contact shadow under a character: a cached dithered ellipse, correct for the current view. z = height of the surface it falls on (0 = floor; the top of a block or platform otherwise)
 - `r.shape(id, x, y, z = 0, o = {})`: Queue a shape standing at (x, y, z), feet on the point, depth sorted like an actor: r.shape(id | entry, x, y, z, o). It sorts by that point. A long solid (map.solid, map.fixture: drawn with its own o) that no one point can sort, a door's leaf beside its far end, a fence, a counter, is sorted slab by slab along itself, so any number of bodies before it and behind it are drawn right at every turn of the view (on the floor; up on a wall block, most of them: section 21g); but whole when its o has a bias, or it is drawn with a flash, see-through or x-ray. o: { facing (radians, where its front points; default PI/2, south, as written), scale, mats: { slot: material }, flip (mirror it x to -x before facing), params (a generator's: { h: 30 }), bias, hides (x-ray silhouettes show through it: by default when it stands at least E.HEIGHTS.chest, 22, high), footprint, light (add its lights to game.lights), shadow (default true), charView (default true: steep views draw it from the characters' lower angle), flash, alpha, xray }
+- `r.shows(x, y, z = 0, h = 16, at = this.cut)`: is what stands at (x, y, z) in the picture as far as walls go? In a side view of a tile map (section 13g) not where one stands between it and the line, whichever way: a name, a bar or a sign over it would hang on a wall. In every other view yes. h: how tall it is (16); at: the line it is asked for (the one being drawn; between two frames of a split screen, a viewport's own: viewport.cut)
 - `r.sightCone(obs, o = {})`: an observer's view on the ground: a dithered fan fov wide (radians) about its facing, out to range, cut short where the map hides a body's chest (map.ray, the height rules), draped over the ground below. o: { range: 120, fov: 1.6, facing, map, eye, color: '#ffe080', alpha: .3, rays }. Call it in draw (it is a decal: under walls and bodies)
 - `r.sky(colors, o = {})`: background of dithered color bands, top to bottom: r.sky(['#0b1030', '#3b2d6b', '#e0806a']). Call first in draw.
 - `r.sprite(x, y, z, spr, o = {})`: Queue a pixel sprite (from E.sprite) standing at world point (x, y, z). Depth sorted like an actor. opts: { flip, anchor: 'bottom' (feet on the point, default; E.shapeSprite's: its own feet) | 'center' | 'top', glow: 0..1, bias, flash, outline, alpha, xray, ghost (the last five use the actor path), t (an E.anim's clock: spr may be one), rot (radians, about its center: anchor 'center' unless given), steps (16), scale, world: true (it grows with the view's scale, as rigs and maps: r.ppu pixels a unit), wrap: [w, h] (a world that wraps round: a copy across each edge it crosses; w alone wraps x) }
@@ -500,6 +503,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `r.view`: the view this frame is drawn in (the game's, with zoom and turn)
 - `r.visible(x, y, z = 0, mx = 60, up = 30, down = 90)`: is a world point near the visible area (on a split screen: near the viewport being drawn)? margins in pixels (characters extend upward from their feet)
 - `r.w(x, y, z = 0)`: world -> buffer pixel coords
+- `r.cut = null`: in a side view of a tile map, the world y this frame is cut open at (section 13g); null in any other
 - `r.game`: its game; items: this frame's queue (sorted by depth when the frame ends)
 - `r.glowMask = true`: false lets emissive glows show over everything under canvas lighting (cheaper: the default keeps walls and bodies in front of a glow dark)
 - `r.gpu = false`: true during a frame drawn with GPU lighting (draw code can check r.gpu)
@@ -905,7 +909,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 
 ## 13. Tile map
 
-- `new E.TileMap(o = {}) → map`: Walls standing on a floor (top-down, isometric, brawler). Either { rows: [...ASCII...], legend: { '#': 1, '@': 'hero' }, types, floorTex } (recommended) or { w, h, cells: [ids...], floor: [tags...], blocked: [0 | 1...], types, floorTex } (built in code: fill, setFloor; with no cells it starts as open floor).
+- `new E.TileMap(o = {}) → map`: Walls standing on a floor (top-down, isometric, from the side). Either { rows: [...ASCII...], legend: { '#': 1, '@': 'hero' }, types, floorTex } (recommended) or { w, h, cells: [ids...], floor: [tags...], blocked: [0 | 1...], types, floorTex } (built in code: fill, setFloor; with no cells it starts as open floor).
 - `new E.TileMap({ rows, legend })`: the level as ASCII rows, top row first, one character a tile ('.' and ' ' empty); legend maps a character to a number (a wall type id, 0 empty), a string (a spawn tag: the cell stays empty and spawns gets { tag, ch, cx, cy }) or { tile, floor, spawn, block } (block: nobody walks there). PlatformMap reads them the same
 - `new E.TileMap({ types })`: types[id] = { h, top, side, line, course, cut, cutH, face, roof }
 - `new E.TileMap({ types[id].face })`: the wall's material (E.MATERIALS): 'brick' (default) | 'stone' | 'rock' | 'plank' | 'timber' | 'plaster' | 'hedge' | 'none' | any material id or '#hex pattern'
@@ -917,7 +921,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `new E.TileMap({ chunks })`: bake the floor in squares near the camera (true, false; by default a map of more than 128 x 128 cells)
 - `map.arcClear(a, b, apex = 20, r = 0)`: does a jump arc from a to b (feet, { x, y, z }) clear every top on the way? The arc is a parabola peaking apex above the higher end; r > 0 also checks a track on each side of it. Jumps, throws, aerial takedowns
 - `map.block(cx, cy, on = true)`: mark a cell blocked or free at runtime (a bridge appears, lava cools). The cheap change: paths and bodies follow it, nothing is drawn anew
-- `map.bounds(view)`: projected pixel bounds of the whole map for this view, { x0, y0, x1, y1 } with an 8-pixel margin (camera clamping: game.cam.bounds = v => map.bounds(v))
+- `map.bounds(view, tall)`: projected pixel bounds of the whole map for this view, { x0, y0, x1, y1 } with an 8-pixel margin (camera clamping: game.cam.bounds = v => map.bounds(v))
 - `map.carryAt(x, y)`: how fast the floor or the water carries what is on it at the world point (x, y), [vx, vy] in world units a second: the cell's own (its legend entry's carry, or map.setCarry's), else its floor tag's (the map's carry table, { tag: [vx, vy] }), else [0, 0]. A wall has none
 - `map.cell(cx, cy)`: the wall type id at a cell (0 = floor, -1 outside the map)
 - `map.center(cx, cy)`: the world point at a cell's center
@@ -960,11 +964,13 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `map.walkable(cx, cy)`: true where a body can walk: no wall and not a blocked floor (water, lava). Pathfinding uses this.
 - `map.wall(from, dir, o = {})`: the wall face a body touches or faces: from `from`, in direction dir (an angle or [dx, dy]), the first point within reach whose top rises more than a step above its feet. { x, y (on the face), nx, ny (the face's normal, out toward the body), top (how high it rises there), bottom (the floor at its foot), facing (the angle into it) } or null. Cells give axis faces; a map.solid box, the face back along dir. o: { reach: from.r + 4 }
 - `map.T`: the tile size in world units (16)
+- `map.air`: the color the distance takes there ('#hex'; undefined: the dark's, or a dusk blue)
 - `map.ao`: contact shadow width (world units) along the foot of walls; 0 turns it off
 - `map.blocked`: cells nobody can walk on (deep water, lava, pits): legend { floor: 'water', block: true } or TileMap { block: ['water'] }
 - `map.carry`: { tag: [vx, vy] } for the cells with that floor tag: how fast the floor or the water there carries what is on it, world units a second (no entry: it does not), for the bodies that mind it (section 13f). A legend entry says its cells' own ({ floor: 'belt', carry: [60, 0] }), and map.setCarry one cell's
 - `map.cells`: the wall type id of every cell, row by row (index cy * w + cx; change one with set)
 - `map.chunks`: the floor baked in squares of 64 screen pixels as the camera comes to them (its colors and the GPU lighting's canvas both), the far ones let go, so a 256 x 256-cell map costs what the screen shows, and any map's first picture waits for what it shows, not for the whole floor; a change to cells re-bakes only the squares over them. True, false, or by default when the map has more than 128 x 128 cells
+- `map.cutAt`: where a side view cuts the map open, a y or (renderer) => y (undefined: where the camera looks)
 - `map.cutaway`: walls between the camera and the floor drop low (types with cut: true; false turns it off)
 - `map.depth`: { tag: units } for the cells with that floor tag: how deep the water is there, its bed that far under its surface (no entry: none), for the bodies that swim under it (section 13e). A legend entry says its cells' own ({ floor: 'water', block: true, depth: 20 }), and map.setDepth one cell's
 - `map.floorBudget`: the bytes the floor's bakes may hold (64 MB): past it the least recently used go (floorBytes())
@@ -975,6 +981,8 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `map.floors`: the baked floor images by view (floors = {} re-bakes them after floorTex changes)
 - `map.friction`: { tag: grip } for the cells with that floor tag: how well the floor holds a foot there (1, or no entry: as ground does; ice .15), for the bodies that mind it (section 13d). A wall type says its top's: types[id].friction
 - `map.h`, `map.w`: the map's size in cells
+- `map.haze`: how much of it (1; 0: none)
+- `map.laid`: were a floor tag's stones laid by hand, so that flags show on the cut: true, false or (tag) => either (undefined: by the tag's name). All four are the game's to set (section 13g)
 - `map.light`: null shades wall faces with the shapes' light (from the viewer's upper left: a face toward it lit, the other face of a corner a shade darker, in every view), or a direction [x, y, 0] the light comes from
 - `map.outside`: the ground beyond the map (ground views): undefined continues the map's floor past its edge, darkening into one color that fills the rest of the screen, a color ('#2a2630') fades into that, false leaves it empty
 - `map.shimmer`: animated sparkle on floor cells tagged 'water' or 'lava'

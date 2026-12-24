@@ -79,6 +79,8 @@ function worldStep(dt, o = {}) {
 /** where the camera of hero h looks: a little ahead of him where he aims, and as high as he has it (camUp); and part of the way to a wall near him that is about to fall, or has just (RMS_eye: 48-rooms.js) */
 function lookFor(h) { const k = 16 * TUNE.camLead, x = h.x + Math.cos(h.aim) * k, y = h.y + Math.sin(h.aim) * k, e = RMS_eye(h); return [e ? lerp(x, e[0], e[2]) : x, e ? lerp(y, e[1], e[2]) : y, 8 + camUp(h)]; }
 function lookAfter(h) { game.focus(...lookFor(h)); }
+/** from the side: the line the world is cut open at (the engine's section 13g): under the hero whose view it is, or whoever of a party on one picture stands nearest the eye; where the camera looks at something else (a talk, a scene), there */
+function sideLine(r) { const own = r.viewport ? SPL_heroAt(r.viewport.i) : null, c = (r.viewport || game).cam.ty; let y = -1e9; for (const h of own ? [own] : ED.heroes.length ? ED.heroes : [ED.hero]) if (h && (h.alive || h === own || ED.heroes.length < 2)) y = Math.max(y, h.y); return Math.abs(y - c) < 60 ? y + 1 : c; }
 /** how far hero h lifts the camera that holds him, whichever that is (one hero's, a party's, a split's, a shared world's): it rises with his leaps and flights, not by all of it, and never sinks under the
  *  floor with him. In a fall into a depth it is a little ahead of him (D.eye: 58-way-down.js) */
 function camUp(h) { const D = h.act && h.act.drop; return Math.max(0, (D && D.eye !== undefined ? D.eye : h.z) || 0) * .7; }
@@ -124,7 +126,7 @@ function worldDraw(r) {
   for (const id of L0.mechs || []) { const M = REG.mechanics[id]; if (M && M.draw) M.draw(L0, r); }
   if (L0.drawOver) L0.drawOver(r);
   BUS.emit('draw', { r, L: L0 });
-  if (!UI.hideHud && !L0.noHud) { drawFoeBars(r); drawHUD(r); }   // (noHud: a world whose own band is its HUD, the playground's new version)
+  if (!UI.hideHud && !L0.noHud) { sideMarks(r); drawFoeBars(r); drawHUD(r); }   // (noHud: a world whose own band is its HUD, the playground's new version)
   if (r.viewport) { devDraw(r); SPL_end(r); } else worldOver(r);   // (a split: once over every view, SPL_hud)
 }
 /** over the world and its HUD, once a frame: the developer's lines, the talk, the panels, the notices and the tooltip */
@@ -137,9 +139,16 @@ function worldOver(r) {
   drawPanels(r);
   if (!under && !UI_bare()) talk.draw(r);
 }
+/** from the side: which way whoever is worth walking to stands from the hero's line, an arrow in the earth under each (r.depthMark: the engine's section 13g): foes, what lies there, people, the ways on */
+function sideMarks(r) {
+  if (r.cut === null || UI_bare()) return; const h = viewHeroes(r)[0] || ED.hero, L0 = ED.L; if (!h) return; const mark = (q, color, far) => { if (Math.abs(q.x - h.x) < far && Math.abs(q.y - r.cut) < far && r.shows(q.x, q.y, q.z || 0)) r.depthMark(q.x, q.y, q.z || 0, color); };
+  for (const m of ED.foes) if (m.alive && !(m.spawnT > 0)) mark(m, m.boss || m.elite ? '#ffb040' : '#ff6a5a', 190);
+  for (const d of ED.drops) if (d.kind === 'item' && labelShown(d, viewKeys(r))) mark(d, RARITY[d.item.rarity].color, 120);
+  for (const n of L0.npcs || []) mark(n, '#ffe08a', 70); for (const q of [L0.exit, L0.waystone, L0.portal]) if (q) mark(q, '#6fd6cc', 160);
+}
 function enterWorld(L0) {
   ED.L = L0; ED.fx.length = 0; ED.drops.length = 0; ED.corpses.length = 0; ED.foes.length = 0; ED.allies.length = 0; ED.boss = null; ED.t = 0;
-  game.cam.bounds = v => L0.map.bounds(v);
+  game.cam.bounds = (v, tall) => L0.map.bounds(v, tall); L0.map.cutAt = sideLine; if (!L0.theme && !L0.inside && !L0.map.air) L0.map.air = '#2a2440';   // (the dusk over the town; a depth fades into its own dark, the yard into its day)
   setupGPU(L0.map);
   L.ambient = L0.theme && L0.theme.ambient !== undefined ? L0.theme.ambient : L0.ambient !== undefined ? L0.ambient : .14;
   game.setZoom(OPT.zoom || 1.25);
@@ -160,36 +169,19 @@ function dropIn0(h, from) {
 const TITLE = { menu: 0, t: 0 };
 function titleItems() {
   const save = characterSave();
-  const play = TOWN.playFile && TOWN.playFile(), left = play && TOWN.notesLeft ? TOWN.notesLeft() : 0;   // (the play file's home, D139: the notes waiting, a tap from the first paint; the list of every page is Settings' Keys & help's, and the town's, not the title's: D259)
   const M = id => CAPS(TX(id));   // (the menu's items, in capitals)
-  return [save ? [M('title.menu.continue'), () => startGame(false)] : null, [M('title.menu.new_game'), () => { if (save && !TITLE.confirmNew) { TITLE.confirmNew = true; notify(CAPS(TX('title.restart', { name: CHARACTERS[CHAR.selected].name })), '#ff9a7a', 3); return; } startGame(true); }],
-    [M('title.menu.character'), () => UI.open('characters')], [M('title.menu.proving'), () => { if (!ED.hero) ED.hero = loadHeroOrNew(); game.go('proving'); }], JOIN_titleItem(), [M('title.menu.gallery'), () => { if (!ED.hero) ED.hero = loadHeroOrNew(); game.go('gallery'); }], 
-    left ? [CAPS(TX('title.menu.to_check', { count: left })), () => { ED.hero = loadHeroOrNew(); ED.savedLevel = null; goTown(TOWN.route('check')); }] : null,   // (what waits for the owner to try, below the Gallery: the owner's word, 2026-12-17)
-    [M('title.menu.settings'), () => UI.open('settings')],
-    E.lang.offer() ? [M('title.menu.language'), () => UI.open('languages')] : null,   // (the page has two languages or more, and the address names none)
-    TOUCH.el && FS.can() && !FS.on() ? [M('title.menu.full_screen'), () => FS.toggle()] : null].filter(Boolean);   // on a touch screen that can
+  const go = fn => () => { if (!ED.hero) ED.hero = loadHeroOrNew(); fn(); };
+  return [save ? [M('title.menu.continue'), () => startGame(false)] : null, [M('title.menu.new_game'), () => UI.open('characters')],   // (who plays is chosen as a game is begun: 63-character-menu.js)
+    [M('title.menu.proving'), go(() => game.go('proving'))], [M('title.menu.playground'), go(() => game.go('playground', { hero: ED.hero.character }))], JOIN_titleItem(), [M('title.menu.gallery'), go(() => game.go('gallery'))],
+    [M('title.menu.settings'), () => UI.open('settings')]].filter(Boolean);   // (its languages and full screen are Settings' rows)
 }
-/** the Language menu (AI Hub Languages, Choosing the language): on the title, where a restart costs nothing, while the
- *  page has two languages or more and the address names none (E.lang.offer(): with ?lang= the hub's own menu is in
- *  charge). It lists the page's languages, each in its own language (E.lang.name: Español latinoamericano, 繁體中文); a
- *  choice is kept under lang:<the page> and starts the game again in it, on the title (E.lang.choose; a deep link's hash
- *  is dropped first, so the page opens on the title) */
-function renderLanguages() {
-  openForm(TX('title.menu.language'), el => {
-    const list = formElement('div', '', el, { class: 'ed-langs' });
-    for (const code of E.lang.available) {
-      const b = formButton(list, E.lang.name(code), () => chooseLanguage(code));
-      b.lang = code; b.dir = 'auto'; b.setAttribute('aria-pressed', String(code === E.lang.code));   // (each name in its own language and direction)
-    }
-  });
-  const f = FORM.el && FORM.el.querySelector('.ed-langs [aria-pressed=true]'); if (f) f.focus();   // (the language shown now: keys and a pad go on from it)
-}
+/** another language (Settings, Interface; AI Hub Languages, Choosing the language), while the page has two or more and the address names none (E.lang.offer(): with ?lang= the hub's own menu is in
+ *  charge): kept under lang:<the page>, and the game starts again in it, on the title (E.lang.choose; a deep link's hash is dropped first, so the page opens there) */
 function chooseLanguage(code) {
-  if (code === E.lang.code) { UI.close(); return; }
+  if (code === E.lang.code) return;
   try { window.history.replaceState(window.history.state, '', location.pathname + location.search); } catch (e) { /* no history */ }
   E.lang.choose(code);
 }
-UI.def('languages', { dom: true, captureKeys: true, open: renderLanguages, close: closeForm, update: updateForm });
 function loadHeroOrNew(identity = CHAR.selected, seat = 0) { const s = loadSave(identity, seat); if (s) { const h = makeHero(s, identity); refreshPowers(h); computeStats(h); h.hp = h.maxHp; dressHero(h); return h; } return newHero(identity); }
 /** play: a new hero (fresh, or there is none saved), or the one saved. A new one falls straight into depth 1 (58-way-down.js), and the town waits for his first homecoming, when he has gold and a find in hand: until
  *  then he is a newcomer (h.newcomer, in his save too: a tab closed on the way takes him back down) */
@@ -318,7 +310,7 @@ function depthAheadPlan(depth) {
 }
 const titleScene = {
   enter() {
-    ED.mode = 'title'; UI.closeAll(); L.enabled = true; TITLE.t = 0; TITLE.idle = 0; TITLE.confirmNew = false; OPN.on = qs.get('opening') !== 'off';   // (whoever begins here has the first two depths as they are chosen: 59-opening.js)
+    ED.mode = 'title'; UI.closeAll(); L.enabled = true; TITLE.t = 0; TITLE.idle = 0; OPN.on = qs.get('opening') !== 'off';   // (whoever begins here has the first two depths as they are chosen: 59-opening.js)
     // the rune hall of the stress test, torch-lit, the hero waiting in its circle
     const rec = { depth: 1, seed: 5, name: 'The Rune Hall' /* not words: the title draws no HUD, so its name never shows */, theme: 'crypt', hue: 0, layout: 'halls', mechs: [], pool: [], size: [30, 24] };
     const w = 30, hh = 24, cells = new Array(w * hh).fill(0); for (let y = 0; y < hh; y++) for (let x = 0; x < w; x++) if (!x || !y || x === w - 1 || y === hh - 1) cells[y * w + x] = 1;

@@ -9,7 +9,7 @@
 //      as she goes round before him nothing of him is painted over her (the outline a hero has behind what hides him)
 //   6. let go of at five moments of it, by the same button: each steps back from the other, face to face the whole time, never nearer than they were, and bows with the feet still; and she goes home only then. By the stick he
 //      is off at once, and she bows to him alone
-//   7. the picture: in the four views, wherever on the boards he plays, all seven who stand before the stage are in it, over the band at its foot, and he too, and the people's sign is out of their faces; and it is as it was once they have done clapping
+//   7. the picture: in every view, wherever on the boards he plays, all seven who stand before the stage are in it, over the band at its foot, and he too, and the people's sign is out of their faces; and it is as it was once they have done clapping
 // Usage: node tools/build.mjs, then node tools/stations/stage.mjs   (or node tools/stations-test.mjs stage). Pictures: check-output/stations/stage-dance.png, stage-two.png
 import { station, check, every, done, HEROES } from './lib.mjs';
 
@@ -78,7 +78,7 @@ every(button, w => w.off < .05 && w.least > w.from - 1 && w.end > 1.7 * w.ring, 
 every(stick, w => w.let0 < 24 && w.act !== 'round' && w.bows > 30 && w.slide < .6 && w.end > w.from, 'the stick has him off at once, and she steps back and bows by herself');
 
 console.log('7. the picture');
-const V7 = (await S.visits(['iso', 'threequarter', 'topdown', 'brawler'].map(view => [{ view, into: 2 }, (F, view) => [[1160, 1012], [1216, 1022], [1276, 1030]].map(([x, y]) => {
+const V7 = (await S.visits(['iso', 'topdown', 'side'].map(view => [{ view, into: 2 }, (F, view) => [[1160, 1012], [1216, 1022], [1276, 1030]].map(([x, y]) => {
   const G = () => F.PG.ground('fair').crowd, b = F.game.screen.buf, up = -F.E.charView(F.game.view).bz, seen = p => { const q = F.px([p.x, p.y, p.z]); return q[0] > 4 && q[0] < b.width - 4 && q[1] - 16 * up < b.height - 24 && q[1] - 30 * up > 2; };   // (his chest, as his figure is drawn, over the legend; his head under the top)
   F.PG.ready('lute'); F.put(x, y, Math.PI / 2, 12).tick(20); F.hold('attack').tick(300); const w = { view, x, all: G().people.filter(p => p.z < 5 && seen(p)).length, he: seen(F.h), lean: G().lean, sign: G().sign }; F.hold('attack', false); F.until(() => !F.act, 6); F.tick(40); w.clap = G().people.filter(p => p.z < 5 && seen(p)).length; F.tick(260); w.after = F.game.cam.offset; w.back = G().sign; F.tick(60); return w;
 }), view]))).flatMap(r => r || []);

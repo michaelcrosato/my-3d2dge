@@ -914,6 +914,12 @@ function LOT_compare(h, it) {
   c = { slot, other, up, head, lines }; LOT_CMP.set(key, c); return c;
 }
 
+/** what hero h carries unworn that is better than what he wears, the best piece for each slot (LOT_compare's own word: the green arrow on it in his bag) */
+function LOT_betters(h) {
+  const by = new Map(); for (const it of h.bag) { const C = LOT_compare(h, it); if (C.up <= 0) continue; const b = by.get(C.slot); if (!b || LOT_score(LOT_sim(h, C.slot, it)) > LOT_score(LOT_sim(h, C.slot, b))) by.set(C.slot, it); }
+  return [...by.values()];
+}
+
 /* ---------- the rich tooltip: a big icon, rarity header, tier pips, the power, flavor, a comparison and hints ---------- */
 /** the pips: how close a line's tier is to the best its item level rolls (orange: the best, then one color per tier below) */
 const LOT_PIP = ['#6a6488', '#7a9ae0', '#8ab4ff', '#ffd84a', '#ff8a2a'], LOT_GREAT = '#ffe070';
@@ -1087,13 +1093,13 @@ function LOT_pickup(d, h = ED.hero) {   // (h: who takes it: a label's click is 
   FX.visual(.28, (r, u) => { const k = E.ease.inQuad(u), x = lerp(sx, h.x, k), y = lerp(sy, h.y, k), z = lerp(sz, h.z + 14, k) + Math.sin(u * Math.PI) * 16; r.queue(x, y, z, g => { const [X, Y] = r.w(x, y, z); drawItemIconEx(g, it, X - 8, Y - 8, 1, { anim: false }); }, { bias: .5 }); });
   P.glints(sx, sy, 6, 4, RARITY[it.rarity].color, 8);
 }
-BUS.on('pickup', e => {
-  const it = e.item; if (!it) return; it._new = true;
-  if (typeof tip === 'function' && !heroSeat(e.h)) {   // (tips are player 1's: a seat's find teaches him nothing)   // one-time hints (94-tips.js) the first time loot matters
-    if (it.rarity >= 3) tip('lot:legend', CAPS(TX(it.rarity === 4 ? 'tip.lot_legend.unique' : 'tip.lot_legend.legendary')), RARITY[it.rarity].color, 6);
-    else if (it.rarity >= 1) tip('lot:bag', CAPS(TXS('tip.lot_bag.holds', 'tip.lot_bag.compare.mouse', 'tip.lot_bag.click.mouse', 'tip.lot_bag.walk.pad', 'tip.lot_bag.walk.touch')), '#bff6ff', 5);
-  }
-});
+BUS.on('pickup', e => { const it = e.item; if (!it) return; it._new = true; if (!heroSeat(e.h)) LOT_tells(e.h, it); });   // (tips are player 1's: a seat's find teaches him nothing)
+BUS.on('levelStart', () => { if (ED.hero) LOT_tells(ED.hero, null); });   // (what he found where no tip is said: 94-tips.js tipHush)
+/** what hero h has found is for wearing: said once, before anything else there is to say (94-tips.js), till he has opened his bag; and of the first legendary what it does. it: what he has just picked up */
+function LOT_tells(h, it) {
+  if (it && it.rarity >= 3) tip('lot:legend', () => CAPS(TX(it.rarity === 4 ? 'tip.lot_legend.unique' : 'tip.lot_legend.legendary')), RARITY[it.rarity].color, 6);
+  if (it || h.bag.length) tip('lot:bag', () => CAPS(TX('tip.lot_bag.holds')));
+}
 BUS.on('draw', e => {
   const r = e.r; UI.hotItem = null;
   for (const d of ED.drops) if (d.kind === 'item') d.lab = null;   // drawDrops' overlay sets the labels it really draws this frame

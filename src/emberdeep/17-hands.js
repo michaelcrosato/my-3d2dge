@@ -51,7 +51,7 @@
  *   One is offered to a hero at a time, his own (useOf(h)): the nearest he can use, kept until another is clearly nearer. The order of all that asks for the
  *   button: one whose first says so (HND_first), a foe to be had (23-executions.js, then foe: true), a fallen friend (86-party.js), what he holds (his action's own use: 20-hero.js; then by: h), an
  *   item at his feet, a keg, a rope or a line (24-moves.js), then these, and last an item the loot filter hides. IN A FIGHT (inFight(h): a foe that knows of him within 90, HND_K.fight) all that comes
- *   before these stays, and of these only fight: true does, never a lid, an altar or a wheel; that is offered in the midst of his own swings and casts too, and a press breaks one off, as a roll does. For .4 s (HND_K.slip) after a foe that could be had has slipped
+ *   before these stays, and of these only fight: true does, never a lid, an altar or a wheel; that is offered in the midst of his own swings and casts too, a channel he holds down among them, and a press breaks one off, as a roll does. For .4 s (HND_K.slip) after a foe that could be had has slipped
  *   out of reach nothing is offered but a fallen friend, so that a press meant for the foe does nothing else (by a friend it kneels him for a moment: a raise must
  *   not wait). The autopilot is offered a fallen friend alone, but in a show (h.bot.show). A press counts from the first step the prompt shows.
  *
@@ -215,7 +215,7 @@ function useOffer(h) {
   const cur = h.HND_u, L0 = ED.L; h.HND_u = null; if (h.HND_key && !useDown(h)) h.HND_key = null;
   if (h.exeCur) { if (!MOV.off) h.HND_had = game.time; return; }   // (a foe to be had: its prompt, and its press, are 23-executions.js's)
   if (!h.alive || h.dead || uiBusy(h) || !['level', 'proving', 'town'].includes(ED.mode)) return;
-  const a = h.act, blow = !!a && !a.free && !!(a.atk || a.skill) && a.cancel === true && !a.hold; if (a && !a.free && !blow) {   // (blow: one of his own swings or casts. It gives way to what a fight has for the button, as it does to a roll: he who keeps striking is offered it too)
+  const a = h.act, blow = !!a && !a.free && HND_blow(h); if (a && !a.free && !blow) {   // (blow: one of his own swings or casts. It gives way to what a fight has for the button, as it does to a roll: he who keeps striking is offered it too)
     const o = a.use && a.use(h), f = o && o[2] && a.cancel === true ? PTY_fallen(h) : null;   // (a friend at his feet comes before what he holds: he sets it down)
     if (o && !promptOf(h)) { if (f) HND_offer(h, PTY_use(f)); else HND_say(h, o[0], o[1], o[2]); } if (h.bot && !h.bot.manual && !MOV.off) botKeg(h); return;
   }
@@ -235,12 +235,12 @@ const useDoes = u => !!(u.press || u.hold);
 const HND_hand = h => !h.bot || (!!h.bot.manual && !h.NET_bot && !!h.bot.input.lastDevice);
 /** has a foe he could have had slipped out of his reach a moment ago */
 const HND_slip = h => !MOV.off && h.HND_had !== undefined && game.time - h.HND_had < HND_K.slip && game.time >= h.HND_had;
-/** is action a one of his own swings or casts, that gives way to what a fight has for the button (useOffer) */
-const HND_blow = a => !!(a.atk || a.skill) && a.cancel === true && !a.hold;
+/** is hero h in one of his own swings or casts, that gives way to what a fight has for the button (useOffer). A channel he holds down does too, where a hand plays him: a roll ends it as well */
+const HND_blow = h => { const a = h.act; return !!a && !!(a.atk || a.skill) && a.cancel === true && (!a.hold || HND_hand(h)); };
 /** does a hand play h, or a show's autopilot: a plain autopilot is offered a fallen friend alone */
 const HND_plays = h => !MOV.off && (HND_hand(h) || (!!h.bot && !!h.bot.show));
 /** the use that comes before a foe he could have (first: the header, 2), or null: 23-executions.js asks it before it offers that foe, and nothing else is looked for in the moment after one has slipped away */
-const HND_first = h => (HND_plays(h) && h.alive && !heroDodges(h, 0) && !uiBusy(h) && ED.L && ED.L.HND && (!h.act || h.act.free || HND_blow(h.act)) ? HND_best(h, ED.L, h.HND_u, q => !!q.first && !!q.first(h, q)) : null);
+const HND_first = h => (HND_plays(h) && h.alive && !heroDodges(h, 0) && !uiBusy(h) && ED.L && ED.L.HND && (!h.act || h.act.free || HND_blow(h)) ? HND_best(h, ED.L, h.HND_u, q => !!q.first && !!q.first(h, q)) : null);
 /** the use h is offered (cur: the one he was; blow: in the midst of a swing or a cast, those for a fight alone), or null */
 function HND_pick(h, L0, cur, blow = false) {
   const top = HND_first(h); if (top) return top;

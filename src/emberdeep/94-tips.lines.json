@@ -10,27 +10,25 @@
     "tip.filter.settings": "The filter is in Settings",
     "tip.potion.drink": "Drink a potion ({key:potion})",
     "tip.potion.refill": "Potions refill in town and drop from monsters",
-    "tip.points.spend": "Level up!  Spend the points in Skills ({key:skills}) and Passives ({key:tree})",
+    "tip.points.spend": "Spend your points in Skills ({key:skills}) and Passives ({key:tree})",
     "tip.points.pad": "They are in the menu ({key:pause})",
     "tip.points.touch": "Tap the points over the skill bar",
-    "tip.elite": "Gold names are rare elites: extra affixes, extra loot",
-    "tip.perfect": "Perfect dodge: a roll through a strike slows time"
+    "tip.elite": "Gold names are rare elites: extra affixes, extra loot"
   },
   "notes": {
-    "tip.roll.dodge": "A one-time tip, shown in capitals in the notice feed at the top of the screen, a few seconds into the first depth. Each tip is a few short sentences shown together, one after another. To roll: the hero dodges by rolling along the ground, unharmed while rolling. {key:dodge} is the key or button that dodges; on a touch screen it is left out with its brackets.",
-    "tip.roll.time": "The roll tip's second sentence: a roll made at the very moment an enemy's blow lands (a perfect dodge) slows time for a moment.",
-    "tip.exit.waystone": "A one-time tip on the first depth. The waystone is a standing stone at the far end of each depth; standing on it takes the hero down to the next depth.",
-    "tip.exit.portal": "The second sentence of the same tip. A town portal is a spell that opens a gateway home to Emberhold, the town; {key:portal} is its key or button (left out on a touch screen).",
-    "tip.filter.hidden": "A one-time tip on the second depth, about the loot filter: items of the plainest kind (common items) dropped by monsters show no name label on the ground.",
+    "tip.roll.dodge": "A one-time tip, shown in capitals in the notice feed at the top of the screen, to whoever has not dodged yet. A tip is one short sentence, or a few shown together, one after another. To roll: the hero dodges by rolling along the ground, unharmed while rolling. {key:dodge} is the key or button that dodges; on a touch screen it is left out with its brackets.",
+    "tip.roll.time": "A one-time tip to whoever has dodged, but never so: a roll made at the very moment an enemy's blow lands (a perfect dodge) slows time for a moment.",
+    "tip.exit.waystone": "A one-time tip, on the first depth alone. The waystone is a standing stone at the far end of each depth; standing on it takes the hero down to the next depth.",
+    "tip.exit.portal": "The second sentence of the same tip; further down the tip is this sentence alone. A town portal is a spell that opens a gateway home to Emberhold, the town; {key:portal} is its key or button (left out on a touch screen).",
+    "tip.filter.hidden": "A one-time tip about the loot filter: items of the plainest kind (common items) dropped by monsters show no name label on the ground.",
     "tip.filter.hold": "The same tip: while {key:labels} is held, every item on the ground shows its label. This sentence is left out where nothing is bound to it.",
     "tip.filter.touch": "The same tip, on a touch screen only: \"one\" is an item on the ground; the hero picks it up by standing next to it.",
     "tip.filter.settings": "The same tip's last sentence: the loot filter's options are on the Settings page (Settings is the name of the game's options window).",
     "tip.potion.drink": "A one-time tip when the hero is badly hurt and still has a healing potion. An order to the player; {key:potion} is its key or button (left out on a touch screen).",
     "tip.potion.refill": "The same tip: potions are refilled for free in Emberhold, the town, and monsters sometimes drop them.",
-    "tip.points.spend": "A one-time tip at the hero's first new level. Skills and Passives are the names of two panels (the skill list and the passive tree), each followed by its key; points are what a new level gives to spend in them. The two spaces after the exclamation mark are kept.",
+    "tip.points.spend": "A one-time tip, when things are quiet, to whoever has points and has not opened either panel yet. Skills and Passives are the names of the two (the skill list and the passive tree), each followed by its key; points are what a new level gives to spend in them. An order.",
     "tip.points.pad": "The same tip, on a gamepad only: \"they\" are the Skills and Passives panels, which a gamepad reaches from the pause menu; {key:pause} is the button that opens it.",
     "tip.points.touch": "The same tip, on a touch screen only: the unspent points show as a button above the row of skill buttons; tapping it opens the panels.",
-    "tip.elite": "A one-time tip when the first rare elite monster appears: an elite's name is shown in gold, and it has extra powers (affixes) and drops extra loot.",
-    "tip.perfect": "A one-time tip after the player's first perfect dodge: a roll made through an enemy's strike, just as it lands, slows time for a moment."
+    "tip.elite": "A one-time tip when a rare elite monster is near: an elite's name is shown in gold, and it has extra powers (affixes) and drops extra loot."
   }
 }

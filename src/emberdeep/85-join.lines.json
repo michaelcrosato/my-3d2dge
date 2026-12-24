@@ -1,7 +1,7 @@
 {
   "lines": {
-    "join.menu": "Play together",
-    "join.title": "Play together",
+    "join.menu": "Multiplayer",
+    "join.title": "Multiplayer",
     "join.mode": "Mode: {value}",
     "join.mode.coop": "Co-op",
     "join.view": "View: {value}",
@@ -25,11 +25,11 @@
     "join.controls.keys": "This player has the right half of the keyboard.",
     "join.controls.pad": "This player has a controller of their own.",
     "join.controls.reset": "Reset this player's controls",
-    "join.controls.shared": "Two of you share this keyboard, so these keys are your half of it. You can change them once you have it to yourself.",
+    "join.controls.shared": "Two of you share this keyboard: these keys are your half of it, and can be changed once you have it to yourself.",
     "join.controls.taken": "{input} is on player 1's half. Choose another."
   },
   "notes": {
-    "join.menu": "The title menu, in capitals: opens the screen where two to four players on one device (a controller each, or a half of the keyboard) join and choose their heroes. An invitation to play with friends.",
+    "join.menu": "The title menu, in capitals: opens the screen where two to four players on one device (a controller each, or a half of the keyboard) join and choose their heroes.",
     "join.title": "Title of that screen, in capitals.",
     "join.mode": "That screen, a row player 1 changes, in capitals: which game they play together. {value} is the choice (Co-op).",
     "join.mode.coop": "A choice on that row: the players fight side by side against the dungeon, not each other. Co-operative play.",

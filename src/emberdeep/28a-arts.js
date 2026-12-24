@@ -69,7 +69,7 @@ function ART_tomeStep(t, dt) {
   t.t += dt; const dark = ART_spent(t) && !t.whirl, to = dark ? 0 : 1; t.mapColor = dark ? null : ART_LIGHT; t.glow = approach(t.glow, to, dt * 1.6); t.sign = approach(t.sign, dark || t.whirl > 0 ? 0 : 1, dt * 4); t.whirl = Math.max(0, t.whirl - dt * 1.4); if (t.hidden) return;
   TRS_quiet(() => { if (t.glow > .3 && Math.random() < dt * (5 + 60 * t.whirl)) P.add({ kind: 'ember', x: t.x + TRS_r(-5, 5), y: t.y + TRS_r(-3, 3), z: 15, vx: TRS_r(-5, 5), vy: TRS_r(-5, 5), vz: TRS_r(10, 26 + 40 * t.whirl), drag: .8, max: 1.3, color: Math.random() < .5 ? ART_LIGHT : ART_PALE }); });
 }
-/** drawn: the stand and the open book, a shaft of light over it with the art's sign hovering in it, the leaves as they whirl, and over them the key for whoever could read it now */
+/** drawn: the stand and the open book, a shaft of light over it with the art's sign hovering in it, the leaves as they whirl, and over them the key of each who could read it now */
 function ART_drawTome(t, r) {
   if (!r.visible(t.x, t.y, 0, 60, 60, 90)) return; const k = t.glow, z0 = 16, b = Math.sin(game.time * 2 + t.ph), zm = r.view.zoom || 1, tall = MOV_tall(r.view), seen = foeGlowSeen(t.x, t.y, 10); r.shape('art:stand', t.x, t.y, 0, { facing: t.facing, params: { lit: k > .5 ? 1 : 0 } });
   const top = z => r.w(t.x, t.y, z * tall);
@@ -82,8 +82,8 @@ function ART_drawTome(t, r) {
       if (S && S.icon && hv > .05) { const s = zm >= 1.7 ? 2 : 1; r.glowDisc(g, x, y2, 12 * zm, ART_LIGHT, .13 * k); px.blend(g, Math.min(1, k * 1.2) * hv, 'normal', () => S.icon(g, Math.round(x - 8 * s), Math.round(y2 - 8 * s), s)); }
     }, { emissive: seen, bias: .06 });
   }
-  if (UI_bare()) return; const h = ED.heroes.find(q => useOf(q) === t.use); if (!h) return; const I = heroKeys(h), touch = !!I && ctlDevice(I) === 'touch', s = !I || touch ? '' : keyLabel('interact', true, undefined, I); if (!s && !touch) return;
-  r.overlay(g => { const [x, y] = top(z0 + 42), d = game.reduceMotion ? 0 : Math.round(Math.abs(Math.sin(game.time * 5)) * 2); px.poly(g, [[x - 3, y - 1 - d], [x + 3, y - 1 - d], [x, y + 3 - d]], ART_LIGHT); if (s) EXE_key(g, x, y - 8 - d, s, ART_LIGHT); else EXE_button(g, x, y - 8 - d, ART_LIGHT, null, 'hand' /* not words */); });
+  if (UI_bare()) return; const C = []; for (const h of viewHeroes(r)) { const s = h && useOf(h) === t.use ? EXE_cap(h) : null; if (s !== null) C.push({ h, s, col: ART_LIGHT }); } if (!C.length) return;   // (each player his own key: 23-executions.js, EXE_caps)
+  r.overlay(g => { const [x, y] = top(z0 + 42), d = game.reduceMotion ? 0 : Math.round(Math.abs(Math.sin(game.time * 5)) * 2); px.poly(g, [[x - 3, y - 1 - d], [x + 3, y - 1 - d], [x, y + 3 - d]], ART_LIGHT); EXE_caps(g, x, y - 8 - d, C, 'hand' /* not words */); });
 }
 // how he reads it: a hand laid on the page and the head down to it, then the light goes up his arm and he is flung open by it, his chest and his face up, both arms wide. For Codex and Dan a pose of their own
 E.gesture('artRead', { word: v => v, rank: 'work' /* not words */, beats: [['lay', .17], ['held', .4], ['take', .16], ['home', .27]], poses: {

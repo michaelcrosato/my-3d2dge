@@ -12,7 +12,7 @@
  * 6. A HOMECOMING  for each deed once (h.deeds, saved: { d: the deepest the town has heard of, b: [the depths whose Warden he has felled], n: how many of those it has heard of }): the first of all, a Warden slain for the first time,
  *    a depth deeper than ever. Work stops, the hammer goes up, Ilsa salutes with her sword, Pip runs up and holds a hand up to be clapped (the use button: E.together's highFive), and Finch plays the depth's song (4), glad of it.
  *    The first and a Warden's are the whole town's: they wait round the stone as he comes out, a ring round all of a party, each where nothing hides him (TWL_ring), and Seren writes on the sky. It is over in TWL_K.party seconds, or as he
- *    goes his way. A panel of his own (his bag, a skill to choose, the pause) or a chat with one of them only holds it (C.held): it comes once in a game, and goes on as that shuts; a shopkeeper's ends it.
+ *    goes his way. Nobody stands in the portal he came by (TWL_inPortal), and for as long as they are glad of him it takes only one who stops in it: his way to those who cheer him may lead through it (58-way-down.js DWN_taker). A panel of his own (his bag, a skill to choose, the pause) or a chat with one of them only holds it (C.held): it comes once in a game, and goes on as that shuts; a shopkeeper's ends it.
  *    The shopkeepers among them serve him where they stand, and at their shops too for as long as they are away from them (n.post: 90-scenes.js townUse); as he makes for one its keeper runs home and is there with him
  * 7. TWO WHO MEET  Pip and Ilsa, now and then: a high five
  * All of it hangs on one thing of the town's, TWL_life, stepped with the world, and behind a panel as the town's people are (there it holds, or ends), and on a townsperson's busy (56-town.js: a function that has him for as long as it
@@ -68,7 +68,7 @@ BUS.on('feel', ({ h, id }) => TWL_answer(h, id), 'global');
 
 /* ---------- 3. seats ---------- */
 /** the town's seats: [x, y, how high, the way one faces on it]. Of a bench two, but Pip's by the well */
-const TWL_SEATS = [[325.6, 396.4, 5.95, Math.PI / 4], [334.4, 387.6, 5.95, Math.PI / 4], [457.6, 266.4, 5.95, Math.PI / 4], [466.4, 257.6, 5.95, Math.PI / 4], [452, 402, 5.95, Math.PI / 4 + .3], [748, 172, 5.95, Math.PI / 2], [760, 172, 5.95, Math.PI / 2],
+const TWL_SEATS = [[325.6, 396.4, 5.95, Math.PI / 4], [334.4, 387.6, 5.95, Math.PI / 4], [457.6, 266.4, 5.95, Math.PI / 4], [466.4, 257.6, 5.95, Math.PI / 4], [452, 402, 5.95, Math.PI / 4 + .3], [866, 142, 5.95, Math.PI / 2], [878, 142, 5.95, Math.PI / 2],
   [66, 156, 5.7, .6], [90, 172, 5.7, 2.6], [70, 178, 5.7, -.4], [196, 142, 5.7, 2.5], [164.5, 188, 5.7, .12], [181, 175, 5.7, 1.75]];
 /** is somebody on it, or on his way to it */
 const TWL_taken = (L0, s) => !!s.by || L0.npcs.some(n => n.place && n.place.seat[0] === s.x && n.place.seat[1] === s.y) || L0.npcs.some(n => (n.seat || n.supper || (n.pip && n.pip.st === 'rest')) && Math.hypot(n.x - s.x, n.y - s.y) < (n.seat ? 9 : 26));
@@ -144,14 +144,18 @@ const TWL_faces = (n, h, dt) => { n.facing = E.approachAng(n.facing, angTo(n, h)
 function TWL_goes(n, way, x, y, sp, dt) { const K = TOWN.kit, L = way.concat([[x, y]]); while (n.gone < L.length) { if (!K.stepTo(n, L[n.gone][0], L[n.gone][1], sp, dt)) return false; n.gone++; } return true; }
 /** (x, y) pixels of the picture, to the right and down, as a step on the ground, whatever the view */
 function TWL_px(x, y) { const v = game.view, R = v.screenDirToGround(1, 0), D = v.screenDirToGround(0, 1), o = v.p(0, 0, 0), kr = Math.abs(v.p(R[0], R[1], 0)[0] - o[0]) || 1, kd = Math.abs(v.p(D[0], D[1], 0)[1] - o[1]) || 1; return [R[0] * x / kr + D[0] * y / kd, R[1] * x / kr + D[1] * y / kd]; }
+/** is (x, y) in the portal home, which he comes out by and goes back by: nobody stands there who waits for him or runs up to him */
+const TWL_inPortal = (x, y) => !!ED.L.portal && Math.hypot(ED.L.portal.x - x, ED.L.portal.y - y) < 16;
+/** its oval as view v has it (58-way-down.js DWN_oval), a box in the picture's pixels as v.p counts them: [left, top, right, bottom]; null: there is none */
+const TWL_oval = v => { const q = ED.L.portal, k = v.zoom || 1; if (!q) return null; const p = v.p(q.x, q.y, 14); return [p[0] - 7 * k, p[1] - 12 * k, p[0] + 7 * k, p[1] + 12 * k]; };
 /** a place by h for somebody who has come up to him: at his side on the picture, so that neither hides the other (spots: where, in its pixels, tried on his left too); open ground, nobody there, not behind the
- *  waystone, not on his way, and the nearest to where he is now */
+ *  waystone, not in the portal nor before it, not on his way, and the nearest to where he is now */
 const TWL_SPOTS = { pip: [[31, 5], [34, -9], [29, 15]], finch: [[60, -17], [68, 4], [52, -30], [80, -8]] };
 function TWL_beside(n, h) {
-  const L0 = ED.L, sp = Math.hypot(h.vx, h.vy), W = L0.waystone, v = game.view, q0 = v.p(W.x, W.y, 0); let best = null, bs = 1e9;
+  const L0 = ED.L, sp = Math.hypot(h.vx, h.vy), W = L0.waystone, v = game.view, q0 = v.p(W.x, W.y, 0), oval = TWL_oval(v), size = n.rig.o.size || 1, up = 34 * size * (v.p(0, 0, 0)[1] - v.p(0, 0, 1)[1]) * MOV_tall(v), half = 9 * size * (v.scale || 1); let best = null, bs = 1e9;
   for (const [sx, sy] of TWL_SPOTS[n.id] || TWL_SPOTS.pip) for (const side of [1, -1]) {
-    const [dx, dy] = TWL_px(sx * side * (h.rig instanceof E.Humanoid ? 1 : 1.35), sy), x = h.x + dx, y = h.y + dy; if (!L0.map.walkable(Math.floor(x / T16), Math.floor(y / T16)) || L0.things.some(t => t.solid && t.kind !== 'npcBody' && Math.hypot(t.x - x, t.y - y) < (t.r || 0) + 5) || L0.npcs.some(q => q !== n && Math.hypot(q.x - x, q.y - y) < 15) || ED.heroes.some(q => q !== h && Math.hypot(q.x - x, q.y - y) < 17)) continue;
-    const l = Math.hypot(dx, dy) || 1, p0 = v.p(x, y, 0), cost = Math.hypot(x - n.x, y - n.y) + (Math.abs(p0[0] - q0[0]) < 12 && q0[1] > p0[1] && q0[1] < p0[1] + 80 ? 200 : 0) + (L0.npcs.some(q => q !== n && q.TWL_crowd && (q.x - h.x) * dx + (q.y - h.y) * dy > 0 && Math.hypot(q.x - h.x, q.y - h.y) < 60) ? 45 : 0) + (sp > 20 ? Math.max(0, (dx * h.vx + dy * h.vy) / sp / l) * 80 : 0); if (cost < bs) { bs = cost; best = [x, y]; }
+    const [dx, dy] = TWL_px(sx * side * (h.rig instanceof E.Humanoid ? 1 : 1.35), sy), x = h.x + dx, y = h.y + dy; if (TWL_inPortal(x, y) || !L0.map.walkable(Math.floor(x / T16), Math.floor(y / T16)) || L0.things.some(t => t.solid && t.kind !== 'npcBody' && Math.hypot(t.x - x, t.y - y) < (t.r || 0) + 5) || L0.npcs.some(q => q !== n && Math.hypot(q.x - x, q.y - y) < 15) || ED.heroes.some(q => q !== h && Math.hypot(q.x - x, q.y - y) < 17)) continue;
+    const l = Math.hypot(dx, dy) || 1, p0 = v.p(x, y, 0), cost = Math.hypot(x - n.x, y - n.y) + (Math.abs(p0[0] - q0[0]) < 12 && q0[1] > p0[1] && q0[1] < p0[1] + 80 ? 200 : 0) + (oval && TWL_over([p0[0] - half, p0[1] - up, p0[0] + half, p0[1] + 2], oval) > 0 ? 200 : 0) + (L0.npcs.some(q => q !== n && q.TWL_crowd && (q.x - h.x) * dx + (q.y - h.y) * dy > 0 && Math.hypot(q.x - h.x, q.y - h.y) < 60) ? 45 : 0) + (sp > 20 ? Math.max(0, (dx * h.vx + dy * h.vy) / sp / l) * 80 : 0); if (cost < bs) { bs = cost; best = [x, y]; }
   }
   return best;
 }
@@ -267,19 +271,19 @@ function TWL_waits(C, title) {
 }
 /** how much of box a lies over box b, in pixels; a box: [left, top, right, bottom] */
 const TWL_over = (a, b) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
-/** where each of them waits: at his own place on the ring (TWL_OUT), or no further from it than it takes to be seen: clear of every hero, of who has his place already, of the stone, the title, the place's name, the small map, a party's plates and a thumb's buttons, in the picture, and never so near to
+/** where each of them waits: at his own place on the ring (TWL_OUT), or no further from it than it takes to be seen: clear of every hero, of who has his place already, of the stone, the portal, the title, the place's name, the small map, a party's plates and a thumb's buttons, in the picture, and never so near to
  *  a hero that his prompt is up over what that hero is met with. { id: [x, y] } */
 function TWL_ring(C, title) {
   const L0 = ED.L, v = game.view, V0 = SPL.on && game.viewports ? game.viewports[SPL_viewOf(C.h)] : null, W = V0 ? V0.w : game.W, high = V0 ? V0.h : game.H, o = V0 ? [0, 0] : game.cam.offset || [0, 0];   // (V0: on a split screen his own view, whose camera is his alone)
   const R = TWL_px(1, 0), D = TWL_px(0, 1), kr = 1 / (Math.hypot(R[0], R[1]) || 1), kz = (v.p(0, 0, 0)[1] - v.p(0, 0, 1)[1]) * MOV_tall(v), heroes = [...C.stood], feet = heroes.map(([, p]) => v.p(p.x, p.y, 0)), mids = i => (Math.min(...feet.map(p => p[i])) + Math.max(...feet.map(p => p[i]))) / 2;   // (kr, kz: the pixels a unit is, across and up)
   const lead = 16 * TUNE.camLead * kr, f = heroes.length > 1 && !V0 ? [mids(0), mids(1) - 8] : v.p(C.at.x + R[0] * lead, C.at.y + R[1] * lead, 8), body = (x, y, tall, wide) => { const p = v.p(x, y, 0), a = W / 2 + o[0] + p[0] - f[0], b = high / 2 + o[1] + p[1] - f[1]; return [a - wide * kr, b - tall * kz, a + wide * kr, b + 2]; };   // (on the screen, as the camera has it once they stand there: lookAfter, or a party's frame)
-  const taken = heroes.map(([h, p]) => [body(p.x, p.y, (h.head || 26) + 9, h.rig instanceof E.Humanoid ? 9 : 15), 1.6]); taken.push([body(L0.waystone.x, L0.waystone.y, 62, 8), .7]);
+  const taken = heroes.map(([h, p]) => [body(p.x, p.y, (h.head || 26) + 9, h.rig instanceof E.Humanoid ? 9 : 15), 1.6]); taken.push([body(L0.waystone.x, L0.waystone.y, 62, 8), .7]); const oval = TWL_oval(v), ax = W / 2 + o[0] - f[0], ay = high / 2 + o[1] - f[1]; if (oval) taken.push([[oval[0] + ax, oval[1] + ay, oval[2] + ax, oval[3] + ay], 3]);
   if (!V0) { const F = UI.frame, M = HUD_map(W - F.l - F.r), box = (x, y, w, h) => taken.push([[F.l + x, F.t + y, F.l + x + w, F.t + y + h], 1.5]); if (title) taken.push([title, 1.5]); if (M[2]) box(...M); box(0, 0, 14 + (UI.hudLeftW || 80), 24 + 2 * UI_up()); if (F.actT > 0) taken.push([[F.actL, F.actT, F.actR, high], 1.5]); if (heroes.length > 1) box(0, PTY_platesTop({ H: high - F.t - F.b }), PTY_right() + 2, high); }
   const sees = [5, 3, W - 5, high - (V0 ? 20 : UI.frame.b + 34)], out = {};
   for (const [id, sx, sy] of TWL_OUT) {
     const n = TWL_npc(id); if (!n) continue; const size = n.rig.o.size || 1, tall = 34 * size + (n.S.hover ? 9 : 0), near = (n.S.talkR || 26) + 6, at = (px0, py0) => [C.mid.x + R[0] * px0 + D[0] * py0, C.mid.y + R[1] * px0 + D[1] * py0]; let best = null, bs = 1e9;
     for (let j = 0; j <= 28; j++) for (let i = 0; i <= 40; i++) {   // (outward from his own place, eight pixels at a time; Seren's has room for what she draws beside her)
-      const dx = 8 * (i & 1 ? (i + 1) >> 1 : -(i >> 1)), dy = 8 * (j & 1 ? (j + 1) >> 1 : -(j >> 1)), far = .8 * Math.hypot(dx, dy); if (far >= bs) continue; const [x, y] = at(sx + dx, sy + dy); if (heroes.some(([, p]) => Math.hypot(p.x - x, p.y - y) < near)) continue;
+      const dx = 8 * (i & 1 ? (i + 1) >> 1 : -(i >> 1)), dy = 8 * (j & 1 ? (j + 1) >> 1 : -(j >> 1)), far = .8 * Math.hypot(dx, dy); if (far >= bs) continue; const [x, y] = at(sx + dx, sy + dy); if (TWL_inPortal(x, y) || heroes.some(([, p]) => Math.hypot(p.x - x, p.y - y) < near)) continue;
       const b = body(x, y, tall, 9 * size); if (n.S.draws) b[2] += 15 * kr; let cost = far + .3 * ((b[2] - b[0]) * (b[3] - b[1]) - TWL_over(b, sees)); for (const [q, w] of taken) if (cost < bs) cost += TWL_over(b, q) * w / 4;
       if (cost >= bs || !L0.map.walkable(Math.floor(x / T16), Math.floor(y / T16)) || L0.things.some(t => t.solid && t.kind !== 'npcBody' && Math.hypot(t.x - x, t.y - y) < (t.r || 0) + 6)) continue; bs = cost; best = [x, y, b];
     }
