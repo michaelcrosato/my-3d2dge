@@ -657,13 +657,15 @@ class BST_Serpent {
     const P0 = this.path; let last = P0[P0.length - 1], dd = Math.hypot(s.x - last.x, s.y - last.y, s.z - last.z);
     while (dd >= step) { const u = step / dd; last = { x: lerp(last.x, s.x, u), y: lerp(last.y, s.y, u), z: lerp(last.z, s.z, u) }; P0.push(last); dd -= step; }
     const keep = Math.ceil(this.len / step) + 8; if (P0.length > keep) P0.splice(0, P0.length - keep);
-    if (s.droop) this._droop(dt); this._sample();
+    // (whip: a blow has its neck aside. That is only seen: its holes are where they would be without it, so nothing of the dice hangs on it)
+    const whip = this.whip; if (whip) this.whip = null; if (s.droop) this._droop(dt); this._sample();
     // holes where the body crosses the ground; a mound over a head that moves underground
     const sg = this.seg;
     for (let k = 0; k < o.n - 1; k++) { const a = sg[k], b = sg[k + 1]; if (a.gone || b.gone) continue; if ((a.z >= 0) !== (b.z >= 0)) { const u = a.z / (a.z - b.z); this._hole(lerp(a.x, b.x, u), lerp(a.y, b.y, u), lerp(a.r, b.r, u), dt); } }
     for (let i = this.holes.length - 1; i >= 0; i--) if ((this.holes[i].age += dt) > 3.6) this.holes.splice(i, 1);
     const under = this.z < -sg[0].r * .35 && !this.dead; this.mound = approach(this.mound, under ? clamp(1.4 + this.z / (sg[0].r * 3), .35, 1) : 0, dt * 5);
     if (under && this.speed > 8 && Math.random() < dt * (6 + this.speed * .15)) { P.dust(this.x, this.y, 1, 1, { speed: 25, color: '#8a7a64', size: 1.4 * S }); if (Math.random() < .4) P.add({ kind: 'bit', x: this.x, y: this.y, z: 2, vx: (Math.random() - .5) * 50, vy: (Math.random() - .5) * 50, vz: 40 + Math.random() * 50, g: 380, bounce: .3, max: .6, size: Math.random() < .3 ? 2 : 1, color: this.C.dirt }); }
+    if (whip) { this.whip = whip; this._sample(); }
   }
   /** (droop, in what update is told) dragged out of its hole, it lies on the floor from its neck back, and does not hang in the air where its head went by */
   _droop(dt) {
@@ -826,7 +828,7 @@ function BST_serpentBody(opts) {
     return { rig, kind: 'worm', bare: BST_bare.worm, noShadow: true, drawWith: (m2, r, a, tint) => rig.draw(r, m2, a, tint), kick(v) { rig.kick(v * .8); }, jolt(a, v) { rig.jolt(a, v); },
       update(dt, m2) {
         st.x = m2.x; st.y = m2.y; st.facing = m2.facing;
-        if (m2.alive || m2.lies) { const w = m2.alive ? foeWears(m2) : BHD_lieWords(m2); st.z = w.hz; st.jaw = w.jaw; st.sway = w.sway; st.writhe = w.writhe; st.lay = w.lay; st.droop = m2.alive && m2.hz > 0 && m2.ai.state !== 'dive' && !(m2.z > 1) && BHD_is(m2); st.dead = !m2.alive; st.crumble = w.crumble || 0; if (w.facing !== undefined) st.facing = w.facing; }
+        if (m2.alive || m2.lies) { const w = m2.alive ? foeWears(m2) : BHD_lieWords(m2); st.z = w.hz; st.jaw = w.jaw; st.sway = w.sway; st.writhe = w.writhe; st.lay = w.lay; if (m2.BHD_out && m2.ai.state === 'dive') m2.BHD_out = false; st.droop = m2.alive && !!m2.BHD_out && m2.hz > 0 && !(m2.z > 1);   /* (BHD_out: a blow has dragged it out of its hole, 33a-beasts-by-hand.js) */ st.dead = !m2.alive; st.crumble = w.crumble || 0; if (w.facing !== undefined) st.facing = w.facing; }
         else {   // the death: rise (or erupt) and thrash, crash along the ground, crumble from the tail
           const k = (m2.arch.corpseT || 2.4) / 5.5, t = m2.deadT / k, R0 = rig.o.headR * rig.o.size, H = R0 * (m2.boss ? 4.6 : 3.2);
           if (st.dz0 === undefined) { st.dz0 = m2.hz; st.dx0 = m2.x; st.dy0 = m2.y; if (m2.EXE_down) { m2.deadT = 2.55 * k; m2.x -= Math.cos(m2.facing) * R0 * 3; m2.y -= Math.sin(m2.facing) * R0 * 3; st.landed = true; m2.body.update(dt, m2); return; } }   // (thrown down dead, it lies: 23a-finishers.js, haul)
