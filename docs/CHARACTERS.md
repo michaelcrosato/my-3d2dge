@@ -67,7 +67,7 @@ Every hook is optional and falls back to the Wanderer's behavior:
 | `titlePose(t)` | Its rig state over the title screen's 12 s loop |
 | `preview(h, part, t)` | Extra rig state for the character menu's preview (part 0 idle, 1 run, 2 dodge, 3 cast) |
 | `titleZoom`, `dollHeight` | Framing on the title ([1.05, 1.75]) and on the paper doll (31) |
-| `menuNotes(el, C)` | Extra lines in the character menu |
+| `menuNotes(C)` | What else the character select says of it: a list of sentences, shown as far as there is room |
 | `saveKey` | Its save slot (default `ed:save:<id>`) |
 
 Its own rules (a resource, a passive) go in its file as `BUS.on(...)` listeners that check `h.character === '<id>'`, the way Codex's manuscript pages do in `29-codex-skills.js`.

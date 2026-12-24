@@ -50,9 +50,11 @@ const SUITES = [
   ['pose-strip', 'node tools/pose-strip.mjs --selftest', ['tools/pose-strip.mjs', 'tools/filmstrip.mjs', 'src/emberdeep/20-hero.js'], { mins: .3 }],   // (a move drawn from several sides: whole in every view, its hands and feet measured, its slips; 20-hero.js has the dress)
   ['asked', 'node tools/asked.mjs --selftest', ['tools/asked.mjs', 'tools/ed-moves-test.mjs', 'tools/ed-party-sim.mjs', 'tools/ed-party-test.mjs', 'tools/ed-net-test.mjs', 'tools/ed-character-test.mjs', 'tools/determinism-test.mjs', 'tools/memory-test.mjs', 'tools/hub-sim.mjs', 'tools/hub-page.mjs', 'tools/stations-test.mjs', 'tools/moves-test.mjs']],   // (no browser: a second; a suite asked for a part it has not says so, and does not pass)
   ['ed-words', 'node tools/ed-words.mjs --check', ['src/emberdeep/', 'src/labs.json', 'tools/ed-words.mjs', 'tools/page.mjs', 'tools/ed-page.mjs'], { mins: 0.3, cores: 1 }],   // (no browser: Emberdeep's lines files and its code agree, no English is left in the code, and the built page asks for no line that is none: DESIGN.md Words)
-  ['ed-controls', 'node tools/ed-controls-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/ed-controls-test.mjs', 'engine/modules/dualsense.js'], { mins: 3.1, alone: true }],
-  ['ed-codex', 'node tools/ed-codex-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/ed-codex-test.mjs'], { mins: 0.9 }],
-  ['ed-character', 'node tools/ed-character-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/ed-character-test.mjs'], { mins: 3.3 }],
+  ['ed-controls', 'node tools/ed-controls-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/ed-controls-test.mjs', 'tools/ed-windows.mjs', 'engine/modules/dualsense.js'], { mins: 3.1, alone: true, parts: [['--only desk', 1.2], ['--only phone,finger', 1.1], ['--only hub,pair', .8]] }],
+  // the windows as a player finds them: the title's menu, the character select, Settings by the mouse, a finger and the keys, every page at seven sizes
+  ['ed-windows', 'node tools/ed-windows-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/ed-windows-test.mjs', 'tools/ed-windows.mjs'], { mins: 1.6, parts: [['--only title,select,mouse,touch', .6], ['--only shapes', 1]] }],
+  ['ed-codex', 'node tools/ed-codex-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/ed-codex-test.mjs', 'tools/ed-windows.mjs'], { mins: 0.9 }],
+  ['ed-character', 'node tools/ed-character-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/ed-character-test.mjs', 'tools/ed-windows.mjs'], { mins: 3.3 }],
   // the hero's moves (src/emberdeep/24-moves.js, Part G): inert in play (the autopilot with them off and on, step by
   // step) and each reaction when it should, in Chromium (about a minute)
   ['ed-moves', 'node tools/ed-moves-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/ed-moves-test.mjs', 'tools/ed-page.mjs'], { mins: 4.3 }],
@@ -70,7 +72,7 @@ const SUITES = [
   // its stations on a virtual clock, a file each in tools/stations/ (all of those with an address in one of them): run in turn, one browser to a part
   ['stations', 'node tools/stations-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'src/mocap/', 'tools/stations-test.mjs', 'tools/stations/', 'tools/ed-page.mjs', 'tools/filmstrip.mjs'], { mins: STATIONS * .3, parts: Array.from({ length: STATIONS_IN }, (_, i) => [`--part ${i + 1}/${STATIONS_IN}`]) }],
   ['new-character', 'node tools/new-character.mjs --test', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/new-character.mjs', 'tools/ed-character-test.mjs'], { mins: 1.5 }],
-  ['ed-tune', 'node tools/ed-tune-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/ed-tune-test.mjs']],
+  ['ed-tune', 'node tools/ed-tune-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/ed-tune-test.mjs', 'tools/ed-windows.mjs']],
   ['ed-scenes', 'node tools/ed-scenes-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'src/assets/sets/emberdeep.js', 'tools/ed-scenes-test.mjs', 'tools/ed-page.mjs'], { mins: 0.3 }],
   // the attract mode's clips and the moments (src/emberdeep/91-attract.js, 91-reel.js): each to its end and the same start
   // whatever came before, in Node

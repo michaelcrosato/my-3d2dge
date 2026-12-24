@@ -19,7 +19,7 @@
 //      the controller's touchpad turns the bag's page; the replay, with no hub, hears the touchpad as recorded
 //      (E.session.stream) and turns it too
 //  10. a session recorded at the play file's root, its home Emberdeep (index.html?record=1, D139), replays on the play
-//      file: its title, NEW GAME by Enter, the fall into depth 1, a walk there. And where replay.mjs replays each kind of
+//      file: its title, NEW GAME and BEGIN by Enter, the fall into depth 1, a walk there. And where replay.mjs replays each kind of
 //      address: / recorded on v0.91.0 on Emberdeep, on v0.109.0 (#hall) and on v0.113.0 (the bare root) on the play
 //      file; a clone's index.html from disk on the play file, even under a folder named game; the play file's retired 2D
 //      edition (?play=2d#shooter/horizontal, D274) on the shooter's kit
@@ -213,7 +213,7 @@ console.log('10. the play file\'s home, Emberdeep: its title, NEW GAME, the fall
   let seen = null;
   const home = await record('play-home', 'index.html?record=1', { viewport: { width: 960, height: 540 } }, async p => {
     await p.waitForFunction(() => window.__ed && __ed.game && __ed.game.sceneName === 'title' && __ed.game.time > 1, null, { timeout: 60000 }); await p.waitForTimeout(600);
-    await p.keyboard.press('Enter');   // NEW GAME (no save yet: the first of its menu)
+    await p.keyboard.press('Enter'); await p.waitForFunction(() => __ed.UI.isOpen('characters')); await p.waitForTimeout(300); await p.keyboard.press('Enter');   // NEW GAME (no save yet: the first of its menu), and BEGIN with the hero lit
     await p.waitForFunction(() => __ed.ED.mode === 'level' && !__ed.ED.hero.act, null, { timeout: 15000 }).catch(() => {}); await p.waitForTimeout(1200);
     for (const [k, ms] of [['KeyD', 700], ['KeyS', 500], ['KeyW', 400], ['KeyA', 600]]) { await p.keyboard.down(k); await p.waitForTimeout(ms); await p.keyboard.up(k); await p.waitForTimeout(120); }
     seen = await p.evaluate(() => ({ mode: __ed.ED.mode, depth: __ed.ED.depth, fresh: __ed.ED.hero.newcomer === 1, url: location.search }));

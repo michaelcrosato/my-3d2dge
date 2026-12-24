@@ -15,6 +15,7 @@
 // game's Every page to the list. It fails (exit code 1) on any of these.
 // Usage: node tools/labs-test.mjs        (run node tools/build.mjs first; CHROMIUM_PATH picks a browser)
 import { chromium } from './browser.mjs';
+import { windows } from './ed-windows.mjs';
 import { createServer } from 'node:http';
 import { readFileSync, existsSync, statSync } from 'node:fs';
 import { cpus } from 'node:os';
@@ -175,14 +176,14 @@ for (const r of ['/?play=emberdeep', '/?play=3d-action#action']) {
   for (const e of errors) fail(`${r} (served): page error: ${e}`);
 }
 // the way back: a page's All labs link comes back to the play file's home, Emberdeep, at the page's place (?#<page id>:
-// the Mocap Lab's stage in the Workshop); the game's Every page button (Settings, Keys & help) to the list
+// the Mocap Lab's stage in the Workshop); the game's Every page button (Settings, Help, About) to the list
 await page.goto(PLAY + '?play=mocap-lab');
 await Promise.all([page.waitForURL(u => !new URL(u).searchParams.get('play')), page.locator('a.to-labs').click()]);
 const back = await page.waitForFunction(() => window.__ed && __ed.ED.L && __ed.ED.L.inside === 'workshop' && __ed.ED.L.places && __ed.ED.L.places.some(p => p.key === 'keep/mocap_lab' && Math.hypot(__ed.ED.hero.x - p.vx, __ed.ED.hero.y - p.vy) < 1), null, { timeout: 30000 }).then(() => true, () => false);
 if (!back) fail('?play=mocap-lab: its way back didn\'t reach the Mocap Lab\'s stage in Emberdeep\'s Workshop, the play file\'s home');
 await page.goto(PLAY + '?play=emberdeep');
-await page.waitForFunction(() => window.__ed && __ed.UI); await page.evaluate(() => __ed.UI.open('settings', { tab: 'help' }));
-await Promise.all([page.waitForURL(u => new URL(u).searchParams.has('list')), page.getByRole('button', { name: 'Every page ↗' }).click()]);
+await page.waitForFunction(() => window.__ed && __ed.game && __ed.game.sceneName === 'title'); await windows(page).open('help/about');
+await Promise.all([page.waitForURL(u => new URL(u).searchParams.has('list')), windows(page).row('Every page').catch(() => {})]);   // (the page is gone as it is pressed)
 if (await page.textContent('h1') !== 'my-3D2dge') fail('?play=emberdeep: its Every page button didn\'t reach the list');
 
 /* an entry's own link, its heading: the Playground's opens the playground in Emberdeep (its at, '#playground': without
@@ -196,7 +197,7 @@ for (const [where, list] of [['the Labs page', SITE + '/labs'], ['the play file\
   if (!at) fail(`${where}: the Playground's own link (${href.replace(SITE, '').replace(PLAY, 'index.html')}) opened ${await page.evaluate(() => window.__ed && __ed.game ? 'Emberdeep\'s ' + __ed.game.sceneName : 'no game')}, not the playground`);
 }
 
-/* the way back: each lab's "All labs" link, and the game's Settings (Keys & help) */
+/* the way back: each lab's "All labs" link, and the game's Settings (Help, About) */
 const LABS_BACK = ['mocap-lab', 'asset-lab'], LABS_UP = ['mocap-lab'];
 for (const lab of LABS_BACK) {
   await page.goto(SITE + '/' + lab);
@@ -206,9 +207,8 @@ for (const lab of LABS_BACK) {
   if (await page.textContent('h1') !== 'Labs') fail(lab + ': All labs did not open the Labs page');
 }
 await page.goto(SITE + '/emberdeep');
-await page.waitForFunction(() => window.__ed && __ed.UI);
-await page.evaluate(() => __ed.UI.open('settings', { tab: 'help' }));
-await Promise.all([page.waitForURL(/\/labs\.html$/), page.getByRole('button', { name: 'Every page ↗' }).click()]);
+await page.waitForFunction(() => window.__ed && __ed.game && __ed.game.sceneName === 'title'); await windows(page).open('help/about');
+await Promise.all([page.waitForURL(/\/labs\.html$/), windows(page).row('Every page').catch(() => {})]);
 if (await page.textContent('h1') !== 'Labs') fail('the Settings button (Every page) did not open the Labs page');
 
 /* held upright on a phone, every lab's picture fills the screen (the engine's portrait sizing) */

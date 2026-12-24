@@ -1,7 +1,7 @@
 # Dan, the Brood-Scythe
 
 Dan is Emberdeep's third playable hero.
-Open **CHARACTER** on the title, choose **Dan**, then **PLAY AS DAN**, or open `examples/emberdeep.html?character=dan#town`.
+Open **NEW GAME** on the title, choose **Dan**, then **BEGIN**, or open `examples/emberdeep.html?character=dan#town`.
 It has a save of its own (`ed:save:dan`); the Wanderer's and Codex's saves are untouched.
 
 A thing the deep grew to harvest the deep.

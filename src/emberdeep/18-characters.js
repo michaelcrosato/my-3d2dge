@@ -1,5 +1,5 @@
 /* =============================================================================
- * PLAYABLE CHARACTERS: the heroes the player picks (CHARACTER on the title). Each is registered in a file of its own:
+ * PLAYABLE CHARACTERS: the heroes the player picks (NEW GAME on the title). Each is registered in a file of its own:
  *   def('characters', id, spec)
  * and the game asks the entry wherever heroes differ (never the id), so a new hero needs no edits to shared code.
  * docs/CHARACTERS.md is the recipe; `npm run new:character -- <id>` writes a starting point; `npm run character:check --
@@ -39,7 +39,7 @@
  *   preview(h, part, t)                -> rig state added to the character menu's preview (part 0 idle, 1 run, 2 dodge, 3 cast)
  *   titleZoom: [short, tall]           the title camera's zoom on short and tall screens (default [1.05, 1.75])
  *   dollHeight (31)                    its height in world units, to fit it on the bag's paper doll
- *   menuNotes(el, C)                   extra lines in the character menu (formElement('p', text, el))
+ *   menuNotes(C) -> [words]            what else the character select says of him (63-character-menu.js), as much of it as there is room for
  *
  * BODY CONTRACT: what the game calls on h.rig. E.Humanoid keeps all of it; CodexRig (21-codex.js) is a custom body that
  * does. checkRig(id) drives a body through every state in CHAR_STATES and every view and names what is missing or broken

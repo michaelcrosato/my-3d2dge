@@ -14,7 +14,7 @@
  * draws on Math.random or rnd: one player alone plays exactly as before. tools/ed-party-sim.mjs pins how many literal
  * uses of player 1's accessor and of player 1's input each file keeps (its CENSUS): a new one fails there until it is
  * filed on purpose, under a helper or a row of the table.
- * A seat after the first is another player's (85-join.js: PLAY TOGETHER, a pad's Options in play) or a bot's (__ed.party,
+ * A seat after the first is another player's (85-join.js: MULTIPLAYER, a pad's Options in play) or a bot's (__ed.party,
  * 99-start.js: the tests' parties; Settings, Tools, Add a bot companion). The party's own rules (falls and raising, the
  * camera that holds everyone, the plates, the rings) are 86-party.js's; what a core file asks of them is here, and so are
  * the keyboard's halves, which 61-controls.js asks for at its load. No words.

@@ -60,11 +60,16 @@ The **core** files are:
 58-way-down.js      the leap into the waystone, how each theme lands a hero (def('landings')), the step through a portal, the line of light who blinks goes by (Hands: the way down, and in)
 59-opening.js       the first two depths of whoever begins: which levels they are, what is laid out in them, the signs that stand for words (Hands: the opening)
 60-ui-core.js       UI kit (UI.def/open/close, hot(), button, tipBox, panelBox, menuKeys), HUD, minimap, the pause,
-                    death and waystone panels (Settings, the HTML window for everything, is 64-menu.js)
+                    death and waystone panels
+60a-rows.js         a window of rows: switches, bars, choices and their lists, numbers typed, buttons, keys to bind (`Rows`); Settings is made of them
+61-controls.js      the keys and buttons, the touch buttons, a binding being chosen; Settings' Controls page
+62-developer.js     Settings' Tools and Tuning pages, the inspectors, what the screen says of a switch in force
+63-character-menu.js the character select, behind the title's NEW GAME
+64-menu.js          Settings: its pages and tabs, the search, the foot, a sheet of words to copy or paste (Where everything is: the menus)
 70-audio.js         extra sfx (zap freeze portal clang thud crack bloop roar chime slash slash2), songs: town deep deep2 title
 71-hands.js         what hands do, heard and told: the sounds hnd_*, sfxAt(), sfxBody(), sfxRun(), handsEvent() (Hands: sounds and events)
 72-music.js         four instruments and a crowd for the synthesizer, a song with a part for whoever plays: musicPart(), musicFlourish(), musicCall() (Hands: the yard)
-85-join.js          players joining on one device: PLAY TOGETHER's lobby, drop-ins, a save each, a guest's pause, a lost pad, Controls' Player tabs (Several heroes)
+85-join.js          players joining on one device: MULTIPLAYER's lobby, drop-ins, a save each, a guest's pause, a lost pad, Controls' Player tabs (Several heroes)
 86-party.js         two to four heroes on one screen: falls and raising, the waystone's wait, the camera's frame and the leash, plates and rings (Several heroes)
 87-versus.js        versus in the Proving Grounds: trial heroes, the blows between them, lives and knock-outs, the clock, the result (Several heroes)
 88-split.js         the split screen: a view, a camera and a HUD for each hero, what is drawn once over them (Several heroes)
@@ -110,7 +115,7 @@ Converting a core file's words is allowed: the core is closed to new content, no
     `18-characters` character, characters; `20-hero` hero; `21-codex` codex; `22-char-dan` dan; `23-executions` execution; `23b-throw` hurl; `24-moves` move; `25-skills-core` slot; `26-skills-melee` melee;
     `28-progression` tree (passives, P), skills (the skills panel, K); `29-codex-skills` codex_skills; `30-monsters-core` monsters; `31-monsters` bestiary; `32-wardens` warden; `33-beasts` beast; `35-bosses-core` bosses;
     `36-bosses` arena; `40-loot-core` item (rarity, slot, grade, deep, name), loot; `41-loot` pickup; `42-inventory` bag, smith, vendor, mystic, stash; `45-mechanics-core` mechanics; `48a-hands-a` light; `50-levels-core` depth;
-    `53-scenes` room; `54-treasure` treasure; `54b-altars` altar; `54c-braziers` brazier; `55-town-core` npc; `56-town` town; `56b-town-life` home; `57-quarter` quarter; `60-ui-core` hud, ui, pause, death, waystone, card;
+    `53-scenes` room; `54-treasure` treasure; `54b-altars` altar; `54c-braziers` brazier; `55-town-core` npc; `56-town` town; `56b-town-life` home; `57-quarter` quarter; `60-ui-core` hud, ui, pause, death, waystone, card; `60a-rows` rows;
     `61-controls` controls, action (the engine reads `action.<action>` itself for its controls screen and touch buttons); `63-character-menu` chooser; `64-menu` menu;
     `85-join` join (the lobby, a player's card, his pause's way out, his Controls page); `86-party` party; `87-versus` versus; `89-feelings` feel; `90-scenes` title, scene; `91-reel` moment (a moment's goal and progress:
     `moment.<id with _>.goal`); `92-gallery` gallery; `93-autopilot` autopilot; `93-playground` playground; `95-perf` perf; `96-hero-manners` manners; `97-rumble` rumble; `98-hub-card` lineup; `98-net` net; `98-hub` round;
@@ -975,7 +980,7 @@ A part plays and tells these, and makes none of its own while one here says it. 
   at the foot the title legend's band (the body's actions and the playground's keys, from the live bindings of the device in use, in slots that keep their places, a word changing only while a state lasts:
   CLIMB while hanging, THROW while holding), the game's interaction prompt over it for what the use button would do (or how to do the move of the station he is at),
   the stations' signs the Lantern Quarter's wooden plates; Esc and Start open the game's pause panel with the playground's rows (`pauseItems` asks `PG.pauseRows`),
-  and Settings' Keys & help lists the playground's controls first (`helpPage` asks `PG.helpGroups`).
+  and Settings' Help lists the playground's controls first (its Keys tab asks `PG.helpGroups`).
   From above (Top-down, where the engine draws figures and shapes taller than the world: `E.charView`), what he holds or hangs from is drawn on his figure's scale (D263):
   the bars and the rope's frame stand as tall as the figures and his figure over the ground as tall, from the moment he takes them until he lands;
   from a ledge's lip, the world's, his figure is drawn down (by itself where its hands are told the lip, the engine's section 11j; else `MOV_drawZ` with `h.holdZ`, 24-moves.js);
@@ -1301,7 +1306,7 @@ A party's rules (H-1b; 86-party.js and a line each where the thing is; D188 to D
 How players join, play and leave (H-2; `85-join.js`, prefix `JOIN_`, over the engine's section 10j; D196 to D202). Alone its
 one hook tests a flag, and its one line is the title's item:
 
-- **The lobby** (`UI.def('join')`, the title's PLAY TOGETHER, absent in a 52in1 session): Options on a pad, or 2 on the keyboard,
+- **The lobby** (`UI.def('join')`, the title's MULTIPLAYER, absent in a 52in1 session): Options on a pad, or 2 on the keyboard,
   takes a card; each player's own left and right turn his hero, his confirm readies him, his cancel takes that back, then
   leaves; player 1's card is the title's own character, and START is his once two sit and everyone is ready. A choice of
   how to play or to see it is an entry of **`JOIN_CHOICES`** (`{ id, line, options: [[value, name]] }`): its row shows once it
@@ -1671,7 +1676,7 @@ All of it is `98-net.js` on the engine's module `engine/modules/hub-world.js` (`
   the one cast longest ago goes alone (unlimited ember made the top spender win every time).
 - **The net**: while a scene plays, a `game.go` to another scene that is not the runner's own is held and warned (`scene:go:<name>`); a clip then ends `ended` and the loop goes on. `descend` does nothing then.
 - **The attract mode**: left alone 10 s on the title (`ATT.idle`) the clips play in order and loop.
-  A panel open on the title (CHARACTER, SETTINGS, LANGUAGE) stops the count: a deviation from attr-10s-v3's "title/menu screen" (D165), so a player reading Keys & help keeps it.
+  A panel open on the title (the character select, MULTIPLAYER, SETTINGS) stops the count: a deviation from attr-10s-v3's "title/menu screen" (D165), so a player reading the keys keeps it.
   Any input ends it: capture listeners on the window, before the engine's, take a key (but in a text field), a mouse button, a touch, the wheel and the mouse moved 4 CSS px;
   an `input` hook a pad's button rising past half (but 16, the hub's), its sticks and the touch stick.
   The touch and wheel listeners that stop the event are on only while the attract mode is (`ATT_arm`); the ones always on are passive, so a page's scroll (Settings on a phone) never waits on them.
@@ -1713,22 +1718,22 @@ Emberdeep is the engine's showcase: when the engine gains something a hack-and-s
 | `TileMap` cutaway (`map.isFront`), painted wall faces (`decorate`), camera bounds | the Lantern Quarter's rooms (57-quarter.js): the front walls cut down, panelling and windows on the dusk, a small room held in the middle |
 | songs, `audio.layer` | the town, the deep, the title (70-audio.js); the town's song muffled inside a house (57-quarter.js) |
 | `E.session`, `game.debug`, the boot (`game.start({ boot })`) | Settings → Tools → Record a session; the tools' snapshot; the boot screen |
-| `game.fullscreen`, `game.settings` (rumble), `input.rumble` | FULL SCREEN; the Vibration slider; rumble (97-rumble.js) |
+| `game.fullscreen`, `game.settings` (rumble), `input.rumble` | Full screen (Settings, the pause menu); the Vibration bar; rumble (97-rumble.js) |
 
-Left out on purpose: the standard pause menu, corner and `E.Shell` (Emberdeep keeps its own menus, D21: the canvas pause menu and the Settings window);
+Left out on purpose: the standard pause menu, corner and `E.Shell` (Emberdeep keeps its own menus, D21: the pause menu and the Settings window, drawn in its own pixels);
 `E.Mover` itself (the hero keeps Emberdeep's controller and takes the Mover's moves as poses and actions: 24-moves.js, D172), heights and roofs (its levels are flat:
 a hack-and-slash's floor), `E.Bullets` (its projectiles are `FX.bolt`, which carry elements and hits).
 
 ## Where everything is: the menus
 
 Every feature the player or a playtester can reach, and where.
-A new feature takes its place here, in a menu (a Settings page's data in `64-menu.js`, a Tools button in `62-developer.js`) and in Help's keys when it has one; nothing is left to the console alone.
+A new feature takes its place here, in a menu (a row of a Settings page in `64-menu.js`, of Tools in `62-developer.js`) and in Help's keys when it has one; nothing is left to the console alone.
+Every window is drawn in the game's own pixels (`UI.def`, `60-ui-core.js`; one with settings of `Rows`, `60a-rows.js`, whose header says each kind of row) and is worked by keys, a pad, the mouse and a finger alike;
+the page's HTML holds the touch buttons, the field a word is typed into (`TYP_*`) and the sheet of words to copy, nothing else.
 
-- **Title**: Continue, New game, Character (each character's own save; play as, view in the gallery), Proving Grounds, Play together (the lobby:
-  two to four players on this device), Gallery, Settings, Language (when the page has two languages or more and the address names none:
-  each in its own language, a choice kept under `lang:<the page>` starts the game again in it; 90-scenes.js), Full screen (on a touch screen);
-  in the play file, whose home it is (D139), while a note waits, To check · n left (the Notice Board's inbox) under the Gallery;
-  the list of every page is not on the title but in Settings (Keys & help, Every page ↗) and in town (D259).
+- **Title** (the owner's order, 2026-12-23): Continue (where the hero has a save), New game (the character select, `63-character-menu.js`: a card a hero, each with a save of his own; begin, continue, start over by a second press,
+  or look him over in the gallery), Proving Grounds, Playground, Multiplayer (the lobby: two to four players on this device), Gallery, Settings.
+  In the play file, whose home it is (D139), the list of every page is not on the title but in Settings (Help, About) and in town (D259).
   The Gallery's last two reels open the playground and every captured clip (Core features, above).
   Left alone for 10 s it plays the attract mode's clips in order; any input comes back (Scenes and the attract mode, above).
 - **In play** (the controls standard, `docs/CONTROLS.md`; the map in `00-core.js` INPUT): WASD or the arrows move, the mouse aims; LMB, RMB and 1-4 the six skill slots;
@@ -1778,31 +1783,34 @@ A new feature takes its place here, in a menu (a Settings page's data in `64-men
     and a row is that star chosen (PRG_fingerTap, PRG_touchList); it keeps beside the stars, under or over them where the open totals leave no room beside, and opening the totals lets it go.
     A loot label on the ground is no target under a finger (they stack 9 px apart): a finger walks over loot, and USE says Pick up for what walking won't take;
     a finger held on a label (not the stick's) shows its tooltip to compare, its hint saying so.
-    Settings on a touch screen (the template's CSS, `pointer: coarse`, below a TV's size): every target 44 CSS px, the pages, the choices, the sliders and their resets, the guide's questions,
-    and a switch's whole row (its head is a label); on a phone on its side the search box stands in the title's row and the page's own title goes, so a page keeps the window's height.
+    Settings on a touch screen: every page, tab and row a finger tall (44 CSS px), a row's whole width its switch; a finger slides along a bar, scrolls the rows, and flicks the window away;
+    on a phone on its side the pages stand two and two as pictures, and tabs that fit in no row are one between two arrows.
   - *A DualSense* (the dualsense module, `97-rumble.js`; each only where the player allowed it in 52in1):
     the light bar shows his life, L2 clicks while a potion is left, R2 pushes back while its skill waits, gyro aim, the speaker plays a potion, a pickup and the small sounds of his hands.
 - **Pause menu** (Esc): Resume, Inventory, Skills, Passives, Settings, Tools, Full screen, Town portal (in a depth), Save and quit.
   Another player's, on his own key: Resume, his Inventory, Skills and Passives, Town portal, Leave the party.
-- **Together** (from PLAY TOGETHER to the title): Options on a pad joins at any time; each player has his own keys (two at one keyboard a half each: `docs/CONTROLS.md`), panels and save.
-- **Settings** (`64-menu.js`), a search box over every page:
-  - *Graphics*: the camera (view, zoom with its default, turn, reset, smoothing, look-ahead); the picture (pixel size, frame rate, full screen); light (GPU lighting, full lighting, darkness);
-    effects (outlines, particles, screen shake and its strength, screen flashes, reduce motion, skip off-screen animation, automatic quality); overlays (frame rate and timings, collision circles).
-  - *Sound*: master volume, music, effects, mute, sound in the background.
-  - *Interface*: damage numbers, health bars, loot labels, hide the HUD, the tips again.
-  - *Controls*: a page per way to play, the one in use first.
+- **Together** (from MULTIPLAYER to the title): Options on a pad joins at any time; each player has his own keys (two at one keyboard a half each: `docs/CONTROLS.md`), panels and save.
+- **Settings** (`64-menu.js`): the list of its pages at the left with a search over all of them, a page's rows at the right under its tabs, and at the foot what the row in focus does, its default and its key.
+  A row that changes the picture has the window step aside for a moment. Delete (□) puts a row's default back; the page last open comes back.
+  - *Graphics*: the camera (view, zoom, turn, smoothing, look-ahead, as the game has it again); the picture (full screen, pixel size, screen filter, frame rate, the frame rate and timings shown);
+    light (GPU lighting, darkness, full lighting); effects (outlines, particles, screen shake, screen flashes, reduce motion); speed (automatic quality, skip off-screen animation).
+  - *Sound*: master volume, music, effects, mute; sound in the background, audio offset.
+  - *Interface*: damage numbers, health bars; loot labels; hide the HUD, the tips again, and, when the page has two languages or more and the address names none, the language
+    (each in its own; on the title alone, since a choice, kept under `lang:<the page>`, starts the game again in it).
+  - *Controls*: a tab per way to play, the one in use first.
     Keyboard & mouse: every action's keys.
-    Controller: every action's buttons, Button symbols (PlayStation, Xbox), stick dead zone, inverted aim, vibration, aim assist, a live controller monitor, the DualSense's rows (light bar, adaptive triggers, gyro aim,
-    controller speaker; locked, saying why, until 52in1 allows them).
+    Controller: every action's buttons, Button symbols (PlayStation, Xbox), stick dead zone, the aim the other way, vibration, aim assist, a live controller monitor, the DualSense's rows (light bar, adaptive triggers,
+    gyro aim, controller speaker; locked, saying why, until 52in1 allows them).
     Touch: the buttons (shown, side, size, opacity) and Touch assists.
-    While others play beside player 1, a page for each (Player 2 to 4: his keys or buttons), and the keyboard page shows player 1's half, to read, while it is shared.
-    Opened from a controller or a finger, the Tuning pages fold into one entry and each row's help shows under the focused row only; at a TV's size the window's type and rows grow.
+    While others play beside player 1, a tab for each (Player 2 to 4: his keys or buttons), and the keyboard tab shows player 1's half, to read, while it is shared.
   - *Difficulty*: the nine 0.25× to 4× multipliers.
-  - *Tools*: invulnerable, unlimited resources, no cooldowns, frozen AI, pause, step a frame, simulation speed, restore life, autopilot; travel (any depth, the town, the Proving Grounds, the Gallery;
-    the attract mode from the title); the autopilot run (depth after depth, logged: `__ed.botRun`); extra mechanics on every depth (`?mechs=`); spawn monsters (kind, count, tier) and bosses, clear them, reveal the map;
-    points, every skill, a level, gold, an item of any level and rarity; record a session; every page (the list: `?list` in the play file, the Labs page beside the game's own file).
-  - *Tuning*: a page per section of `01-tune.js` with its inspectors; Simple or Advanced; copy, paste and reset.
-  - *Help*: every key or button of the device in use as bound now, where to change what, the build, the labs.
+  - *Tools*, in tabs. Cheats: invulnerable, unlimited resources, no cooldowns, monsters that stand still, the world stopped and stepped, the game's speed, life restored, collision circles.
+    Travel: any depth, the town, the Proving Grounds, the Playground, the Gallery, the museum and the Workshop, the title's scenes; extra mechanics on every depth (`?mechs=`).
+    Spawn: monsters (kind, count, tier) and bosses, the level cleared or its map revealed, bots beside you.
+    Hero: a level, points, gold, every skill, every art, an item of any level and rarity. Autopilot: it plays for you; a run, depth after depth, logged (`__ed.botRun`). Report: record a session.
+  - *Tuning*: a tab per section of `01-tune.js` with its inspectors; Simple or Advanced; copy, paste and reset.
+  - *Help*: Keys, every key or button of the device in use as bound now; Where is it?, where to change what; About, the build (and what to copy into a report) and every page
+    (the list: `?list` in the play file, the Labs page beside the game's own file).
 - **In town, by walking up**: the vendors, the smith, the mystic, the stash, the waystone (any depth reached, in fives); the Lantern Quarter's two houses, east of the square (ENTER at the door;
   inside, Leave, or walk out). In the Hall of the Road each exhibit's panel (View: PLAY, its links) and Wren (Talk: the road's story); past five on the road, the annex (Enter at its arch).
   In the Workshop each station's panel (View), and the Notice Board's inbox (Read: the notes to check, Copy a note).

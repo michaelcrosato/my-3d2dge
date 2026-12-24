@@ -1,8 +1,8 @@
 # Codex, the Unwritten
 
 Codex is the second playable hero in Emberdeep.
-Open **CHARACTER** on the title, choose **Codex**, then **PLAY AS CODEX**.
-The same dialog has a live animation preview and a gallery shortcut.
+Open **NEW GAME** on the title, choose **Codex**, then **BEGIN** (**CONTINUE** once it has a save).
+Its card there goes through its moves, and **GALLERY** looks it over.
 Keyboard, mouse, controller and touch all use the existing customizable controls.
 
 To see the rig move, open the playground's yard with Codex (`examples/emberdeep.html#playground/yard/codex`, under Emberdeep's Gallery):

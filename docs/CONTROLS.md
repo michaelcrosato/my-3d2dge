@@ -218,7 +218,7 @@ the kit.
 
 ## Two to four players on one machine (Emberdeep)
 
-PLAY TOGETHER on Emberdeep's title: a controller each (all of the pad row above, each its own prompts and vibration), or two
+MULTIPLAYER on Emberdeep's title: a controller each (all of the pad row above, each its own prompts and vibration), or two
 at one keyboard, a half each; on one screen, or split (the lobby's VIEW), each with a view, a HUD and a large map (his own map
 key) of his own. Split, player 1's mouse aims from his own view, over the others' too, and presses nothing there; the zoom is
 his, for all. Options on a controller joins, in the lobby or at any time in play; 2 on the keyboard joins

@@ -431,10 +431,9 @@ for (const [name, vp, ctx] of [['390x844 with touch', { width: 390, height: 844 
     return { alone: T.standalone(), every: T.everyPage(), buttons: X ? T.quarter.buttons(X) : null, links: X ? (X.entry.links || []).length : 0, words: F ? F.L.words.join(' ') : '' }; });
   check(r.alone && r.every === null && r.buttons && !r.buttons.includes('PLAY') && r.buttons.length === 1 && r.buttons[0] === 'BACK' && r.links > 0 && /52in1/.test(r.words),
     'standing alone: Emberdeep\'s panel has no PLAY and none of its links, only BACK, and its words say where its page is', 'standing alone: ' + JSON.stringify(r));
-  await page.evaluate(() => { __ed.UI.close('exhibit'); __ed.UI.open('settings', { tab: 'help' }); });
-  await page.waitForFunction(() => document.querySelector('dialog.ed-dialog[open]'), null, { timeout: 8000 }).catch(() => {});
-  const help = await page.evaluate(() => { const d = document.querySelector('dialog.ed-dialog[open]'); return d ? { button: [...d.querySelectorAll('button')].some(b => /Every page/.test(b.textContent)), told: /in its play file/.test(d.textContent) } : null; });
-  check(help && !help.button && help.told, 'standing alone: Settings\' Help names the play file, with no Every page button', 'standing alone, the Help: ' + JSON.stringify(help));
+  await page.evaluate(() => { __ed.UI.close('exhibit'); __ed.UI.open('settings', { tab: 'help/about' }); });
+  const help = await page.evaluate(() => { const L = __ed.UI.panels.settings.api.rows(); return { page: __ed.UI.panels.settings.api.tab, button: L.some(r => r.label === 'Every page'), told: L.some(r => /in its play file/.test(r.label || '')) }; });
+  check(help.page === 'about' && !help.button && help.told, 'standing alone: Settings\' Help names the play file, with no Every page button', 'standing alone, the Help: ' + JSON.stringify(help));
   await close('standing alone');
 }
 

@@ -4,6 +4,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { chromium } from './browser.mjs';
+import { windows } from './ed-windows.mjs';
 
 const out = resolve("check-output/codex");
 mkdirSync(out, { recursive: true });
@@ -85,11 +86,7 @@ async function home(p) {
 	await p.waitForFunction(() => __ed.ED.mode === "town");
 }
 async function choose(p, name) {
-	await button(p, "CHARACTER");
-	await p.getByRole("button", { name, exact: true }).click();
-	await p
-		.getByRole("button", { name: "PLAY AS " + name.toUpperCase(), exact: true })
-		.click();
+	await windows(p).begin(name);
 	await home(p);
 	await p.waitForTimeout(1200);
 }
@@ -122,13 +119,14 @@ try {
 				await page.evaluate(() => __ed.ED.titleHero.character),
 				"wanderer",
 			);
-			await button(page, "CHARACTER");
-			await page.getByRole("button", { name: "Codex", exact: true }).click();
+			const W = windows(page);
+			await W.press("NEW GAME");
+			assert.deepEqual(await page.evaluate(() => __ed.UI.panels.characters.api.acts()), ["CONTINUE", "START OVER", "GALLERY"], "the hero with a save goes on, or begins again");
+			await W.press("Codex");
+			assert.deepEqual(await page.evaluate(() => __ed.UI.panels.characters.api.acts()), ["BEGIN", "GALLERY"], "one without begins");
 			await page.waitForTimeout(300);
 			await page.screenshot({ path: out + "/selection.png" });
-			await page
-				.getByRole("button", { name: "PLAY AS CODEX", exact: true })
-				.click();
+			await W.press("BEGIN");
 			await home(page);
 			await page.waitForTimeout(1200);
 			assert.deepEqual(
@@ -595,14 +593,16 @@ try {
 			await p.goto(url);
 			await p.waitForFunction(() => window.__ed);
 			await p.waitForTimeout(500);
-			await button(p, "CHARACTER", true);
-			await p.getByRole("button", { name: "Codex", exact: true }).tap();
-			assert.ok(
-				await p
-					.locator("dialog")
-					.evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+			const T = windows(p, { touch: true });
+			await T.press("NEW GAME");
+			await T.press("Codex");
+			assert.deepEqual(
+				await p.evaluate(() => { const k = __ed.game.screen.S / __ed.game.screen.dpr; return __ed.UI.hot.filter((h) => h.click && (h.x < 0 || h.y < 0 || h.x + h.w > __ed.game.W || h.y + h.h > __ed.game.H || h.h * k < 42)).map((h) => h.label); }),
+				[],
+				"every card and button of the select is on the phone's screen, a finger tall",
 			);
-			await p.getByRole("button", { name: "PLAY AS CODEX", exact: true }).tap();
+			await p.screenshot({ path: out + "/selection-phone.png" });
+			await T.press("BEGIN");
 			await home(p);
 			await p.waitForTimeout(1200);
 			await p.locator('[data-act="s0"]').tap();

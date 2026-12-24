@@ -207,7 +207,7 @@ const inRect = (m, r0) => m.x >= r0.x && m.x < r0.x + r0.w && m.y >= r0.y && m.y
 function updateUI(dt) {
   const inp = game.input, K = UI_in(), m = mouseHUD();   // (inp: player 1's pointer, touch and swipes; K: the panel owner's keys)
   syncTouchControls();
-  if (UI.top() && UI.top().dom) { UI.top().update(dt); return true; }
+  if (UI.top() && UI.top().grabs && UI.top().grabs()) { UI.top().update(dt); return true; }   // (it waits for a key to be chosen: that press is nothing else's, 61-controls.js)
   UI.cardT -= dt; UI.updAt = performance.now();
   NT_pull(); NT_age(dt); RUN_step(dt);
   // a hero's stash is fitted once (an old save's, or none): its items' uids stay above every new item's (42-inventory)

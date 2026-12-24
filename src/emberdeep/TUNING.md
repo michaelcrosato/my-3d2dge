@@ -3,29 +3,29 @@
 **Balance is the players'** (D254): they set the game to themselves here, and nothing is tuned for fairness or difficulty from this repository unless the
 owner asks. What was measured below (Together, Versus, A shared world, Moments) is a record, not a goal to hold.
 
-Open **Settings** from the title or the pause menu (Esc). It is one window for everything the game can change, its pages listed down the side:
+Open **Settings** from the title or the pause menu (Esc). It is one window for everything the game can change, its pages listed down the side, some of them in tabs:
 
-- **Game**: Graphics (the view, the camera's zoom and turn, pixel size, frame rate, full screen, lighting, outlines, particles, screen shake, the automatic quality, the overlays), Sound, Interface (damage numbers,
+- **Game**: Graphics (the view, the camera's zoom and turn, full screen, pixel size, the screen filter, frame rate, lighting, outlines, particles, screen shake, the automatic quality), Sound, Interface (damage numbers,
   health bars, loot labels, the HUD, the tips), Controls.
 - **Playtest**: Difficulty (the quick 0.25× to 4× multipliers) and **Tools**. Tools act on the hero you play, and he saves as usual: the whole game is a test bench. You can:
   - spawn any monster or boss
-  - add a bot companion (up to three), to see the game as a party plays it, and send them away
+  - add a bot (up to three), to see the game as a party plays it, and send them away
   - jump to any depth, the town, the Proving Grounds or the Gallery
   - grant points and gold, unlock every skill, make items
   - turn on invulnerability, unlimited resources, no cooldowns, frozen AI, pause and step frame by frame, slow or fast time (the switches last until you reload, and the screen names the ones in force)
   - record a session for a bug report
 - **Tuning**: the game's rule numbers, a page per part of the game (below).
-- **Help**: every key as bound now, and a "Where do I change…?" list; each question jumps straight to the right setting.
+- **Help**: every key as bound now, a "Where is it?" list whose questions each jump straight to the right setting, and the build you are playing.
 
-- **Hero, Combat, Monsters, Bosses, Loot & gold, Progression, Physics & world, Skills**: one page for each part of the game. Each page:
-  - opens with a short description of what that part does
+- **Hero, Combat, Monsters, Bosses, Loot & gold, Progression, Physics & world, Skills**: a tab of Tuning for each part of the game. Each one:
+  - opens with a short description of what that part does, its inspectors, and Simple or Advanced
   - lists its settings in groups, and each setting says:
     - what it changes, in plain words
     - its default and range
     - the source file that reads it
-  - has a reset for the whole page
+  - ends with resets, for this part and for everything
 - **Simple / Advanced**: Simple shows the settings that change the game the most, plus any you have changed. Advanced shows every setting.
-- **Find a setting…**: searches every page at once, Graphics to Tuning. It also finds monsters, bosses, items and skills by name, and opens them in their inspector.
+- **Find** (or the / key): searches every page at once, Graphics to Tuning. It also finds monsters, bosses, items and skills by name, and opens them in their inspector.
 - **Inspectors** (in Monsters, Bosses, Loot and Skills): pick one part and change any number in its definition. For example:
   - a husk's life
   - a skeleton's second swing wind-up
@@ -34,8 +34,8 @@ Open **Settings** from the title or the pause menu (Esc). It is one window for e
   - an affix's roll range
   - a skill's cooldown, ember cost or damage
 
-  Each field is explained, and **↺** puts it back.
-- **Copy tuning / Paste tuning** (on every tuning page) move every change you made as a block of JSON. Paste it back later, share it, or give it to Claude and ask to "make these the new defaults".
+  Each field is explained, and Delete (□ on a controller) puts it back.
+- **Copy tuning / Paste tuning** (at the end of every tab) move every change you made as a block of JSON. Paste it back later, share it, or give it to Claude and ask to "make these the new defaults".
 
 Changes take effect at once and are saved in this browser (`ed:tune` for the settings, `ed:tune:ovr` for inspector edits) until you reset them.
 While anything differs from the shipped game, a small **TUNED** marker shows at the top of the screen.
@@ -295,7 +295,7 @@ The world itself: gravity (falling, lobbed shots, loot bounce), how far knocks p
 | **Dodge grace online** (Together) | Advanced | 0.12 s (0 s to 0.4 s) | In an online round, co-op or versus: how long a monster’s blow on another player’s hero waits for a roll he had already pressed (his press takes a moment to reach the host’s copy). A rival’s blow waits until that press has been heard; 0 turns both off. |
 | **Life when raised** (Together) | Advanced | 0.5× (0.05× to 1×) | Share of his maximum life a fallen friend gets up with. |
 | **Friend’s level behind** (Together) | Advanced | 2 (0 to 30) | A friend whose hero is more levels under yours than this as he joins is raised to that many under you, with gear to match (2 = level 18 beside your 20). 0 brings him level with you. |
-| **Hero level** (Versus) | Advanced | 20 (1 to 60) | Play together, Versus: the level of every player’s hero. Each is built for the match, the same every time; nobody’s own hero is used. |
+| **Hero level** (Versus) | Advanced | 20 (1 to 60) | Multiplayer, Versus: the level of every player’s hero. Each is built for the match, the same every time; nobody’s own hero is used. |
 | **Item level** (Versus) | Advanced | 10 (1 to 60) | The item level of those heroes’ gear. |
 | **Waves from depth** (Versus) | Advanced | 10 (1 to 20) | How deep the monsters that come at everyone in versus are from. |
 | **Between waves** (Versus) | Advanced | 8 s (0 s to 60 s) | Seconds between one wave’s last monster and the next wave in versus: time for the heroes alone. |

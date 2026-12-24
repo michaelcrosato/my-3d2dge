@@ -162,34 +162,19 @@ function titleItems() {
   const save = characterSave();
   const play = TOWN.playFile && TOWN.playFile(), left = play && TOWN.notesLeft ? TOWN.notesLeft() : 0;   // (the play file's home, D139: the notes waiting, a tap from the first paint; the list of every page is Settings' Keys & help's, and the town's, not the title's: D259)
   const M = id => CAPS(TX(id));   // (the menu's items, in capitals)
-  return [save ? [M('title.menu.continue'), () => startGame(false)] : null, [M('title.menu.new_game'), () => { if (save && !TITLE.confirmNew) { TITLE.confirmNew = true; notify(CAPS(TX('title.restart', { name: CHARACTERS[CHAR.selected].name })), '#ff9a7a', 3); return; } startGame(true); }],
-    [M('title.menu.character'), () => UI.open('characters')], [M('title.menu.proving'), () => { if (!ED.hero) ED.hero = loadHeroOrNew(); game.go('proving'); }], JOIN_titleItem(), [M('title.menu.gallery'), () => { if (!ED.hero) ED.hero = loadHeroOrNew(); game.go('gallery'); }], 
+  const go = fn => () => { if (!ED.hero) ED.hero = loadHeroOrNew(); fn(); };
+  return [save ? [M('title.menu.continue'), () => startGame(false)] : null, [M('title.menu.new_game'), () => UI.open('characters')],   // (who plays is chosen as a game is begun: 63-character-menu.js)
+    [M('title.menu.proving'), go(() => game.go('proving'))], [M('title.menu.playground'), go(() => game.go('playground', { place: 'yard', hero: ED.hero.character }))], JOIN_titleItem(), [M('title.menu.gallery'), go(() => game.go('gallery'))],
     left ? [CAPS(TX('title.menu.to_check', { count: left })), () => { ED.hero = loadHeroOrNew(); ED.savedLevel = null; goTown(TOWN.route('check')); }] : null,   // (what waits for the owner to try, below the Gallery: the owner's word, 2026-12-17)
-    [M('title.menu.settings'), () => UI.open('settings')],
-    E.lang.offer() ? [M('title.menu.language'), () => UI.open('languages')] : null,   // (the page has two languages or more, and the address names none)
-    TOUCH.el && FS.can() && !FS.on() ? [M('title.menu.full_screen'), () => FS.toggle()] : null].filter(Boolean);   // on a touch screen that can
+    [M('title.menu.settings'), () => UI.open('settings')]].filter(Boolean);   // (its languages and full screen are Settings' rows)
 }
-/** the Language menu (AI Hub Languages, Choosing the language): on the title, where a restart costs nothing, while the
- *  page has two languages or more and the address names none (E.lang.offer(): with ?lang= the hub's own menu is in
- *  charge). It lists the page's languages, each in its own language (E.lang.name: Español latinoamericano, 繁體中文); a
- *  choice is kept under lang:<the page> and starts the game again in it, on the title (E.lang.choose; a deep link's hash
- *  is dropped first, so the page opens on the title) */
-function renderLanguages() {
-  openForm(TX('title.menu.language'), el => {
-    const list = formElement('div', '', el, { class: 'ed-langs' });
-    for (const code of E.lang.available) {
-      const b = formButton(list, E.lang.name(code), () => chooseLanguage(code));
-      b.lang = code; b.dir = 'auto'; b.setAttribute('aria-pressed', String(code === E.lang.code));   // (each name in its own language and direction)
-    }
-  });
-  const f = FORM.el && FORM.el.querySelector('.ed-langs [aria-pressed=true]'); if (f) f.focus();   // (the language shown now: keys and a pad go on from it)
-}
+/** another language (Settings, Interface; AI Hub Languages, Choosing the language), while the page has two or more and the address names none (E.lang.offer(): with ?lang= the hub's own menu is in
+ *  charge): kept under lang:<the page>, and the game starts again in it, on the title (E.lang.choose; a deep link's hash is dropped first, so the page opens there) */
 function chooseLanguage(code) {
-  if (code === E.lang.code) { UI.close(); return; }
+  if (code === E.lang.code) return;
   try { window.history.replaceState(window.history.state, '', location.pathname + location.search); } catch (e) { /* no history */ }
   E.lang.choose(code);
 }
-UI.def('languages', { dom: true, captureKeys: true, open: renderLanguages, close: closeForm, update: updateForm });
 function loadHeroOrNew(identity = CHAR.selected, seat = 0) { const s = loadSave(identity, seat); if (s) { const h = makeHero(s, identity); refreshPowers(h); computeStats(h); h.hp = h.maxHp; dressHero(h); return h; } return newHero(identity); }
 /** play: a new hero (fresh, or there is none saved), or the one saved. A new one falls straight into depth 1 (58-way-down.js), and the town waits for his first homecoming, when he has gold and a find in hand: until
  *  then he is a newcomer (h.newcomer, in his save too: a tab closed on the way takes him back down) */
@@ -318,7 +303,7 @@ function depthAheadPlan(depth) {
 }
 const titleScene = {
   enter() {
-    ED.mode = 'title'; UI.closeAll(); L.enabled = true; TITLE.t = 0; TITLE.idle = 0; TITLE.confirmNew = false; OPN.on = qs.get('opening') !== 'off';   // (whoever begins here has the first two depths as they are chosen: 59-opening.js)
+    ED.mode = 'title'; UI.closeAll(); L.enabled = true; TITLE.t = 0; TITLE.idle = 0; OPN.on = qs.get('opening') !== 'off';   // (whoever begins here has the first two depths as they are chosen: 59-opening.js)
     // the rune hall of the stress test, torch-lit, the hero waiting in its circle
     const rec = { depth: 1, seed: 5, name: 'The Rune Hall' /* not words: the title draws no HUD, so its name never shows */, theme: 'crypt', hue: 0, layout: 'halls', mechs: [], pool: [], size: [30, 24] };
     const w = 30, hh = 24, cells = new Array(w * hh).fill(0); for (let y = 0; y < hh; y++) for (let x = 0; x < w; x++) if (!x || !y || x === w - 1 || y === hh - 1) cells[y * w + x] = 1;
