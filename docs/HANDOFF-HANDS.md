@@ -33,10 +33,11 @@ of feelings, a hound that comes along, wolves, a boar, a pack's banner.
 | `claude/hands-green` | A12y: the green's games, and the closing check that every engine name has a station | built, reviewed, its findings worked through but for one: clubs taken at a ball far from the bag | that one, its suites, then merge after Y78 |
 | `claude/hands-rooms` | B3b: rooms and gates made by hand | built (its commits tell it), never reviewed | review, mend, merge |
 | `claude/hands-bosses` | B1b: every boss worn down, climbed, ridden, brought down, with an end of its own | built, never reviewed | review, mend, merge |
-| `claude/hands-at-rest` | B5b: packs at rest that a careful player can take | built, all 65 suites of `ed-hands-test` green one commit before its last; its reviewer was stopped before writing anything down | settle nine files with main, review, mend, merge |
+| `claude/hands-at-rest` | B5b: packs at rest that a careful player can take | built, all 65 suites of `ed-hands-test` green one commit before its last; its reviewer was stopped before writing a report. Kept are a patch of what they had tried and their trial merge with main, eight of the nine files settled (`check-output/hands-2026-12-22/ABOUT-THE-PATHS.md`, on the machine it was made on) | settle nine files with main, review, mend, merge |
 | `claude/hands-arts` | A6g: the arts he finds | the guard with its parry, the shield ridden and the batter are whole, each with runes, films and a suite; the Bulwark's shield is begun | the shield, its census row and `ed-words --check`; where each art lies |
 | `claude/hands-beasts` | B9: beasts by hand | one step in: falls, deaths, flinches, ailments, the finisher and the lift for slime, spider, bat, eye, wisp, worm, bloater | what a hundred of them cost a frame, then review |
-| `claude/hands-side-course` | A11c: the side view's verbs in the yard's side course | built and mended, then **held**: the owner is taking the side course out | nothing; it can go when the owner says so |
+
+A11c, the side view's verbs in the yard's side course, was built and never merged: the owner is taking the side course out, and its branch went at the owner's word (2026-12-23).
 
 **Faults on main that six critics found, mended on those branches and nowhere else.** They played the first wave as a newcomer, a veteran, two players, by touch, by eye and from the engine room: five found it better than v0.185.0, the engine room as sound and dearer.
 No release before at least these are in:
@@ -65,7 +66,7 @@ a side view of the ground world comes; the main menu, Settings and the character
 5. **Beasts by hand and the arts** to the end, the same way.
 6. **What is not begun**: the hook (A9g), Emberhold inside (B6), what is heavy (B4c), the lost delvers (A10g), builds (B8), the show (B10, last). Their specs are [at the end](#specs-of-what-is-begun-and-of-what-is-not).
 
-**Waits on the owner:** whether `claude/hands-side-course` may be deleted; and 52in1, once there is a release.
+**Waits on the owner:** 52in1, once there is a release.
 
 ### How to pick it up
 
