@@ -311,18 +311,18 @@ function foeCrash(m, o) {
   if (o.into === 'foe' || o.into === 'hero') { const q = get(o.hit); if (q) dealDamage(o.who, q); own(); } else { own(); const q = o.who && o.who.hittable && get(o.hit); if (q) hitThing(o.who, bodyHit(q)); }   // (a foe it bowls over is struck first)
   if (o.round) hitCircle('hero', m.x, m.y, o.round[0], u => u === m ? null : o.round[1](u));
   if (o.heroes) for (const h of ED.heroes) if (h.alive && Math.hypot(h.x - m.x, h.y - m.y) < o.heroes[0]) dealDamage(h, o.heroes[1](h));
-  if (typeof o.look === 'function') o.look(x, y, z); else foeCrashFx(o.look || o.into, x, y, z, o.shown || null);
+  if (typeof o.look === 'function') o.look(x, y, z); else foeCrashFx(o.look || (low && m.blob && BHD_is(m) ? 'flop' /* not words */ : o.into), x, y, z, o.shown || null);
   if (o.keep !== undefined) { m.vx *= o.keep; m.vy *= o.keep; }
   foeTold('crashed', { m, by: o.by || null, into: o.into, who: o.who || null, x, y, ang: a, speed });
 }
 /** is there water at (x, y): a pool, a canal (what comes down there splashes) */
 const foeInWater = (x, y) => { const M = ED.L && ED.L.map, f = M && M.floorTags ? M.floorAt(x, y) : null; return f === 'water' || f === 'deep'; };
-/** how a crash looks, sounds and shakes: on the floor, into a wall or a thing, into a foe or a hero, into anything on ice (one of NET_MAKERS, 98-net.js: every copy sees it; shown: the hero
+/** how a crash looks, sounds and shakes: on the floor ('flop': jelly does, which leaves no mark of a hard thing), into a wall or a thing, into a foe or a hero, into anything on ice (one of NET_MAKERS, 98-net.js: every copy sees it; shown: the hero
  *  whose own copy has had it as it happened there) */
 function foeCrashFx(look, x, y, z, shown = null) {
   if (shown && ED.net === 'client' && NET_making && shown === netOwn()) return;
-  if (look === 'floor' && foeInWater(x, y)) { P.ring(x, y, 3, 30, MOV_WATER[0], .45); P.ring(x, y, 2, 18, MOV_WATER[1], .3); P.bits(x, y, 2, 16, MOV_WATER); shake(1.5); game.freeze(.03); sfx('bloop', { pitch: .7 }); sfx('thud', { vol: .3 }); return; }
-  if (look === 'floor') { P.dust(x, y, 0, 12, { speed: 70 }); P.ring(x, y, 3, 26, '#e8dcc8', .3); FX.scorch(x, y, 8); shake(2.5); game.freeze(.03); sfx('thud', { vol: .55 }); return; }
+  if ((look === 'floor' || look === 'flop') && foeInWater(x, y)) { P.ring(x, y, 3, 30, MOV_WATER[0], .45); P.ring(x, y, 2, 18, MOV_WATER[1], .3); P.bits(x, y, 2, 16, MOV_WATER); shake(1.5); game.freeze(.03); sfx('bloop', { pitch: .7 }); sfx('thud', { vol: .3 }); return; }
+  if (look === 'floor' || look === 'flop') { P.dust(x, y, 0, look === 'flop' ? 6 : 12, { speed: 70 }); P.ring(x, y, 3, 26, '#e8dcc8', .3); if (look === 'flop') sfx('hnd_body_soft', { vol: .9 }); else FX.scorch(x, y, 8); shake(2.5); game.freeze(.03); sfx('thud', { vol: .55 }); return; }
   if (look === 'ice') { P.impact(x, y, z, 10, '#ffffff'); P.bits(x, y, z, 10, ['#dff8ff', '#9fdfff', '#ffffff']); P.dust(x, y, 2, 6, { speed: 40 }); game.freeze(.05); shake(3); sfx('thud', { vol: .9 }); sfx('crack', { vol: .45 }); return; }
   if (look === 'foe' || look === 'hero') { P.impact(x, y, z, 6, '#ffe070'); P.dust(x, y, 4, 6, { speed: 40 }); game.freeze(.045); shake(2.2); sfx('skmBowl', { vol: .8 }); sfx('punch', { vol: .5 }); return; }
   P.dust(x, y, Math.max(8, z - 8), 10, { speed: 50 }); P.bits(x, y, Math.max(10, z - 6), 8, SKM_ROCK); P.impact(x, y, z, 9, '#fff2c4'); shake(3.5); game.freeze(.05); sfx('thud'); sfx('crack', { vol: .6 });

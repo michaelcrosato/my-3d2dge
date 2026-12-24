@@ -66,13 +66,8 @@ function MON_ghost(m, r, color, every = .045, life = .26) {
 }
 /** dotted circle in screen pixels (bubbles, rings) */
 function MON_circle(g, cx, cy, rx, ry, c, n = 24, a0 = 0, span = TAU) { for (let i = 0; i <= n; i++) { const a = a0 + span * i / n; px.dot(g, cx + Math.cos(a) * rx, cy + Math.sin(a) * ry, c); } }
-/** the projected centre and radii of a Blob, as Blob draws itself (for things drawn on or in its body) */
-function MON_blobFrame(b, ox, oy, view) {
-  if (b.o.charView !== false) view = E.charView(view);
-  const R = b.o.R * b.scale, a = 1 - b.sq * .55, bb = 1 + b.sq, sc = view.scale, sp = Math.sin(view.pitch), cp = Math.cos(view.pitch) * view.zBoost;
-  const c = view.p(0, 0, R * bb);
-  return { cx: ox + c[0], cy: oy + c[1], rx: R * a * sc, ry: R * sc * Math.sqrt((a * sp) ** 2 + (bb * cp) ** 2) };
-}
+/** where a Blob is on the screen, as it draws itself (for things drawn on or in its body): its middle cx, cy, its half width and height rx, ry; at(u, v), on(u, v): points of it (BHD_frame, 33a-beasts-by-hand.js) */
+function MON_blobFrame(b, ox, oy, view) { return BHD_frame(b, ox, oy, view); }
 /**
  * Draw one of this bestiary's monsters: arch.pre (floor runes, warnings), the core body (drawFoe, with the arch's own
  * draw hidden for the call), then arch.post (a special's smear, a charging staff, afterimages). Used as arch.draw.
@@ -973,12 +968,12 @@ function MON_bloatBody(m) {
     draw0.call(this, g, ox, oy, view);
     const f = MON_blobFrame(this, ox, oy, view), t = this.t, ct = E.tones(C0.lt), kk = 1 + sw * .5;
     for (let i = 0; i < MON_PUS.length; i++) {
-      const [u, v, s] = MON_PUS[i], x = f.cx + (u + Math.sin(t * 3 + i * 1.7) * .03) * f.rx, y = f.cy + v * f.ry, r0 = Math.max(1, s * f.rx * kk * (1 + .15 * Math.sin(t * 5 + i)));
+      const [u, v, s] = MON_PUS[i], [x, y] = f.on(u + Math.sin(t * 3 + i * 1.7) * .03, v), r0 = Math.max(1, s * f.rx * kk * (1 + .15 * Math.sin(t * 5 + i)));
       px.disc(g, x, y + .5, r0, ct.sh); px.disc(g, x - .3, y - .3, Math.max(.5, r0 - .7), sw > .3 && (i + Math.floor(t * 12)) % 2 ? '#fff0c0' : ct.base); px.dot(g, x - r0 * .4, y - r0 * .4, ct.hi);
     }
-    const sy = f.cy + f.ry * .56, st = E.tones(C0.dk);   // a stitched seam across the belly
-    px.line(g, f.cx - f.rx * .42, sy, f.cx + f.rx * .34, sy - f.ry * .08, st.deep);
-    for (let i = 0; i < 4; i++) { const x = f.cx - f.rx * .34 + i * f.rx * .22, y = sy - i * f.ry * .02; px.line(g, x, y - 1.5, x + 1, y + 1.5, st.deep); }
+    const st = E.tones(C0.dk), s0 = f.on(-.42, .56), s1 = f.on(.34, .48);   // a stitched seam across the belly
+    px.line(g, s0[0], s0[1], s1[0], s1[1], st.deep);
+    for (let i = 0; i < 4; i++) { const [x, y] = f.on(-.34 + i * .22, .56 - i * .02); px.line(g, x, y - 1.5, x + 1, y + 1.5, st.deep); }
   };
 }
 def('archetypes', 'bloater', { name: TX('monster.bloater.name'), tags: ['undead', 'volatile'], themes: ['fungal', 'aqueduct', 'crypt', 'abyss', 'ossuary'], minDepth: 3, weight: 5,
@@ -993,6 +988,7 @@ def('archetypes', 'bloater', { name: TX('monster.bloater.name'), tags: ['undead'
   onDie(m, hit) {
     const src = hit && hit.src && hit.src.team === 'hero' ? hit.src : null;
     if (m.MON_selfBurst || m.MON_decoy) { MON_burst(m, src); return; }
+    if (m.lies && m.lies.way) { BHD_bloats(m, src); return; }   // (round the room, or off his boot, or where it stands, and then it goes: 33a-beasts-by-hand.js)
     // popped by him: the corpse keeps swelling a moment, then goes (pull it into a pack first)
     m.vx = m.vy = m.vz = 0; m.z = 0; m.MON_dying = true; m.MON_swell = Math.max(.3, m.MON_swell || 0);
     FX.telegraph({ shape: 'circle', x: m.x, y: m.y, r: MON_BURST_R * m.scale, dur: .6 }); sfx('monSwell', { vol: .4, pitch: 1.6 });
@@ -1011,12 +1007,12 @@ function MON_mireBody(m) {
     const f = MON_blobFrame(this, ox, oy, view), t = this.t, dk = E.tones(this.C.dk);
     px.blend(g, .5, 'normal', () => {
       if (!m.MON_tier && f.rx > 6) {   // a skull adrift in the ooze
-        const sx = f.cx - f.rx * .28 + Math.sin(t * .7) * f.rx * .06, sy = f.cy + f.ry * .3 + Math.sin(t * 1.1), sr = Math.max(1.5, f.rx * .2);
+        const q = f.on(-.28 + Math.sin(t * .7) * .06, .3), sx = q[0], sy = q[1] + Math.sin(t * 1.1), sr = Math.max(1.5, f.rx * .2);
         px.disc(g, sx, sy, sr, '#d8cfb4'); px.rect(g, sx - sr * .5, sy + sr * .55, sr, Math.max(1, sr * .5), '#c8bfa4'); px.dot(g, sx - sr * .4, sy, '#2a2018'); px.dot(g, sx + sr * .3, sy, '#2a2018');
       }
-      for (let i = 0; i < 4; i++) { const ph = (t * .35 + i * .27) % 1, bx = f.cx + Math.sin(i * 2.3 + t * .5) * f.rx * .45, by = f.cy + f.ry * (.6 - ph * 1.1), br = Math.max(.7, f.rx * (.06 + .03 * (i % 2))); px.disc(g, bx, by, br, dk.deep); px.dot(g, bx - br * .4, by - br * .4, this.C.lt); }
+      for (let i = 0; i < 4; i++) { const ph = (t * .35 + i * .27) % 1, [bx, by] = f.at(Math.sin(i * 2.3 + t * .5) * .45, .6 - ph * 1.1), br = Math.max(.7, f.rx * (.06 + .03 * (i % 2))); px.disc(g, bx, by, br, dk.deep); px.dot(g, bx - br * .4, by - br * .4, this.C.lt); }
     });
-    for (const s of [-1, 1]) { const k = (t * .8 + (s > 0 ? .5 : 0)) % 1, x = f.cx + s * f.rx * .45, y = f.cy + f.ry * .86 + k * 2.5; px.ell(g, x, y, Math.max(.8, f.rx * .08), Math.max(1, f.ry * .07 + k * 1.5), this.C.dk); }   // drips
+    for (const s of [-1, 1]) { const k = (t * .8 + (s > 0 ? .5 : 0)) % 1, p = f.at(s * .45, .86), x = p[0], y = p[1] + k * 2.5; px.ell(g, x, y, Math.max(.8, f.rx * .08), Math.max(1, f.ry * .07 + k * 1.5), this.C.dk); }   // drips
   };
 }
 function MON_split(m, hit) {
