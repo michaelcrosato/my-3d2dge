@@ -70,7 +70,7 @@
     {
       "id": "keep",
       "title": "Tools",
-      "about": "For looking closely: every move a hero can make (the Playground), every imported animation clip (the Mocap Lab) and every object (the Asset Lab).",
+      "about": "For looking closely: every move a hero can make (the Playground) and every object (the Asset Lab).",
       "entries": [
         {
           "page": "emberdeep",
@@ -78,12 +78,6 @@
           "title": "Playground",
           "what": "Every move a hero can make, to try in the hands, with each of Emberdeep's heroes: as the game plays him, and with the new moves (his speed by the stick, with weight; jumps and their tricks, ledges, poles, ropes, swimming, wading, crawling, crates, a lock, a bow, and things to use). One tap changes the hero, another the version. A top-down yard and a side-on course; in Emberdeep it is the Gallery's Playground, and the Gallery's Clips reel plays the captured clips on the hero.",
           "links": [["As in the game", "#playground/yard/wanderer/game"], ["Codex", "#playground/yard/codex"], ["Side course", "#playground/side"], ["Clips", "#gallery/clips"]]
-        },
-        {
-          "page": "mocap-lab",
-          "title": "Mocap Lab",
-          "what": "Every imported animation clip, on a mannequin and on the hero, in every view, slow or frame by frame. Sets: Quaternius, Mesh2Motion, CMU motion capture, and the clips the hero uses; the CMU library holds every one of its 2,548 takes.",
-          "links": [["CMU clips", "?set=cmu"], ["Every CMU take", "?set=library"], ["Mesh2Motion", "?set=mesh2motion"], ["Hero's clips", "?set=hero"], ["Side view", "?view=side"], ["Hero only, slow", "?cast=hero&speed=.25"]]
         },
         {
           "page": "asset-lab",

@@ -84,8 +84,6 @@ const PLAY_HUB = {
 // (compact: the engine and its modules minified, as the kits carry them, so the play file holds one minified copy for the
 // labs and the kits; Emberdeep's page keeps the readable engine, D227)
 const builds = [
-  // imported animation clips (tools/anim-import.mjs) on a look-alike mannequin and on the hero
-  { template: 'src/mocap.template.html', out: 'examples/mocap-lab.html', vars: {}, compact: true },
   // every entry of the asset store (src/assets/sets/, inlined) and the core library, to browse, search and copy
   { template: 'src/asset-lab.template.html', out: 'examples/asset-lab.html', vars: {}, compact: true },
   // one page that links to every lab, test page and demo, from the list in src/labs.json (index.html, the play file, holds
@@ -109,7 +107,7 @@ const builds = [
   // the play file, index.html at the repository's root: its home the one @play-boot names (Emberdeep, D139; or the Labs
   // list), with the list at #list and ?list, and every page it opens inside it, so the one file plays
   // everything, offline (tools/play.mjs, D87). Last: it carries the pages built above
-  { template: 'src/labs.template.html', out: 'index.html', play: true, hub: PLAY_HUB, vars: { HOME: 'play', TITLE: 'my-3D2dge — The whole engine in one file', H1: 'my-3D2dge', INTRO: '<a class="go" href="?play=emberdeep">Play Emberdeep →</a> Everything of my-3D2dge is in this one file: the games, the labs and every kit, 2D and 3D, with nothing to install and nothing downloaded. Keep it, open it in a browser, pick anything below; the back button returns here. Send the same file to a friend. On a phone, open it from a web address: the file works as it is on any static host. (The Mocap Lab\'s CMU library, 68 MB, isn\'t in it.)' } }
+  { template: 'src/labs.template.html', out: 'index.html', play: true, hub: PLAY_HUB, vars: { HOME: 'play', TITLE: 'my-3D2dge — The whole engine in one file', H1: 'my-3D2dge', INTRO: '<a class="go" href="?play=emberdeep">Play Emberdeep →</a> Everything of my-3D2dge is in this one file: the games, the labs and every kit, 2D and 3D, with nothing to install and nothing downloaded. Keep it, open it in a browser, pick anything below; the back button returns here. Send the same file to a friend. On a phone, open it from a web address: the file works as it is on any static host.' } }
 ];
 
 let minified = null, minified3d = null;

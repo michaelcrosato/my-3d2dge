@@ -15,8 +15,8 @@
 //      the stick twirls there as in the yard; on a pad no how-to
 //      line of a station is shown with a hole where a move has no button; left, the view the page had is back (the
 //      Gallery is not seen from the side)
-//   6. the Clips reel: each clip of the page's sets plays on the hero, a hero without a person's body has the Wanderer
-//      stand in, and its last entry is the Mocap Lab; a looping clip lets go of him when another reel is taken
+//   6. the Clips reel: every clip of the page's set (src/mocap/sets/yard.js) and nothing else, each playing on the hero, every
+//      joint a number, and no error; a looping clip lets go of him when another reel is taken
 //   7. the addresses: #playground/yard/<hero>/<version>, #playground/side, #gallery/playground/side, #gallery/clips/<set:clip>
 //   8. on a phone: the new version's buttons and the bar (MENU, HERO, GAME / NEW, VIEW), its taps, and the game's own
 //      buttons in the game version; the touch set (Part F's F6): a ninth button, THINGS, opens the wheel of his things
@@ -460,12 +460,14 @@ await ev(v => __ed.game.setView(v), view0);
 // ---- 6. the Clips reel ----
 console.log('\n6. the Clips reel');
 const clips = await ev(() => { __ed.galOpen('clips'); __ed.galReset(); return __ed.galItems(); });
-check(clips.length >= 18 && clips[clips.length - 1] === 'LAB:mocap-lab' && clips.includes('YARD:Victory'), `every clip of the page's sets, and last the Mocap Lab (${clips.length})`);
-for (const k of ['YARD:Victory', 'YARD:Sitting_Enter', 'YARD:Wave_Hello']) {
-  const n = k.split(':')[1];
+const set = await ev(() => Object.keys(window.MOCAP.YARD.clips).map(n => 'YARD:' + n));
+check(set.length > 30 && clips.join() === set.join() && clips.includes('YARD:Victory'), `every clip of the page's set, in its order, and nothing else (${clips.length})`);
+const bad = [], told = problems.length;
+for (const k of clips) {
   await ev(k => { __ed.galOpen('clips', k.toLowerCase().replace(/ /g, '-')); __ed.galReset(); }, k);
-  check(await until(n => __ed.ED.hero.rig.clips && __ed.ED.hero.rig.clips.name === n, n, k), `${k} plays on the hero`);
+  if (!await until(n => { const r = __ed.ED.hero.rig, c = r.clips; return c && c.name === n && c.time > 0 && r.mocap && Object.values(r.J).every(p => !Array.isArray(p) || p.every(Number.isFinite)); }, k.slice(5), k + ' on the hero')) bad.push(k);
 }
+check(!bad.length && problems.length === told, `each of them plays on the hero, every joint a number, and no error${bad.length ? ', but ' + bad.join(', ') : ''}`);
 await shot('6-clips');
 // a clip lets go of him as its reel is left: a loop does not play on over the pose the next reel shows
 await ev(() => { __ed.galOpen('clips', 'yard:idle_foldarms_loop'); __ed.galReset(); });

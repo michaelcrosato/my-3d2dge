@@ -821,7 +821,7 @@ A part plays and tells these, and makes none of its own while one here says it. 
   Past the hall's five slots the rest stand in the annex (`INSIDE.annex`, through an arch in the north wall: the Annex rule, D123).
 - **The Workshop's stations** (57-quarter.js; `git show c90d6af:docs/HANDOFF-MUSEUM.md` 3.5): the labs, chosen by the page each entry's play-file route opens (its `pid`; `QTR_workshop`):
   the 2D kit (the shooter's page, `?play=shooter`) the great anvil and its hearth (the hero's swing near it strikes sparks:
-  BUS `strike`), the first 3D kit (`?play=3d-action`) a door ajar on a 3D world's light, the Tools the Asset Lab's shelf of samples (a crystal turning) and the Mocap Lab's stage of walking markers,
+  BUS `strike`), the first 3D kit (`?play=3d-action`) a door ajar on a 3D world's light, the Tools the Playground's mannequin and the Asset Lab's shelf of samples (a crystal turning),
   a Temporary prototype a scaffold with its question (`QTR_WS.spare`).
   Stations are pieces on the floor (`plinth: false`), drawn at the thing's level.
   Every other kit is folded into its kind's station (D133; the 3D shooter at the door): its panel opens at its host's by `#at/<key>` only.
@@ -979,7 +979,6 @@ A part plays and tells these, and makes none of its own while one here says it. 
   What comes next, and in what order: `docs/HANDOFF-MOVES.md`.
 - **The gallery's CLIPS reel** (92-gallery.js): every captured clip the page carries (`MOCAP.YARD`), played by name on the Wanderer (a stand-in where the hero's body has no person's skeleton),
   with the line that plays it (`rig.clips.play('Victory')`, `docs/CLIPS.md`).
-  Its last entry opens the Mocap Lab, which carries every library: about 2 MB that Emberdeep's page leaves out, so its title comes up as soon as it did (D251, D259).
 
 ### Hands: a foe's body
 

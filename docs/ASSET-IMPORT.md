@@ -194,7 +194,6 @@ Every page that draws a world takes from the store or the core library:
 - **Emberdeep:** its set `emberdeep.js` dresses the dungeons (`53-scenes.js`) and the town.
 - **The 2D kit:** the shooter loads a cut of its own (`src/assets/sets/shooter.js`, 689 tokens), next to the core shapes it draws.
 - **The 3D kits:** 3D action's `action3d.js`, through `world.shape`.
-- **The Mocap Lab:** its Props button, off by default.
 - **The 3D engine:** core shapes as one three.js mesh each (`world.shape`, from `E.shapeMesh`), solid from `E.shapeBox`; the two 3D prototypes that first did this were deleted in v0.51.4 (D44).
 
 What still draws by its own code was reviewed against the store (v0.42.0):

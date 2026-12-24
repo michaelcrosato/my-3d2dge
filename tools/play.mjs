@@ -6,8 +6,7 @@
 // that page over the root: the same page the repository's own file is, as files load it, but read from this one.
 //   the pages: each lab the list names (examples/<id>.html), and each kit's page (dist/kits/my-3d2dge-<id>.html), by its
 //     name: shooter, 3d-action, 3d-shooter. The editions every slice was in (2d and 3d) retired with the kits D274 took:
-//     their addresses open the kit their #<slice> names (EDITIONS). The Mocap Lab's CMU library (examples/cmu-lib, 68 MB)
-//     stays out.
+//     their addresses open the kit their #<slice> names (EDITIONS)
 //   each page's links to the others become routes (labs.html is the home, '?'; a page's own way home is '?#<its id>',
 //     so the home can bring the player back to its place: D127, Emberdeep's quarter since D139), and its module scripts
 //     are written inert: document.write never runs a module, so the bootstrap runs them, in their order, once the page

@@ -319,9 +319,6 @@ function QTR_href(h) {
  *  page. Every other copy (the repository's page, the play file's) opens them as it always did */
 const QTR_ALONE = typeof document !== 'undefined' && typeof document.querySelector === 'function' && !!document.querySelector('meta[name="my3d2dge:standalone"]');
 TOWN.standalone = () => QTR_ALONE;
-/** is an address carried by this copy (the play file leaves the Mocap Lab's CMU library out, as its list does; a copy
- *  that stands alone carries none) */
-const QTR_carried = h => !QTR_ALONE && !(h && h[0] === '?' && /[?&]set=library\b/.test(h));
 /** open an address: PLAY and the links (tests stub it: TOWN.open) */
 TOWN.open = h => location.assign(h);
 /** the Labs page's address as this copy has it: 'labs.html' beside the page's own file, the play file's way home
@@ -329,9 +326,6 @@ TOWN.open = h => location.assign(h);
 const QTR_HOME = 'labs.html';
 /** is this copy the play file's (its home since D139)? and the list's address there (?list) or here (the Labs page) */
 TOWN.playFile = () => QTR_HOME[0] === '?';
-/** a page of the list by its id ('mocap-lab'): its address as this copy has it, or null (none such, or a copy that stands
- *  alone: no page is beside it) */
-TOWN.pageHref = pid => { if (QTR_ALONE) return null; for (const S of QTR_LIST.sections) for (const e of S.entries) if (e.pid === pid && e.href) return QTR_withLang(QTR_href(e.href), QTR_lang()); return null; };
 TOWN.everyPage = () => QTR_ALONE ? null : QTR_withLang(TOWN.playFile() ? '?list' : QTR_HOME, QTR_lang());   // (beside the page's file, the Labs page as it always opened: labs.html; alone, none; the address's ?lang= with it, as PLAY carries it)
 /** the exhibit the list doesn't name: the Waystone Hall, the play file's home before the town took its stations in
  *  (D137). History only: no PLAY; its words the quarter's own (hall) */
@@ -711,26 +705,6 @@ Object.assign(QTR_DIO, {
       r.queue(x + 5, y, 13, g => K.crystal(r, g, x + 5, y, 15, 1.6, 2.6, 1.8, t * 1.2, '#8ff0e0'), { bias: .003 });
     },
     light(r, X) { L.add(X.x + 5, X.y + 1, 15, 26, .45 + .15 * Math.sin(game.time * 2.1), { color: '#8ff0e0' }); } },
-  /* the Mocap Lab: a slate stage, a camera on each corner post with its red light, and on it fifteen glowing markers
-   * walking in place, as a capture sees a body */
-  stage: { top: 26, plinth: false,
-    draw(r, X) {
-      const x = X.x, y = X.y, t = game.time;
-      r.queue(x, y, 0, g => {
-        r.box(g, x - 10, y - 7, 0, x + 10, y + 7, 1.4, '#4a4a5a', '#2e2e3a');
-        for (const [u, w] of [[-9, -6], [9, -6], [-9, 6], [9, 6]]) { r.box(g, x + u - .5, y + w - .5, 1.4, x + u + .5, y + w + .5, 17, '#7a7a88', '#5a5a68'); r.box(g, x + u - 1.2, y + w - 1.2, 17, x + u + 1.2, y + w + 1.2, 19, '#3a3a48', '#2a2a36'); }
-      });
-      for (const [u, w] of [[-9, -6], [9, -6], [-9, 6], [9, 6]]) r.queue(x + u, y + w, 19.5, g => { if (t * 1.5 % 1 > .7) return; const [sx, sy] = r.w(x + u, y + w, 19.5); px.glow(g, 1); px.rect(g, Math.round(sx), Math.round(sy), 1, 1, '#ff5a46'); px.glow(g, 0); }, { emissive: true });
-      const ph = t * 4.4, f = Math.SQRT1_2, bob = Math.abs(Math.sin(ph)) * .8, pts = [], at = (u, v, h) => pts.push([x + (u - v) * f, y + (u + v) * f, 1.4 + h + bob]);
-      at(0, 0, 24.5);
-      for (const k of [-1, 1]) {
-        const s0 = ph + (k > 0 ? Math.PI : 0), a = Math.sin(s0) * .5, kn = Math.max(0, Math.sin(s0 - 1.4)) * .9, b = -a * .8;
-        const kx = Math.sin(a) * 6, kz = 12 - Math.cos(a) * 6, ax = kx + Math.sin(a - kn) * 6, az = Math.max(.5 - bob, kz - Math.cos(a - kn) * 6), ex = Math.sin(b) * 4.5, ez = 20.5 - Math.cos(b) * 4.5;
-        at(0, k * 2, 12); at(kx, k * 2.2, kz); at(ax, k * 2.2, az); at(0, k * 3.5, 20.5); at(ex, k * 3.9, ez); at(ex + Math.sin(b + .6) * 4, k * 4, ez - Math.cos(b + .6) * 4);
-      }
-      for (const [X0, Y0, Z0] of pts) r.queue(X0, Y0, Z0, g => { const [sx, sy] = r.w(X0, Y0, Z0); px.glow(g, 1); px.rect(g, Math.round(sx), Math.round(sy), 1, 1, '#eaffff'); r.glowDisc(g, sx, sy, 2.2, '#7ae0ff', .25); px.glow(g, 0); }, { emissive: true });
-    },
-    light(r, X) { L.add(X.x, X.y, 22, 34, .4, { color: '#7ae0ff' }); } },
   /* a prototype of the list's Temporary: a scaffold of planks on its trestles, its question's sign beside it */
   scaffold: { top: 20, plinth: false,
     draw(r, X) {
@@ -795,8 +769,8 @@ const QTR_PANEL = { X: null, kick: null };
 /** its buttons, in focus order: { label, go, primary } */
 function QTR_buttons(X) {
   const e = X.entry, B = [];
-  if (!X.history && e.href && QTR_carried(e.href)) B.push({ label: CAPS(QW('button.play', null, 'Play')), go: () => QTR_go(X, e.href), primary: true });
-  for (const l of e.links || []) if (QTR_carried(l[1])) B.push({ label: CAPS(QTR_linkLabel(e, l)), go: () => QTR_go(X, l[1]) });
+  if (!X.history && e.href && !QTR_ALONE) B.push({ label: CAPS(QW('button.play', null, 'Play')), go: () => QTR_go(X, e.href), primary: true });
+  if (!QTR_ALONE) for (const l of e.links || []) B.push({ label: CAPS(QTR_linkLabel(e, l)), go: () => QTR_go(X, l[1]) });
   B.push({ label: CAPS(QW('button.back', null, 'Back')), go: () => UI.close('exhibit') });
   return B;
 }
@@ -958,15 +932,13 @@ function QTR_through(L0, h) { const K = TOWN.kit; if (!L0 || L0.leaving) return;
  * THE WORKSHOP'S STATIONS (M3; git show c90d6af:docs/HANDOFF-MUSEUM.md 3.5): the labs, chosen by the page each entry's
  * play-file route opens (its pid, the same in every copy): the first 2D kit (the shooter, ?play=shooter) the great anvil
  * and its hearth, the first 3D kit (?play=3d-action) a door ajar on a 3D world's light; the Tools (keep) the Playground
- * (Emberdeep's, #playground) the mannequin posing on its stand, the Asset Lab's shelf of samples and the Mocap Lab's
- * capture stage; a prototype (temporary) a scaffold with its question. Every other kit is folded into its own kind's
- * station (D133; the 3D shooter at the door): no place of its own, its panel at its host's by address only
- * (#at/kits/<slug>)
+ * (Emberdeep's, #playground) the mannequin posing on its stand and the Asset Lab's shelf of samples; a prototype
+ * (temporary) a scaffold with its question. Every other kit is folded into its own kind's station (D133; the 3D shooter
+ * at the door): no place of its own, its panel at its host's by address only (#at/kits/<slug>)
  * ============================================================================= */
-/** the Workshop's slots (world units), every station facing south: the back row along the north wall, the mannequin,
- *  the great anvil (under the tool rack), the door ajar, the Asset Lab's shelf; the Mocap Lab's stage on the east; a
- *  prototype's scaffold on the west (then the scaffolds take what spare slots remain) */
-const QTR_WS = { mannequin: [28, 30], great: [56, 30], door3d: [88, 30], shelf: [116, 30], stage: [114, 64], spare: [[30, 64]] };
+/** the Workshop's slots (world units), every station facing south: the row along the north wall, the mannequin, the great
+ *  anvil (under the tool rack), the door ajar, the Asset Lab's shelf; the spare one on the west, a prototype's scaffold's */
+const QTR_WS = { mannequin: [28, 30], great: [56, 30], door3d: [88, 30], shelf: [116, 30], spare: [[30, 64]] };
 /** the Workshop's layout from the list: its places (the stations) and its folded kits, each at its host's (what has no host
  *  and no slot left, at the great anvil's, or the first station's there is) */
 function QTR_workshop() {
@@ -974,7 +946,7 @@ function QTR_workshop() {
   const st = (e, look, at, sec) => { const X = QTR_place(e, 'workshop', 0, at[0], at[1], S(sec)); X.look = look; X.station = true; places.push(X); return X; };
   const kits = ents('kits'), is3d = e => /^3d-/.test(e.pid || ''), great = kits.find(e => !is3d(e)) || null, far = kits.find(is3d) || null;
   const G = great && st(great, 'anvil', QTR_WS.great, 'kits'), F = far && st(far, 'door3d', QTR_WS.door3d, 'kits');
-  for (const e of ents('keep')) { const look = e.pid === 'asset-lab' ? 'shelf' : e.pid === 'mocap-lab' ? 'stage' : /#playground\b/.test(e.route || '') ? 'mannequin' : null, at = look === 'shelf' ? QTR_WS.shelf : look === 'stage' ? QTR_WS.stage : look === 'mannequin' ? QTR_WS.mannequin : spare.shift(); if (at) st(e, look || 'bench', at, 'keep'); else folded.push([e, 'keep', null]); }
+  for (const e of ents('keep')) { const look = e.pid === 'asset-lab' ? 'shelf' : /#playground\b/.test(e.route || '') ? 'mannequin' : null, at = look ? QTR_WS[look] : spare.shift(); if (at) st(e, look || 'bench', at, 'keep'); else folded.push([e, 'keep', null]); }
   for (const e of ents('temporary')) { const at = spare.shift(); if (at) st(e, 'scaffold', at, 'temporary'); else folded.push([e, 'temporary', null]); }
   for (const e of kits) if (e !== great && e !== far) folded.push([e, 'kits', is3d(e) ? F : G]);
   return { places, folded: folded.map(([e, sec, by]) => { const host = by || G || places[0]; return Object.assign(QTR_place(e, 'workshop', 0, host.x, host.y, S(sec)), { folded: true, host, vx: host.vx, vy: host.vy, face: host.face }); }) };

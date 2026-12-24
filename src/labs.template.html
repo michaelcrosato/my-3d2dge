@@ -19,8 +19,8 @@
 <!-- @play-lines src/emberdeep 57-quarter -->
 <!--
   The Labs page: one place to open every test page, lab and demo of my-3D2dge. Built by tools/build.mjs from the list in
-  src/labs.json, twice. examples/labs.html links to the pages' own files: from the files on disk (examples/mocap-lab.html)
-  and from the tools' local server, which gives the pages short addresses (/mocap-lab: tools/routes.json). index.html, at
+  src/labs.json, twice. examples/labs.html links to the pages' own files: from the files on disk (examples/asset-lab.html)
+  and from the tools' local server, which gives the pages short addresses (/asset-lab: tools/routes.json). index.html, at
   the repository's root, is the play file: every page it links to inside it (tools/play.mjs), its home Emberdeep (its
   Lantern Quarter holds the road and the labs: D139) with this list at #list and ?list, so the one file plays everything,
   from disk or from any server. Edit the list, not these pages. tools/labs-test.mjs opens every link of both.
@@ -117,7 +117,7 @@ const LABS = <!-- @inline-raw src/labs.json -->;
 // The play file (index.html) opens each page inside it: ?play=<id>, then the page's own ?query and #part. A kit's tile
 // opens its own page there, by the kit's name (dist/kits/my-3d2dge-shooter.html is ?play=shooter).
 // The Labs page links by file when it is a file (on disk, or served at /examples/labs.html): the pages sit next to it and
-// the kits are in ../dist/kits/; at the tools' local server's short addresses (/labs, and /mocap-lab: tools/routes.json)
+// the kits are in ../dist/kits/; at the tools' local server's short addresses (/labs, and /asset-lab: tools/routes.json)
 // it links by those.
 const PLAY = '{{HOME}}' === 'play';
 const LOCAL = location.protocol === 'file:' || /\/examples\/[^/]*$/.test(location.pathname);
@@ -133,8 +133,6 @@ const withLang = h => { if (!LANG || /[?&]lang=/.test(h)) return h; const i = h.
 const target = (page, add) => withLang(PLAY ? play(page, add) : url(page) + add);
 // and so does a route the build writes into the intro (the play file's Play Emberdeep: tools/build.mjs, INTRO)
 for (const a of document.querySelectorAll('.intro a[href^="?"]')) a.setAttribute('href', withLang(a.getAttribute('href')));
-// the Mocap Lab's CMU library (examples/cmu-lib, 68 MB, loaded as it is picked) isn't in the play file
-const carried = add => !PLAY || !/[?&]set=library\b/.test(add);
 const el = (tag, cls, text, parent) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; if (parent) parent.appendChild(e); return e; };
 // how long a prototype has been up: it is deleted or graduates once its question is settled
 const age = d => { const n = Math.floor((Date.now() - Date.parse(d + 'T00:00:00')) / 864e5); return n < 1 ? 'today' : n === 1 ? 'yesterday' : n + ' days ago'; };
@@ -159,7 +157,7 @@ for (const S of LABS.sections) {
     if (temp && L.question) { const det = el('details', '', '', card); el('summary', '', 'What it is', det); el('p', '', L.what, det); }
     else el('p', '', L.what, card);
     if (L.next) { const d = el('p', 'dev', '', card); el('b', '', 'Led to: ', d); d.append(titleOf(L.next)); }
-    const links = (L.links || []).filter(([, add]) => carried(add));
+    const links = L.links || [];
     if (links.length) { const row = el('div', 'links', '', card); for (const [label, add] of links) el('a', '', label, row).href = target(L.page, add); }
   });
 }

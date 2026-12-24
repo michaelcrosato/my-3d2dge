@@ -29,8 +29,6 @@ rmSync(work, { recursive: true, force: true }); mkdirSync(repo, { recursive: tru
 const SKIP = new Set(['.git', 'node_modules', 'examples', 'dist', 'check-output', '.cache', 'temp-feedback', 'index.html']);
 for (const f of readdirSync(root)) if (!SKIP.has(f)) cpSync(join(root, f), join(repo, f), { recursive: true });
 symlinkSync(join(root, 'node_modules'), join(repo, 'node_modules'), 'dir');
-// (the CMU library the cards name, which no build writes: linked as node_modules is, so their paths are there)
-if (existsSync(join(root, 'examples/cmu-lib'))) { mkdirSync(join(repo, 'examples'), { recursive: true }); symlinkSync(join(root, 'examples/cmu-lib'), join(repo, 'examples/cmu-lib'), 'dir'); }
 mkdirSync(join(repo, 'engine/modules'), { recursive: true });
 cpSync(join(root, 'tools/fixtures/modules/fixture.js'), join(repo, 'engine/modules/fixture.js'));
 cpSync(join(root, 'tools/fixtures/starter/85-fixture.js'), join(repo, 'src/starter/85-fixture.js'));

@@ -26,7 +26,7 @@
 //      facing it, its panel open); each road page's way home #<its id> (before its exhibit, nothing open; history has none), the one a
 //      PLAY was pressed at first; each before any save (a quiet new hero: no intro) and with one (continued)
 //   5. the Workshop (M3): its stations by the page each opens (the great anvil the 2D kit's, the door the first 3D kit's; the Tools:
-//      the Playground's mannequin, the Asset Lab's shelf, the Mocap Lab's stage), each's View reached; every other kit
+//      the Playground's mannequin and the Asset Lab's shelf), each's View reached; every other kit
 //      folded, its panel at its host's by #at/<key>; at a phone's size (touch), a laptop's and a TV's every panel of them
 //      fits the screen; the anvil's sparks at a swing; each station's page's way home; every view
 //   6. the play file's home (M4, D139): the root boots Emberdeep, its title the first paint (from the file and served),
@@ -475,7 +475,7 @@ const HOSTS = { anvil: (KIT_ROUTES.find(([, r]) => !is3dRoute(r)) || [])[1], doo
   const { page, close } = await open('workshop');
   const W = await page.evaluate(() => { const L = __ed.ED.L; return { places: L.places.filter(X => X.station).map(X => ({ key: X.key, look: X.look, route: X.entry.route, ux: X.ux, uy: X.uy, vx: X.vx, vy: X.vy })), folded: L.places.filter(X => X.folded).map(X => [X.key, X.host && X.host.key]) }; });
   check(Object.entries(HOSTS).every(([look, r]) => r && W.places.some(X => X.look === look && X.route === r)), `its stations by the page each opens: the great anvil ${HOSTS.anvil} (the 2D kit), the door ajar ${HOSTS.door3d} (the first 3D kit)`, 'the stations: ' + JSON.stringify(W.places.map(X => [X.look, X.route])));
-  check(W.places.some(X => X.look === 'shelf' && X.key === keyOf(KEEP, KEEP.entries.find(L => L.page === 'asset-lab'))) && W.places.some(X => X.look === 'stage' && X.key === keyOf(KEEP, KEEP.entries.find(L => L.page === 'mocap-lab'))) && W.places.some(X => X.look === 'mannequin' && X.key === keyOf(KEEP, KEEP.entries.find(L => /^#playground\b/.test(L.at || '')))), 'the Tools: the Playground\'s mannequin, the Asset Lab\'s shelf and the Mocap Lab\'s stage', 'the Tools: ' + JSON.stringify(W.places.map(X => X.look)));
+  check(W.places.some(X => X.look === 'shelf' && X.key === keyOf(KEEP, KEEP.entries.find(L => L.page === 'asset-lab'))) && W.places.some(X => X.look === 'mannequin' && X.key === keyOf(KEEP, KEEP.entries.find(L => /^#playground\b/.test(L.at || '')))), 'the Tools: the Playground\'s mannequin and the Asset Lab\'s shelf', 'the Tools: ' + JSON.stringify(W.places.map(X => X.look)));
   const kitKeys = KIT_ROUTES.filter(([, r]) => r !== HOSTS.anvil && r !== HOSTS.door3d);
   const anvil = W.places.find(X => X.look === 'anvil'), door = W.places.find(X => X.look === 'door3d');
   check(kitKeys.length === W.folded.length && W.folded.every(([k, host]) => host === (is3dRoute(kitKeys.find(q => q[0] === k)[1]) ? door.key : anvil.key)), `every other kit folded into its kind's station (${W.folded.length}: a 2D one at the great anvil, a 3D one at the door)`, 'folded: ' + JSON.stringify(W.folded.slice(0, 6)));
@@ -500,7 +500,7 @@ const HOSTS = { anvil: (KIT_ROUTES.find(([, r]) => !is3dRoute(r)) || [])[1], doo
   await close('#at/' + fk);
 }
 // (each kit's page by its name: the 2D kit's way home is the great anvil, a 3D kit's the door, the one folded into it too)
-const STATION = Object.assign({ 'asset-lab': 'shelf', 'mocap-lab': 'stage' }, ...KIT_ROUTES.map(([, r]) => ({ [r.slice(6).split('#')[0]]: is3dRoute(r) ? 'door3d' : 'anvil' })));
+const STATION = Object.assign({ 'asset-lab': 'shelf' }, ...KIT_ROUTES.map(([, r]) => ({ [r.slice(6).split('#')[0]]: is3dRoute(r) ? 'door3d' : 'anvil' })));
 for (const pid of Object.keys(STATION)) {
   const { page, close } = await open(pid);
   const r = await page.evaluate(() => { const e = __ed, h = e.ED.hero, X = e.ED.L.places.find(p => Math.hypot(h.x - p.vx, h.y - p.vy) < 1 && p.station); return { inside: e.ED.L.inside, look: X && X.look, top: e.UI.top() && e.UI.top().id }; });
@@ -608,7 +608,7 @@ for (const address of ['?list', '#list', '#kits']) {
 // a broken boot: back to the list, at the section its address named
 for (const [what, init, address, sec] of [['Emberdeep throwing as it starts', `Object.defineProperty(window, '__ed', { configurable: true, set() { throw new Error('a broken Emberdeep (the test)'); }, get() { return undefined; } })`, '#at/' + keyOf(KITS, KITS.entries[0]), 'kits'],
   ['Emberdeep never stepping once its boot ends', `(() => { const raf = window.requestAnimationFrame.bind(window); let stop = false, armed = false;
-    window.requestAnimationFrame = f => { const g = window.__ed && window.__ed.game; if (g && !armed) { armed = true; Promise.resolve(g.booted).then(() => { stop = true; }); } return raf(t => { if (!stop) f(t); }); }; })()`, '#mocap-lab', null]]) {
+    window.requestAnimationFrame = f => { const g = window.__ed && window.__ed.game; if (g && !armed) { armed = true; Promise.resolve(g.booted).then(() => { stop = true; }); } return raf(t => { if (!stop) f(t); }); }; })()`, '#asset-lab', null]]) {
   const { page, ctx } = await rootPage(address, { init });
   await page.waitForURL(u => /[?&]list\b/.test(u), { timeout: 20000 }).catch(() => {});
   await listUp(page).catch(() => {});
@@ -625,7 +625,7 @@ for (const [what, init, address, sec] of [['Emberdeep throwing as it starts', `O
   check(block && !missing.length && Object.keys(block.lines).some(k => k.startsWith('engine.')), `the head's lines: the list's prose, every word of it a labs.* line (${prose.length}), and the engine's`, 'not lines: ' + JSON.stringify(missing.slice(0, 4)));
 }
 // every carried page's way home (?#<its id>): at its place in the quarter, nothing open (a folded kit's, its host's)
-const PLACE = { emberdeep: 'line/emberdeep', shooter: 'kits/shooter', '3d-action': 'kits/3d_action', '3d-shooter': 'kits/3d_action', 'asset-lab': 'keep/asset_lab', 'mocap-lab': 'keep/mocap_lab' };
+const PLACE = { emberdeep: 'line/emberdeep', shooter: 'kits/shooter', '3d-action': 'kits/3d_action', '3d-shooter': 'kits/3d_action', 'asset-lab': 'keep/asset_lab' };
 const TEMPORARY = new Set(((LABS.sections.find(S => S.id === 'temporary') || {}).entries || []).map(L => L.page));   // (a prototype comes and goes: its place is its scaffold)
 for (const [id] of playPages('.')) {
   const { page, ctx, errors } = await rootPage('?#' + id);
@@ -637,28 +637,28 @@ for (const [id] of playPages('.')) {
 }
 // leaving by PLAY: the address names where he stood (#at/<key>), so the browser's Back comes back to it, its panel open
 // (D127); the address's language (?lang=, as 52in1 passes it) goes into the page, and the page's way home, which drops
-// it, gets it back (the Mocap Lab's station: a page with an All labs link, the road's early demos retired)
+// it, gets it back (the Asset Lab's station: a page with an All labs link, the road's early demos retired)
 {
-  const { page, ctx, errors } = await rootPage('?lang=en-XA#at/keep/mocap_lab');
+  const { page, ctx, errors } = await rootPage('?lang=en-XA#at/keep/asset_lab');
   const panelOn = key => page.waitForFunction(k => window.__ed && __ed.UI.top() && __ed.UI.top().id === 'exhibit' && __ed.TOWN.quarter.panel.X && __ed.TOWN.quarter.panel.X.key === k, key, { timeout: 30000 }).then(() => true, () => false);
-  await emberdeepUp(page).catch(() => {}); await panelOn('keep/mocap_lab'); await page.waitForTimeout(300);
+  await emberdeepUp(page).catch(() => {}); await panelOn('keep/asset_lab'); await page.waitForTimeout(300);
   await page.evaluate(() => window.history.replaceState(null, '', '?lang=en-XA#workshop'));   // (as if he had walked there from the door)
   for (const k of ['ArrowDown', 'ArrowUp']) { await page.keyboard.press(k); await page.waitForTimeout(100); }   // (the arrows take the focus: PLAY)
-  await Promise.all([page.waitForURL(u => /[?&]play=mocap-lab\b/.test(u), { timeout: 15000 }).catch(() => {}), page.keyboard.press('Enter')]);
+  await Promise.all([page.waitForURL(u => /[?&]play=asset-lab\b/.test(u), { timeout: 15000 }).catch(() => {}), page.keyboard.press('Enter')]);
   const out = await page.evaluate(() => location.search);
   await page.waitForSelector('a.to-labs', { timeout: 30000 }).catch(() => {});
   await page.goBack().catch(() => {});
   await emberdeepUp(page).catch(() => {});
-  const backOpen = await panelOn('keep/mocap_lab'), backAt = await page.evaluate(() => location.search + location.hash);
+  const backOpen = await panelOn('keep/asset_lab'), backAt = await page.evaluate(() => location.search + location.hash);
   await page.goForward().catch(() => {});
   await page.waitForSelector('a.to-labs', { timeout: 30000 }).catch(() => {});
   await Promise.all([page.waitForURL(u => !/[?&]play=/.test(u), { timeout: 15000 }).catch(() => {}), page.locator('a.to-labs').click().catch(() => {})]);
   await emberdeepUp(page).catch(() => {}); await page.waitForTimeout(400);
   const home = await page.evaluate(() => ({ search: location.search, hash: location.hash, inside: __ed.ED.L && __ed.ED.L.inside, top: __ed.UI.top() && __ed.UI.top().id }));
-  check(out === '?play=mocap-lab&lang=en-XA', 'PLAY carries the address\'s ?lang= into the page (?play=mocap-lab&lang=en-XA)', 'PLAY went to ' + out);
-  check(backOpen && backAt === '?lang=en-XA#at/keep/mocap_lab', 'the browser\'s Back: the Mocap Lab\'s station, its panel open (the address PLAY wrote: ?lang=en-XA#at/keep/mocap_lab)', 'Back: ' + backAt + (backOpen ? '' : ', no panel'));
-  check(home.search === '?lang=en-XA' && home.hash === '#mocap-lab' && home.inside === 'workshop' && !home.top && !errors.length,
-    'the page\'s way home (All labs: ?#mocap-lab) gets the language back (?lang=en-XA#mocap-lab), in the Workshop, nothing open', 'the way home: ' + JSON.stringify(home) + ' ' + errors.slice(0, 2).join(' | '));
+  check(out === '?play=asset-lab&lang=en-XA', 'PLAY carries the address\'s ?lang= into the page (?play=asset-lab&lang=en-XA)', 'PLAY went to ' + out);
+  check(backOpen && backAt === '?lang=en-XA#at/keep/asset_lab', 'the browser\'s Back: the Asset Lab\'s station, its panel open (the address PLAY wrote: ?lang=en-XA#at/keep/asset_lab)', 'Back: ' + backAt + (backOpen ? '' : ', no panel'));
+  check(home.search === '?lang=en-XA' && home.hash === '#asset-lab' && home.inside === 'workshop' && !home.top && !errors.length,
+    'the page\'s way home (All labs: ?#asset-lab) gets the language back (?lang=en-XA#asset-lab), in the Workshop, nothing open', 'the way home: ' + JSON.stringify(home) + ' ' + errors.slice(0, 2).join(' | '));
   await ctx.close();
 }
 // EVERY PAGE (and Settings' "Every page ↗") keeps the address's ?lang= as PLAY does, and so does every link of the list
