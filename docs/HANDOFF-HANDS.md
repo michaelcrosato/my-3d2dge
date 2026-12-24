@@ -1,6 +1,7 @@
 # Handoff: hands
 
-> **Status (2026-12-23, evening): paused by the owner, a good half built.** Everything below [What was found](#what-was-found) is the plan as it was made; what is true today is said first.
+> **Status (2026-12-24): nothing half-built is left on a branch. All of it is on main** (#560, #561), and the first half of the goal is done. What is left to build, and what nobody has reviewed yet, is below, in order.
+> Whoever goes on reads [`docs/hands/builder.md`](hands/builder.md) next: the bar, the rules, how to look and how to test.
 
 ## The goal, in the owner's words
 
@@ -13,75 +14,61 @@ And its end (2026-12-23): "lets start winding what we have going on down now, ma
 
 ## Where it stands
 
-Nothing is running. The critics' mends are on main with 0.186.0 (2026-12-23), the release the owner asked to have on 52in1.
+**The first half of the goal is done** (#560). Each of the engine's 425 actions, reactions, moves, fixtures and things has a place in the yard, or a reason why not, and `tools/yard-names-test.mjs` holds the two to each other. With the farm's beasts and tools, the works and the
+green the yard has 130 stations that show one.
 
-**On main** (#526 to #552; each is told in [Progress](#progress)). The engine has every move the survey found missing (sections 25 to 38). The yard has a station for each but those of the farm's work, the works and the green. Emberdeep has
-the whole first wave: foes that fall and die by what struck them, 24 finishers, the lift and the throw, a dodge and a blade that answer the room, trunks that open (and one that bites), bridges that fall, ore carts, chains and cages, the light
-carried, the blade driven into a rune, the sluice, every ailment seen on the body that has it, seven depths with a shape of their own, the first two laid out by hand with the first art and a giant to ride, a town that is glad of him, a wheel
-of feelings, a hound that comes along, wolves, a boar, a pack's banner.
+**Of the second half** the whole first wave is out (0.186.0): foes that fall and die by what struck them, 24 finishers, the lift and the throw, a dodge and a blade that answer the room, trunks that open (and one that bites), bridges that fall, ore carts, chains and cages, the light
+carried, the blade driven into a rune, the sluice, every ailment seen on the body that has it, seven depths with a shape of their own, the first two laid out by hand with the first art and a giant to ride, a town that is glad of him, a wheel of feelings, a hound, wolves, a boar, a pack's banner.
 
-**Half-built, each on a branch of its own, all pushed.** Each parses, builds and passes the quick checks as it is, but where it says otherwise.
+**On main since, not released** (#561). Every suite passes, their films were looked at in the three views, and the bot Codex has read them; none of it has had the independent review every package before it had:
 
-| Branch | What it is | How far it is | What is next |
-|---|---|---|---|
-| `claude/hands-yard-works` | Y78: the farm's tools and beasts, the works | built, reviewed, its 17 findings worked through. The beasts' suite had four failures being looked at (the way from the east, the time home takes, a push at the fence, the corner) | each finding checked against the branch, then merge |
-| `claude/hands-green` | A12y: the green's games, and the closing check that every engine name has a station | built, reviewed, its findings worked through but for one: clubs taken at a ball far from the bag | that one, its suites, then merge after Y78 |
-| `claude/hands-rooms` | B3b: rooms and gates made by hand | built (its commits tell it), never reviewed | review, mend, merge |
-| `claude/hands-bosses` | B1b: every boss worn down, climbed, ridden, brought down, with an end of its own | built, never reviewed | review, mend, merge |
-| `claude/hands-at-rest` | B5b: packs at rest that a careful player can take | built, all 65 suites of `ed-hands-test` green one commit before its last; its reviewer was stopped before writing a report. Kept are a patch of what they had tried and their trial merge with main, eight of the nine files settled (`check-output/hands-2026-12-22/ABOUT-THE-PATHS.md`, on the machine it was made on) | settle nine files with main, review, mend, merge |
-| `claude/hands-arts` | A6g: the arts he finds | the guard with its parry, the shield ridden and the batter are whole, each with runes, films and a suite; the Bulwark's shield is begun | the shield, its census row and `ed-words --check`; where each art lies |
-| `claude/hands-beasts` | B9: beasts by hand | one step in: falls, deaths, flinches, ailments, the finisher and the lift for slime, spider, bat, eye, wisp, worm, bloater | what a hundred of them cost a frame, then review |
+| What | Where | How far |
+|---|---|---|
+| Bosses worn down, climbed, ridden, brought down, each with an end of its own (B1b) | `35a-boss-rides.js`, `35b-giants.js` | whole |
+| Rooms and gates made by hand (B3b) | `48c-room-book.js`, `48d-gates.js` | whole |
+| Packs at rest that a careful player can take (B5b) | `33a-at-rest.js` | whole; its reviewer was stopped half way, and what they had tried is in |
+| Beasts by hand (B9) | `33a-beasts-by-hand.js` | whole for slimes, imp, bat, bloater, wisp, spiders, burrower and eye |
+| Three arts, and a Bulwark's shield for anybody (A6g) | `28b-guard.js`, `28c-shield-ride.js`, `28d-batter.js`, `31a-taken-shield.js` | each whole, with runes; **no depth has the books of the three**, so nobody is told of them (`art.waits`, `28a-arts.js`) |
 
-A11c, the side view's verbs in the yard's side course, was built and never merged: the owner is taking the side course out, and its branch went at the owner's word (2026-12-23).
+**What it costs** (`tools/bench.mjs`, this against 0.186.0, one run on a desktop, 2026-12-24): the middle frame in the town 3.2 to 3.4 ms, depth 1 3.9 to 4.6, depth 5 the same, depths 9 and 14 5.3 to 5.6 and 5.0 to 5.6, the Proving Grounds and a crowd of 150 the same. The longest frame on the way
+into a depth grew most in depth 8 (86 to 157 ms) and 12 (93 to 126): the placers of the rooms and of the packs at rest are where to look. The title is there some 40 ms later.
 
-**What six critics found.** They played the first wave as a newcomer, a veteran, two players, by touch, by eye and from the engine room: five found it better than v0.185.0, the engine room as sound and dearer. Of their 42 finds all ten
-that had to be mended before a release are (0.186.0), and 16 more. Open, 16, each told in full with where and how in `reports/weigh.md` (on the machine this was made on, below):
-- *Bodies:* depth 3's waystone is held by wisps that hover out over the void, where a sword hardly reaches them; on bright floors the burnt dead are milk chocolate, not charred.
-- *Hands:* a kneeling foe is a flicker to whoever goes on striking; Codex can hardly reach whoever kneels for him; past the opening a Brute is dead before it takes hold of anybody; over a fallen friend the held button picks up a husk;
-  two tips say USE where a phone has no such button; one press more than it takes throws him off the giant; three knobs' words are not true at their ends.
-- *Words:* a guest's line covers the signs over his head; the depth's card lies on the hero of a phone on its side; there the end of an altar's price is under the Dodge button; a blow aimed at a foe behind the skill bar opens Skills;
-  the death screen names the last scratch; a guest is not told which button his first art is on.
-- *Touch:* two placers (the hound's, the sluices') make the step into a depth up to 18 ms longer.
-
-**A frame** costs a twentieth to a quarter more than in v0.185.0 (the middle one: the town 3.4 to 4.0 ms, depth 1 4.2 to 4.4, depth 5 4.0 to 5.1; one run), now that foes nobody sees are posed an eighth as often.
-
-**Decided by the owner since, and on main with #558** (2026-12-23): the playground's side course is gone, and so are the three-quarter and the brawler view everywhere, the Mocap Lab and To check; a side view of the
-ground world is the third beside iso and top-down; the main menu, Settings and the character select are drawn on the canvas, with one kit of rows (`60a-rows.js`). What that asks of the branches above:
-- Tests that loop over views use `['iso', 'topdown', 'side']` (`GAME_VIEWS` of `tools/ed-page.mjs`, in place of `GROUND_VIEWS`); an engine suite that wants a tilted view takes `ownViews(E)` of `tools/engine-lib.mjs` (`steep`, `low`).
-- What is drawn by `r.queue` as scenery says `{ gives: true }`, so that it does not hide him from the side; `r.shape`, `r.prop` and walls do so by themselves. A name or a bar over a thing asks `r.shows(x, y, z)` first.
-- From the side `view.toGround` is null (`screenDirToGround` works), and a check that wants something lower on the picture does not hold: all stand on one line there.
-- The playground is one yard, so it has no place to ask for: `PG.state()` has no `place`, `PG.onSide` and the scene `playside` are gone, `HOWTO` is one table (`HOWTO[id]`), `station(id)` in `tools/stations/lib.mjs` has no `side`, and the Gallery has no reel for it.
-- Its lines' notes begin "The Playground (on the main menu): a walled yard where ..." now, all 1,400 of them. So before `claude/hands-yard-works` and `claude/hands-green` take main in, let their file say it too, or every line they add beside another is a conflict:
-  `sed -i 's/The Playground (Gallery > Playground): a walled yard and a side-on course where the player/The Playground (on the main menu): a walled yard where the player/' src/emberdeep/93-playground.lines.json`
-- The fair has charades now: a hat by the stage's ramp, and the boards for whoever acts (`CARDS`, `card` in `93-playground.js`; the show knows it as `cards`).
+**What six critics found** in the first wave: all ten that had to be mended before a release are, and 16 more. The sixteen still open are told in full, with where and how, in [`docs/hands/open-finds.md`](hands/open-finds.md).
 
 ### Next, in this order
 
-1. **The yard**: Y78, then A12y with its closing check. With them the first half of the goal is done. `E.ACTIONS.goIn` (in at a doorway) has lost its only station with the side course: give it a doorway, or its reason in `tools/yard-names-test.mjs`.
-2. **Rooms, bosses, packs at rest**: each reviewed, mended, merged, in that order.
-3. **Beasts by hand and the arts** to the end, the same way.
-4. **What is not begun**: the hook (A9g), Emberhold inside (B6), what is heavy (B4c), the lost delvers (A10g), builds (B8), the show (B10, last). Their specs are [at the end](#specs-of-what-is-begun-and-of-what-is-not).
+1. **The five reviews.** Each of the table's rows by an agent that owes it nothing: pictures first, then played as people play, then the code; what holds up is mended, with a check that fails without the mend.
+2. **The arts, the rest:** where their books lie ([A6g](#a6g-the-arts-he-finds-where-they-lie)).
+3. **The hook** ([A9g](#a9g-the-hook-a-wall-to-run-along-bars-over-the-void)), an art like them.
+4. **Emberhold inside** ([B6](#b6-emberhold-inside-and-by-hand)).
+5. **What is heavy** ([B4c](#b4c-what-is-heavy-in-the-depths)).
+6. **The lost delvers** ([A10g](#a10g-the-lost-delvers-and-friends)), who come home to B6's tavern.
+7. **New verbs in a build** ([B8](#b8-new-verbs-in-a-build)).
+8. **The show** ([B10](#b10-the-show-last)), last of the packages.
+9. **The critics once more**, over the whole: a newcomer, a veteran, two players, by touch, by eye, from the engine room. What they find that had to be mended is, and so are the open finds that still hold.
 
-**What is still open of the critics' finds** (above) goes best with whatever of these touches the same part.
+An open find goes best with whatever of these touches the same part. Two packages that share no file can be built side by side: one at a time on a foe's body, one on the hero's, a few on the levels, the yard and the town. When all of it is done, `docs/hands/` goes, this file says so in its status, and the release and the hand-in are the owner's to say.
 
-### How to pick it up
+### How to go on, in a cloud session
 
-- **A branch into a worktree:** `git worktree add ../my-3d2dge-<name> <branch>`, with `node_modules` linked from the main checkout.
-- **Main into one of these branches: merge `claude/hands-trunk`, never main itself.** They were cut before their ground was squashed into main, and a merge of main would clash with every line of it. The trunk is main's own content with both histories.
-  When main has moved: `git commit-tree origin/main^{tree} -p claude/hands-trunk -p origin/main -m "Main as it stands"`, and point `claude/hands-trunk` at what that prints. With main as of #552 all of them merge cleanly but `hands-green` and `hands-yard-works`
-  (`93-playground.js` and two files of `tools/` each) and `hands-at-rest` (nine files, `20-hero.js` and `23-executions.js` among them).
-- **How a package was built:** one agent builds, a second that owes it nothing reviews (pictures first), a third mends; then whoever ran it looked at the pictures, merged the trunk, ran the suites that hold it, and opened the request. The bot Codex comments minutes later and was nearly always right.
-- **On the machine this was made on**, `check-output/hands-2026-12-22/m2/` (git-ignored) has the rest: `BUILDER.md` and `GAME-HALF.md` (the builders' briefs, with what two waves taught), `specs/`, `reports/` (every builder's, reviewer's and mender's; `chair-*.md` are the six critics',
-  `weigh.md` their findings sorted, with where and how to mend each; `review-Y78.md`, `review-A12y.md`), `maps/` (the survey), and helpers: `wt.sh` (a worktree), `trunk.sh`, `pr.sh` (prechecks, pushes, opens), `build-packages.js` (the script for the
-  Workflow tool: `from: 'review'` starts a package at its review, `from: 'mend'` with `findings: <file>` at its mend).
+- **The machine.** `.claude/hooks/session-start.sh` has run `npm ci` and set `CHROMIUM_PATH` to the image's own browser. Prove it once: `node tools/build.mjs && node tools/check.mjs examples/emberdeep.html`. (Playwright's own download may lie outside the network's list.) A command is cut off
+  after two minutes unless it asks for more, ten at the most: longer ones run in the background, their log read once they have ended.
+- **GitHub, by `gh api`.** There `gh pr` and `gh issue` may be refused; these are not (`R=repos/michaelcrosato/my-3d2dge`):
+  - open one: `gh api $R/pulls -f title="..." -f head=claude/<name> -f base=main -F body=@body.md --jq .number`
+  - its checks, till the job `tests` has ended: `gh api "$R/commits/$(git rev-parse HEAD)/check-runs?per_page=50" --jq '.check_runs[] | "\(.status) \(.conclusion) \(.id) \(.name)"'`; what a share says: `gh api $R/actions/jobs/<id>/logs | grep -E "FAIL"`
+  - what Codex wrote, some minutes after it was opened: `gh api $R/pulls/<n>/comments --jq '.[] | "\(.path):\(.line) \(.body)"'` (nearly always right: check it, mend it, give it a test)
+  - merge: `gh api -X PUT $R/pulls/<n>/merge -f merge_method=squash -f sha=$(git rev-parse HEAD) -f commit_title="... (#<n>)"`
+- **Branches** are `claude/<name>`, cut from today's main, one a package. A pull request that waits while main moves merges main in (`CLAUDE.md`, A conflict with main). GitHub deletes a merged one by itself; one that was given up may not let itself be deleted from there: name it in the last report, for the owner.
+- **Push after every step.** A cloud machine that stands idle can be taken away, and what was not pushed with it.
+- **How a package was built, and what paid off every time:** one agent builds, a second that owes it nothing reviews (pictures first), a third mends; whoever runs it looks at the pictures themself, runs the suites that hold it, and opens the request.
 
 ## What was found
 
 Nine readers went over the engine, the playground and Emberdeep on 2026-12-22, each on a part of its own: four looked for what the hero cannot do (one name by name against
 the engine, one by 110 action games, one by 19 everyday ones, one by what is done to a body), five for how Emberdeep is made and tested and where a move would matter in play. They
 drew some 200 trial pictures and tried what they proposed on a running page. Then three critics read the plan: a player, an engineer, and one who looked for what was missing. All
-twelve reports (550 KB, with line numbers) are on the machine that made them, in `check-output/hands-2026-12-22/maps/` (never committed); what a builder needs of them is said here
-and in each package's pull request.
+twelve reports are in [`docs/hands/maps/`](hands/maps/) (550 KB, their line numbers those of 2026-12-22): search them for what a package touches, never read them whole. What a builder needs
+of them is said here and in each package's pull request.
 
 - **Alone he can do nearly everything. With another body, almost nothing.** Of the engine's 82 actions one moves two bodies: the takedown.
 - **What is done to him hardly shows.** He falls one way (on his back, whatever struck him), dies one way, gets up like a plank; one status has a body (burning). In Emberdeep a stunned foe
@@ -150,15 +137,6 @@ swinging; a dive off a launch arc or a rope.
 
 **B5. Down, and in.** He leaps into the waystone and lands in the next depth, each theme its own way; a new game falls straight into depth 1; packs at rest that a careful player can take. **B6. Emberhold:** the tavern and its true talk, trophies, the iron struck by hand. **B7. A depth's own shape:** new layouts for the planned depths that share the halls today.
 **B8. New verbs in a build:** triggers, powers, a keystone. **B9. Beasts by hand.** **B10. The show:** clips, moments, the gallery, the covers.
-
-## The order
-
-1. **The ground:** G1a, G1b, G1c, G2, G3, G4.
-2. **The first wave, what most people will see:** A1, A2, A3 whole, B1a, B2, B5's way down, B4's bridges and the blade in the rune, then B3a on top of them. Beside it the yard's halves of A4, A5 and A6. Then a release for the owner to play and to decide on 52in1.
-3. **The second:** A4 to A7, B1b, B3b, the rest of B4, B5's packs at rest, B9, B10.
-4. **The third:** A8 to A12, B6, B7, B8.
-
-One package at a time on a foe's body (A1, A2, A4, B1), one on the hero's (A3, A6, A9, A10), a few side by side on the levels, the yard and the town.
 
 ## Decided
 
@@ -243,49 +221,33 @@ Newest last. Pull requests are of `michaelcrosato/my-3d2dge`.
 - **P1, the title first** (#552; `tools/play.mjs`, `tools/shed.mjs`, `93-door.js`). The play file's home goes without the playground and without what nothing in it makes; Gallery > Playground is a
   door that loads the file again. 1,581 KB before the title against 1,799 (and 1,257 in v0.185.0).
   Decided: half a second behind v0.185.0 on a slow phone is accepted; the game asks its own address whether the file is there before it lets the page go.
+- **What was half-built, the yard** (#560). Y78, the farm's seventeen beasts and nine tools and the works; A12y, the green and the closing check (`tools/yard-names-test.mjs`: every name of the engine's lists has a place).
+  Decided: one button for a beast and the same again for more; nobody is hurt; each game on the green is one button and the stick, the day's bests are not saved; a stroke has one pose for Codex and Dan, the hound's; the corner that three views leave on the playground's sheet is dark, and the word of a move stands in it (three viewports in a grid: section 10j). Left out: tools for Codex and Dan.
+- **What was half-built, the game** (#561). B1b, B3b, B5b, B9 and what there was of A6g, joined, so that each is tested beside the others; what came out as they met is told in the pull request.
+  Decided: a boss at a wall or at a phase's end is spent before anything else comes of it; a pack that has planted its banner is not laid to rest; a giant's body and a small spider's have one set of words; three arts without a book are told of to nobody; a knob named twice stops the page.
 
-## Specs of what is begun, and of what is not
+## Specs of what is not built yet
 
-As they were given to a builder, or would have been. `maps/` and `m2/` are the folders named under [How to pick it up](#how-to-pick-it-up); a prefix such as `TVN_` marks a part's private names.
+As they would have been given to a builder. `maps/` is [`docs/hands/maps/`](hands/maps/); a prefix such as `TVN_` marks a part's private names.
 
-### A6g. The arts he finds (begun: `claude/hands-arts`)
+### A6g. The arts he finds: where they lie
 
-Worktree ~/dev/my-3d2dge-a6g, branch claude/hands-arts, cut from the whole first wave. The engine's part is on main (section 30, "The other hand": the guard, the parry, the bash, what an arm wears; section 27/33's charge and slides), and so is the yard's (93-playground.js: its racks and its range show every one of these pictures: look at them there first). Nothing of the yard is yours.
-Read first: `28a-arts.js` whole (what an art is, the tome, ART_learn, the sign over its slot; the first art, the shoulder charge, is there from the find to the last body: your model in everything), DESIGN.md "Hands", `48-rooms.js` (its header: how a tome gets into a depth), `24b-step-and-blade.js` (the perfect dodge and the riposte: the parry must be told apart from them at a glance), `30-foe-ails.js` (a shield knocked aside, a blade that glances off). Reports: maps/ed-hero.md (2.4, 6 "A guard", opening B; m2/hero/parry.mjs), ed-foes.md (opening 16), gaps-life.md (gap 16), gaps-action.md (gaps 4, 6, 18), and maps/critic-*.md for A6.
+Built and on main: the guard with its parry and its bash, the shield ridden, the batter, each with two runes and a body for all three heroes, and a Bulwark's shield that is anybody's. What is left is that somebody finds them. Until then `art: { waits: true }` keeps them out of the panel: it goes with the placing.
+Read first: `28a-arts.js` whole (what an art is, the tome, `ART_learn`, the sign over its slot), `48-rooms.js` and `48c-room-book.js` (how a tome gets into a depth, how a room stands off the way), DESIGN.md "Hands: rooms and arts".
 
-**What an art is for.** A new way to move, not a bigger number: he who has it plays another game. Each must be a decision every time (when to raise it, where to ride, what to bat) and must have one moment that makes somebody laugh or shout. All three heroes have every one of them, each with a body of its own: the Wanderer, Codex (a book: its covers shut like a wall, it rides its own back board, it bats with the flat of its folio), Dan (both scythes crossed, the plate of its own forearm to ride, a swat).
-
-1. **Guard** (held; the key let go lowers it). He walks behind it at half his pace and can turn; what comes from ahead stops on it, costs ember and pushes him back a little, the weight of the blow in his knees; at no ember it is beaten down and he stands open for a moment. **Raised as the blow falls (about a sixth of a second) it is a parry**: a clang, the world holds its breath for two frames, the striker is thrown open and reels (it can be had by a finisher where it is weak enough), a bolt or a bone goes back where it came from, a shield is knocked wide. What cannot be stopped goes through and is seen to (the floor's own, a blast, a Brute's fist, a hold: say it with the same colour as the holds' warning). A bash out of it: the attack key while it is up, short, throws one off its feet. Never better than the roll at everything: from behind and the sides it does nothing.
-2. **Ride the shield.** A leap, and he is standing on it, side on, down whatever is before him: he steers it by leaning, what is small is bowled over, who is by the side is cut by a blow in passing; on stone it throws sparks and dies out after a room's length, on ice, oil, water and down a gust twice as far, off a rim over the gap (a gap he could not jump: say how far, it never ends in the void by itself), into a wall it bucks him off onto his feet. The next blow after the leap off is a plunge.
-3. **Batter.** The flat of the blade: a keg, a crystal, a skull, a bone on its way, a bolt, a bomb, a slime, a bat, a head of what he has slain goes across the room, along the way he looks (as the throw finds its mark: 23b-throw.js), and does there what it does. Swung at a person it only turns them round. What flies past him is slowed a little for him while he winds up, so that a bolt can be met.
-4. **The Bulwark's shield** (no art, for anybody): broken off its arm it lies there; use snatches it up and wears it for three blocks (in front, nothing to hold), or, attack held, it is flung flat through a line and lies spent.
-Two runes for each art, that change what it does and not how much, as the others' runes do.
-
-**Where they lie** (one table, `ART_LIES`, that a room by hand can ask: the rooms are being built beside you, 48c-room-book.js on claude/hands-rooms; do not wait for them): the guard in depth 3 (archers over the chasm: the first bolt goes back to one), batter from the Cinder King's first fall (5: it lies in the light where he fell), the shield ridden in depth 6 (ice). A tome on its stand in its light in a room off the way that shows it, with somebody guarding it; past 15 and on later visits whatever he has not read is somewhere now and then. The panel already says where one that is not known is said to lie. Codex's and Dan's six are full: it waits in the panel. Not in rounds, versus or races; the autopilot of the shows may use one it is given (botStep: a guard raised at a bolt it sees coming is a good picture), the plain one never learns them.
-
-Your own files: a new part each where it is long (28b-..., 28c-...), their lines beside them. Not yours: 62, 63, 64, the UI kit's windows, 93-playground.js, 34a/34b/35* (bosses), 48* (rooms), 36-bosses.js. The hook (A9g) comes after you and is an art too: leave it a place in the table (10: what the Brood Mother hung by).
-
-### B9. Beasts by hand (begun: `claude/hands-beasts`)
-
-Worktree ~/dev/my-3d2dge-b9, branch claude/hands-beasts, cut from the whole first wave (falls, finishers, the throw, ailments, wolves, the boar and the hound are in it). Reports: maps/ed-foes.md (1.2, 5.6, opening 13), the bodies in 30, 31, 33. Read DESIGN.md "Hands" and the headers of 30-foe-falls.js, 30-foe-ails.js, 23-executions.js (EXE_BEASTS), 23b-throw.js and 34-fangs.js: the wolf and the boar already have all of this (FNG_wear), and are the model.
-
-Half of all foes have no person's body, and beside the people, who now fall, stagger, freeze, are seized, thrown and finished in twenty ways, they still flicker and pop. Do for them what was done for people, **each in its own way, from what it is**:
-- **Falls and deaths**: a crawler on its back, legs going, then curled; a slime wrung, flattened, burst (by what struck it); a bat that spins down; an eye that rolls away; a wisp that gutters; a burrower hauled out whole and limp; an imp that tumbles; a bloater that goes round the room like a let-go balloon before it bursts. At least two for each kind that is met often, chosen by the blow (from above, along, by fire, by ice).
-- **Ailments** they do not show yet: frozen, shocked, stunned, afraid, burning, wet.
-- **Struck**: a flinch that has a direction; a reel when it is nearly done for, that offers what the people's kneeling offers: **the finisher** (one short one for each body, for the three heroes) and **the lift and the throw** (a crawler by two legs, a bat by its wings, a slime by the scruff: it sags through his fingers).
-- **By foot and hand**: a kicked bloater swells and flies (today every shove kills it: 31-monsters.js, look for the bloater's onHit); a boot flips a rearing crawler on its back, where it is open; an eye can be booted like a ball into the pack.
-The bosses are not yours (the Brood Mother and the Wyrm are being ridden on claude/hands-bosses), nor the wolf, the boar and the hound.
-Cheap: a crowd of them is a hundred; measure a frame with a hundred of each before and after (as 30-foe-ails.js's suite does). Whatever you add to a body is worn only while it is so.
-What is told over the wire: the same words as people's (foeTold), so that a guest sees it: hub-sim's --purity stays clean.
+- **One table, `ART_LIES`,** that a room by hand can ask: the guard in depth 3 (archers over the chasm: the first bolt goes back to one), batter from the Cinder King's first fall (5: it lies in the light where he fell), the shield ridden in depth 6 (ice), and a place for the hook (10: what the Brood Mother hung by).
+- A tome on its stand in its light, in a room off the way that shows it, with somebody guarding it; past 15 and on later visits whatever he has not read is somewhere now and then. Whoever has read it finds something worth his while instead (`ART_lies`). The panel says where one that is not known is said to lie, and it must be true.
+- Codex's and Dan's six slots are full: it waits in the panel. Not in rounds, versus or races; the plain autopilot never learns them, a show's may use one it is given.
+- A page for them in DESIGN.md; the levels' print written anew; a suite that finds each of them where the panel says, with each hero; a suite of its own for the taken shield (it has films and none).
 
 ### A9g. The hook, a wall to run along, bars over the void
 
-Worktree ~/dev/my-3d2dge-a9g, branch claude/hands-hook. Cut from the arts (A6g): the hook is an art like them. The engine's part is on main (section 35, "Ways": the hook, wall run, bars, rail, skates, rope), and so is the yard's (93-playground.js, the gorge: a station of each; `tools/stations/hook.mjs`, `wall_run`, bars: look there first at what each looks like when it is right, and at what the yard learnt: each rule of section 35 is on only where it is meant, the stick bent to a narrow line he runs at, he is never moved). Nothing of the yard is yours.
-Read first: 28a-arts.js and the arts beside it (ART_LIES has a place for this one: 10), 23b-throw.js (how a throw finds its mark, flingFoe, the pack as skittles), 17-hands.js, 48-rooms.js and 48b-hands-b.js (edges, fingers on the lip, islets), 24-moves.js (the roll over a gap, the rope down into the chasm), DESIGN.md "Hands". Reports: maps/gaps-action.md (gaps 10, 13, 18, 20, 28, 31; section 4 frame D), ed-levels.md (depths 3 and 13).
+Branch `claude/hands-hook`, once the arts' books lie (A6g): the hook is an art like them. The engine's part is on main (section 35, "Ways": the hook, wall run, bars, rail, skates, rope), and so is the yard's (93-playground.js, the gorge: a station of each, `wall_run`, `rail`, `far_bars`, `high_bars`; `tools/stations/hook.mjs` and `ways.mjs`: look there first at what each looks like when it is right, and at what the yard learnt: each rule of section 35 is on only where it is meant, the stick bent to a narrow line he runs at, he is never moved). Nothing of the yard is yours.
+Read first: 28a-arts.js and the arts beside it (ART_LIES has a place for this one: 10), 23b-throw.js (how a throw finds its mark, flingFoe, the pack as skittles), 17-hands.js, 48-rooms.js and 48b-hands-b.js (edges, fingers on the lip, islets), 24-moves.js (the roll over a gap, the rope down into the chasm), DESIGN.md "Hands". Reports: docs/hands/maps/gaps-action.md (gaps 10, 13, 18, 20, 28, 31; section 4 frame D), ed-levels.md (depths 3 and 13).
 
 1. **The hook** (an art; what the Brood Mother hung by: it lies in the light where she first fell, and the panel says so). One press throws it where he looks, and what it bites answers by its weight:
    - *the light come to him*: off their feet, through the air, down at his boots on their knees or their backs, his to finish or to lift; one that hangs back (an archer, a caster) is what it is for;
-   - *a shield comes off its arm* and lies there (28b's shield: anybody may snatch it up);
+   - *a shield comes off its arm* and lies there (31a's shield: anybody may snatch it up);
    - *a keg, a crystal, a skull, a pot* comes into his hands, lit or not;
    - *what will not come he goes to*: a Brute, a boss, an elite: over the heads of what stands between, both boots first; into a spent giant's back and he is up on it;
    - *a ring*, over any gap, and a lip (his own fingers on it, and up);
@@ -298,7 +260,7 @@ All three heroes, each its own way (Codex is carried on its line like a kite; Da
 
 ### B6. Emberhold, inside and by hand
 
-Worktree ~/dev/my-3d2dge-b6, branch claude/hands-town, cut from the whole first wave (the town's life is in it: 56b-town-life.js: read its header whole). Reports: maps/ed-town.md (2, 4, 6.9, 6.10, 8, 9.6, 9.11, 9.12), gaps-life.md. A house one walks into: `INSIDE` in 57-quarter.js.
+Branch `claude/hands-town`. The town's life is `56b-town-life.js`: read its header whole. Reports: docs/hands/maps/ed-town.md (2, 4, 6.9, 6.10, 8, 9.6, 9.11, 9.12), gaps-life.md. A house one walks into: `INSIDE` in 57-quarter.js.
 The Notice Board is out of the square, "To check" out of the Workshop and the Mocap Lab out of everything, and the title, the menus, Settings and the character select are new (#558). Yours is a part of its own (`57b-tavern.js`, prefix TVN_, its lines beside it) and small hooks in 56-town.js.
 
 What it is for: the town is where he is somebody. Every one of these must be worth doing the fifth time, take no longer than he wants, and stand in nobody's way who only runs from the stone to the smith and back.
@@ -309,7 +271,7 @@ What it is for: the town is where he is somebody. Every one of these must be wor
    - *He buys the room a drink* (a word on the wheel, or the bar): everybody up, mugs high (E.gesture toast, E.together clink), one long cheer.
    - *Up on the table*: he dances there, and the room stamps along (TWL's dance is the model).
    - *An arm on the table*: one who has never been beaten sits with his sleeve rolled up. A stake in gold; two hands locked, elbows on the wood (section 31's tide between two is the engine's half of it; the picture is new: look at it from both views); presses against his weight, a shove when he breathes in, mugs jumping, the room round them. He can be beaten by whoever watches him, not by whoever hammers a key. Won: the stake, and his line on the wall. Two players may sit down at it against each other.
-2. **Trophies.** What a boss leaves the first time it falls (a crown, an egg sac, a tooth, a horn: one for each planned boss, in its own shape: `36-bosses.js` parts; bosses held and ridden are being built beside you on claude/hands-bosses: take the fall's event, touch none of its files) he has over his head as he steps out of the stone, and the homecoming (56b, 6) is for it. He carries it into the tavern and hangs it up himself: a wall that fills, each with its place empty and named before. Whoever comes in later sees what has been done. Saved; older saves have theirs hung already.
+2. **Trophies.** What a boss leaves the first time it falls (a crown, an egg sac, a tooth, a horn: one for each planned boss, in its own shape: `36-bosses.js` parts; bosses are held, ridden and brought down in 35a-boss-rides.js and 35b-giants.js: take the fall's event) he has over his head as he steps out of the stone, and the homecoming (56b, 6) is for it. He carries it into the tavern and hangs it up himself: a wall that fills, each with its place empty and named before. Whoever comes in later sees what has been done. Saved; older saves have theirs hung already.
 3. **Strike the iron.** At Harrow's, after the panel's Temper: the hammer is his if he takes it (use held by the anvil; walk on and Harrow does it, as now). Three blows on glowing steel, each best as it glows whitest; the steel is drawn longer by each; Harrow holds the tongs and says what he thinks of each by his face and hands. What a good blow gives is one knob, small. His hands know it after: the third time is quicker than the panel.
 4. **A straw man in the forge yard**: takes any skill, sways, sheds straw, loses its head (Pip runs after it and puts it back), shows its numbers. Worn powers work on it.
 Codex and Dan have no seat: give their bodies one (a book settles on a stool; Dan squats on it), it is wanted for all of this.
@@ -317,7 +279,7 @@ Two players at once, a shared world (the square is shared: what of this is seen 
 
 ### B4c. What is heavy, in the depths
 
-Worktree ~/dev/my-3d2dge-b4c, branch claude/hands-weights, part `48e-heavy.js` (prefix HVY_). Cut when the bosses (B1b) and the rooms (B3b) are in: read 35a-boss-rides.js, 35b-giants.js, 48c-room-book.js, 48d-gates.js (their headers) first, and the engine's section 34 ("Heavy things": topple, haul, bear, hold shut, walk round, roll) and what the yard's works makes of it (93-playground.js). Old spec: B4-depths.md, "B4c". Reports: maps/ed-levels.md (12), gaps-action.md (gap 21, 16, 17), ed-foes.md (openings 3, 9).
+Branch `claude/hands-weights`, part `48e-heavy.js` (prefix HVY_). It stands on the bosses (B1b) and the rooms (B3b): read 35a-boss-rides.js, 35b-giants.js, 48c-room-book.js, 48d-gates.js (their headers) first, and the engine's section 34 ("Heavy things": topple, haul, bear, hold shut, walk round, roll) and what the yard's works makes of it (93-playground.js). Reports: docs/hands/maps/ed-levels.md (12), gaps-action.md (gap 21, 16, 17), ed-foes.md (openings 3, 9).
 1. **A pillar is bait** (3, 10, any depth with a Brute or a boss that charges): a cracked one stands where big things run. What runs into it brings it down along its own way: on itself, on its pack, or across a gap, where it lies as a bridge. By hand: he sets his shoulder to it and rocks it past its balance (held; whoever is near comes for him meanwhile), down it goes the way he pushed.
 2. **The Brood Mother's thread** (10): she waits high in the dark until she is woken. Before that, use held at the thread's end: hand over hand he hauls her down, and she lands on her back at his feet before she is ready (spent, as B1b has it: the first ride is his). Let go too soon and she is up again and awake.
 3. **The gears** (9, whose floor is three great gears since #546): a bar in the hub, he leans on it and walks: the gear turns with everybody on it, faster or back the way it came; run at the end it flings them. The middle gear had no axle for a bar: give it one where nothing stands on it.
@@ -327,7 +289,7 @@ Each loads before it moves: he leans, his feet slip, then it goes. All three her
 
 ### A10g. The lost delvers, and friends
 
-Worktree ~/dev/my-3d2dge-a10g, branch claude/hands-friends-game, cut when the rooms (B3b: a cell, a cage over the void, BUS 'freed') and the town by hand (B6) are in. The engine's part (section 36, "Friends") and the yard's (93-playground.js: the wounded man carried home, the lost child led by the hand, the leg up, the villager greeted: tools/stations/) are on main. Reports: maps/gaps-life.md (gaps 10, 13, 17, 18, 25), gaps-action.md (gaps 15, 26, 32), gaps-reactions.md (11, 16, 28, 29), ed-town.md (6.10, 7), ed-hero.md (7.3).
+Branch `claude/hands-friends-game`, after Emberhold inside (B6). The rooms have a cell and a cage over the void already, and tell of it (`48c-room-book.js`, `RMB_captive`; BUS `freed`). The engine's part (section 36, "Friends") and the yard's (93-playground.js: the wounded man carried home, the lost child led by the hand, the leg up, the villager greeted: tools/stations/) are on main. Reports: docs/hands/maps/gaps-life.md (gaps 10, 13, 17, 18, 25), gaps-action.md (gaps 15, 26, 32), gaps-reactions.md (11, 16, 28, 29), ed-town.md (6.10, 7), ed-hero.md (7.3).
 
 **Eight people went down before him.** They have names, and Emberhold asks after them before he finds the first. One is in some depths (never the first; the first of all by the third or the fourth), each somewhere that is a scene of its own: behind bars, in a cage over the void, under a beam he must bear while they crawl out, asleep in silk, at a lip by the fingers, frozen in ice, hidden among a camp's sleepers, on a throne's steps in chains.
 - *He frees them, and they are glad*: a hug, a hand up off the floor; then they cannot walk far. **Over his shoulder to the stone**: slower, one arm to fight by, no roll; the packs go for them, and they beat with their fists on whoever comes too near behind him. Set down they cower behind a pillar, throw what lies about, or fight a little; one of them holds a door. A child is led by the hand, and runs when he runs.
@@ -339,16 +301,16 @@ Not in rounds, races and versus. The show's autopilot can bring one home. Older 
 
 ### B8. New verbs in a build
 
-Worktree ~/dev/my-3d2dge-b8, branch claude/hands-builds. After A2, A3, A6 and B1 are on main. Files: 28-progression.js, 40-loot-core.js, 41-loot.js, 15-stats.js, their lines, TUNING.md. In the endless game a move becomes a build: today the triggers of composed powers hold no finish, throw, parry, dodge-over or opened lid (40-loot-core.js 766 to 789).
+Branch `claude/hands-builds`. What it speaks of (A2, A3, A6, B1) is on main. Files: 28-progression.js, 40-loot-core.js, 41-loot.js, 15-stats.js, their lines, TUNING.md. In the endless game a move becomes a build: today the triggers of composed powers hold no finish, throw, parry, dodge-over or opened lid (40-loot-core.js 766 to 789).
 1. Triggers for the BUS's hands events (finished, hurled, crashed, parried, vaulted, opened, mounted) in the composed powers, with effects that suit them.
 2. Six or so named powers and two uniques that are about a verb: a hurled foe bursts where it lands; a finisher at a wall gives the roll back; a parry throws the blow's element back; the first blow off a vault or a wall kick cannot miss and staggers all it meets; what is thrown comes back to the hand; a rider's grip never tires while the boss bleeds...
 3. One keystone and three notables in the constellation for a hero who fights with his hands (Might), one who never touches the ground (Grace), one who lets the depth do the killing (Fortune).
 4. Harrow and the Mystic can put them on; the panel says them plainly.
-The seeded heroes (versus, 52in1's round, the clips, the moments) stay what they are: new triggers and powers are kept out of seeded kits (m2/hero/newskill.mjs as a case).
+The seeded heroes (versus, 52in1's round, the clips, the moments) stay what they are: new triggers and powers are kept out of seeded kits.
 
 ### B10. The show (last)
 
-Worktree ~/dev/my-3d2dge-b10, branch claude/hands-show. Files: 91-reel.js, 92-gallery.js, 91-attract.js, 93-autopilot.js, tools/ed-reel-test.mjs, ed-attract-test.mjs, package.mjs's covers. What a visitor of 52in1 sees first can hold none of it as the rules stand (staged scenes leave out what changes a level's making).
+Branch `claude/hands-show`. Files: 91-reel.js, 92-gallery.js, 91-attract.js, 93-autopilot.js, tools/ed-reel-test.mjs, ed-attract-test.mjs, package.mjs's covers. What a visitor of 52in1 sees first can hold none of it as the rules stand (staged scenes leave out what changes a level's making).
 1. New clips appended (the old takes keep their numbers), each a botStep that does it well: a throw into the pack and off the edge; three finishers by their places; the King climbed; the Wyrm's neck; the light carried through the Maw; a hoard opened, and the one that bites; a bridge brought down with a pack on it; the cart through the mines; the ring where the doors shut. A scene's spec may ask by name for what is otherwise off when staged.
 2. One or two moments for 52in1's round (a throw, a ride), measured as the others are (TUNING.md).
 3. The Gallery: every finisher, hold, ride, fall and ailment in its reels, for the three heroes: the one place to look at the animations that are Emberdeep's alone.
