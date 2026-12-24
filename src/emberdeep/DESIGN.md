@@ -53,6 +53,8 @@ The **core** files are:
 40-loot-core.js     items: RARITY, SLOTS, bases, affixes, makeItem(), equip(), drops, labels, drawItemIcon(), 3 powers
 45-mechanics-core.js things (addThing), blast(), heroHitAmount(), the Powder Kegs mechanic (the reference)
 48-rooms.js         rooms made by hand, cut into the rock behind a cracked wall: def('rooms', id, { rows, put }), RMS_cut() (Hands: rooms and arts)
+48c-room-book.js    the rooms themselves, each a small story, and where they stand; a plinth to leap from; walls before who shoots (Hands: rooms and gates)
+48d-gates.js        a grate, a lever, a plate, a windlass, a door that asks for what the depth is about: def('deeds') (Hands: rooms and gates)
 50-levels-core.js   PLAN (the planned depths), recipe(), levelName(), the 'halls' layout, the 'crypt' theme, buildLevel()
 52-layouts.js       every other layout, and what a layout may say of itself: its plan (Shapes); 52a-shapes.js what a shape brings with it (rails, turning floors, a nave's organ, the floors that are its own)
 54-treasure.js      a depth's chests, all that breaks, the camp's fire, a great find; 54a-mimic.js the chest that bites; 54b-altars.js the altars' boons (Hands: treasure); 54c-braziers.js the Rime Deep's braziers (Hands: what ails them)
@@ -111,7 +113,7 @@ Converting a core file's words is allowed: the core is closed to new content, no
   - Everything else takes the area of the part that shows it, and no other part uses that area: `00-core` core; `05-elements` element, status; `10-combat` combat; `15-stats` stat, stats;
     `18-characters` character, characters; `20-hero` hero; `21-codex` codex; `22-char-dan` dan; `23-executions` execution; `23b-throw` hurl; `24-moves` move; `25-skills-core` slot; `26-skills-melee` melee;
     `28-progression` tree (passives, P), skills (the skills panel, K); `29-codex-skills` codex_skills; `30-monsters-core` monsters; `31-monsters` bestiary; `32-wardens` warden; `33-beasts` beast; `35-bosses-core` bosses;
-    `36-bosses` arena; `40-loot-core` item (rarity, slot, grade, deep, name), loot; `41-loot` pickup; `42-inventory` bag, smith, vendor, mystic, stash; `45-mechanics-core` mechanics; `48a-hands-a` light; `50-levels-core` depth;
+    `36-bosses` arena; `40-loot-core` item (rarity, slot, grade, deep, name), loot; `41-loot` pickup; `42-inventory` bag, smith, vendor, mystic, stash; `45-mechanics-core` mechanics; `48a-hands-a` light; `48c-room-book` room.prompt, room.verb, room.captive, room.map, room.forge, room.cask; `48d-gates` gate; `50-levels-core` depth;
     `53-scenes` room; `54-treasure` treasure; `54b-altars` altar; `54c-braziers` brazier; `54c-hound` hound; `54d-banner` banner; `55-town-core` npc; `56-town` town; `56a-animals` animals; `56b-town-life` home; `57-quarter` quarter; `60-ui-core` hud, ui, pause, death, waystone, card;
     `61-controls` controls, action (the engine reads `action.<action>` itself for its controls screen and touch buttons); `63-character-menu` chooser; `64-menu` menu;
     `85-join` join (the lobby, a player's card, his pause's way out, his Controls page); `86-party` party; `87-versus` versus; `89-feelings` feel; `90-scenes` title, scene; `91-reel` moment (a moment's goal and progress:
@@ -223,7 +225,7 @@ Register every part with `def(kind, id, spec)`. The kinds, with each spec docume
 | `skills` | 25-skills-core.js | core: `blade`, `ember` |
 | `archetypes` | 30-monsters-core.js | core: `husk skeleton knight slime wisp` |
 | `ai` | 30-monsters-core.js | core: `melee pouncer orb boss` |
-| `foeActs` (what has hold of a monster's body), `foeWears` (a row of what it wears) | 30-foe-acts.js (Hands: a foe's body) | `finished held thrown launched floored rising`, `bound` (48a-hands-a.js), `fingers totters caged` (48b-hands-b.js), `reeling collared grabbed aloft hurled` (23-executions.js, 23b-throw.js), `hugs dazed ridden sinks` (34a-holds.js), `dogged baits` (54c-hound.js); `stagger launched_up blow own act`, `ails` (30-foe-ails.js) |
+| `foeActs` (what has hold of a monster's body), `foeWears` (a row of what it wears) | 30-foe-acts.js (Hands: a foe's body) | `finished held thrown launched floored rising`, `bound` (48a-hands-a.js), `fingers totters caged` (48b-hands-b.js), `reeling collared grabbed aloft hurled` (23-executions.js, 23b-throw.js), `hugs dazed ridden sinks` (34a-holds.js), `abed throned bends smiths guards` (48c-room-book.js), `dogged baits` (54c-hound.js); `stagger launched_up blow own act`, `ails` (30-foe-ails.js) |
 | `holds` (how a foe takes hold of a hero), `mounts` (whose back he can climb) | 34a-holds.js (Hands: holds and rides) | `hug`; `brute` |
 | `finishers` (the ways a foe near its end is felled) | 23-executions.js is the manual, 23a-finishers.js has them (Hands: finishers and the throw) | the number a finisher travels by is its place there: append |
 | `affixes` (elite monster affixes) | 30-monsters-core.js | core: `hasted stoneskin vampiric` |
@@ -231,6 +233,7 @@ Register every part with `def(kind, id, spec)`. The kinds, with each spec docume
 | `patterns` (boss attack verbs) | 35-bosses-core.js | core: `slam charge nova summon cleave` |
 | `itemBases`, `itemAffixes`, `powers`, `uniques` | 40-loot-core.js | |
 | `mechanics` | 45-mechanics-core.js | see the PLAN below |
+| `rooms` (a room made by hand: its rows of letters, and its page of the book), `deeds` (what a sealed door asks for, by the depth's element) | 48-rooms.js, 48c-room-book.js; 48d-gates.js (Hands: rooms and gates) | `ring cell gibbet vault barracks throne idol cellar library gap smithy`; `wards chasm gale magma ice brood pylons timewell webs dark bloodrush launch flood quake` |
 | `placers` (what stands in a depth for hands), `shows` (what a show's autopilot does with it) | 17-hands.js (Hands: what a depth holds) | `runes nests pylons lanterns brands sluices`, `light` (48a-hands-a.js) |
 | `scents` (what his hound has the wind of) | 54c-hound.js (Hands: beasts) | `chests cracks biters diggers packs` |
 | `themes` | 50-levels-core.js | see the PLAN below |
@@ -452,6 +455,23 @@ What a depth keeps behind its walls (`48-rooms.js`), and the skills nobody can b
 - **For the next art:** its skill here or in a file of its own with `art`, `noAuto`, `noRank`, two runes, `stands: 'husk'` if it carries bodies off (the Gallery's dummies are too heavy); a row of `def('moves')` for Codex and Dan; a room or a boss that holds its tome.
 - **Tests:** `node tools/ed-hands-test.mjs rooms arts charge charge-wire`; films: `node tools/move-film.mjs charge`, `opening`. Knobs: Physics & world, Hands: rooms and arts.
 
+### Hands: rooms and gates
+
+Half of a depth's rooms lie off the way. From the third depth on one or two of what is there were laid out by hand (`48c-room-book.js`: the rooms, and where they stand; `48d-gates.js`: what shuts them); the headers are the manuals.
+
+- **A page of the book** is a room of `def('rooms')` with `book: { ... }`: how often it is dealt, what it needs of a place, how its mouth stands (`gate: 'up' | 'shut'`, `works: 'lever' | 'plate'`, `seal: true`), what is done once it is dug (`after`), or its own way into a depth (`lay`: the cage over a void, the ring in a boss's side vault).
+  The first visit of each planned depth has the ones `RMB_PLAN` names, so what most players see was chosen; later visits, and depths past the plan, are dealt. `madeRooms` says how many, 0 none. Nothing he needs is in one, the way to the waystone is as it was, and the bots go by.
+  It is dug beside a hall, its mouth seen from the straight way if one can be, a few steps off it, with nothing tall before it. Its floor is paved (the tag `slabs`, `runner` for a cloth), so no chest, scene or camp of another part is laid in it.
+- **The stories:** `ring` (a prize in chains; gates down; `ringWaves` waves, a chain with each: it begins only with every standing hero inside, and nobody left standing in it has the gates up again), `cell` and `gibbet` (somebody behind a grate or in a cage over the dark who waves: let out, a bow, coins and BUS `freed`; `thing.who` is which of them:
+  a part that has them come home listens there), `vault` (behind a sealed door), `barracks` (asleep; quiet down the middle), `throne`, `idol` (and the boulder it held back: over foes too), `cellar` (and the thief in one of its casks), `library` (the whole map), `gap`, `smithy` (its fire: what his blade strikes burns, till the depth ends).
+- **Who lives there** is about something of its own by a kind of foe act (`RMB_HOME`: `abed`, `throned`, `bends`, `smiths`): the whole pack is up as one is struck or somebody comes near in sight, and at home again when he comes back by the town's portal. The barracks takes the sleepers of the packs at rest where that part is there (`RST_put`).
+- **A gate** (`GAT_gate(L, cells, side, { up, fast })`) bars its cells for whoever walks, never for shots, and costs the frame nothing. Offered in a fight too: a tap takes a hero under it in .9 s and it falls behind him; held, he bears it for whoever comes with him, till his knees give; a roll or a blow lets it fall. Whoever stands under a falling one
+  is struck (`gateHit`) and laid flat, to the name of who let it fall; a hero is put aside. No foe can lift one. `GAT_opens`, `GAT_drops` work it from elsewhere: a **lever** (`GAT_lever`: by hand, or by any blow), a **plate** (`GAT_plate`: for as long as a hero, a foe, a body or a keg is on it), a **windlass** (`GAT_windlass`: held, `gateWind`).
+- **A sealed door** shows the sign of the depth's own element and as many dark stones as it wants deeds; one that is done near by sends a spark into the next, and with the last the slab goes down and the room is cut out of the rock. `def('deeds', element, ...)` says what counts, and `may` where it could be done at all: a door stands nowhere else. A new element wants a row.
+- **Up on something:** a plinth (`RMB_plinth`) he climbs with a tap: any blow from there is a dive (`24b-step-and-blade.js`). There is no upper floor: his place is his action's. **Cover:** a broken line of low walls before two of the packs that shoot.
+- **For the next room:** letters, a `book`, and a look at it in its depth, from the way and from inside, in the four views: `node tools/move-film.mjs rooms --only <name>-lies`.
+- **Tests:** `node tools/ed-hands-test.mjs gates deeds book book-more book-wire`; films: `node tools/move-film.mjs gates`, `rooms`. Knobs: Physics & world, Rooms and gates.
+
 ### Hands: the opening
 
 A play on 52in1 lasts four minutes and forty-eight seconds, so the first two depths are the only ones most people see. `59-opening.js` chooses them and lays them out; its header says beat by beat what stands where and why.
@@ -630,7 +650,7 @@ A part plays and tells these, and makes none of its own while one here says it. 
   | Event | Happens to | Carries | Told by whoever runs it, when |
   |---|---|---|---|
   | `seized` | `m` or `h` | `by`, `how?` (hug pin bound foot back jaws gulp) | a hold is taken: by a hero or another foe of a foe; by a foe, a net or a snare of a hero (`how`) |
-  | `freed` | `m` or `h` | `by`, `why` (let go, lost, force, friend) | it is over: let go, who held is in no state to, he broke it, a friend's blow did |
+  | `freed` | `m`, `h` or `thing` | `by`, `why` (let go, lost, force, friend) | it is over: let go, who held is in no state to, he broke it, a friend's blow did; `thing`: somebody let out of a cell or a cage (`RMB_captive`, 48c-room-book.js), `by` the hero who did |
   | `hurled` | `m`, `h` or `thing` | `by?`, `how?` (heave boot bat shove), `ang?`, `speed?` | it leaves `by`'s hands, or his boot |
   | `crashed` | `m`, `h` or `thing` | `into` (wall foe hero thing floor water), `who?`, `by?`, `k?`, `ang?`, `speed?` | what flies, falls or charges meets something (`who`), `k` hard (else by its `speed`): a thrown foe, a gate on its sill, a boss and a wall |
   | `landed` | `m` or `h` | `k` | on his feet again out of the air: a leap, a line, a back |

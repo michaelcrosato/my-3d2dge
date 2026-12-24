@@ -4,34 +4,45 @@
  * afar (a light, a sound, a dot on the map once seen), and need never go in. The first two depths have none (they are the opening's).
  *
  * 1. THE BOOK. def('rooms', id, { rows, put, book: { ... } }): rows and letters are 48-rooms.js', and so is where it may be cut. What makes it a page of this book:
- *      book: { depth (3), share, lone, may(L0), gate, dark, lay(L0, R, W, C), start(L0, q, back), after(L0, q, R) }
- *        share    how often it is dealt among those that may be there;  may(L0): what it needs of a place (its shape, its elements, who lives there)
- *        gate     how its mouth stands: 'up' a grate that hangs open, 'shut' one that is down, left out: an open doorway. (48d-gates.js)
- *        works    what works that gate from outside, 'lever' or 'plate' (RMB_works); by hand it goes up in any case
- *        seal     its mouth is a door that waits for the depth's own element: the room is rock till then
- *        lay      its own way into a depth, in place of rows cut into the rock (a cage over the void, a vault that a boss's hall has anyway): answers q, or null where there is no place
- *        after    once it is dug: what no letter says;  start: each time the depth begins (its 'level' listeners)
- *      A page may have more than one size: { sizes: ['ring', 'ring_small'] } on the first of them, the largest that fits is taken
- *    A letter's maker gets (L0, x, y, q); q: { id, cells, mouth, side, made, gate, ... } and whatever it notes there. RMB_in(q, u): is u inside (its mouth is not)
- *    WHERE (the placer 'rooms'): RMB_PLAN says what the first visit of each planned depth has, so that what most players see was chosen; every other visit, and every depth past the plan, is dealt. RMB_place: beside a hall, its mouth seen from the straight way if it
- *      can be, a few steps off it, far from the landing, and from the other rooms. Its floor is paved ('slabs', RMB_paves), so it reads as made, and nothing of the scenes', the chests' or anybody else's is laid in it. Nothing he needs is in one; the way stays as it was, and the bots finish every depth without.
+ *      depth (3)  from which on;  share: how often it is dealt among those that may be there;  may(L0): what it needs of a place;  like: another page that is as good as this one, never both in a depth
+ *      sizes      ['ring', 'ring_small']: the largest of these rooms that fits (left out: itself)
+ *      gate       how its mouth stands: 'up' a grate that hangs open, 'shut' one that is down, left out: an open doorway (48d-gates.js)
+ *      works      what works that gate from outside, 'lever' or 'plate' (RMB_works); by hand it goes up in any case
+ *      seal       its mouth is a door that waits for the depth's own element (48d-gates.js, deeds), and the room is rock till then
+ *      lay(L0, R, W, far) -> q, or null where there is no place: its own way into a depth, in place of rows cut into the rock (a cage over the void; a vault that a boss's hall has anyway)
+ *      after(L0, q)  once it is dug: what no letter says;  start(L0, q, back): each time the depth begins (its 'level' listeners)
+ *    A letter's maker gets (L0, x, y, q), and q is the room: { id, page, cells, mouth, side, flip, made, gate, lever, plate, wall, foes, ... } and whatever it notes there. RMB_in(q, u): is u inside (in its mouth he is not). RMB_at(q, u, v): the point u to the right of
+ *    the middle of its mouth and v into it, whichever way it is turned; RMB_before(q, x, y): (x, y) brought before that middle.
+ *    WHERE (the placer 'rooms'; TUNE.madeRooms): RMB_PLAN says what the first visit of each planned depth has, in the order they are tried, so that what most players see was chosen; whatever does not fit, every other visit, and every depth past the plan, is dealt. RMB_place:
+ *      beside a hall, its mouth seen from the straight way if one can be, a few steps off it, far from the landing and from the other rooms, with nothing tall between it and whoever looks. Its floor is paved ('slabs', RMB_paves), so it reads as made, and nothing of the scenes', the
+ *      chests' or anybody else's is laid in it. The way stays as it was, and the bots finish every depth without
  *
  * 2. THE STORIES
- *    ring       a chest in chains, as many as TUNE.ringWaves, each to a post with a lamp. The chains are struck, and the gates are down: they come up out of the floor, wave after wave; with each a chain parts, and with the last it is his. The prize stands there all the while.
- *               Nobody is shut out of it: it begins only with every standing hero inside
- *    cell       somebody behind a grate, who has seen him and waves. He heaves it up and holds it, and out they run: a bow, a few coins, thanks, and a page that takes them home. BUS 'freed' { thing, by }: whoever is let out (RMB_captive) is 'thing', its name's
- *               number `who`; a part that has them come home listens there
+ *    ring       a chest in chains, as many as TUNE.ringWaves, each to a post with a lamp. The chains are struck, and the gates are down: they come up out of the floor, TUNE.ringSize of them, and one more each time; with each wave a chain parts, and with the last it is his. The prize
+ *               stands there all the while. Nobody is shut out of it: it begins only with every standing hero inside. Nobody left standing in it: the gates go up, and it waits till all are back. ring_vault: the same in a boss's side vault
+ *    cell       somebody behind a grate, who has seen him and waves. He heaves it up and holds it, and out they run: a bow, a few coins, thanks, and a page that takes them home. BUS 'found' { what: 'captive' } and 'freed' { thing, by, why: 'friend' }: `thing` is whoever is let out
+ *               (RMB_captive), thing.who a number that says which of them it is (its look goes by that): a part that has them come home listens there
  *    gibbet     the same over the void: a cage on a crane, out over the dark, and a windlass on the rock
- *    vault      behind a sealed door (48d-gates.js: what the depth is about), what was worth a seal
+ *    vault      behind a sealed door, what was worth a seal
+ *    barracks   asleep, every one of them, and their chest at the far end. Down the middle he wakes nobody. Its grate hangs open, and a lever lets it fall
+ *    throne     somebody with a crown on, at the end of a cloth, and his own on their knees beside it
+ *    idol       gold at the end of a passage, and the boulder that it held back: over whoever has come running at the noise (TUNE.boulderCrush), and over him who dawdles (TUNE.boulderHit)
+ *    cellar     full of what breaks, and in one of its casks a thief with all that was worth something. A plate has its gate up for as long as a weight is on it
+ *    library    an open book that has the whole depth in it
+ *    gap        a chest beyond a pit, those who shoot beside it, and broken walls on this side
+ *    smithy     a giant at an anvil, heard from afar; in his fire a blade is tempered: what it strikes burns, till he leaves the depth
+ *    WHO LIVES THERE is about something of its own by an act of RMB_HOME (abed, throned, bends, smiths, guards): RMB_foe puts one there; all of the pack are up as one is struck or a hero in sight comes near (RMB_rouse), and at home again when he comes back from town (RMB_again)
+ * 3. NOT ROOMS   a plinth he climbs, to plunge from (the placer 'perches'), and broken low walls before those who shoot (the placer 'cover')
+ *
  * On the wire each of its things is a few numbers (the end of this file); foes, loot and floor are the host's, the rest each copy shows by itself. window.__edBook is the tests' handle. Private names start with RMB_. Its words are lines (48c-room-book.lines.json: room.*).
  * ============================================================================= */
-/** what the first visit of each planned depth has, in the order they are tried: the first is what the depth is remembered for */
-const RMB_PLAN = { 3: ['gibbet'], 4: ['ring', 'vault'], 5: ['ring_vault', 'cell'], 6: ['vault', 'cell'], 7: ['cell', 'vault'], 8: ['idol', 'cell'], 9: ['smithy', 'library'], 10: ['ring_vault', 'vault'], 11: ['barracks', 'vault'], 12: ['throne', 'vault'], 13: ['gibbet'], 14: ['cellar', 'cell'], 15: ['ring_vault', 'cell'] };
+/** what the first visit of each planned depth has, in the order they are tried until there are as many as are wanted: the first is what the depth is to be remembered for, and no story is told twice in two depths that follow each other */
+const RMB_PLAN = { 3: ['gibbet'], 4: ['ring', 'vault', 'gap'], 5: ['ring_vault', 'smithy', 'library'], 6: ['vault', 'cellar', 'idol', 'cell'], 7: ['cell', 'vault'], 8: ['idol', 'barracks', 'vault'], 9: ['smithy', 'library'], 10: ['ring_vault', 'vault'], 11: ['barracks', 'vault'], 12: ['throne', 'gap', 'vault'], 13: ['gibbet'], 14: ['cellar', 'cell'], 15: ['ring_vault', 'idol', 'barracks', 'cell'] };
 /** from: the first depth that has any; far: how far a room's mouth is from the landing at the least, apart: from another's (units); off: how many steps a way out to it and back may cost, and how many are best; keep: how far round its mouth nothing else is set down */
 const RMB_K = { from: 3, far: 130, apart: 150, off: [46, 12], keep: 20 };
 /** a level's own: { rooms: [q] } */
 const RMB_of = L0 => L0.RMB || (L0.RMB = { rooms: [] });
-const RMB_iron = { deep: '#1c1a24', sh: '#3e4250', base: '#646a7a', lt: '#8e95a6', hi: '#c4cad8' }, RMB_gold = { deep: '#3a2408', sh: '#8a5a1a', base: '#d8a038', lt: '#ffd36a', hi: '#fff2c0' };
+const RMB_iron = { deep: '#1c1a24', sh: '#3e4250', base: '#646a7a', lt: '#8e95a6', hi: '#c4cad8' };
 
 /* ---------- its shapes ---------- */
 E.addAssets({ set: 'rmb', format: 1, shapes: {
@@ -49,8 +60,6 @@ function RMB_paves(L0, x, y, base) {
   return [0, 1, 2].map(n => (c[n] * .62 + b[n] * .38) * q).concat(b.length > 3 ? [b[3]] : []);
 }
 const RMB_light = (L0, k = 1) => ({ kind: L0.theme.torch || 'brazier' /* not words */, color: L0.theme.light || '#ff9a4a', radius: (L0.theme.lightR || 124) * .8 * k, i: (L0.theme.lightI || 1.25) * .9 });
-/** a stone wall's own colours, for what is built of it */
-const RMB_mats = k => GAT_stone(k);
 Object.assign(RMS_LETTERS, {
   // a light of the place's own kind (in the dark a candle: its lanterns are what gives light there)
   l: (L0, x, y) => { if ((L0.mechs || []).includes('dark')) return RMS_LETTERS.c(L0, x, y); L0.torches.push(Object.assign({ x, y, t: E.hash2(x, y) * 9, r: 4.5, solid: true }, RMB_light(L0))); return []; },
@@ -75,7 +84,7 @@ const RMB_before = (q, x, y) => { const [mx, my] = RMB_at(q, 0, 0); return q.sid
 /** a page of the book cut into the rock at `at`, or (seal) waiting behind a door; its floor paved, its gate hung, and the floor before it kept clear of what others set down after */
 function RMB_digs(L0, id, at, B, mech = null) {
   const S = B.seal && mech, q = RMS_cut(L0, id, at, S ? p => GAT_seal(p, mech) : null); if (!q) return null; q.kind = 'made' /* not words */; q.page = B.id; const m = L0.map, W = L0.w;
-  if (S) { for (const c of q.cells) if (c.ch !== 'M') c.tag = 'slabs' /* not words */; addUse(L0, GAT_sealUse(q.wall)); } else {
+  if (S) { for (const c of q.cells) if (c.ch !== 'M') c.tag = 'slabs' /* not words */; addUse(L0, GAT_sealUse(q.wall)); RMB_counts(L0, q, false); } else {
     (L0.rooms.extra || (L0.rooms.extra = [])).push(q); RMB_pave(L0, q.cells); if (B.gate) q.gate = GAT_gate(L0, q.mouth.map(c => [c.cx, c.cy]), q.side, { up: B.gate === 'up', fast: !!B.fast });
   }
   RMB_clears(L0, q); const [x, y] = RMB_at(q, 0, -20); q.door = [x, y]; addThing(L0, { kind: 'RMB_keep' /* not words */, x, y, r: RMB_K.keep, mark: false, hidden: true, solid: false, hittable: false, keep: true }); RMB_of(L0).rooms.push(q); if (q.gate && B.works) RMB_works(L0, q, B.works); if (S && REG.deeds[mech].brings) REG.deeds[mech].brings(L0, q.wall); if (B.after) B.after(L0, q); return q;
@@ -88,10 +97,12 @@ function RMB_works(L0, q, how) {
     q.lever = GAT_lever(L0, x, y, q.side === 'W' ? Math.PI / 2 : 0, { to: [g.x, g.y], back: true, shines: true, does: (h, on) => { if (g.to) GAT_drops(g, h); else GAT_opens(g, h); } }); return;
   }
 }
-/** nothing of the place's own dressing stands before its mouth, nor on the side one looks from: a gate, a door with a sign on it and somebody who waves have to be seen */
+/** its chests are among the depth's (54-treasure.js: what a hound smells, what Greed opens, how many there are), or not: behind a sealed door they are not, until it has given */
+function RMB_counts(L0, q, on) { const S = TRS_of(L0); for (const t of q.made) if (t.kind === 'TRS_chest' && S.chests.includes(t) !== on) { if (on) S.chests.push(t); else S.chests.splice(S.chests.indexOf(t), 1); S.all += on ? 1 : -1; } }
+/** nothing of the place's own dressing stands before its mouth, nor on the side one looks from: a gate, a door with a sign on it and somebody who waves have to be seen. (Its lights stay: they are the place's own, so a mouth is rather set where none stands: RMB_place) */
 function RMB_clears(L0, q) {
   const near = o => { const [ox, oy] = RMS_OUT[q.side], [mx, my] = RMB_at(q, 0, 0), a = (o.x - mx) * ox + (o.y - my) * oy, b = Math.abs((o.x - mx) * oy + (o.y - my) * ox); return a > -6 && a < 40 && b < q.mouth.length * 8 + (a < 26 ? 12 : 4); };
-  for (const p of L0.props) if (!(p.z > 0) && near(p)) p.hidden = true; for (const t of L0.things) if (t.kind === 'deco' /* not words */ && !t.hidden && !(t.z > 0) && near(t)) { t.hidden = true; t.solid = false; } L0.torches = L0.torches.filter(b => !near(b));
+  for (const p of L0.props) if (!(p.z > 0) && near(p)) p.hidden = true; for (const t of L0.things) if (t.kind === 'deco' /* not words */ && !t.hidden && !(t.z > 0) && near(t)) { t.hidden = true; t.solid = false; }
 }
 /** those cells paved, where they are bare floor */
 function RMB_pave(L0, cells) { const m = L0.map, W = L0.w; changeFloor(L0, cells.filter(c => m.cells[c.cy * W + c.cx] === 0 && !m.floorTags[c.cy * W + c.cx]).map(c => ({ cx: c.cx, cy: c.cy, tag: 'slabs' /* not words */ })), { force: true }); }
@@ -112,8 +123,8 @@ function RMB_places(L0, id, W, far = []) {
 /** room id set down in L0 at the best place it has there: q, or null */
 function RMB_place(L0, id, W, R, far) {
   const S = REG.rooms[id], B = Object.assign({ id }, S.book); if (!RMB_may(L0, id)) return null; if (B.lay) { const q = B.lay(L0, R, W, far); if (q) { q.page = id; RMB_of(L0).rooms.push(q); } return q; }
-  // (first where nothing tall stands between its mouth and whoever looks, then wherever there is room)
-  const all = RMB_places(L0, id, W, far), seen = new Map(), open = at => { const k = at.cx + ',' + at.cy + at.side; if (!seen.has(k)) { const [ox, oy] = RMS_OUT[at.side]; seen.set(k, !TRS_behind(L0, (at.cx + 1 + ox) * T16, (at.cy + .5 + oy) * T16)); } return seen.get(k); };
+  // (first where nothing tall stands between its mouth and whoever looks, and no light of the place's before it, then wherever there is room)
+  const all = RMB_places(L0, id, W, far), seen = new Map(), open = at => { const k = at.cx + ',' + at.cy + at.side; if (!seen.has(k)) { const [ox, oy] = RMS_OUT[at.side], x = (at.cx + .5 + 1.3 * ox) * T16, y = (at.cy + .5 + 1.3 * oy) * T16; seen.set(k, !TRS_behind(L0, x + 8 * oy, y) && !L0.torches.some(b => Math.hypot(b.x - x, b.y - y) < 34)); } return seen.get(k); };
   for (const size of B.sizes || [id]) for (const mech of B.seal ? RMB_mechs(L0) : [null]) for (const clear of [true, false]) { const D = mech && REG.deeds[mech], flip = R.chance(.5); for (const at of all) for (const f of [flip, !flip]) { const a = Object.assign({}, at, { flip: f }); if (!RMS_fits(L0, size, a) || open(at) !== clear || (L0.runes || []).some(q => { const [x, y] = [(a.cx + .5) * T16, (a.cy + .5) * T16]; return Math.hypot(q.x - x, q.y - y) < 30; }) || (D && D.may && !D.may(L0, (a.cx + .5 + RMS_OUT[a.side][0]) * T16, (a.cy + .5 + RMS_OUT[a.side][1]) * T16))) continue; const q = RMB_digs(L0, size, a, B, mech); if (q) return q; } }
   return null;
 }
@@ -274,7 +285,7 @@ function RMB_ringIn(L0, R, W) {
     }
     if (!mid) continue; const [x, y] = mid, cells = [], low = []; for (let j = 0; j < rm.h; j++) for (let i = 0; i < rm.w; i++) { const cx = rm.x + i, cy = rm.y + j; cells.push({ cx, cy, ch: '.' }); if (m.cell(cx, cy) && Math.hypot((cx + .5) * T16 - x, (cy + .5) * T16 - y) < 56) low.push({ cx, cy, wall: 0 }); } if (low.length) changeFloor(L0, low, { force: true });
     const q = { id: 'ring', kind: 'made' /* not words */, side: D[0].side, x: rm.x, y: rm.y, w: rm.w, h: rm.h, cells, mouth: [], made: [], small: rm.h < 10, open: true, mid, door: [(D[0].cells[0][0] + .5) * T16, (D[0].cells[0][1] + .5) * T16] };
-    OPN_gone(ED.foes.filter(inside)); for (const p of L0.props) if (!(p.z > 0) && Math.hypot(p.x - x, p.y - y) < 54) p.hidden = true; for (const t of L0.things) if (t.kind === 'deco' && inside(t) && Math.hypot(t.x - x, t.y - y) < 54) { t.hidden = true; t.solid = false; }   // (who lived there is among those that come)
+    for (const p of L0.props) if (!(p.z > 0) && Math.hypot(p.x - x, p.y - y) < 54) p.hidden = true; for (const t of L0.things) if (t.kind === 'deco' && inside(t) && Math.hypot(t.x - x, t.y - y) < 54) { t.hidden = true; t.solid = false; }   // (who lives there stays, and has to be dealt with first)
     RMB_pave(L0, cells); q.gates = D.map(d => GAT_gate(L0, d.cells, d.side, { up: true })); RMB_ring(L0, x, y, q); addThing(L0, { kind: 'RMB_keep' /* not words */, x, y, r: 46, hidden: true, solid: false, hittable: false, keep: true }); return q;
   }
   return null;
@@ -294,8 +305,8 @@ function RMB_foe(L0, q, id, x, y, facing, as, pack, o = {}) {
 const RMB_HOME = { abed: m => { RMB_shuts(m, true); return { asleep: 'sleeps' /* not words */ }; }, throned: () => ({ seat: 9, expr: 'angry' /* not words */ }), bends: () => ({ pose: 'kneel', expr: null, lookAt: null }), smiths: () => null, guards: () => ({ act: 'wait' }) };
 /** who sleeps has its eyes shut: they do not burn meanwhile (on every copy: as it is posed, and once it is up) */
 function RMB_shuts(m, on) { const o = m.rig && m.rig.o; if (!o || !!m.RMB_eyes === on) return; if (on) { if (!o.eyeGlow) return; m.RMB_eyes = o.eyeGlow; o.eyeGlow = null; } else { o.eyeGlow = m.RMB_eyes; m.RMB_eyes = null; } }
-/** is m at home still */
-const RMB_home = m => !!m.act && RMB_HOME[m.act.name] !== undefined;
+/** is m at home still (rests: as the packs at rest have it, where they are) */
+const RMB_home = m => !!m.act && (RMB_HOME[m.act.name] !== undefined || m.act.name === 'rests');
 for (const id in RMB_HOME) def('foeActs', id, { rank: 1, noMind: true, noPush: true,
   update(dt, m, a) {
     if (!m.ai.aware && !OPN_hurt(m) && !standing().some(h => Math.hypot(h.x - m.x, h.y - m.y) < a.near && !(h.act && h.act.quiet) && ED.L.map.los(m.x, m.y, h.x, h.y))) { if (id === 'smiths') RMB_smithing(m, a, dt); return true; }
@@ -312,7 +323,7 @@ BUS.on('step', e => { if (e.L && e.L.RMB) for (const m of ED.foes) if (m.RMB_eye
 /** those of q's who are at home still are so again, when he comes back by the town's portal (30-foe-acts.js: a depth that is left ends every act in it) */
 function RMB_again(q) { for (const m of q.foes || []) if (m.alive && !m.act && !m.ai.aware && !OPN_hurt(m) && m.RMB_was) { [m.x, m.y, m.facing] = m.RMB_was.slice(2); if (foeAct(m, { name: m.RMB_was[0], near: m.RMB_was[1] })) m.hear = OPN_deaf; } }
 /** everybody of m's pack is up at once */
-function RMB_rouse(m) { for (const q of ED.foes) { if (q.pack !== m.pack || !q.alive) continue; q.ai.aware = true; q.cool = Math.max(q.cool || 0, .3 + .12 * ((q.ph || 0) % 4)); if (q !== m && RMB_home(q)) endFoeAct(q); } if (!m.RMB_said) { for (const q of ED.foes) if (q.pack === m.pack) q.RMB_said = true; sfxAt('hnd_growl', m, { far: 1.5 }); sfx('blip', { vol: .4, pitch: .7 }); } }
+function RMB_rouse(m) { if (ED.net === 'client') return; for (const q of ED.foes) { if (q.pack !== m.pack || !q.alive) continue; q.ai.aware = true; q.cool = Math.max(q.cool || 0, .3 + .12 * ((q.ph || 0) % 4)); if (q !== m && RMB_HOME[(q.act || q).name] !== undefined) endFoeAct(q); } if (!m.RMB_said) { for (const q of ED.foes) if (q.pack === m.pack) q.RMB_said = true; sfxAt('hnd_growl', m, { far: 1.5 }); sfx('blip', { vol: .4, pitch: .7 }); } }
 
 /* ---------- 5. THE BARRACKS ASLEEP ----------
  * Two rows of pallets, somebody on each, a candle burning down, and what they have got together at the far end. Down the middle, at a walk or a run, he wakes nobody: whoever comes within a hand's breadth of a bed, or strikes, or throws a lid open has all of them up.
@@ -333,7 +344,7 @@ function RMB_beds(L0, q) {
 }
 /** a chest of 54-treasure.js' in a room of this book */
 function RMB_chest(L0, x, y, what, q, size = 1) { const S = TRS_of(L0), t = addThing(L0, TRS_chest(x, y, what, q.side === 'W' ? 0 : Math.PI / 2, size)); S.chests.push(t); S.all++; addUse(L0, TRS_lidUse(t)); return t; }
-BUS.on('opened', e => { const t = e.thing, L0 = ED.L; if (!t || t.kind !== 'TRS_chest' || !L0 || !L0.RMB || ED.net === 'client') return; for (const q of L0.RMB.rooms) if (q.page === 'barracks' && RMB_in(q, t)) { const m = (q.foes || []).find(k => k.alive && RMB_home(k)); if (m) RMB_rouse(m); } }, 'global');   // (a lid flung open)
+BUS.on('opened', e => { const t = e.thing, L0 = ED.L; if (t && t.kind === 'GAT_seal' && L0 && L0.RMB && L0.RMB.rooms.includes(t.q)) RMB_counts(L0, t.q, true); if (!t || t.kind !== 'TRS_chest' || !L0 || !L0.RMB || ED.net === 'client') return; for (const q of L0.RMB.rooms) if (q.page === 'barracks' && RMB_in(q, t)) { const m = (q.foes || []).find(k => k.alive && RMB_home(k)); if (m) RMB_rouse(m); } }, 'global');   // (a lid flung open)
 
 /* ---------- 6. THE THRONE ----------
  * A cloth down the middle, his own on their knees to both sides of it, and at its end somebody with a crown on, who has seen him come. He gets up when he likes */
@@ -365,7 +376,7 @@ const RMB_ROCK = { r: 19, scale: 2.1, wait: .95, acc: 190, top: 168, from: 40 };
 function RMB_idol(L0, x, y, q) {
   const [ox, oy] = RMS_OUT[q.side], t = addThing(L0, { kind: 'RMB_idol' /* not words */, x, y, r: 6, top: 22, solid: true, hittable: true, keep: true, mapColor: '#ffd36a', q, st: 0, t: 0, by: null, a: q.side === 'W' ? 0 : Math.PI / 2, mats: GAT_stone(.08), rock: { x: x - ox * RMB_ROCK.from, y: y - oy * RMB_ROCK.from, v: 0, went: 0, on: 0, hit: new Set() }, out: [ox, oy],
     onHit(hit) { const h = heroOf(hit && hit.src); if (!this.st && h) RMB_taken(this, h); }, update(dt, L1) { RMB_idolStep(this, dt, L1 || ED.L); }, draw(r) { RMB_drawIdol(this, r); } });
-  addUse(L0, { thing: t, r: 12, text: () => TX('room.prompt.idol'), verb: () => TX('room.verb.idol'), can: () => !t.st, press: h => { RMB_grabs(h, t); return true; } }); return t;
+  addUse(L0, { thing: t, r: 12, text: () => TX('room.prompt.idol'), verb: () => TX('room.verb.idol'), can: () => !t.st, bot: () => false, press: h => { RMB_grabs(h, t); return true; } }); return t;
 }
 /** both hands on it, and it is his: a quarter of a second */
 function RMB_grabs(h, t) {
@@ -388,6 +399,7 @@ function RMB_idolStep(t, dt, L0) {
 function RMB_rolls(t, L0) {
   const b = t.rock, K = RMB_ROCK, ang = Math.atan2(t.out[1], t.out[0]), by = t.by || nearestHero(b.x, b.y);
   for (const m of ED.foes) if (m.alive && !(m.spawnT > 0) && !b.hit.has(m) && (m.z || 0) < 24 && Math.hypot(m.x - b.x, m.y - b.y) < K.r + m.r * .7) { b.hit.add(m); if (!by) continue; const big = m.boss || (m.mass || 1) > 2.5; if (!big) m.lies = { lie: 'back' /* not words */ }; dealDamage(m, heroHit(by, TUNE.boulderCrush, { tags: ['aoe', 'boulder'], kb: 90, extra: { ang: ang + (Math.random() - .5) * .8, stun: 1, fells: true, pins: !big } })); TRS_quiet(() => { P.impact(m.x, m.y, 8, 8, '#ffe6d8'); P.dust(m.x, m.y, 0, 5, { speed: 40 }); }); sfxAt('hnd_body_body', m); game.freeze(.03); }
+  for (const k of L0.things) if (!k.dead && k !== t && (k.kind === 'TRS_break' || k.kind === 'keg') && !b.hit.has(k) && Math.hypot(k.x - b.x, k.y - b.y) < K.r + (k.r || 5)) { b.hit.add(k); hitThing(k, { src: by, amount: 99, tags: ['body' /* not words */, 'boulder'], ang }); }   // (what breaks, breaks under it, and a powder keg does what it does)
   for (const h of ED.heroes) if (h.alive && !h.dead && !b.hit.has(h) && !heroDodges(h, 0) && !(h.inv > 0) && (h.z || 0) < 20 && Math.hypot(h.x - b.x, h.y - b.y) < K.r + h.r * .4) { b.hit.add(h); const s = (h.x - b.x) * t.out[1] + (h.y - b.y) * t.out[0] >= 0 ? 1 : -1; dealDamage(h, { src: null, amount: h.maxHp * TUNE.boulderHit, el: 'phys', kb: 170, ang: ang + s * (t.out[1] ? -1 : 1) * .7, knockdown: true, leaves: 1 }); }
 }
 /** a wall stops it, and it is in pieces (or it goes down where there is no floor) */
@@ -468,7 +480,7 @@ function RMB_known(t, h) {
  * A chamber torn through the middle: a chest on the far side among those who shoot, one plank's breadth of a bridge over the dark, and low walls on this side to go from one to the next behind. A body thrown over there takes some with it; and behind them is nothing but the wall */
 def('rooms', 'gap', { rows: ['l..T...l', '.A.A.A.A', '~~~~#~~~', '~~~~#~~~', '~~~~#~~~', '........', '.==..==.', '........', '   MM   '],   // (not words: its plan, a letter a cell)
   put: { T: (L0, x, y, q) => [RMB_chest(L0, ...RMB_before(q, x, y), 'barred', q)], A: (L0, x, y, q) => { (q.posts || (q.posts = [])).push([x, y]); return []; } },
-  book: { share: 2, after(L0, q) { const pack = ++spawnPack.n, a = q.side === 'W' ? 0 : Math.PI / 2; q.posts.forEach(([x, y], i) => { const m = RMB_foe(L0, q, 'bonethrower', x, y, a, null, pack, {}); if (m && !i) m.packLead = true; }); } } });
+  book: { share: 2, after(L0, q) { const pack = ++spawnPack.n, a = q.side === 'W' ? 0 : Math.PI / 2; q.posts.forEach(([x, y], i) => { const m = RMB_foe(L0, q, 'bonethrower', x, y, a, 'guards' /* not words */, pack, { near: 175 }); if (m && !i) m.packLead = true; }); } } });
 
 /* ---------- 11. THE SMITHY ----------
  * Heard before it is seen: iron on iron, slowly. A giant stands at the anvil with his back to the door. Who has done with him may put his own blade into that fire: for the rest of the depth it burns */
@@ -570,18 +582,20 @@ def('placers', 'perches', { dressed: true, place(L0, R) {
 /* ---------- 13. COVER ----------
  * Where there are some who shoot, there was once a wall: a broken line of it, low, between them and the side one comes from, to go from piece to piece behind. Two packs to a depth */
 def('placers', 'cover', { place(L0, R) {
-  if ((L0.depth || 1) < RMB_K.from || !L0.exit) return; const m = L0.map, W = TRS_way(L0), open = (cx, cy) => m.walkable(cx, cy) && !m.floorTags[cy * L0.w + cx], bare = (cx, cy) => { for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) if (!open(cx + i, cy + j)) return false; return true; }; let n = 0;
+  if ((L0.depth || 1) < RMB_K.from || !L0.exit) return; const m = L0.map, W = TRS_way(L0), open = (cx, cy) => m.walkable(cx, cy) && !m.floorTags[cy * L0.w + cx]; let n = 0;
+  const free = (cx, cy) => { const x = (cx + .5) * T16, y = (cy + .5) * T16, far = (o, d) => Math.hypot(o.x - x, o.y - y) > d; if (!open(cx, cy) || W.lane(x, y) || !far(L0.start, 90) || !far(L0.exit, 50)) return false; for (let k = -1; k < 2; k++) for (let l = -1; l < 2; l++) if (!m.walkable(cx + k, cy + l) && m.cell(cx + k, cy + l) <= 0) return false;   // (not by a drop)
+    return !L0.things.some(t => !t.dead && t.kind !== 'deco' && !far(t, 20 + (t.r || 5))) && L0.torches.every(t => far(t, 20)) && ED.foes.every(q => far(q, 16)) && (L0.runes || []).every(q => far(q, (q.r || 20) + 14)); };
   for (const [x, y, g] of R.shuffle(RMB_packs())) {
-    if (n >= 2) break; if (g.filter(q => (q.arch.tags || []).includes('ranged')).length < 2) continue; const from = W.at(x, y); let a = 0, best = 1e9; for (let k = 0; k < 16; k++) { const b = k / 16 * TAU, v = W.at(x + Math.cos(b) * 60, y + Math.sin(b) * 60); if (v >= 0 && v < best) { best = v; a = b; } } if (from < 0 || best > 1e8) continue;   // (a: the side he comes from)
-    const c = Math.cos(a), s = Math.sin(a), across = Math.abs(c) > Math.abs(s) ? [0, 1] : [1, 0], cx = Math.floor((x + c * 62) / T16), cy = Math.floor((y + s * 62) / T16), cells = []; for (const [k, l] of [[-4, 2], [-1, 2], [3, 2]]) for (let i = 0; i < l; i++) { const X = cx + across[0] * (k + i), Y = cy + across[1] * (k + i); if (bare(X, Y) && Math.hypot((X + .5) * T16 - L0.start.x, (Y + .5) * T16 - L0.start.y) > 90 && !W.lane((X + .5) * T16, (Y + .5) * T16) && !L0.things.some(t => !t.dead && t.kind !== 'deco' && Math.hypot(t.x - (X + .5) * T16, t.y - (Y + .5) * T16) < 20 + (t.r || 5)) && !L0.torches.some(t => Math.hypot(t.x - (X + .5) * T16, t.y - (Y + .5) * T16) < 20) && !ED.foes.some(q => Math.hypot(q.x - (X + .5) * T16, q.y - (Y + .5) * T16) < 16) && !(L0.runes || []).some(q => Math.hypot(q.x - (X + .5) * T16, q.y - (Y + .5) * T16) < (q.r || 20) + 14)) cells.push({ cx: X, cy: Y, wall: 3 }); }
-    if (cells.length < 3) continue; if (changeFloor(L0, cells, { rooms: true })) { n++; (L0.RMB_cover || (L0.RMB_cover = [])).push(cells); }
+    if (n >= 2) break; if (g.filter(q => (q.arch.tags || []).includes('ranged')).length < 2 || W.at(x, y) < 0) continue; let a = 0, best = 1e9; for (let k = 0; k < 16; k++) { const b = k / 16 * TAU, v = W.at(x + Math.cos(b) * 60, y + Math.sin(b) * 60); if (v >= 0 && v < best) { best = v; a = b; } } if (best > 1e8) continue;   // (a: the side he comes from)
+    const c = Math.cos(a), s = Math.sin(a), [ax, ay] = Math.abs(c) > Math.abs(s) ? [0, 1] : [1, 0]; let line = []; for (const d of [64, 52, 78]) { const cx = Math.floor((x + c * d) / T16), cy = Math.floor((y + s * d) / T16), l = []; for (const k of [-5, -4, -2, -1, 1, 2, 4, 5]) if (free(cx + ax * k, cy + ay * k)) l.push({ cx: cx + ax * k, cy: cy + ay * k, wall: 3 }); if (l.length > line.length) line = l; }
+    if (line.length > 2 && changeFloor(L0, line, { rooms: true })) { n++; (L0.RMB_cover || (L0.RMB_cover = [])).push(line); }
   }
   if (n) L0.map.floors = {};
 } });
 
 /* ---------- for a shared world (17-hands.js, 5) ---------- */
 netFile({
-  local: { thing: ['RMB_ring.lid', 'RMB_ring.lidV', 'RMB_ring.wob', 'RMB_ring.t', 'RMB_ring.wait', 'RMB_captive.x', 'RMB_captive.y', 'RMB_captive.z', 'RMB_captive.facing', 'RMB_captive.t', 'RMB_captive.call', 'RMB_captive.said', 'RMB_captive.vx', 'RMB_captive.vy', 'RMB_idol.t', 'RMB_cask.t', 'RMB_cask.shiver', 'RMB_atlas.t', 'RMB_forge.t', 'RMB_forge.flare', 'RMB_cage.t', 'RMB_cage.at', 'RMB_cage.sway', 'RMB_cage.open'] },
+  local: { thing: ['RMB_ring.lid', 'RMB_ring.lidV', 'RMB_ring.wob', 'RMB_ring.t', 'RMB_ring.wait', 'RMB_captive.x', 'RMB_captive.y', 'RMB_captive.z', 'RMB_captive.facing', 'RMB_captive.t', 'RMB_captive.call', 'RMB_captive.said', 'RMB_captive.seen', 'RMB_captive.vx', 'RMB_captive.vy', 'RMB_idol.t', 'RMB_cask.t', 'RMB_cask.shiver', 'RMB_atlas.t', 'RMB_forge.t', 'RMB_forge.flare', 'RMB_cage.t', 'RMB_cage.at', 'RMB_cage.sway', 'RMB_cage.open'] },
   makers: { RMB_caskGone: [() => RMB_caskGone, f => { RMB_caskGone = f; }] },
   things: {
     RMB_keep: { still: true }, RMB_post: { still: true }, RMB_glow: { still: true },

@@ -14,9 +14,12 @@
 1 + fingers: no thing, 0 uses  5a3bfc85
 1 + carts: no thing, 0 uses  5a3bfc85
 1 + chains: HNB_cage 1, HNB_chain 1, HNB_ring 1, 1 uses  adfd5535
+1 + rooms: no thing, 0 uses  5a3bfc85
+1 + cover: no thing, 0 uses  5a3bfc85
 1 + braziers: no thing, 0 uses  5a3bfc85
 1 + opening: no thing, 0 uses  5a3bfc85
 1 + sluices: no thing, 0 uses  5a3bfc85
+1 + perches: no thing, 0 uses  5a3bfc85
 1 + chests: TRS_chest 1, 1 uses  c5ad3a75
 1 + breaks: TRS_break 48, 0 uses  27966d61
 1 + fires: no thing, 0 uses  5a3bfc85
@@ -39,9 +42,12 @@
 2 + fingers: no thing, 0 uses  5a3bfc85
 2 + carts: no thing, 0 uses  5a3bfc85
 2 + chains: HNB_cage 1, HNB_chain 1, HNB_ring 1, 1 uses  203820cb
+2 + rooms: no thing, 0 uses  5a3bfc85
+2 + cover: no thing, 0 uses  5a3bfc85
 2 + braziers: no thing, 0 uses  5a3bfc85
 2 + opening: no thing, 0 uses  5a3bfc85
 2 + sluices: no thing, 0 uses  5a3bfc85
+2 + perches: no thing, 0 uses  5a3bfc85
 2 + chests: TRS_chest 1, 1 uses  218d5b6d
 2 + breaks: TRS_break 46, 0 uses  268b75ed
 2 + fires: no thing, 0 uses  5a3bfc85
@@ -63,9 +69,12 @@
 3 + fingers: HNB_lurk 1, 0 uses  5003cbe7
 3 + carts: no thing, 0 uses  5a3bfc85
 3 + chains: no thing, 0 uses  5a3bfc85
+3 + rooms: GAT_windlass 1, RMB_cage 1, RMB_captive 1, 1 uses, 1 props hidden  7eacfb2d
+3 + cover: no thing, 0 uses  5a3bfc85
 3 + braziers: no thing, 0 uses  5a3bfc85
 3 + opening: no thing, 0 uses  5a3bfc85
 3 + sluices: no thing, 0 uses  5a3bfc85
+3 + perches: RMB_plinth 2, 2 uses  bb0fc741
 3 + chests: TRS_chest 2, 2 uses  46978231
 3 + breaks: TRS_break 7, 0 uses  40aa3c9b
 3 + fires: TRS_fire 1, 1 uses, 1 props hidden  d802857b
@@ -88,15 +97,19 @@
 4 + fingers: no thing, 0 uses  5a3bfc85
 4 + carts: no thing, 0 uses  5a3bfc85
 4 + chains: no thing, 0 uses  5a3bfc85
+4 + rooms: GAT_gate 1, RMB_keep 2, RMB_post 3, RMB_ring 1, TRS_chest 1, 3 uses, 4 foes, 168 cells, 1 props hidden  fe4bc731
+4 + cover: no thing, 0 uses, 3 cells  0b1d8880
 4 + braziers: no thing, 0 uses  5a3bfc85
 4 + opening: no thing, 0 uses  5a3bfc85
 4 + sluices: no thing, 0 uses  5a3bfc85
-4 + chests: TRS_chest 3, 3 uses, 1 props hidden  d076ec1c
-4 + breaks: TRS_break 31, 0 uses  24b9b9ca
-4 + fires: TRS_fire 3, 3 uses, 3 props hidden  34ad7128
+4 + perches: RMB_plinth 2, 2 uses  2b22ada9
+4 + chests: TRS_chest 3, 3 uses  228cf255
+4 + breaks: TRS_break 22, 0 uses  fe68ee3f
+4 + fires: no thing, 0 uses  5a3bfc85
 4 + altars: no thing, 0 uses  5a3bfc85
 4 + hound: no thing, 0 uses  5a3bfc85
 4 + banner: no thing, 0 uses  5a3bfc85
+4 props as played 166 762a3fc3
 5 forge arena magma cinderking seed 529705956 print 83a23c23
 5 foes 25 dd91b87e: cinderking 1, husk 5, skeleton 2, slime 17
 5 deco 20 fe86b38d
@@ -113,15 +126,19 @@
 5 + fingers: no thing, 0 uses  5a3bfc85
 5 + carts: no thing, 0 uses  5a3bfc85
 5 + chains: HNB_cage 3, HNB_chain 1, HNB_ring 3, 1 uses  8d24aac8
+5 + rooms: GAT_gate 1, RMB_anvil 1, RMB_forge 1, RMB_keep 2, RMB_post 3, RMB_ring 1, TRS_break 4, 3 uses, 1 foes, 135 cells, 5 props  26b4a80c
+5 + cover: no thing, 0 uses  5a3bfc85
 5 + braziers: no thing, 0 uses  5a3bfc85
 5 + opening: no thing, 0 uses  5a3bfc85
 5 + sluices: no thing, 0 uses  5a3bfc85
-5 + chests: TRS_chest 2, 2 uses  91ce3db1
-5 + breaks: TRS_break 29, 0 uses  3cb2c308
+5 + perches: RMB_plinth 1, 1 uses  e96fbbb5
+5 + chests: TRS_chest 2, 2 uses  ba427461
+5 + breaks: TRS_break 28, 0 uses  4f4bc226
 5 + fires: no thing, 0 uses  5a3bfc85
 5 + altars: no thing, 0 uses  5a3bfc85
 5 + hound: no thing, 0 uses  5a3bfc85
 5 + banner: no thing, 0 uses  5a3bfc85
+5 props as played 27 d8b9e1e0
 6 frost caves ice - seed 1866813400 print 865b1847
 6 foes 84 52d5f7f6: bat 9, burrower 6, husk 15, knight 7, skeleton 35, slime 11, warden 1
 6 deco 43 6c740374
@@ -137,15 +154,19 @@
 6 + fingers: no thing, 0 uses  5a3bfc85
 6 + carts: no thing, 0 uses  5a3bfc85
 6 + chains: no thing, 0 uses  5a3bfc85
+6 + rooms: GAT_gate 1, GAT_plate 1, GAT_seal 1, RMB_cask 1, RMB_keep 2, TRS_break 23, TRS_chest 1, rime 1, 3 uses, 42 cells, 6 props hidden, 27 props  5e276ebf
+6 + cover: no thing, 0 uses  5a3bfc85
 6 + braziers: BRZ_brazier 16, 16 uses  572dbcc1
 6 + opening: no thing, 0 uses  5a3bfc85
 6 + sluices: no thing, 0 uses  5a3bfc85
+6 + perches: RMB_plinth 2, 2 uses  7700d09d
 6 + chests: TRS_chest 2, 2 uses, 1 props hidden  872f55c3
-6 + breaks: TRS_break 17, 0 uses  10c1d822
+6 + breaks: TRS_break 34, 0 uses  2a2711b0
 6 + fires: TRS_fire 1, 1 uses, 1 props hidden  0e42bd20
 6 + altars: TRS_altar 1, 1 uses  2eb71d7d
 6 + hound: no thing, 0 uses  5a3bfc85
 6 + banner: no thing, 0 uses  5a3bfc85
+6 props as played 80 0083e20d
 7 fungal caves brood - seed 605370412 print 2cd5c0a
 7 foes 88 73e5fd5b: bat 17, bloater 7, burrower 1, crawler 9, eye 6, husk 21, mireslime 6, slime 9, warden 1, wisp 11
 7 deco 30 63605509
@@ -161,11 +182,14 @@
 7 + fingers: no thing, 0 uses  5a3bfc85
 7 + carts: no thing, 0 uses  5a3bfc85
 7 + chains: no thing, 0 uses  5a3bfc85
+7 + rooms: GAT_gate 1, GAT_seal 1, RMB_captive 1, RMB_glow 1, RMB_keep 2, TRS_break 2, TRS_chest 1, 3 uses, 17 cells, 6 props hidden, 9 props  3096cc17
+7 + cover: no thing, 0 uses, 7 cells  1eac12ea
 7 + braziers: no thing, 0 uses  5a3bfc85
 7 + opening: no thing, 0 uses  5a3bfc85
 7 + sluices: no thing, 0 uses  5a3bfc85
-7 + chests: TRS_chest 3, 3 uses, 2 props hidden  c3aafb21
-7 + breaks: TRS_break 16, 0 uses  3f7a49a1
+7 + perches: RMB_plinth 2, 2 uses  979120c5
+7 + chests: TRS_chest 3, 3 uses  7757bf2d
+7 + breaks: TRS_break 18, 0 uses  316c88fb
 7 + fires: TRS_fire 3, 3 uses, 3 props hidden  ede2399e
 7 + altars: TRS_altar 1, 1 uses  72134e1d
 7 + hound: HOU_grave 1, HOU_stray 1, 1 uses, 3 foes  e3cef84b
@@ -185,15 +209,19 @@
 8 + fingers: no thing, 0 uses  5a3bfc85
 8 + carts: HNB_buffer 2, HNB_cart 4, 4 uses  1290c39f
 8 + chains: no thing, 0 uses  5a3bfc85
+8 + rooms: GAT_gate 1, GAT_lever 1, RMB_idol 1, RMB_keep 2, TRS_chest 1, 4 uses, 8 foes, 82 cells, 10 props  1ef2b3db
+8 + cover: no thing, 0 uses, 7 cells  a4e1fcaa
 8 + braziers: no thing, 0 uses  5a3bfc85
 8 + opening: no thing, 0 uses  5a3bfc85
 8 + sluices: no thing, 0 uses  5a3bfc85
-8 + chests: TRS_chest 2, 2 uses  1870bca5
-8 + breaks: TRS_break 48, 0 uses  261770f3
-8 + fires: TRS_fire 2, 2 uses, 2 props hidden  65a0b985
-8 + altars: TRS_altar 1, 1 uses  08d88491
+8 + perches: RMB_plinth 2, 2 uses  6d7ea84d
+8 + chests: TRS_chest 2, 2 uses  5eec6c95
+8 + breaks: TRS_break 48, 0 uses  46c91911
+8 + fires: TRS_fire 1, 1 uses, 1 props hidden  30dabdb7
+8 + altars: TRS_altar 1, 1 uses  069f9215
 8 + hound: no thing, 0 uses  5a3bfc85
 8 + banner: no thing, 0 uses  5a3bfc85
+8 props as played 80 e35a1856
 9 clockwork works timewell - seed 45932529 print 18fbfdb7
 9 foes 96 589ea9f5: bat 7, duelist 8, husk 8, knight 14, monk 2, skeleton 15, slime 22, warden 2, wisp 18
 9 MKB_well 6 0f754798
@@ -211,11 +239,14 @@
 9 + fingers: no thing, 0 uses  5a3bfc85
 9 + carts: no thing, 0 uses  5a3bfc85
 9 + chains: HNB_chain 2, 2 uses  3613f54d
+9 + rooms: RMB_anvil 1, RMB_atlas 1, RMB_forge 1, RMB_keep 2, TRS_break 4, 2 uses, 1 foes, 87 cells, 16 props  54ce0256
+9 + cover: no thing, 0 uses, 3 cells  fc7ff9b2
 9 + braziers: no thing, 0 uses  5a3bfc85
 9 + opening: no thing, 0 uses  5a3bfc85
 9 + sluices: no thing, 0 uses  5a3bfc85
-9 + chests: TRS_chest 3, 3 uses  1e9f3fb5
-9 + breaks: TRS_break 18, 0 uses  95ccd985
+9 + perches: RMB_plinth 2, 2 uses  fa03922b
+9 + chests: TRS_chest 3, 3 uses  21a8d0c5
+9 + breaks: TRS_break 22, 0 uses  5b571b4c
 9 + fires: no thing, 0 uses  5a3bfc85
 9 + altars: TRS_altar 1, 1 uses  521bed11
 9 + hound: no thing, 0 uses  5a3bfc85
@@ -236,15 +267,19 @@
 10 + fingers: no thing, 0 uses  5a3bfc85
 10 + carts: no thing, 0 uses  5a3bfc85
 10 + chains: no thing, 0 uses  5a3bfc85
+10 + rooms: GAT_gate 1, GAT_seal 1, RMB_keep 2, RMB_post 3, RMB_ring 1, TRS_break 2, TRS_chest 1, 4 uses, 76 cells, 6 props hidden, 6 props  dbe9a2a3
+10 + cover: no thing, 0 uses  5a3bfc85
 10 + braziers: no thing, 0 uses  5a3bfc85
 10 + opening: no thing, 0 uses  5a3bfc85
 10 + sluices: no thing, 0 uses  5a3bfc85
-10 + chests: TRS_chest 1, 1 uses  343c5da9
-10 + breaks: TRS_break 19, 0 uses  43e6b9be
+10 + perches: RMB_plinth 1, 1 uses  b47665b5
+10 + chests: TRS_chest 1, 1 uses  a62e010d
+10 + breaks: TRS_break 7, 0 uses  79f28ba6
 10 + fires: TRS_fire 1, 1 uses, 1 props hidden  0e3db84b
 10 + altars: no thing, 0 uses  5a3bfc85
 10 + hound: no thing, 0 uses  5a3bfc85
 10 + banner: no thing, 0 uses  5a3bfc85
+10 props as played 52 bf53443d
 11 abyss caves dark - seed 1181903775 print 4c92b421
 11 foes 79 625c7162: bat 10, bloater 1, burrower 4, crawler 5, cultist 3, eye 5, husk 6, imp 4, knight 4, skeleton 10, slime 17, warden 2, webspinner 6, wisp 2
 11 MKB_lantern 30 24aa6833
@@ -260,10 +295,13 @@
 11 + fingers: no thing, 0 uses  5a3bfc85
 11 + carts: no thing, 0 uses  5a3bfc85
 11 + chains: no thing, 0 uses  5a3bfc85
+11 + rooms: GAT_gate 1, GAT_lever 1, GAT_seal 1, RMB_keep 2, TRS_break 2, TRS_chest 2, 5 uses, 8 foes, 42 cells, 6 props hidden, 14 props  50035a8b
+11 + cover: no thing, 0 uses, 7 cells  3bd7b3fb
 11 + braziers: no thing, 0 uses  5a3bfc85
 11 + opening: no thing, 0 uses  5a3bfc85
 11 + sluices: no thing, 0 uses  5a3bfc85
-11 + chests: TRS_chest 1, 1 uses  e9eeeab1
+11 + perches: RMB_plinth 2, 2 uses  fa9b7c51
+11 + chests: TRS_chest 1, 1 uses  0042d639
 11 + breaks: TRS_break 18, 0 uses  f1ace93f
 11 + fires: TRS_fire 5, 5 uses, 5 props hidden  6b10f1d9
 11 + altars: no thing, 0 uses, 8 props hidden  e8e93248
@@ -286,10 +324,13 @@
 12 + fingers: no thing, 0 uses  5a3bfc85
 12 + carts: no thing, 0 uses  5a3bfc85
 12 + chains: HNB_cage 3, HNB_ring 3, 0 uses  8b0161d9
+12 + rooms: RMB_keep 2, RMB_throne 1, TRS_chest 1, 1 uses, 11 foes, 118 cells, 1 props hidden  3b7f2894
+12 + cover: no thing, 0 uses, 7 cells  43ac811e
 12 + braziers: no thing, 0 uses  5a3bfc85
 12 + opening: no thing, 0 uses  5a3bfc85
 12 + sluices: no thing, 0 uses  5a3bfc85
-12 + chests: TRS_chest 1, 1 uses  43e0609d
+12 + perches: RMB_plinth 2, 2 uses  67e261dd
+12 + chests: TRS_chest 1, 1 uses  1d13c12d
 12 + breaks: TRS_break 19, 0 uses  3894abc5
 12 + fires: no thing, 0 uses  5a3bfc85
 12 + altars: no thing, 0 uses  5a3bfc85
@@ -310,9 +351,12 @@
 13 + fingers: HNB_lurk 2, 0 uses  b0c3afb3
 13 + carts: no thing, 0 uses  5a3bfc85
 13 + chains: no thing, 0 uses  5a3bfc85
+13 + rooms: GAT_windlass 1, RMB_cage 1, RMB_captive 1, 1 uses  e8b0b273
+13 + cover: no thing, 0 uses  5a3bfc85
 13 + braziers: no thing, 0 uses  5a3bfc85
 13 + opening: no thing, 0 uses  5a3bfc85
 13 + sluices: no thing, 0 uses  5a3bfc85
+13 + perches: RMB_plinth 2, 2 uses  aeb781e5
 13 + chests: TRS_chest 3, 3 uses  ce609e19
 13 + breaks: TRS_break 3, 0 uses  83f168e1
 13 + fires: no thing, 0 uses  5a3bfc85
@@ -334,15 +378,19 @@
 14 + fingers: no thing, 0 uses  5a3bfc85
 14 + carts: no thing, 0 uses  5a3bfc85
 14 + chains: no thing, 0 uses  5a3bfc85
+14 + rooms: GAT_gate 2, GAT_plate 1, RMB_captive 1, RMB_cask 1, RMB_glow 1, RMB_keep 2, TRS_break 21, 2 uses, 59 cells, 24 props  53a86b0d
+14 + cover: no thing, 0 uses, 9 cells, 1 props hidden  735bdf17
 14 + braziers: no thing, 0 uses  5a3bfc85
 14 + opening: no thing, 0 uses  5a3bfc85
 14 + sluices: HNA_sluice 3, 3 uses  92832fed
+14 + perches: RMB_plinth 2, 2 uses  fd874709
 14 + chests: TRS_chest 1, 1 uses, 1 props hidden  793f5218
-14 + breaks: TRS_break 67, 0 uses  1e017b3b
+14 + breaks: TRS_break 85, 0 uses  e2ac883e
 14 + fires: no thing, 0 uses  5a3bfc85
-14 + altars: TRS_altar 1, 1 uses  1e334fbf
+14 + altars: TRS_altar 1, 1 uses  2475f5fb
 14 + hound: HOU_grave 1, HOU_stray 1, 1 uses, 3 foes  60552845
 14 + banner: BAN_flag 1, 1 uses  26ad2f8b
+14 props as played 99 6f056103
 15 cavern arena quake wyrm seed 975408643 print b79842fa
 15 foes 29 4db8075d: bat 2, knight 6, mireslime 3, skeleton 14, webspinner 3, wyrm 1
 15 deco 19 07b3e475
@@ -357,15 +405,19 @@
 15 + fingers: no thing, 0 uses  5a3bfc85
 15 + carts: no thing, 0 uses  5a3bfc85
 15 + chains: no thing, 0 uses  5a3bfc85
+15 + rooms: GAT_gate 1, RMB_idol 1, RMB_keep 2, RMB_post 3, RMB_ring 1, 3 uses, 130 cells, 1 props hidden, 2 props  dcf2c9af
+15 + cover: no thing, 0 uses, 5 cells, 1 props hidden  cf02066c
 15 + braziers: no thing, 0 uses  5a3bfc85
 15 + opening: no thing, 0 uses  5a3bfc85
 15 + sluices: no thing, 0 uses  5a3bfc85
-15 + chests: TRS_chest 3, 3 uses  d369c419
-15 + breaks: TRS_break 12, 0 uses  af4b9aa2
-15 + fires: TRS_fire 2, 2 uses, 2 props hidden  e281fde2
-15 + altars: TRS_altar 1, 1 uses  30fab929
+15 + perches: RMB_plinth 1, 1 uses  bb5548a5
+15 + chests: TRS_chest 3, 3 uses  df627305
+15 + breaks: TRS_break 6, 0 uses  05021f5e
+15 + fires: TRS_fire 4, 4 uses, 4 props hidden  e42d387f
+15 + altars: TRS_altar 1, 1 uses  181b7545
 15 + hound: no thing, 0 uses  5a3bfc85
 15 + banner: no thing, 0 uses  5a3bfc85
+15 props as played 41 1c7b5603
 16 cavern ring quake+webs - seed 268029550 print e1c014db
 17 ruins locks flood+gale - seed 1862270431 print 93957132
 18 abyss nave brood+powder - seed 594932313 print e69fca42

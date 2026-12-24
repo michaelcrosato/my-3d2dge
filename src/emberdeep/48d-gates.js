@@ -133,7 +133,7 @@ function GAT_thin(t, r) { let a = t.dim && t.dim() ? .55 : 1; const v = r.view, 
 /* ---- under it ---- */
 const GAT_heaveUse = t => ({ thing: t, sight: false, fight: true, text: () => TX(t.stays && t.line ? t.line : 'gate.prompt.heave'), verb: () => TX(t.stays && t.verb ? t.verb : 'gate.verb.heave'),
   near: (h, more) => { const s = Math.abs(GAT_side(t, h)), a = Math.abs(GAT_off(t, h)); return s < 25 + more && a < t.half + 4 + more ? Math.max(0, s - 8) * .5 : null; },
-  can: h => (h.act && h.act.gate === t) || (t.shut && !t.fast && !t.to && t.z < 1), press: h => GAT_heaves(h, t) });
+  can: h => (h.act && h.act.gate === t) || (t.shut && !t.fast && !t.to && t.z < 1), bot: h => !!t.stays || !t.went || GAT_side(t, h) < 0, press: h => GAT_heaves(h, t) });   // (bot: a show's goes in once, and out again)
 /** hero h heaves gate t up and goes under it: a tap, and he is through; held, he bears it till he lets go. k of the act: 0 to .5 he lifts it, there he stands with it, to 1 he goes through */
 function GAT_heaves(h, t) {
   MOV.applied = true; const L0 = ED.L, [ox, oy] = t.out, s = GAT_side(t, h) >= 0 ? 1 : -1, face = Math.atan2(-oy * s, -ox * s), a0 = GAT_off(t, h), a1 = clamp(a0, -Math.max(0, t.half - 7), Math.max(0, t.half - 7)), d0 = Math.abs(GAT_side(t, h)), K = GAT, back = !!t.stays; let v = 0, borne = 0, told = false; t.by = h;
@@ -151,7 +151,7 @@ function GAT_heaves(h, t) {
       }
       return true;
     },
-    end() { const d = GAT_side(t, h); if (back && v >= 1) t.stays = false; if (Math.abs(d) < 14) GAT_put(t, h, v > 1.3 && !back ? -s : s); }
+    end() { const d = GAT_side(t, h); if (v > 1.3) t.went = true; if (back && v >= 1) t.stays = false; if (Math.abs(d) < 14) GAT_put(t, h, v > 1.3 && !back ? -s : s); }
   });
 }
 
@@ -165,7 +165,7 @@ function GAT_groove(r, a, b, u, on, color = '#ffd36a') {
 function GAT_lever(L0, x, y, face, o) {
   const t = addThing(L0, { kind: 'GAT_lever' /* not words */, x, y, r: 5, top: 18, solid: true, hittable: true, keep: true, face, o, st: 0, a: -34, by: null, t: 9, mapColor: '#ffd36a',
     onHit(hit) { if (!this.st || o.back) { const by = heroOf(hit && hit.src); if (by) GAT_throws(this, by); } }, update(dt) { this.t += dt; const to = this.st ? 40 : -34; this.a += (to - this.a) * Math.min(1, dt * 22); }, draw(r) { GAT_drawLever(this, r); } });
-  addUse(L0, { thing: t, r: 11, rank: 1, fight: true, text: () => TX(o.text || 'gate.prompt.lever'), verb: () => TX('gate.verb.lever'), can: h => (h.act && h.act.lever === t) || ((!t.st || !!o.back) && (!o.may || o.may(h, t))), press: h => GAT_pulls(h, t) }); return t;
+  addUse(L0, { thing: t, r: 11, rank: 1, fight: true, text: () => TX(o.text || 'gate.prompt.lever'), verb: () => TX('gate.verb.lever'), can: h => (h.act && h.act.lever === t) || ((!t.st || !!o.back) && (!o.may || o.may(h, t))), bot: () => !o.back, press: h => GAT_pulls(h, t) }); return t;
 }
 /** it goes over, by hero h's doing, on every copy; and what hangs on it is done */
 function GAT_throws(t, h) { t.st = t.st ? 0 : 1; t.by = h; t.t = 0; MOV.applied = true; TRS_quiet(() => { P.dust(t.x, t.y, 6, 3, { speed: 20 }); P.sparks(t.x, t.y, 6, 3); }); sfxAt('hnd_lever', t, { far: 1.5 }); shake(1.2); if (h) handsEvent('pulled', { h, what: 'lever' /* not words */, done: true, thing: t }); if (ED.net !== 'client' && t.o.does) t.o.does(h, !!t.st, t); }
