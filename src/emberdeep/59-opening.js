@@ -42,7 +42,7 @@
  *    MEASURE it with somebody who does not know the way: whoever is told where the stone is walks past every fault of this kind.
  * Private names start with OPN_. No words.
  * ============================================================================= */
-const OPN = { visits: { 1: 89, 2: 470 }, kneel: 3.4, spares: 3, only: ['opening', 'chests', 'breaks', 'trophy', 'fires', 'runes', 'holds'], chest: { 1: [34.4, 27.8], 2: [29.3, 26.7] }, card: 2.6, sign: 1.3, most: 3, rest: 5, dazed: 1.2, reels: 3, on: qs.has('opening') ? qs.get('opening') !== 'off' : !/^#depth-\d+$/.test((typeof location === 'object' && location.hash) || '') };   // (on: 1, below)
+const OPN = { visits: { 1: 89, 2: 470 }, kneel: 3.4, spares: 3, only: ['opening', 'chests', 'breaks', 'trophy', 'fires', 'runes', 'holds', 'hound'], chest: { 1: [34.4, 27.8], 2: [29.3, 26.7] }, card: 2.6, sign: 1.3, most: 3, rest: 5, dazed: 1.2, reels: 3, on: qs.has('opening') ? qs.get('opening') !== 'off' : !/^#depth-\d+$/.test((typeof location === 'object' && location.hash) || '') };   // (on: 1, below)
 /** has depth d a level chosen for whoever comes to it first */
 const OPN_on = d => OPN.on && !!OPN.visits[d] && !ED.round && !PTY.vs && mayPlace('opening');
 /** is the level chosen for depth d the one hero h finds there now: as he comes the first time, for as long as he has not left it by its stone, and depth 1's till everybody here has what lies behind its cracked wall (the skills

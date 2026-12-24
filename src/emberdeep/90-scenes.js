@@ -9,7 +9,7 @@ function setupGPU(map) {
   gpu.map = map;
 }
 /* ---------- save / load ---------- */
-const SAVE_KEYS = ['character', 'level', 'xp', 'gold', 'pts', 'gear', 'bag', 'skills', 'slots', 'tree', 'potions', 'maxDepth', 'seenMech', 'kills', 'visits', 'stash', 'best', 'tips', 'newcomer', 'arts', 'deeds'];   // (arts: what tomes have taught him, 28a-arts.js; deeds: what the town has heard of him, 56b-town-life.js)
+const SAVE_KEYS = ['character', 'level', 'xp', 'gold', 'pts', 'gear', 'bag', 'skills', 'slots', 'tree', 'potions', 'maxDepth', 'seenMech', 'kills', 'visits', 'stash', 'best', 'tips', 'newcomer', 'arts', 'deeds', 'hound'];   // (arts: what tomes have taught him, 28a-arts.js; deeds: what the town has heard of him, 56b-town-life.js; hound: the dog that comes with him, 54c-hound.js)
 function saveGame() { const h = ED.hero; if (!h || ED.demo || ED.mode === 'gallery' || ED.mode === 'playground' || HUB.active || PTY.vs) return;   // (a 52in1 round saves nothing: its storage is the hub's, empty; nor do versus' trial heroes, nor the Gallery's and the playground's copies)
   saveHero(h); for (const q of ED.heroes) if (q !== h && q.saveKey) saveHero(q, q.saveKey); }   // (each player's hero under his own key, kept from his joining: 85-join.js; a bot's has none)
 function saveHero(h, key = characterSaveKey(h.character)) { const o = {}; for (const k of SAVE_KEYS) if (h[k] !== undefined) o[k] = h[k]; o.v = 1; E.store.set(key, o); }

@@ -22597,7 +22597,7 @@ ACTIONS.pet = {
   },
   at(A, b, u) {
     const v = A.other, t = given(A.o.time, 2.4, 0, 1e6); if (!(A.o.loop === true) && !A._end0 && A.t >= t && b === 'stroke') { A._end0 = true; A.finish(); }
-    const q = b !== 'stroke' ? (b === 'up' ? 1 : 0) : u < .74 ? ease.inOut(u / .74) : 1 - ease.inOut((u - .74) / .26), on = b === 'stroke' ? 1 : b === 'down' ? easeW(u) : b === 'up' ? 1 - easeW(u) : 0, p = petStep(A, b === 'step' ? u : 1), f = Number.isFinite(+v.facing) ? +v.facing : 0;
+    const q = b !== 'stroke' ? 0 : u < .74 ? ease.inOut(u / .74) : 1 - ease.inOut((u - .74) / .26), on = b === 'stroke' ? 1 : b === 'down' ? easeW(u) : b === 'up' ? 1 - easeW(u) : 0, p = petStep(A, b === 'step' ? u : 1), f = Number.isFinite(+v.facing) ? +v.facing : 0;
     const h = A._pp(q), dx = h[0] - p[0], dy = h[1] - p[1], c = Math.cos(p[3]), n = Math.sin(p[3]), lift = b === 'stroke' && u > .74 ? Math.sin((u - .74) / .26 * Math.PI) * 2.2 : 0;
     return { x: p[0], y: p[1], z: p[2], state: Object.assign({ facing: p[3], crouch: false, sprint: false }, A.tall ? { petTall: true } : null, on > 0 ? { toolF: dx * c + dy * n, toolR: dy * c - dx * n, toolZ: h[2] - p[2] + lift } : null), other: { x: v.x, y: v.y, z: v.z || 0, state: { facing: f, petted: on, petU: q, petFrom: angDiff(f, Math.atan2(p[1] - v.y, p[0] - v.x)) } } };
   },

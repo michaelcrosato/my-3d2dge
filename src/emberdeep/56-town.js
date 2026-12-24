@@ -11,8 +11,8 @@
  * Its people are def('npcs', ...) with update(n, dt, rs) built on a small STEP MACHINE (walk somewhere, face
  * something, rig fields, hand targets solved with IK, held items painted from the real joints, sounds and
  * particles on cue), a GREETING layer (turn, wave, smile, a bubble, then back to work) and a TALK layer (gestures
- * while the dialog runs); their rounds stay in the old town. Animals (Duchess the chicken, the cat) are things with
- * Blob rigs. Everything private lives in this block; TOWN.build, TOWN.kit (the pieces the quarter's rooms are
+ * while the dialog runs); their rounds stay in the old town. Animals (Duchess the hen, the cat) are things with a
+ * body of E.Beast's (what hands do with them: 56a-animals.js). Everything private lives in this block; TOWN.build, TOWN.kit (the pieces the quarter's rooms are
  * furnished with: 57-quarter.js) and def('npcs', ...) are the only ways out.
  * Its words are lines (56-town.lines.json; DESIGN.md, Words): a townsperson's town.<id>.<field> (name, title, intro,
  * line_n its talk, hi_n and bye_n its bubbles, and a line its extra says with the hero's numbers), the town's own
@@ -1430,44 +1430,31 @@ townNPC('ilsa', {
  * PIP and DUCHESS: a boy chasing a chicken round the plaza. He runs her down, lunges, misses (she bursts away in a flurry
  * of feathers), catches his breath hands on knees, laughs and bounces, and goes again
  * ============================================================================= */
-const CHICK = { dk: '#b8a890', base: '#f4efe4', lt: '#ffffff', spec: '#ffffff', eye: '#1a1010', pupil: '#1a1010', ext: '#e8a030' };
 /* she has wings: his elbows going, on his toes */
 E.gesture('flaps', { beats: [['up', .1], ['down', .1]], loop: 5, fade: .1, out: .15, poses: { up: { hips: [.05, 0, -.05], bend: [.3, 0, 0], hands: [.12, .5, .05], elbows: [-.2, 1, .9], head: [0, .25], face: 'shout' }, down: { hips: [.05, 0, -.1], bend: [.3, 0, 0], hands: [.12, .3, -.3], elbows: [-.2, 1, -.6], head: [0, .2], face: 'shout' } } });
 function chickenThing() {
-  const b = new E.Blob({ R: 3.2, colors: CHICK, feet: true });
-  const c = { kind: 'chicken', x: 356, y: 380, z: 0, vz: 0, r: 4, hittable: true, keep: true, rig: b, st: 'peck', t: 1, vx: 0, vy: 0, face: 0, flap: 0, feathers: [],
+  const b = new E.Beast({ kind: 'hen', coat: 'white', size: 1.15, seed: 5, colors: { coat: '#cdc3b2', under: '#a89c88', wing: '#b8ac99', tip: '#a89c88', head: '#f2ece0' } });   // (white in the town's light, and yet with a wing and a head to be seen on her)
+  const c = { kind: 'chicken', x: 356, y: 380, z: 0, vz: 0, r: 4, hittable: true, keep: true, rig: b, st: 'peck', t: 1, vx: 0, vy: 0, face: 0, flap: 0, by: null,   // (by: in whose arms she is: 56a-animals.js)
     onHit(hit) { this.flee(hit.src || ED.hero, 1.4); this.vz = 70; P.bits(this.x, this.y, 6, 5, ['#ffffff', '#f4efe4', '#e8e0d0']); tsfx(TWN_SFX.squawk, this.x, this.y, { pitch: 1.2 }); },
     flee(from, k = 1) { const a = Math.atan2(this.y - from.y, this.x - from.x) + (Math.random() - .5) * 1.2; this.st = 'flee'; this.t = .9 + Math.random() * .5; this.vx = Math.cos(a) * 64 * k; this.vy = Math.sin(a) * 64 * k; this.flap = 1; if (this.z <= 0) this.vz = 30 + Math.random() * 20; },
     update(dt) {
-      this.t -= dt; this.flap = Math.max(0, this.flap - dt * 1.4);
-      const h = nearestHero(this.x, this.y); if (h && this.st !== 'flee' && Math.hypot(h.x - this.x, h.y - this.y) < 18 && Math.hypot(h.vx, h.vy) > 30) { this.flee(h, .8); tsfx(TWN_SFX.squawk, this.x, this.y); }
+      if (this.by) { ANI_held(this, dt); return; } this.t -= dt; this.flap = Math.max(0, this.flap - dt * 1.4);
+      const h = nearestHero(this.x, this.y); if (h && this.st !== 'flee' && Math.hypot(h.x - this.x, h.y - this.y) < 18 && Math.hypot(h.vx, h.vy) > 30 && !(h.act && h.act.quiet)) { this.flee(h, .8); tsfx(TWN_SFX.squawk, this.x, this.y); }
       const pal = ED.L.pipSits; if (pal && this.st === 'walk' && this.t > .1) { const px0 = pal[0] - this.x, py0 = pal[1] - this.y, pd = Math.hypot(px0, py0); if (pd < 5) { this.st = 'peck'; this.t = .8 + Math.random(); } else { this.vx = px0 / pd * 20; this.vy = py0 / pd * 20; this.t = Math.max(this.t, .3); } }   // (nobody runs after her: she comes to see why)
       if (this.st === 'flee') { if (Math.random() < dt * 3) P.add({ kind: 'bit', x: this.x, y: this.y, z: this.z + 5, vx: (Math.random() - .5) * 20, vy: (Math.random() - .5) * 20, vz: 20, g: 30, drag: 3, max: 1.2, size: 1, color: '#ffffff' }); if (this.t <= 0) { this.st = 'peck'; this.t = 1 + Math.random() * 2; } }
       else if (this.t <= 0) { if (this.st === 'peck') { this.st = 'walk'; this.t = 1 + Math.random() * 1.5; const a = Math.random() * TAU; this.vx = Math.cos(a) * 14; this.vy = Math.sin(a) * 14; } else { this.st = 'peck'; this.t = 1.2 + Math.random() * 2; this.vx = this.vy = 0; if (Math.random() < .5) tsfx(TWN_SFX.cluck, this.x, this.y, { vol: .6, pitch: .9 + Math.random() * .3 }); } }
-      if (this.st === 'peck') { this.vx *= .8; this.vy *= .8; if (Math.random() < dt * 3) { b.kick(-3); this.peck = .18; } }
-      this.peck = Math.max(0, (this.peck || 0) - dt);
+      if (this.st === 'peck') { this.vx *= .8; this.vy *= .8; }
       // stay on the plaza, off the waystone, out of benches and lamps
       const dx = this.x - PC.x, dy = this.y - PC.y, d = Math.hypot(dx, dy); if (d > PC.r - 18) { this.vx -= dx / d * 200 * dt; this.vy -= dy / d * 200 * dt; }
       const ws = Math.hypot(this.x - WS.x, this.y - WS.y); if (ws < 26) { this.vx += (this.x - WS.x) / ws * 240 * dt; this.vy += (this.y - WS.y) / ws * 240 * dt; }
       this.x += this.vx * dt; this.y += this.vy * dt; collideUnit(this);
       this.vz -= 300 * dt; this.z = Math.max(0, this.z + this.vz * dt); if (this.z <= 0) this.vz = 0;
       const sp = Math.hypot(this.vx, this.vy); if (sp > 3) this.face = Math.atan2(this.vy, this.vx);
-      b.update(dt, { look: [Math.cos(this.face), Math.sin(this.face)], walk: Math.min(1, sp / 20), squash: this.peck > 0 ? .25 : sp > 40 ? -.1 : 0 });
+      b.update(dt, { x: this.x, y: this.y, z: this.z, vx: this.vx, vy: this.vy, vz: this.vz, facing: this.face, graze: this.st === 'peck' ? 1 : 0, flap: this.flap > 0 ? 1 : 0, air: this.z > .5 });
     },
     draw(r) {
-      if (!r.visible(this.x, this.y, this.z, 30, 30, 30)) return;
-      r.shadow(this.x, this.y, 3.4, .45);
-      r.actor(this.x, this.y, this.z, (g, ox, oy) => {
-        const v = E.charView(r.view), s = v.scale, R = 3.2, f = this.face, [cx, cy] = v.p(0, 0, R), bx = ox + cx, by = oy + cy, fwd = v.p(Math.cos(f), Math.sin(f), 0), side = fwd[0] >= 0 ? 1 : -1;
-        const tail = [bx - fwd[0] * R * 1.1, by - fwd[1] * R * 1.1 - 1.5 * s];
-        px.poly(g, [[tail[0], tail[1] + 2 * s], [tail[0] - side * 2 * s, tail[1] - 3 * s], [tail[0] + side * 1 * s, tail[1] - 1 * s]], '#e8e0d0');   // tail tuft
-        b.draw(g, ox, oy, r.view);
-        const fl = this.flap > 0 ? Math.sin(game.time * 40) * 2 * s * this.flap : 0;   // wings: flap when she bolts
-        for (const sd of [-1, 1]) px.ell(g, bx + sd * R * .9 * s, by + .5 * s - Math.abs(fl) * (this.flap > 0 ? 1 : 0), 1.4 * s + Math.abs(fl) * .4, 1 * s, '#e0d8c8');
-        const hx = bx + fwd[0] * R * .85 * s / Math.max(.3, Math.hypot(fwd[0], fwd[1])) * .7, hy = by - R * .5 * s - (this.peck > 0 ? -2 * s : 0);
-        px.disc(g, bx + side * .6 * s, by - R * s * .95, Math.max(1, .9 * s), '#d82a2a'); px.disc(g, bx + side * 1.5 * s, by - R * s * .8, Math.max(1, .7 * s), '#e83a3a');   // comb
-        px.poly(g, [[hx, hy], [hx + side * 2.4 * s, hy + .6 * s], [hx, hy + 1.2 * s]], '#f0a020'); px.dot(g, hx + side * .6 * s, hy + 1.6 * s, '#d82a2a');   // beak, wattle
-      }, { outline: true });
+      if (!r.visible(this.x, this.y, this.z, 30, 30, 30)) return; if (!this.by) r.shadow(this.x, this.y, b.shadow, .45);
+      b.z = this.by ? this.z * MOV_tall(r.view) : this.z; b.actor(r, { outline: true });   // (in somebody's arm: as high as his figure has that, in the view from above too)
     } };
   return c;
 }
@@ -1478,6 +1465,7 @@ townNPC('pip', {
   hands: { intro: 'me hen bigger', 0: 'insist flaps', 1: 'pump no no', 2: 'you big bigger', 3: 'insist shrug', 4: 'hop hen shrug', 5: 'tell shrug nod', extra: 'bigger hop' },   // (not words: his hands' own, TELLS)
   work(n, dt, rs) {
     const c = ED.L.duchess; if (!c) return;
+    if (ANI_pip(n, dt, rs, c)) { pushOut(n); ED.L.pipSits = null; n.seat = 0; return; }   // (somebody has caught her: 56a-animals.js)
     n.pip = n.pip || { st: 'chase', t: 3 }; const q = n.pip; q.t -= dt; if (q.st !== 'rest') { pushOut(n); ED.L.pipSits = null; n.seat = 0; }
     const d = Math.hypot(c.x - n.x, c.y - n.y), toC = Math.atan2(c.y - n.y, c.x - n.x);
     setIK(n, null, dt); n.z = Math.max(0, n.z + (n.vz = (n.vz || 0) - 320 * dt) * dt); if (n.z <= 0) n.vz = 0;
@@ -1657,29 +1645,11 @@ townNPC('finch', {
   lines: [TX('town.finch.line_1'), TX('town.finch.line_2'), TX('town.finch.line_3'), TX('town.finch.line_4'), TX('town.finch.line_5'), TX('town.finch.line_6')]
 });
 
-/** the cat asleep: a curled loaf with tabby stripes, the tail wrapped round the front, head tucked; awake, the head lifts
- *  and the eyes follow you (painted in the character view, so it reads in every camera) */
-function curledCat(g, ox, oy, view, face, awake, look) {
-  const v = E.charView(view), s = v.scale, t = game.time, br = Math.sin(t * 1.4) * .25, T0 = E.tones(CAT.base);
-  const fwd = v.p(Math.cos(face), Math.sin(face), 0), side = fwd[0] >= 0 ? 1 : -1, [cx, cy] = v.p(0, 0, 2.6), bx = ox + cx, by = oy + cy;
-  const rx = 5.4 * s, ry = (2.6 + br * .3) * s;
-  px.ell(g, bx, by, rx, ry + .6 * s, T0.sh); px.ell(g, bx - .5, by - .6, rx - 1, ry - .4, T0.base); px.ell(g, bx - s, by - ry * .5, rx * .55, ry * .35, T0.lt);   // the loaf
-  for (let k = -1; k <= 1; k++) { const sx = bx + k * 1.8 * s; px.line(g, sx - .6 * s, by - ry + .5, sx + .6 * s, by - .6 * s, T0.deep); }                                // tabby stripes
-  const tail = []; for (let i = 0; i <= 8; i++) { const u = i / 8, a = Math.PI * (.1 + u * .85); tail.push([bx - side * Math.cos(a) * rx * 1.02, by + Math.sin(a) * ry * .9 + s]); }   // the tail round the front
-  for (let i = 0; i < 8; i++) px.line(g, tail[i][0], tail[i][1], tail[i + 1][0], tail[i + 1][1], i > 5 ? T0.deep : T0.sh, Math.max(1, Math.round(1.6 * s)));
-  const lift = awake * 3 * s, hx = bx + side * rx * .72, hy = by - ry * .3 - lift, hr = 2.2 * s;
-  px.disc(g, hx, hy, hr + .5, T0.sh); px.disc(g, hx - .4, hy - .4, hr, T0.base);
-  for (const e of [-1, 1]) px.poly(g, [[hx + e * hr * .9 - .5 * s, hy - hr * .5], [hx + e * hr * .95, hy - hr * 1.7], [hx + e * hr * .2, hy - hr * .8]], T0.sh);            // ears
-  const lx = clamp(v.p(Math.cos(look), Math.sin(look), 0)[0], -1, 1) * .8 * s;
-  for (const e of [-1, 1]) { const ex = hx + e * .9 * s + lx, ey = hy; if (awake > .5) { px.rect(g, ex, ey - s * .6, Math.max(1, s * .8), Math.max(1, s * 1.2), '#3a6a2a'); } else px.rect(g, ex - s * .4, ey, Math.max(1, s * 1.1), 1, T0.deep); }
-  px.dot(g, hx + lx * .5, hy + s * .9, '#e87a8a');
-}
 /* ---------- the tavern cat: curled up asleep by the open door; opens one eye if you come close, bolts if you swing at her ---------- */
-const CAT = { dk: '#8a5028', base: '#e8a050', lt: '#ffd8a0', spec: '#fff0e0', pupil: '#2a4a1a', inner: '#f8b0b0', ext: '#fff0e0' };
 function catThing(x, y) {
-  const b = new E.Blob({ R: 4, colors: CAT, ears: 'cat', tail: true, mouth: true });
-  return { kind: 'cat', x, y, z: 0, vz: 0, r: 4, hittable: true, keep: true, rig: b, home: [x, y], awake: 0, zzz: 0, run: 0, face: Math.PI * .75,
-    onHit() { if (this.run > 0) return; this.run = 1.2; this.vz = 90; const a = Math.random() * TAU; this.vx = Math.cos(a) * 70; this.vy = Math.sin(a) * 70; b.kick(-6); tsfx(TWN_SFX.catHiss, this.x, this.y); P.bits(this.x, this.y, 5, 4, ['#e8a050', '#ffd8a0']); this.bub = { t: 1.2, s: TX('town.cat.hiss') }; },
+  const b = new E.Beast({ kind: 'cat', coat: 'ginger', size: 1.05, seed: 9 });
+  return { kind: 'cat', x, y, z: 0, vz: 0, r: 4, hittable: true, keep: true, rig: b, home: [x, y], awake: 0, zzz: 0, run: 0, face: Math.PI * .3,
+    onHit() { if (this.run > 0) return; this.run = 1.2; this.vz = 90; const a = Math.random() * TAU; this.vx = Math.cos(a) * 70; this.vy = Math.sin(a) * 70; tsfx(TWN_SFX.catHiss, this.x, this.y); P.bits(this.x, this.y, 5, 4, ['#e8a050', '#ffd8a0']); this.bub = { t: 1.2, s: TX('town.cat.hiss') }; },
     update(dt) {
       const h = nearestHero(this.x, this.y), d = h ? Math.hypot(h.x - this.x, h.y - this.y) : 999;
       if (this.bub && (this.bub.t -= dt) <= 0) this.bub = null;
@@ -1688,14 +1658,12 @@ function catThing(x, y) {
       this.vz -= 400 * dt; this.z = Math.max(0, this.z + this.vz * dt); if (this.z <= 0) this.vz = 0;
       this.zzz -= dt; if (this.awake < .2 && this.run <= 0 && this.zzz <= 0) { this.zzz = 1.6; (this.zs = this.zs || []).push({ t: 0 }); }
       if (this.zs) for (let i = this.zs.length - 1; i >= 0; i--) if ((this.zs[i].t += dt) > 2) this.zs.splice(i, 1);
-      const breathe = Math.sin(game.time * 1.4) * .05, look = this.awake > .5 && h ? [h.x - this.x, h.y - this.y] : [Math.cos(this.face), Math.sin(this.face)];
-      b.update(dt, { squash: this.run > 0 ? -.15 : .22 - this.awake * .15 + breathe, squint: this.awake < .5 && this.run <= 0, look, walk: this.run > 0 ? 1 : 0 });
+      const odd = ANI_dogs(this), pet = ANI_stroked(this);   // (a hound comes too near; a hand on her: 56a-animals.js)
+      b.update(dt, Object.assign({ x: this.x, y: this.y, z: this.z, vx: this.run > 0 ? this.vx : 0, vy: this.run > 0 ? this.vy : 0, vz: this.vz, facing: this.face, air: this.z > .5 }, pet || (odd ? { snarl: 1, lookAt: { x: odd.x, y: odd.y, z: 12 } } : this.run > 0 ? null : this.awake > .5 && h ? { lie: true, lookAt: { x: h.x, y: h.y, z: 22 } } : { sleep: true })));
     },
     draw(r) {
       if (!r.visible(this.x, this.y, 0, 30, 40, 30)) return;
-      r.shadow(this.x, this.y, 4.5, .45);
-      const curled = this.run <= 0 && this.z <= 0, aw = this.awake, h = nearestHero(this.x, this.y), f = this.face;
-      r.actor(this.x, this.y, this.z, (g, ox, oy) => { if (curled) curledCat(g, ox, oy, r.view, f, aw, h ? Math.atan2(h.y - this.y, h.x - this.x) : f); else b.draw(g, ox, oy, r.view); }, { outline: true });
+      r.shadow(this.x, this.y, b.shadow, .45); b.actor(r, { outline: true });
       const x = this.x, y = this.y;
       if (this.zs) for (const zz of this.zs) r.queue(x, y, 0, g => { const u = zz.t / 2, [sx, sy] = r.w(x + 3 + u * 7, y - u * 3, 13 + u * 14); px.blend(g, u < .15 ? u / .15 : 1 - u, 'normal', () => E.font.text(g, u > .5 ? 'Z' : 'z', Math.round(sx + Math.sin(u * 6) * 2), Math.round(sy), '#c8d0ff', { outline: '#1a1428' })); }, { bias: .05 });
       if (this.bub && !UI_bare()) { const s = this.bub.s; r.overlay(g => { const [sx, sy] = r.w(x, y, 16), f = UI_tf({ align: 'center', outline: false }), bh = UI_bh(f.font ? 9 : 11, f), w = E.font.width(s, f) + 6; E.ui.box(g, sx - w / 2, sy - 2 - bh, w, bh, { bg: '#f0e8d8', border: '#3a2a3a', shadow: false, gradient: false }); E.font.text(g, s, sx, E.lang.big ? sy - bh - 1 : sy - bh, '#2a1a2a', f); }); }   // (the normal font on a TV; the box as tall as its row where the letters are taller, UI_bh)
