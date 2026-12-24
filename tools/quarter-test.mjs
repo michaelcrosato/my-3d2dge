@@ -564,8 +564,8 @@ const listUp = page => page.waitForFunction(() => document.querySelector('h1') &
 {
   // the home opens as soon as its own part of the file is in (D251): over a server that sends the file up to the word
   // after the home's page and then holds the rest until the title shows; the rest, arriving, leaves the page alone
-  const html = readFileSync('index.html', 'utf8'), word = '<script>window.__play && __play.come && __play.come();</script>', at = html.indexOf(word), cut = at + word.length;
-  const before = [...html.slice(0, at).matchAll(/<script type="text\/plain" data-(part|page)="([^"]+)"/g)].map(m => m[1] + ' ' + m[2]), uses = new Set(html.slice(html.indexOf('data-page="emberdeep"'), at).match(/(?<=\uE001)\w+(?=\uE001)/g));
+  const html = readFileSync('index.html', 'utf8'), word = '<script>window.__play && __play.come && __play.come("emberdeep");</script>', at = html.indexOf(word), cut = at + word.length;
+  const before = [...html.slice(0, at).matchAll(/<script type="text\/plain" data-(part|page)="([^"]+)"/g)].map(m => m[1] + ' ' + m[2]), uses = new Set(html.slice(html.indexOf('data-page="emberdeep"'), at).match(/(?<=\uE001)[\w/]+(?=\uE001)/g).flatMap(h => h.split('/')));   // (a script told apart is two: its text, and what is in its holes)
   check(at > 0 && html.indexOf(word, cut) < 0 && before.at(-1) === 'page emberdeep' && before.slice(0, -1).every(b => uses.has(b.slice(5))) && before.length === uses.size + 1,
     `the file's first ${(Buffer.byteLength(html.slice(0, cut)) / 2 ** 20).toFixed(1)} MiB of ${(Buffer.byteLength(html) / 2 ** 20).toFixed(1)} are its home: Emberdeep's page after the ${uses.size} shared parts it refers to, and no others`, 'before the home opens: ' + JSON.stringify(before));
   let more = null; const go = new Promise(r => { more = r; });
@@ -584,7 +584,7 @@ const listUp = page => page.waitForFunction(() => document.querySelector('h1') &
 {
   // the engine runs before that, as soon as it is in, and what it listens for outlives the page it ran in: sent up to the word after the
   // engine and held there, it is there with nothing of the game's; the rest sent, the title comes up, and an error after it is told on the screen
-  const html = readFileSync('index.html', 'utf8'), m = /<script>window\.__play && __play\.first && __play\.first\("\w+"\);<\/script>/.exec(html), cut = m ? m.index + m[0].length : 0; let more = null; const go = new Promise(r => { more = r; });
+  const html = readFileSync('index.html', 'utf8'), m = /<script>window\.__play && __play\.first && __play\.first\("[\w/]+", "emberdeep"\);<\/script>/.exec(html), cut = m ? m.index + m[0].length : 0; let more = null; const go = new Promise(r => { more = r; });
   check(m && cut < html.indexOf('data-page="emberdeep"'), 'a word to the bootstrap follows the engine, the first of the home\'s parts', 'no word after the engine');
   const server = createServer(async (q, r) => { if (!/^\/(\?|$)/.test(q.url)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); r.write(html.slice(0, cut)); await go; r.end(html.slice(cut)); });
   await new Promise(r => server.listen(0, '127.0.0.1', r));
@@ -627,6 +627,7 @@ for (const [what, init, address, sec] of [['Emberdeep throwing as it starts', `O
 const PLACE = { emberdeep: 'line/emberdeep', shooter: 'kits/shooter', '3d-action': 'kits/3d_action', '3d-shooter': 'kits/3d_action', 'asset-lab': 'keep/asset_lab' };
 const TEMPORARY = new Set(((LABS.sections.find(S => S.id === 'temporary') || {}).entries || []).map(L => L.page));   // (a prototype comes and goes: its place is its scaffold)
 for (const [id] of playPages('.')) {
+  if (id === 'playground') continue;   // (Emberdeep's page with the playground: its way home is Emberdeep's, and ?#playground is the playground, tools/title-test.mjs)
   const { page, ctx, errors } = await rootPage('?#' + id);
   await emberdeepUp(page).catch(() => {}); await page.waitForTimeout(250);
   const r = await page.evaluate(() => { const e = __ed, h = e.ED.hero, L = e.ED.L, X = L && (L.places || []).find(p => !p.folded && Math.hypot(h.x - p.vx, h.y - p.vy) < 1); return { inside: L && L.inside, key: X && X.key, top: e.UI.top() && e.UI.top().id }; });

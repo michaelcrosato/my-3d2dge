@@ -163,7 +163,7 @@ function titleItems() {
   const M = id => CAPS(TX(id));   // (the menu's items, in capitals)
   const go = fn => () => { if (!ED.hero) ED.hero = loadHeroOrNew(); fn(); };
   return [save ? [M('title.menu.continue'), () => startGame(false)] : null, [M('title.menu.new_game'), () => UI.open('characters')],   // (who plays is chosen as a game is begun: 63-character-menu.js)
-    [M('title.menu.proving'), go(() => game.go('proving'))], [M('title.menu.playground'), go(() => game.go('playground', { place: 'yard', hero: ED.hero.character }))], JOIN_titleItem(), [M('title.menu.gallery'), go(() => game.go('gallery'))],
+    [M('title.menu.proving'), go(() => game.go('proving'))], [M('title.menu.playground'), go(() => game.go('playground', { place: 'yard', hero: ED.hero.character, from: 'title' }))], JOIN_titleItem(), [M('title.menu.gallery'), go(() => game.go('gallery'))],
     [M('title.menu.settings'), () => UI.open('settings')]].filter(Boolean);   // (its languages and full screen are Settings' rows)
 }
 /** another language (Settings, Interface; AI Hub Languages, Choosing the language), while the page has two or more and the address names none (E.lang.offer(): with ?lang= the hub's own menu is in

@@ -147,7 +147,7 @@ function galItems() {
   if (GAL.reel === 1) return Object.keys(REG.archetypes).filter(id => { const A0 = REG.archetypes[id]; return id !== 'dummy' && !A0.bossBody && !(A0.tags || []).includes('boss'); });   // bosses have their own reel
   if (GAL.reel === 2) return galBosses();
   if (GAL.reel === 4) return GAL_MOVES.map((p, i) => i);
-  if (GAL.reel === 5) return Object.keys(E.SHAPES).filter(id => !id.includes(':'));   // (the core library: a set's entries are 'SET:id')
+  if (GAL.reel === 5) return Object.keys(E.SHAPES).filter(id => !id.includes(':') && !id.startsWith('pg'));   // (the core library: a set's entries are 'SET:id', and the playground's own things pg...: they are met there, and the play file's home has no playground)
   return GAL_POSES.map((p, i) => i).filter(i => !(MOV.off && GAL_POSES[i][4]));   // (?moves=off: the reel as it was before Part G)
 }
 /** point the gallery at a reel by name and an entry by id (a pose by its name, spaces as dashes); unknown names warn and are ignored */
@@ -304,7 +304,7 @@ const galleryScene = {
     if (galKey) { const k = galKey;
       if (k === 'ArrowRight' || k === 'ArrowLeft') { GAL.i += k === 'ArrowRight' ? 1 : -1; galReset(); sfx('select'); }
       else if (k === 'ArrowUp' || k === 'ArrowDown') { GAL.reel = (GAL.reel + (k === 'ArrowDown' ? 1 : GAL.reels.length - 1)) % GAL.reels.length; GAL.i = 0; galReset(); sfx('confirm'); }
-      else if (k === 'Enter') { if (GAL.reels[GAL.reel] === 'playground') { game.go(GAL.cur === 'side' ? 'playside' : 'playground', { place: GAL.cur }); return; } galReset(); } }   // (the playground's place: in to play)
+      else if (k === 'Enter') { if (GAL.reels[GAL.reel] === 'playground') { game.go(GAL.cur === 'side' ? 'playside' : 'playground', { place: GAL.cur, from: 'gallery' }); return; } galReset(); } }   // (the playground's place: in to play)
     GAL.t += dt; h.speedK = 0; if (h.drawExtra === GAL_held) h.drawExtra = undefined;   // the arrow keys browse here, so the hero stays put
     h.inv = 99; h.hp = h.maxHp; h.ember = h.maxEmber;
     const I = h.bot && h.bot.input; if (I && GAL.reel !== 0) { I.clear(); I._d = {}; I.worldMove = [0, 0]; I.aimAt = GAL.mon ? [GAL.mon.x, GAL.mon.y] : [h.x + 30, h.y]; }

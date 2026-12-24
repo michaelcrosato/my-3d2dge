@@ -16,6 +16,15 @@
   (`git show c90d6af:docs/HANDOFF-MUSEUM.md`, 8); 52in1's hold, storage in 52in1's frame, the way home from the starters,
   the hub's back (`git show c90d6af:docs/HANDOFF-FRONT.md`, 8: questions 2, 3, 5 and 10).
 - **The plan that replaces co-op** (`git show c90d6af:docs/HANDOFF-FINISH.md`, B3), and the agent's Part C after your answers.
+- **How soon the title is there** (the play file, on 52in1 and on a slow phone; measured 2026-12-23, before the hands' first wave).
+  The home goes without the playground and its engine (`tools/play.mjs`, THE PLAYGROUND APART): 1.58 MB arrive before the title,
+  packed, where main had 1.92 and v0.185.0 had 1.28. Over 4 Mbit it is there about half a second later than in v0.185.0 and 0.8 to 1
+  second sooner than on main. So the aim, no later than in v0.185.0, is not reached, and what the game itself uses goes on adding to it
+  (the first wave 160 KB, 0.4 s on a slow phone). It stands so by default, and no release is sold on opening faster. To reach it takes
+  52in1 too: its player takes its loading card away at the frame's load event alone, so the file has to end itself at the title, and
+  whatever comes after it is the file read a second time; were it a word from the game, the file could go on arriving behind a running
+  title, and more of the game could come after. What is left here is about 140 KB, each with its price: function names cut short (an
+  error no longer says where), a round's own parts in a page of their own, the engine's names nobody says.
 - **Outside models for audits:** which to keep? In three rounds on 2026-12-18 GPT's and Gemini's claims held up best; most
   that failed the check were Grok's and Muse's.
 

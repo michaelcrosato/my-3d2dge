@@ -313,8 +313,8 @@ function devTuneRows(sec, all) {
       Object.assign({ help: 'Every number of every page, and every inspector\'s, as the game ships them.' }, devSure('all', 'Reset everything', () => { tuneReset(); for (const k of Object.keys(TUNE_OVR)) ovrSet(k, undefined); menuSay('Everything is back to the shipped game.'); }))] }]);
 }
 /** the search's part of the inspectors: every monster, boss, item and skill of that name, as rows that open them */
-function devFound(q) {
-  const out = []; for (const sec in DEV_INSPECT) for (const I of DEV_INSPECT[sec]) for (const p of Object.values(REG[I.kind])) if (out.length < 40 && !String(p.id).startsWith('composed') && ((p.name || '') + ' ' + p.id).toLowerCase().includes(q))
+function devFound(holds) {
+  const out = []; for (const sec in DEV_INSPECT) for (const I of DEV_INSPECT[sec]) for (const p of Object.values(REG[I.kind])) if (out.length < 40 && !String(p.id).startsWith('composed') && holds(((p.name || '') + ' ' + p.id).toLowerCase()))
     out.push({ kind: 'go', id: 'found:' + I.kind + '.' + p.id, label: I.name + ': ' + (p.name || p.id), help: 'Opens it in Tuning.', more: true, go: () => { DEV_UI.pick[I.kind] = p.id; menuGo('tuning/' + sec, 'inspect:pick:' + I.kind); } });
   return out;
 }

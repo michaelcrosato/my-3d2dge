@@ -9,8 +9,8 @@
 //   3. N takes each hero in turn, in both versions: the Wanderer, Codex and Dan in their own bodies, each moving and
 //      striking, every joint a number
 //   4. Esc opens the game's pause menu with the playground's rows (the world stopped; HERO takes the next; Esc closes
-//      it); BACK TO THE GALLERY leaves for the Gallery's Playground reel, the page's own hero and keys given back (the
-//      player's own keys, not the defaults)
+//      it); MAIN MENU leaves for the title, the page's own hero and keys given back (the player's own keys, not the
+//      defaults); and gone in from the Gallery, that row is BACK TO THE GALLERY, to its Playground reel
 //   5. the side course: the platformer's jump with each hero, and no game version there (a notice); a quick turn of
 //      the stick twirls there as in the yard; on a pad no how-to
 //      line of a station is shown with a hole where a move has no button; left, the view the page had is back (the
@@ -384,7 +384,7 @@ const menuOpen = () => until(() => __ed.UI.isOpen('pause'), null, 'the menu');
 await page.keyboard.press('Escape');
 check(await menuOpen() && await ev(() => __ed.game.sceneName === 'playground'), 'Esc opens the menu, and stays in the yard');
 let rows = await ev(() => __ed.PG.pauseRows().map(r => r[0]));
-check(rows.length >= 8 && /HERO/.test(rows[1]) && rows[2] === await ev(() => window.My3D2dge.t('playground.version.game').toUpperCase()) && /GALLERY/.test(rows[rows.length - 1]), `the menu's rows are the playground's, its version row the other version (${rows.join(' | ')})`);
+check(rows.length >= 8 && /HERO/.test(rows[1]) && rows[2] === await ev(() => window.My3D2dge.t('playground.version.game').toUpperCase()) && rows[rows.length - 1] === 'MAIN MENU', `the menu's rows are the playground's, its version row the other version (${rows.join(' | ')})`);
 const mx0 = await ev(() => __ed.PG.inYard.mover.x); await hold('KeyD', 400);
 check(await ev(x => __ed.PG.inYard.mover.x === x, mx0), 'the world stops while it is open');
 await ev(() => { __ed.UI.focus = 0; });   // (the yard's menu is in two columns now, and D crosses to the other: back on its first row for the keys that follow)
@@ -396,13 +396,15 @@ check(await until(() => !__ed.UI.isOpen('pause'), null, 'the menu closing'), 'Es
 await page.keyboard.press('Escape'); await menuOpen();
 for (let i = 0; i < rows.length - 1; i++) { await page.keyboard.press('ArrowDown'); await page.waitForTimeout(40); }
 await page.keyboard.press('Enter');
-check(await until(() => __ed.game.sceneName === 'gallery', null, 'the Gallery'), 'its last row, BACK TO THE GALLERY, leaves for the Gallery');
-s = await ev(() => ({ reel: __ed.ED.mode === 'gallery' && __ed.galItems().join(','), hero: __ed.ED.hero && __ed.ED.hero.character, jump: !!__ed.game.input.map.jump, s0: !!__ed.game.input.map.s0 }));
-check(s.reel === 'yard,side' && s.hero === 'wanderer' && !s.jump && s.s0, `at its Playground reel, the page's hero and keys given back (${s.reel}, ${s.hero})`);
+check(await until(() => __ed.game.sceneName === 'title', null, 'the title'), 'its last row, MAIN MENU, leaves for the title: he came by the address');
+s = await ev(() => ({ hero: __ed.ED.hero && __ed.ED.hero.character, jump: !!__ed.game.input.map.jump, s0: !!__ed.game.input.map.s0 }));
+check(s.hero === 'wanderer' && !s.jump && s.s0, `the page's hero and keys given back (${s.hero})`);
 bag = await bagKeys();
 check(/\bKeyU\b/.test(bag) && !/KeyI/.test(bag) && !/ \+2$/.test(bag), `and the keys are the player's own, as the game applies them: the bag's is the key chosen in Settings, not the default (${bag})`);
 const saves = () => ev(() => JSON.stringify(Object.keys(localStorage).filter(k => /^ed:save/.test(k)).map(k => [k, localStorage.getItem(k)])));
 check(await saves() === saved, 'nothing done in the playground is saved (a potion drunk, the heroes changed)');
+await ev(() => __ed.game.go('gallery', { reel: 'playground', item: 'yard' })); await until(() => __ed.game.sceneName === 'gallery', null, 'the Gallery'); await page.waitForTimeout(400); await page.keyboard.press('Enter'); await until(() => __ed.game.sceneName === 'playground', null, 'the yard from the Gallery'); await page.waitForTimeout(400);
+const out4 = await ev(() => { const r = __ed.PG.pauseRows().at(-1); r[1](); return r[0]; }); await until(() => __ed.game.sceneName === 'gallery', null, 'the Gallery again'); const reel4 = await ev(() => __ed.ED.mode === 'gallery' && __ed.galItems().join(',')); check(out4 === 'BACK TO THE GALLERY' && reel4 === 'yard,side', `gone in from the Gallery that row is ${out4}, to its Playground reel (${reel4})`);
 await shot('4-gallery');
 
 // ---- 5. the side course ----

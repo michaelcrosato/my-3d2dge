@@ -3,11 +3,11 @@
 // Usage: node tools/ed-windows-test.mjs [--only title,select,mouse,touch,shapes]   (the parts run beside each other, each on a page of its own: about half a minute)
 //   title    its items in the owner's order (2026-12-23), with a save and without one; each window it opens, and Esc back out of it
 //   select   turning from hero to hero, BEGIN, CONTINUE, START OVER (only by a second press; going elsewhere takes it back), GALLERY; leaving it changes nothing
-//   mouse    the hover, a click on a row, a bar held, a number typed, the pages, the wheel, the window that steps aside for a change of the picture, the cross
+//   mouse    the hover, a click on a row, a bar held, a number typed, the pages, the wheel, the window that steps aside for a change of the picture, the search (what a player calls by another word is found too), the cross
 //   touch    the same under a finger: a tap, a bar slid along, a scroll that begins on a bar, the search's field, a flick
 //   shapes   every page and tab at seven sizes, a phone upright and on its side among them: every row can be brought into view, and all that acts is on the screen (a finger tall by touch)
 // Run node tools/build.mjs first. Pictures go to check-output/windows. Exit code 1 on any failure.
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { asked, options } from './asked.mjs';
@@ -62,6 +62,9 @@ async function mouse() {
   await W.press('Graphics'); check(await W.page() === 'graphics', 'a page chosen in the list'); const y0 = await ev(S + '.MENU.R.y'); await page.mouse.move(760, 400); await page.mouse.wheel(0, 100); await page.mouse.wheel(0, 100); await settled(page); const y1 = await ev(S + '.MENU.R.y'); await page.mouse.wheel(0, -200); await page.mouse.wheel(0, -200); await settled(page); check(y1 > y0 + 20 && await ev(S + '.MENU.R.y') < y1, 'the wheel scrolls the rows, down and up', [y0, y1]);
   const v = await ev(() => __ed.game.baseView.id === 'topdown' ? 'Isometric' : 'Top-down'); await W.show('View'); const q = await go('View: ' + v); await page.mouse.click(...q); await settled(page, 60); const peek = await ev(S + '.MENU.peek'); await page.mouse.move(q[0] + 40, q[1] + 60); await settled(page); check(peek > 0 && await ev(S + '.MENU.peek') <= 0 && await W.value('View') === await ev(() => __ed.game.baseView.id), 'a view chosen: the window steps aside for it, and is back as the mouse moves on', peek);
   await page.keyboard.press('/'); await settled(page); await page.keyboard.type('shake'); await settled(page); const found = (await W.rows()).filter(r => r.kind !== 'head').map(r => r.label); await V.shot('settings-search'); await V.key('Enter'); await V.key('Escape'); check(found.includes('Screen shake') && await ev(S + '.MENU.find') === '' && await top(V) === 'settings', '/ searches every page, and Esc ends the search first', found);
+  const GREET = 'Wave, cheer, dance: with nothing to use', ASKS = [['execute', 'Execution threshold'], ['emote', GREET], ['hug', GREET], ['grab', 'Grip on a foe'], ['dog', 'How long the hound holds one'], ['dogs', 'How long the hound holds one'], ['rumble', 'Vibration'], ['fps', 'Frame rate'], ['god mode', 'Invulnerable'], ['hp', 'Hero life'], ['shattering', 'Shattering threshold'], ['zoom camera', 'Camera zoom'], ['controls', 'Controls'], ['keybind', 'Controls'], ['travel', 'Tools › Travel']];
+  const miss = await ev(q => q.filter(([w, want]) => !__ed.UI.panels.settings.api.find(w).some(r => r.label === want)), ASKS), OURS = JSON.parse(readFileSync('src/emberdeep/64-menu.lines.json', 'utf8')).lines['menu.search.also'].split(';').flatMap(s => s.split(':')[1].split(',').map(w => w.trim()));
+  const none = await ev(q => q.filter(w => __ed.UI.panels.settings.api.find(w).length < 2), OURS); await ev(() => __ed.UI.panels.settings.api.find('')); check(!miss.length && !none.length, 'what a player calls by another word is found as well, an Advanced number and a whole page too, and the game has a row for every word that stands for one', [miss, none]);
   await W.press('x'); check(await top(V) === null, 'the cross shuts it'); await V.end('the mouse');
 }
 
