@@ -187,11 +187,7 @@
     "pickup.ground.closer": "Click to pick up (come closer)",
     "tip.lot_legend.legendary": "A legendary!  Wear it from the bag ({key:bag}): its power changes how you fight",
     "tip.lot_legend.unique": "A unique!  Wear it from the bag ({key:bag}): its power changes how you fight",
-    "tip.lot_bag.holds": "The bag ({key:bag}) holds what you find",
-    "tip.lot_bag.compare.mouse": "Hover loot to compare",
-    "tip.lot_bag.click.mouse": "Click a label to pick it up",
-    "tip.lot_bag.walk.pad": "Walk over loot to pick it up",
-    "tip.lot_bag.walk.touch": "Walk over loot to pick it up"
+    "tip.lot_bag.holds": "What you find is in your bag ({key:bag}): wear what is better"
   },
   "notes": {
     "item.base.dirk.name": "Item base: a weapon, a blade.",
@@ -378,11 +374,7 @@
     "pickup.ground.closer": "The same hint when the loot is too far to reach.",
     "tip.lot_legend.legendary": "A one-time tip, in capitals, when the hero first picks up a legendary item. {key:bag} is the key or button that opens the bag (left out with its brackets on a touch screen). The two spaces after the exclamation mark are kept.",
     "tip.lot_legend.unique": "The same tip when the first one is a unique item.",
-    "tip.lot_bag.holds": "A one-time tip, in capitals, when the hero first picks up a magic or better item: its first sentence. {key:bag} is the bag's key or button.",
-    "tip.lot_bag.compare.mouse": "The same tip, with a mouse only: point at an item on the ground to see its tooltip and how it compares with what is worn.",
-    "tip.lot_bag.click.mouse": "The same tip, with a mouse only: loot on the ground shows a name label; clicking it picks it up.",
-    "tip.lot_bag.walk.pad": "The same tip, with a gamepad only.",
-    "tip.lot_bag.walk.touch": "The same tip, on a touch screen only."
+    "tip.lot_bag.holds": "A one-time tip, in capitals, to whoever has never opened his bag while something in it is better than what he wears. {key:bag} is the bag's key or button (left out with its brackets on a touch screen). To wear: to put on armour, or take a weapon in hand. An order."
   },
   "max": {
     "item.power.executioner.executed": 12,
