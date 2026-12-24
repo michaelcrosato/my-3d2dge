@@ -43,7 +43,8 @@ async function copyOf(C, file, search, toBridge, o = {}) {
 }
 
 /** a round of n copies of the page (and a server's), from hello to its end: { C, cells, coord, status(), record(), until, play, end }. o: { file, search (the page's
- *  query beside the round's), n, hz, seed, scenario, play ('co-op'), latency, jitter, loss } */
+ *  query beside the round's), n, hz, seed, scenario, play ('co-op'), latency, jitter, loss, draw: how many ms of a copy's play from one drawn frame of it to the next (DRAWN; 0: none) } */
+const DRAWN = 130;   // (on a stand-in canvas nobody sees any of it, but what fails in a draw is an error of the page's here, where it is a red box over half the screen of whoever plays. Often enough for what lasts a sixth of a second)
 export async function pageRound(o) {
   const C = clock(), n = o.n, rnd = rngOf(o.seed * 7919 + n * 31 + o.hz), server = o.scenario === 'server';
   const net = createLocalNetwork({ latency: o.latency ?? 150, jitter: o.jitter ?? 50, loss: o.loss ?? .05, random: rngOf(o.seed + o.hz * 13 + n), clock: C }), hubEnd = net.endpoint('hub');
@@ -61,13 +62,13 @@ export async function pageRound(o) {
     cell.end.onMessage((from, env) => cell.bridge.fromNet(from, env));
   }
   for (const [cell, m] of early.splice(0)) cell.bridge.fromGame(m);
-  // each copy's frames: hz with a fifth of jitter, the engine's 50 ms cap on one; cell.before and cell.after look at it
+  // each copy's frames: hz with a fifth of jitter, the engine's 50 ms cap on one, one of them drawn now and then; cell.before and cell.after look at it
   for (const cell of cells) {
-    let last = C.T; const step = 1000 / o.hz;
+    let last = C.T, bare = 0; const step = 1000 / o.hz, every = o.draw ?? DRAWN;
     const frame = () => {
       if (cell.gone || !cell.copy.alive) return;
       const c = cell.copy, dt = C.T - last; last = C.T; c.sync();
-      if (!c.hidden) { if (cell.before) cell.before(dt); c.ed().game.advance(Math.min(dt, 50) / 1000); cell.frames = (cell.frames || 0) + 1; if (cell.after) cell.after(dt); }
+      if (!c.hidden) { if (cell.before) cell.before(dt); c.ed().game.advance(Math.min(dt, 50) / 1000); cell.frames = (cell.frames || 0) + 1; if (every && (bare += dt) >= every) { bare = 0; c.ed().game.advance(0, { draw: true }); } if (cell.after) cell.after(dt); }
       const wait = cell.stall || step * (.8 + .4 * rnd()); cell.stall = 0; C.setTimeout(frame, wait);
     };
     C.setTimeout(frame, step * rnd());
@@ -175,8 +176,8 @@ export async function main(args) {
   else if (has('measure')) { if (co) bad += await measure(file, seed, only || [2, 3, 4], opt('goal', '5')); if (vs) bad += await measureVersus(file, seed, only || [2, 3, 4], Number(opt('rounds', 1))); }
   else {
     const done = (r, name) => { judge(r, name); if (r.notes.ended !== 'played (finished)') r.fails.push(`${name}: ${r.notes.ended}`); else if (!r.R.record.standings || r.R.record.standings.length !== 1) r.fails.push(`${name}: not everyone tied: ${JSON.stringify(r.R.record.standings)}`); return r; };
-    if (co) await run('co-op at 2', { n: 2 }, done);
-    if (vs) await versus(file, seed, has('quick'), run);
+    if (co) { bad += await shouldered(file, seed, 'co-op'); await run('co-op at 2', { n: 2 }, done); }
+    if (vs) { bad += await shouldered(file, seed, 'versus'); await versus(file, seed, has('quick'), run); }
     if (co && !has('quick')) {
       await run('co-op at 3', { n: 3 }, done); await run('a server at 2', { n: 2, scenario: 'server' }, done);
       for (const hz of [30, 144]) await run(`co-op at 2, ${hz} Hz`, { n: 2, hz, secs: 40 });
@@ -186,6 +187,20 @@ export async function main(args) {
     }
   }
   console.log(bad ? `\nhub-sim --page: ${bad} failed (${secs(t0)})` : `\nhub-sim --page: all passed (${secs(t0)})`); return bad ? 1 : 0;
+}
+
+/** a player's throws over the shoulder, one after another by his own key, as the other's copy draws them, frame for frame. Something is held up over his head and his knees give, so that copy's guess at the way between two records has his feet a hair's breadth
+ *  under the floor for ten frames of most: no draw of it may fail (the Proving Grounds' floor tells no kinds of itself apart), and nothing of him may be rubbed out, as it is of one who hangs under a lip (24-moves.js MOV_paintVoid) */
+export async function shouldered(file, seed, play, n = 6) {
+  const t0 = Date.now(), R = await pageRound({ file, n: 2, hz: 60, seed, search: '&hubgoal=9', scenario: 'standard', play }); await R.start(); await R.C.advance(play === 'versus' ? 4000 : 2500); const [A, B] = R.cells, H = A.copy.ed(), X = B.copy.ed(), h = H.ED.heroes[0], him = () => X.ED.heroes.find(q => q.pid === h.pid), how = [];
+  for (const c of R.cells) c.copy.page.window.__edExe.EXE.force = 'over'; H.BUS.on('execute', e => how.push(e.how), 'global'); let low = 0, rubbed = 0; const none = () => {}, g = new Proxy({}, { get: (t, k) => (k === 'clearRect' ? (x, y, w, tall) => { rubbed += w * tall; } : k in t ? t[k] : none), set: (t, k, v) => { t[k] = v; return true; } });
+  B.after = () => { const q = him(); if (!(q && q.drawExtra && q.rigState && q.rigState.hold && q.rig.z < 0)) return; low++; X.game.advance(0, { draw: true }); try { q.drawExtra(g, 0, 0, X.game.view); } catch (e) { /* the frame's own draw has said so */ } };   // (every such frame is drawn, and once more on a picture that counts what is rubbed out)
+  for (let k = 0; how.filter(q => q === 'over').length < n && k < n * 3; k++) {
+    H.ED.foes.length = 0; for (const q of H.ED.heroes) { q.inv = 9; if (q.vs) q.vs.lives = 3; } if (H.party.PTY.vs) H.party.PTY.vs.t = 1; await R.C.advance(700); const a = k * 1.1, m = H.spawnMonster(['husk', 'cultist', 'skeleton'][k % 3], h.x + Math.cos(a) * 30, h.y + Math.sin(a) * 30, { instant: true });
+    m.arch = Object.assign(Object.create(m.arch), { ai(q) { q.vx = q.vy = 0; } }); m.ai.aware = true; m.maxHp = 1000; m.hp = 40; m.reelT = H.game.time + 9; await R.C.advance(500); A.copy.sync(); A.copy.page.key('keydown', 'KeyE'); await R.C.advance(80); A.copy.sync(); A.copy.page.key('keyup', 'KeyE'); await R.C.advance(1800);
+  }
+  const over = how.filter(q => q === 'over').length, e = bare(R.cells.flatMap(c => R.errors(c))), bad = []; if (over < n) bad.push(`only ${over} of ${how.length} finishers were thrown over the shoulder`); if (low < n) bad.push(`his feet were under the floor on the other copy for ${low} frames: this shows nothing`); if (e.length) bad.push('page errors: ' + e.slice(0, 3).join(' | ')); if (rubbed) bad.push(`${rubbed} pixels of him rubbed out as he stands`);
+  console.log(`${bad.length ? 'FAIL ' : 'ok   '} ${(play + ', over the shoulder').padEnd(26)} ${over} throws as the other copy draws them, ${low} frames of them with his feet a hair under the floor, in ${secs(t0)}${bad.map(f => '\n        ' + f).join('')}`); return bad.length ? 1 : 0;
 }
 
 /** versus: whole rounds at 2, 3 and 4 with every hero the autopilot's, hosted by a server with no player at 2, at 30 and 144 frames a second, cut short by the hub, a player leaving and the host leaving */

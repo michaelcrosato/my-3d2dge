@@ -7,7 +7,8 @@
     "treasure.prompt.fire": "Rest by the fire",
     "treasure.prompt.ashes": "Light the fire and rest",
     "treasure.verb.rest": "Rest",
-    "treasure.tally": "Chests {found} of {all}"
+    "treasure.tally": "Chests {found} of {all}",
+    "treasure.vault": { "one": "A vault left shut", "other": "{count} vaults left shut" }
   },
   "notes": {
     "treasure.prompt.open": "A prompt over the screen's bottom, after the key's name ([E] Kick it open): the hero stands at a treasure chest that is ajar.",
@@ -17,7 +18,8 @@
     "treasure.prompt.fire": "A prompt, after the key's name ([E] Rest by the fire): the hero stands at a camp's fire that burns. It gives back his life and his healing flasks.",
     "treasure.prompt.ashes": "The same at a camp whose fire is out: he lights it first.",
     "treasure.verb.rest": "The one word on the touch screen's Use button at a camp's fire: an order.",
-    "treasure.tally": "The end of the notice as the hero leaves a depth (Depth 4 cleared in 2:10  •  61 slain  •  Chests 2 of 3), set in capitals: how many of the depth's treasure chests he found and opened."
+    "treasure.tally": "The end of the notice as the hero leaves a depth (Depth 4 cleared in 2:10  •  61 slain  •  Chests 2 of 3), set in capitals: how many of the depth's treasure chests he found and opened.",
+    "treasure.vault": "After that in the same notice (Chests 1 of 1  •  A vault left shut), set in capitals: a room behind a cracked wall that he has not broken open."
   },
   "max": { "treasure.verb.open": 10, "treasure.verb.rest": 10 }
 }

@@ -3,7 +3,7 @@
  * From depth 3 on many a depth has one pack that has raised its banner (TUNE.bannerOdds). While it stands they are the stronger for it: each has a ring of its colour at his feet, and the sign on the cloth says what
  * it gives: a sword (they strike harder), a bolt (they are quicker), a shield (they feel less). Whoever gets to it may pull it: two heaves, .7 of a second, in the thick of the fight if he likes: no blow breaks him off it, only
  * what takes him off his feet, or his own roll; and what he has got it out by stays got. It comes: their rings go out, they shrink back from him, and for TUNE.bannerTime seconds its strength
- * is his, the banner flying at his back. It keeps: left standing over a pack that is slain it can be taken along to the next fight.
+ * is his, the banner flying at his back: it goes with him into the light and out of it, and sinks behind him while he has a body over his head. It keeps: left standing over a pack that is slain it can be taken along to the next fight.
  * A BANNER is an entry of BAN_KINDS: { color, sign (a glyph of 60-ui-core.js), foe(m, on): what it does to one of its pack, and undoes, stats(h): what it gives him (15-stats.js) }. Its words: banner.<id>.name and .gives.
  * It lives on in h.buffs as 'BAN_<id>'. A thing of the kind 'BAN_flag': st 0 it stands (out: how far it is pulled), 1 it is in t.by's hands, 2 gone.
  * What a shared world hears: the thing's record and the buff, both the host's; every copy draws them, and BAN_tells is what is heard and seen.
@@ -22,10 +22,10 @@ const BAN_of = h => { const b = h.buffs && h.buffs.find(q => typeof q.id === 'st
 const BAN_pack = t => ED.foes.filter(m => m.alive && m.pack === t.pack);
 
 /* ---------- drawn ---------- */
-/** a banner in an actor's picture: its foot at (ox, oy) of g, the cloth across the way f; lean: [ahead, aside] at its top, units; z0: its foot so far below that point (a pole held by its middle); fly: [ahead, aside], how far the cloth streams from the bar, for each unit it hangs down */
+/** a banner in an actor's picture: its foot at (ox, oy) of g, the cloth across the way f; lean: [ahead, aside] at its top, units, and how much of its height it keeps so (1); z0: its foot so far below that point (a pole held by its middle); fly: [ahead, aside], how far the cloth streams from the bar, for each unit it hangs down */
 function BAN_paint(g, ox, oy, view, K, f, lean = [0, 0], z0 = 0, k = 1, fly = [0, 0]) {
-  const v = view.pitchDeg >= 70 ? E.charView(view) : view, H = BAN.high * k, c = Math.cos(f), s = Math.sin(f), W = 6.6 * k, sc = v.scale || 1.5, t = game.time * 2.6;
-  const at = (a, r, z) => { const u = (z + z0) / H, q = v.p(c * (a + lean[0] * u) - s * (r + lean[1] * u), s * (a + lean[0] * u) + c * (r + lean[1] * u), z); return [ox + q[0], oy + q[1]]; }, w = Math.max(1, Math.round(1.5 * sc * k)), T = E.tones(K.color);
+  const v = view.pitchDeg >= 70 ? E.charView(view) : view, H = BAN.high * k, tall = lean[2] === undefined ? 1 : lean[2], c = Math.cos(f), s = Math.sin(f), W = 6.6 * k, sc = v.scale || 1.5, t = game.time * 2.6;
+  const at = (a, r, z) => { const u = (z + z0) / H, q = v.p(c * (a + lean[0] * u) - s * (r + lean[1] * u), s * (a + lean[0] * u) + c * (r + lean[1] * u), (z + z0) * tall - z0); return [ox + q[0], oy + q[1]]; }, w = Math.max(1, Math.round(1.5 * sc * k)), T = E.tones(K.color);
   const foot = at(0, 0, -z0), top = at(0, 0, H - z0); px.line(g, foot[0], foot[1], top[0], top[1], '#4a3426', w); px.line(g, foot[0] - .5, foot[1], top[0] - .5, top[1], '#7a5a3e', Math.max(1, w - 1));
   const n = 6, hem = i => (Math.abs(i - n / 2) < .6 ? 11.5 : 15.5 - Math.abs(i - n / 2) * .3) * k, wave = (i, d) => Math.sin(t + i * .9 - d * .16) * d * .055;
   for (let i = 0; i < n; i++) {   // (six strips from the bar down, each a little behind the last: it moves as cloth does)
@@ -46,14 +46,18 @@ function BAN_draw(t, r) {
   r.actor(t.x, t.y, 0, (g, ox, oy) => { BAN_paint(g, ox, oy, r.view, K, BAN_face, [sh, 5 * u], 3 - 9 * u); const s = r.view.scale || 1.5; for (const [x, y, q, c] of [[-4.4, 1.2, 2.1, '#5a5466'], [3.6, 2, 2.4, '#4a4456'], [0, 3.4, 1.9, '#6a6478'], [-1.6, -1.4, 1.7, '#443e50']]) { const v = r.view.p(x, y, 0); px.disc(g, ox + v[0], oy + v[1], q * s, c); px.disc(g, ox + v[0] - .5 * s, oy + v[1] - .6 * s, (q - .8) * s, E.shade(c, .22)); } }, { outline: ol, rim: ol, top: 5 });
   for (const m of BAN_pack(t)) if (r.visible(m.x, m.y, 0, 20)) r.decal(() => r.groundRing(m.x, m.y, m.r + 3.5, K.color, .45 + .2 * Math.sin(game.time * 4 + (m.ph || 0))), { emissive: .5 });
 }
-/** how it hangs at the back of one who faces so and runs so fast (0 to 1), for whoever looks on: its bar turns on the pole, so that whichever way he goes the cloth and its sign are seen, never its edge; the pole leans, and the cloth streams, behind him. { f: the way the cloth looks, lean, fly: BAN_paint's } */
-function BAN_worn(facing, run, view) { const eye = Math.atan2(view.fy, view.fx), back = facing + Math.PI, f = eye + .6 * Math.sin(2 * E.angDiff(eye, back)), a = Math.cos(back - f), b = Math.sin(back - f); return { f, lean: [a * (2 + 5 * run), b * (2 + 5 * run)], fly: [a * .32 * run, b * .32 * run] }; }
+/** how it hangs at the back of one who faces so and runs so fast (0 to 1), for whoever looks on: its bar turns on the pole, so that whichever way he goes the cloth and its sign are seen, never its edge; the pole leans, and the cloth streams, behind him, and lower with low, 0 to 1 (BAN_low). { f: the way the cloth looks, lean, fly: BAN_paint's } */
+function BAN_worn(facing, run, view, low = 0) { const eye = Math.atan2(view.fy, view.fx), back = facing + Math.PI, f = eye + .6 * Math.sin(2 * E.angDiff(eye, back)), a = Math.cos(back - f), b = Math.sin(back - f), l = lerp(2 + 5 * run, 27, low); return { f, lean: [a * l, b * l, 1 - .34 * low], fly: [a * .32 * run, b * .32 * run] }; }
+/** how much of it stands at h's back, 0 to 1: it is drawn into the light with him, as he turns over into a waystone's ring, goes through a portal or by the line (58-way-down.js), and stands there again once he has landed; nor is there any while he hangs under a lip */
+function BAN_stands(h) { const s = h.rigState || {}; return s.fallIn || (h.z || 0) < -1 ? 0 : clamp(Math.min(DWN_shows(h), 1 - ((+s.leapIn || 0) - .4) * 5, s.landIn === undefined ? 1 : (+s.landIn - .35) * 3), 0, 1); }
+/** has he somebody, or a keg, up over his head, which a pole at his back would run through: it sinks behind him then, and rises again (h.BAN_low, 0 to 1) */
+BUS.on('step', ({ dt }) => { for (const h of DWN_all()) h.BAN_low = approach(h.BAN_low || 0, h.rigState && h.rigState.hold ? 1 : 0, dt * 7); }, 'global');
 /** at his back, for as long as its strength is his */
 BUS.on('draw', ({ r }) => {
   for (const h of ED.heroes) {
-    const K = h.dead ? null : BAN_of(h); if (!K || !r.visible(h.x, h.y, 0, 50, 60, 60) || ((ED.L && ED.L.BAN) || []).some(t => t.st === 1 && t.by === h)) continue; const c = Math.cos(h.facing), s = Math.sin(h.facing), run = clamp(Math.hypot(h.vx || 0, h.vy || 0) / 90, 0, 1);
-    const W = BAN_worn(h.facing, run, r.view);
-    r.actor(h.x - c * 4, h.y - s * 4, (h.z || 0) + 6, (g, ox, oy) => BAN_paint(g, ox, oy, r.view, K, W.f, W.lean, 0, .8, W.fly), { outline: OPT.outlines !== false, rim: false, top: 5 }); L.add(h.x, h.y, 20, 46, .4, { color: K.color });
+    const K = h.dead ? null : BAN_of(h); if (!K || !r.visible(h.x, h.y, 0, 50, 60, 60) || ((ED.L && ED.L.BAN) || []).some(t => t.st === 1 && t.by === h)) continue; const up = BAN_stands(h); if (up < .05) continue; const c = Math.cos(h.facing), s = Math.sin(h.facing), run = clamp(Math.hypot(h.vx || 0, h.vy || 0) / 90, 0, 1);
+    const W = BAN_worn(h.facing, run, r.view, E.ease.inOut(h.BAN_low || 0));
+    r.actor(h.x - c * 4, h.y - s * 4, (h.z || 0) + 6, (g, ox, oy) => BAN_paint(g, ox, oy, r.view, K, W.f, W.lean, 0, .8 * up, W.fly), { outline: OPT.outlines !== false, rim: false, top: 5 }); L.add(h.x, h.y, 20, 46, .4 * up, { color: K.color });
   }
 }, 'global');
 
@@ -113,6 +117,6 @@ const BAN_at = s => { const b = (s.actN || 0) % 1e6, i = Math.floor(b), u = b - 
 def('moves', 'pull_up', { entry: 'pullUp', when: s => s.act === 'pullUp' && (s.actN || 0) % 1e6 > .0005, state: { act: 'pullUp', actN: 4.6, toolF: 7, toolZ: 15, gripW: 1, pullZ: 15 }, secs: .4, gives: 'none', rate: [16, 10], rank: 2, instead: ['hold'], like: { pose: 'block' },
   codex: (x, t, s) => { const q = BAN_at(s), f = (s.toolF || 7) + 1, z = s.toolZ || 15; return { quick: 3, z: 19 - 4 * q.bent + 3 * q.heave + 4 * q.up, at: [-2 - 3.5 * q.heave - 3 * q.loose, 0], tilt: [.34 * q.bent - .7 * q.heave - .3 * q.loose, 0], shut: .25 * q.bent + .5 * q.heave, wide: .2 + .5 * q.up, L: [f, .6, z + 2.6], R: [f, .6, z - 1.6], gripL: 1, gripR: 1, quill: [0, .3, 1], palm: [.6, -.7, 0], nod: .3 * q.bent - .4 * q.heave, mask: [1 - 3 * q.heave, 0, -1 + q.heave], halo: [1 + 3 * q.loose, 3 + 6 * q.heave, 0], leaves: [2 + 5 * q.loose, 3, 1], shake: .35 * q.heave }; },
   dan: (x, t, s) => { const q = BAN_at(s), f = s.toolF || 7, z = s.toolZ || 15; return { z: 11.5 - 3.4 * q.bent + 2.2 * q.heave + 1.5 * q.up, at: [-1 - 3 * q.heave - 3 * q.loose, 0], tilt: [.62 + .3 * q.bent - .85 * q.heave - .3 * q.up, 0], L: [f - 1, 2.4, z + 1, 70, -35], R: [f - 1, 2.4, z - 3, 60, -35], feet: [2 + 2 * q.bent, 6, 0], heel: 50, nod: .2 * q.bent - .5 * q.heave - .2 * q.up, jaw: .2 + .6 * q.heave + .5 * q.up, tail: [4 * q.heave + 5 * q.up, 0, .6], shake: .3 * q.heave }; } });
-netFile({ makers: { BAN_tells: [() => BAN_tells, f => { BAN_tells = f; }] },
+netFile({ local: { hero: ['BAN_low' /* not words */] }, makers: { BAN_tells: [() => BAN_tells, f => { BAN_tells = f; }] },
   things: { BAN_flag: { read: t => [t.st, netR2(t.out), t.by ? netPid(t.by) : -1], put(t, r) { t.out = netNum(r[1]); const s = r[0] | 0; if (s && !t.st) { t.by = netHero(r[2]); t.gone = 0; if (t.use) t.use.dead = true; } if (s !== t.st && !(t.st === 2 && s === 1)) t.st = s; } } } });
-window.__edBanner = { KINDS: BAN_KINDS, BAN, plant: BAN_plant, pull: BAN_pull, takes: BAN_takes, of: BAN_of, pack: BAN_pack, worn: BAN_worn };
+window.__edBanner = { KINDS: BAN_KINDS, BAN, plant: BAN_plant, pull: BAN_pull, takes: BAN_takes, of: BAN_of, pack: BAN_pack, worn: BAN_worn, stands: BAN_stands };

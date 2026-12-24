@@ -14,7 +14,8 @@
  *    THE WAY is told by light: he does not know where the stone is, and a phone held upright shows him the rooms above and below him and nothing to either side. As he lands, a chest and a fire stand on his picture where he
  *    ought to go (rec.chest, 54-treasure.js; OPN_moves), and the next thing that is lit is seen from there. The rooms off the way that would call him first have their fires out. Whoever goes there all the same finds what is there.
  *    DEPTH 1 (visit 89: 40 cells to the way out; nobody sees him land, six husks about a low wall come first, then a room of kegs with rock behind its far wall, then some twenty skeletons about the waystone)
- *      - the chest stands ajar and lit at the mouth toward the husks: the first blow pays, and brings them
+ *      - the chest stands ajar and lit at the mouth toward the husks: the first blow pays, and brings them. Most fight first, though, and come back for it: so a fire stands at the mouth of the passage to the next room, which is
+ *        on his picture from the chest too, in either view (the one in the passage is past its right edge there, and nothing else that is lit would call him that way)
  *      - the first three foes a blow of his would slay go to their knees instead, and stay there for OPN.kneel seconds with the key over them, whatever he goes on doing (his blows pass over them to the others): so he
  *        meets the finisher in his first fight, though he never lets go of the attack. One slain in the air or on the floor does so as soon as it is down, or up. Once he has finished one, three more, till he has thrown one
  *        too (the bar under the key says: held). Nobody is spared him who has been deeper
@@ -82,13 +83,16 @@ const OPN_kegs = (L0, x, y, r) => L0.things.filter(t => t.kind === 'keg' && !t.d
 const OPN_fires = (L0, cx, cy, r) => L0.torches.filter(t => Math.hypot(t.x / T16 - cx, t.y / T16 - cy) < r);
 /** those fires, moved to these places (in cells), and put out if there is none for them */
 function OPN_moves(L0, fires, places) { fires.forEach((t, i) => { if (places[i]) [t.x, t.y] = OPN_at(...places[i]); else L0.torches.splice(L0.torches.indexOf(t), 1); }); }
+/** one fire more, of the level's own kind, at that place (in cells) */
+function OPN_lights(L0, cx, cy) { const [x, y] = OPN_at(cx, cy), like = L0.torches[0]; if (like) L0.torches.push(Object.assign({}, like, { x, y, t: 3 })); }
 /** those kegs, moved to these places (in cells), one after another, as many as there are */
 function OPN_stand(kegs, places) { places.forEach(([cx, cy], i) => { if (kegs[i]) [kegs[i].x, kegs[i].y] = OPN_at(cx, cy); }); }
 function OPN_first(L0, R) {
   const S = L0.OPN = { left: ED.heroes.some(OPN_new) ? OPN.spares : 0, spared: [], knows: {} };
   // what draws his eye as he lands is the way he goes: the chest at the mouth toward the husks and a fire beside it; and from the husks' room a fire in the passage to the kegs, which are out of a desktop's picture there. The room
   // below, a dead end that fills a phone's screen, has neither fire nor wisps
-  OPN_moves(L0, OPN_fires(L0, 38, 40.4, 4), [[36.4, 28.5]]); OPN_moves(L0, OPN_fires(L0, 8.7, 25.6, 2), [[41.45, 20.4]]); OPN_gone(OPN_packs(...OPN_at(39.3, 37.3), 24));
+  OPN_moves(L0, OPN_fires(L0, 38, 40.4, 4), [[36.4, 28.5]]); OPN_moves(L0, OPN_fires(L0, 8.7, 25.6, 2), [[41.45, 20.4]]); OPN_lights(L0, 38.3, 24.3);   // (and one at that passage's mouth, for him who opens the chest after the fight: off the wall, or it would be over the top edge of his picture there, seen from above; beside the ways that lead past it)
+  OPN_gone(OPN_packs(...OPN_at(39.3, 37.3), 24));
   // the first vault behind the far wall of the room of kegs, straight ahead of whoever comes in; the kegs lean on it, and the others are a trail to it from where its pack stands
   const q = RMS_cut(L0, 'first_vault', { cx: 38, cy: 10, side: 'N' }); if (q) OPN_stand(OPN_kegs(L0, ...OPN_at(40, 14), 90), [[38.35, 11.42], [39.05, 11.36], [39.7, 11.45], [38.75, 12.2], [39.5, 13.4], [40.2, 14.6], [39.7, 15.6], [40.9, 16.3]]); if (q) OPN_stand(OPN_kegs(L0, L0.start.x, L0.start.y, 1e9).reverse(), [[39.05, 17.35], [41.95, 17.3]]);   // (and one at either side of the way in, where its pack meets him: from rooms nobody goes to)
   // its pack on its knees before the light in the wall, till he is at the door: so he sees where it is, and has them among the kegs (they saw him from the room before, and came out to him)
