@@ -8,7 +8,7 @@
 import { readFileSync } from 'node:fs';
 import { createContext, runInContext } from 'node:vm';
 import { game, check, done } from './hands/lib.mjs';
-import { YARD, COMES, WHY, KIND } from './yard-names.mjs';
+import { YARD, WHY, KIND } from './yard-names.mjs';
 
 // the engine by itself: on the page the game has added names of its own to its lists
 const alone = { console: { log() {}, warn() {}, error() {} } }; alone.window = alone; createContext(alone); runInContext(readFileSync(new URL('../engine/my-3d2dge.js', import.meta.url), 'utf8'), alone);
@@ -18,9 +18,8 @@ for (const g of keys(E.GESTURES)) if (!NAMES.a.includes(g)) NAMES.a.push(g); for
 
 // ---- the places
 const spots = new Set([...keys(P.spots), ...keys(P.howto && P.howto.yard)]), has = id => spots.has(id);
-const at = {}, put = (k, n, where) => (at[k + ' ' + n] = at[k + ' ' + n] || []).push(where), odd = [], gone = [], late = [];
-const lay = (T, whose) => { for (const [id, K] of Object.entries(T)) { const there = has(id); if (!there && !whose) gone.push(id); for (const [k, list] of Object.entries(K)) for (const n of list.split(' ')) { if (!NAMES[k] || !NAMES[k].includes(n)) odd.push(`${id}: ${KIND[k]} ${n}`); else if (there) put(k, n, '#' + id); else if (whose) late.push([k, n, whose, id]); } } };
-lay(YARD); for (const [whose, T] of Object.entries(COMES)) lay(T, whose);
+const at = {}, put = (k, n, where) => (at[k + ' ' + n] = at[k + ' ' + n] || []).push(where), odd = [], gone = [];
+for (const [id, K] of Object.entries(YARD)) { const there = has(id); if (!there) gone.push(id); for (const [k, list] of Object.entries(K)) for (const n of list.split(' ')) { if (!NAMES[k] || !NAMES[k].includes(n)) odd.push(`${id}: ${KIND[k]} ${n}`); else if (there) put(k, n, '#' + id); } }
 for (const W of P.wheel || []) for (const id of W) if (NAMES.a.includes(id)) put('a', id, 'the wheel');
 for (const [id, D] of Object.entries(P.make.THINGS)) { if (D.weapon) put('w', String(D.weapon), 'ready: ' + id); if (D.off) put('w', String(D.off), 'ready: ' + id); for (const n of D.does || []) if (NAMES.a.includes(n)) put('a', n, 'ready: ' + id); if (NAMES.w.includes(id)) put('w', id, 'ready: ' + id); }
 for (const n of NAMES.l) if (at['a ' + n]) put('l', n, at['a ' + n][0]);   // (an ailment is the action of its name)
@@ -29,10 +28,8 @@ for (const n of P.ground('street').walks) if (NAMES.d.includes(n)) put('d', n, '
 for (const [k, T] of Object.entries(WHY)) for (const n in T) { if (!NAMES[k].includes(n)) odd.push(`WHY: ${KIND[k]} ${n}`); else put(k, n, 'no station: ' + T[n]); }
 
 // ---- every name
-const come = new Set(late.map(([k, n]) => k + ' ' + n)), none = []; let n0 = 0; for (const k in NAMES) for (const n of NAMES[k]) { n0++; if (!at[k + ' ' + n] && !come.has(k + ' ' + n)) none.push(`${KIND[k]} ${n}`); }
-if (process.argv.includes('--list')) for (const k in NAMES) for (const n of NAMES[k]) console.log(`${KIND[k].padEnd(16)} ${n.padEnd(14)} ${(at[k + ' ' + n] || ['still to come: ' + (late.find(q => q[0] === k && q[1] === n) || [])[2]]).join(', ')}`);
+const none = []; let n0 = 0; for (const k in NAMES) for (const n of NAMES[k]) { n0++; if (!at[k + ' ' + n]) none.push(`${KIND[k]} ${n}`); }
+if (process.argv.includes('--list')) for (const k in NAMES) for (const n of NAMES[k]) console.log(`${KIND[k].padEnd(16)} ${n.padEnd(14)} ${(at[k + ' ' + n] || ['none']).join(', ')}`);
 check(!odd.length, `each name written here is the engine's`, odd.join('; ')); check(!gone.length, `each of the ${keys(YARD).length} stations written here is on the page`, gone.join(', '));
 check(!none.length, `each of the engine's ${n0} names has a place in the yard, or a reason why not`, none.join(', '));
-const by = {}; for (const [k, n, w] of late) if (!at[k + ' ' + n]) (by[w] = by[w] || []).push(n); for (const w in by) console.log(`       still to come with ${w}: ${by[w].join(', ')}`);
-if (!late.length && keys(COMES).length) console.log('       (all of them have come: the lines of COMES can go into YARD)');
 done();

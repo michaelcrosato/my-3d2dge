@@ -1904,7 +1904,7 @@ function wayDraw(r) {
  *   (held, use, mark, struck, strikes, how, bias) go on to the first that answers. state()'s answers are laid together (with the other grounds' too: on foot, on a seat, on a knee), the lists (targets, people, parked, goods, notice, hooks) joined, and
  *   info() stands under the station's name: PG.ground('ring').thrower
  * ASLEEP  Further than NEAR from its cells a ground sleeps: rows, enter and reset are called, and draw while it is on the screen, and nothing else, so what is in it is not stepped,
- *   posed or asked. busy() true keeps it awake, and drawn though its own cells are far off the screen: a thing of it in his hands, a ride of it under him, a beast of it at his heels (what a station draws asks r.visible
+ *   posed or asked. busy() true keeps it awake, and drawn though its own cells are far off the screen: a thing of it in his hands, a ride of it under him, a beast of it at his heels (G.lent; what a station draws asks r.visible
  *   for itself). sleep() is called once as it falls asleep (a sound that goes on, a thing in flight, whoever was left somewhere else)
  * AS IN THE GAME  still(dt) is called in place of step and after: what stands there only stands, but for what a foot on it does (the row's plates). turned(v), awake or not, as the yard opens in a
  *   version and as G turns it to the other ('new', 'game'): what stands there in one of them alone
@@ -1915,12 +1915,12 @@ const NEAR = 13 * T, STATIONS = [], NONE = [], DOES = ['enter', 'reset', 'turned
 /** a ground of stations: K its cells ({ c0, r0, c1, r1 }), own the hooks that are the ground's own (its walls and floors, what stands there for no station). GROUNDS[id] is made of them */
 function newGround(id, K, own) {
   const all = [own], by = {}, of = h => by[h] || (by[h] = all.filter(q => q[h])), run = (h, a) => { for (const q of of(h)) q[h](...a); }, G = GROUNDS[id];
-  const near = () => { G.out = of('busy').some(q => q.busy()); return G.out || (mover.x > K.c0 * T - NEAR && mover.x < (K.c1 + 1) * T + NEAR && mover.y > K.r0 * T - NEAR && mover.y < (K.r1 + 1) * T + NEAR); };
+  const near = () => { G.lent = of('busy').some(q => q.busy()); return G.lent || (mover.x > K.c0 * T - NEAR && mover.x < (K.c1 + 1) * T + NEAR && mover.y > K.r0 * T - NEAR && mover.y < (K.r1 + 1) * T + NEAR); };
   const parks = out => { if (!own.parks || !G.solids || !!G.out === out) return; G.out = out; if (out) { const mine = new Set(G.solids); map.solids = map.solids.filter(s => !mine.has(s)); } else map.solids.push(...G.solids); };
   const wake = () => { const was = G.awake; G.awake = near(); if (was && !G.awake) run('sleep', NONE); parks(!G.awake); return G.awake; };
-  Object.assign(G, { cells: K, awake: false, out: false, add: (name, S) => { all.push(S); S.id = name; for (const h in by) delete by[h]; },
-    rows: fill => run('rows', [fill]), step: (dt, I) => { if (wake()) run('step', [dt, I]); }, still: dt => { if (wake()) run('still', [dt]); }, draw: r => { if (G.out || onScreen(r, K)) run('draw', [r]); },
-    sleep: () => { if (G.awake) { G.awake = G.out = false; run('sleep', NONE); } },   // (as the yard is left)
+  Object.assign(G, { cells: K, awake: false, lent: false, out: false, add: (name, S) => { all.push(S); S.id = name; for (const h in by) delete by[h]; },
+    rows: fill => run('rows', [fill]), step: (dt, I) => { if (wake()) run('step', [dt, I]); }, still: dt => { if (wake()) run('still', [dt]); }, draw: r => { if (G.lent || onScreen(r, K)) run('draw', [r]); },
+    sleep: () => { if (G.awake) { G.awake = G.lent = false; run('sleep', NONE); } },   // (as the yard is left)
     state: () => { let s = null; if (G.awake) for (const q of of('state')) { const v = q.state(); if (v) s = Object.assign(s || {}, v); } return s; },
     info: () => { const o = { awake: G.awake }; for (const q of of('info')) if (q.id) o[q.id] = q.info(); else Object.assign(o, q.info()); return o; } });
   for (const h of DOES) G[h] = (...a) => { if (G.awake || h === 'enter' || h === 'reset' || h === 'turned') run(h, a); };
@@ -7106,7 +7106,7 @@ station('works', 'pillar', { sign: [VAULT.pillar[0] - 4, VAULT.pillar[1] + 10, 5
 E.SHAPES.pgPlateStone = { params: { d: 0 }, mats: { s: '#a89a78', k: '#5a5042', g: '#c8a050' }, make: ({ d }) => [['box', 'k', [0, 0, 0], [22, 18, .4]], ['box', 's', [0, 0, 0], [19, 15, d ? .8 : 2.4]], ['box', 'g', [0, 0, d ? .8 : 2.4], [9, 6, .2]]] };
 // ---- the chain, the sluice, the wheel and the hammer
 const MILLS = { chain: [626, 1774], sluice: [600, 1744], wheel: [552, 1768], anvil: [506, 1800], pivot: [532, 1800] };
-E.SHAPES.pgGallows = { params: { w: 24, h: 66 }, foot: [-2, -2, 2, 2], mats: { w: 'oak', i: 'iron' }, make: ({ w, h }) => [['mirror', 'x', ['box', 'w', [w / 2, 0, 0], [3.4, 3.4, h]]], ['box', 'w', [0, 0, h], [w + 8, 3.6, 3.4]], ['mirror', 'x', ['box', 'w', [w / 2 - 4, 0, h - 7], [1.8, 2, 10], { rot: [0, 45, 0] }]], ['cyl', 'i', [0, 0, h - 2], 2.4, 2, { rot: [-90, 0, 0] }]] };
+E.SHAPES.pgWorksGallows = { params: { w: 24, h: 66 }, foot: [-2, -2, 2, 2], mats: { w: 'oak', i: 'iron' }, make: ({ w, h }) => [['mirror', 'x', ['box', 'w', [w / 2, 0, 0], [3.4, 3.4, h]]], ['box', 'w', [0, 0, h], [w + 8, 3.6, 3.4]], ['mirror', 'x', ['box', 'w', [w / 2 - 4, 0, h - 7], [1.8, 2, 10], { rot: [0, 45, 0] }]], ['cyl', 'i', [0, 0, h - 2], 2.4, 2, { rot: [-90, 0, 0] }]] };
 E.SHAPES.pgFootPost = { foot: [-2.2, -2.2, 2.2, 2.2], parts: [] };
 E.SHAPES.pgSluice = { params: { u: 0 }, mats: { w: 'oak', d: 'walnut', i: 'iron' }, make: ({ u }) => [['mirror', 'x', ['box', 'w', [8, 0, 0], [2.6, 3, 34]]], ['box', 'w', [0, 0, 33], [20, 3, 3]], ['box', 'd', [0, 0, 1 + u * 15], [13.6, 1.6, 15]], ['box', 'i', [0, 0, 16 + u * 15], [1.4, 1.4, Math.max(1, 17 - u * 15)]], ['box', 'i', [0, .9, 5 + u * 15], [13.6, .5, 1.4]]] };
 E.SHAPES.pgMillWheel = { params: { a: 0 }, mats: { w: 'oak', d: 'walnut', i: 'iron' }, make: ({ a }) => [['cyl', 'i', [0, -13, 23], 1.6, 40, { rot: [-90, 0, 0] }], ['group', [0, 0, 23], [0, a, 0], [...[-4, 4].flatMap(y => Array.from({ length: 12 }, (_, i) => ['group', [0, y, 0], [0, i * 30, 0], [['box', 'w', [0, 0, 16.6], [9.4, 1.4, 2]]]])), ...Array.from({ length: 12 }, (_, i) => ['group', [0, 0, 0], [0, i * 30 + 15, 0], [['box', 'd', [0, 0, 14.6], [1, 9.6, 6]]]]), ...Array.from({ length: 6 }, (_, i) => ['group', [0, 4, 0], [0, i * 60, 0], [['box', 'w', [0, 0, .6], [1.5, 1.2, 16]]]])]]] };   // twelve floats between two rims
@@ -7133,14 +7133,14 @@ station('works', 'mill', { sign: [MILLS.chain[0], MILLS.chain[1] + 6, 40, 3 * T]
       r.decal(g => { for (let i = 0; i < 5; i++) { const a = r.w(496, 1762 + i * 3, .1), b = r.w(506, 1762 + i * 3, .1); px.line(g, a[0], a[1], b[0], b[1], '#1c1a20'); } });   // (the grate it goes away through)
       r.shape('pgMillWheel', M.wheel[0], M.wheel[1], 0, { params: { a: -Math.round(this.a / 5) * 5 }, shadow: false, hides: false }); r.shape('pgTripHammer', M.pivot[0], M.pivot[1], 0, { params: { l: Math.round(this.l * 6) }, hides: false });
       const hot = this.iron / 8, x = M.anvil[0], y = M.anvil[1]; r.shape('pgIron', x, y, 8.6, { params: { k: Math.min(3, Math.floor(hot * 4)) }, shadow: false, bias: .02 }); if (this.v > .3) r.queue(x, y, 9, g => { const p = onShape(r, [x, y, 0], [x, y, 9]); r.glowDisc(g, p[0], p[1], 6, '#ff9a40', .4); }, { bias: .03 });
-      for (let i = 0; i < Math.min(6, this.made); i++) r.shape('pgShoe', 472 + i * 8, 1806, 0, { shadow: false });
+      for (let i = 0; i < Math.min(6, this.made); i++) r.shape('pgWorksShoe', 472 + i * 8, 1806, 0, { shadow: false });
     }
     r.shape('pgSluice', M.sluice[0], M.sluice[1] - 1, 0, { params: { u: Math.round(this.t.at * 8) / 8 }, shadow: false, bias: .01 }); if (k > .02) r.queue(M.sluice[0], M.sluice[1] + 2, 0, g => { const a = r.w(M.sluice[0] - 6, M.sluice[1] + 1, 12 * k), b = r.w(M.sluice[0] + 6, M.sluice[1] + 1, 12 * k), c = r.w(M.sluice[0] + 6, M.sluice[1] + 6, 0), d = r.w(M.sluice[0] - 6, M.sluice[1] + 6, 0); px.blend(g, .85, 'normal', () => { px.poly(g, [a, b, c, d], '#6ac0ec'); for (let i = 0; i < 5; i++) { const u = (yt * 2.4 + i * .27) % 1, x = E.lerp(a[0], b[0], (i + .5) / 5); px.rect(g, x, E.lerp(a[1], d[1], u), 1, 3, '#f0fcff'); } }); }, { bias: .05 });
-    r.shape('pgGallows', M.chain[0], M.chain[1], 0, { hides: false }); const T0 = 66, sx = M.sluice[0], sy = M.sluice[1] - 1; line([M.chain[0], M.chain[1], T0], [sx, sy, 36], '#3a3028'); line([M.chain[0], M.chain[1] - .5, T0 + 1], [sx, sy, 37], '#c8a878');
+    r.shape('pgWorksGallows', M.chain[0], M.chain[1], 0, { hides: false }); const T0 = 66, sx = M.sluice[0], sy = M.sluice[1] - 1; line([M.chain[0], M.chain[1], T0], [sx, sy, 36], '#3a3028'); line([M.chain[0], M.chain[1] - .5, T0 + 1], [sx, sy, 37], '#c8a878');
   },
   info() { return { at: this.t.at, run: this.run, v: this.v, beats: this.beats, made: this.made }; } });
 E.SHAPES.pgIron = { params: { k: 0 }, make: ({ k }) => [['box', ['#ffb040 none glow=1', '#ff9030 none glow=1', '#ff7028 none glow=.8', '#f05020 none glow=.8'][k], [0, 0, 0], [[4, 3, 2.4], [5.4, 3, 1.8], [7, 3.2, 1.3], [8.4, 3.6, .9]][k]]] };
-E.SHAPES.pgShoe = { mats: { i: 'steel' }, parts: [['ring', 8, 2.6, ['box', 'i', [0, 0, 0], [2, 1.4, .9]]]] };
+E.SHAPES.pgWorksShoe = { mats: { i: 'steel' }, parts: [['ring', 8, 2.6, ['box', 'i', [0, 0, 0], [2, 1.4, .9]]]] };
 // ---- the well: a windlass over it, and a bucket
 const WELL = { x: 84, y: 1858, holds: ['frog', 'boot', 'fish', 'moon', 'letter'] };
 E.SHAPES.pgWellCurb = { mats: { s: 'granite', d: 'stone', k: '#0c1420' }, parts: [['mirror', 'y', ['box', 's', [0, 3.1, 0], [23, 1.8, 6]]], ['mirror', 'x', ['box', 'd', [10.6, 0, 0], [2, 7.6, 6.6]]], ['box', 'k', [0, 0, 0], [19, 4.4, 4.6]]] };
@@ -7217,7 +7217,7 @@ station('works', 'capstan', { sign: [BELL.cap[0] - 6, BELL.cap[1] + 10, 30, 3 * 
   draw(r) {
     const t = this.t, [cx, cy] = BELL.cap, x = BELL.x, y = BELL.y, z = 5 + BELL.high * t.at, rope = (a, b, bias = .02) => r.queue(b[0], b[1], Math.min(a[2], b[2]), g => { const p = r.w(...a), q = r.w(...b); px.line(g, p[0], p[1], q[0], q[1], '#3a3028', 2); px.line(g, p[0], p[1], q[0], q[1], '#c8a878'); }, { bias });
     r.decal(g => { const p = r.w(cx + 3, cy - 4, 1), q = r.w(x - 15, y + 2, 1); px.line(g, p[0], p[1], q[0], q[1], '#3a3028', 2); px.line(g, p[0], p[1], q[0], q[1], '#c8a878'); }); rope([x - 15, y + 2, 1], [x - 15, y + 2.2, 66]); rope([x, y, z + 15], [x, y, 66]);
-    r.shape('pgGallows', x, y, 0, { params: { w: 30, h: 66 }, hides: false }); r.shape('pgWorksBell', x, y, z, { params: { a: Math.round(this.sw * Math.cos(this.ph)) }, bias: .02 });
+    r.shape('pgWorksGallows', x, y, 0, { params: { w: 30, h: 66 }, hides: false }); r.shape('pgWorksBell', x, y, z, { params: { a: Math.round(this.sw * Math.cos(this.ph)) }, bias: .02 });
   },
   info() { return { at: this.t.at, rung: this.rung, n: this.n, wat: this.wat.work ? this.wat.work.name : null }; } });
 // ---- the table, and the corks

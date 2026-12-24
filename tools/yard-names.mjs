@@ -1,7 +1,6 @@
 // Where in the Playground each name of the engine's lists is to be seen: the tables, and the ear that hears whether it is. Read by the closing check (tools/yard-names-test.mjs: has every name a place?) and by the stations' own suites
 // (tools/stations/lib.mjs, S.shows(): is what this station's row says really played there?). A name written here is a claim, and only the second of the two holds it to be true.
 //   YARD         a station of the yard: the names to be seen there, by kind (a: actions, r: reactions, m: moves, f: fixtures, b: beasts, l: ailments, d: moods, w: what a hand holds: weapons, off hands, things). A mood has no row: the check asks the page who walks how
-//   COMES        what was being built beside this check when it was written: whose it is, and the station it was to have. Where that station is on the page, the name is shown there; where it is not yet, it is told as still to come, and does not fail. When all of them are there, fold the lines into YARD and empty the list
 //   WHY          shown at no station, and why
 //   plays()      for a page's visit (tools/ed-page.mjs, early): from the start everything a figure, a beast or a fixture near him really does is kept in window.__played, a Set of 'a save', 'm kick', 'w brush', ...
 export const YARD = {
@@ -23,16 +22,12 @@ export const YARD = {
   // the green, and what was made with it
   nine_pins: { a: 'bowl' }, hole: { a: 'club putter', w: 'club putter' }, pitcher: { a: 'bat overarm', w: 'bat' }, catch: { a: 'catch faceTo' }, keeper: { a: 'save cartwheel', m: 'kick', w: 'bubbles' }, whitewash: { a: 'workFace', w: 'brush' }, desk: { a: 'write', w: 'quill' }, spyglass: { a: 'spyglass aloft', w: 'spyglass gem' }, old_door: { a: 'kickIn carryTrophy unearth offer accept', f: 'chest', w: 'trophy' },
   quake: { r: 'jolt' }, sail: { a: 'sail' }, breath: { a: 'drowning drowned ashore', w: 'cane' }, over_wall: { a: 'pounce', b: 'deer wolf' },
-  strong_man: { a: 'seized seizing bearHug slam tackle choke lull lock clash overpower breakFree mount bucks swats dismount thrownOff taunt gather burst kindle pullFree dashCut begging praying douse', m: 'jab cross hook uppercut haymaker elbow kick roundhouse sweep flyingkick knee axekick twohand claw bash cast rising plunge', w: 'sword buckler book bucket' }
-};
-export const COMES = {
-  'the farm and the works (A7, A8)': {
-    logs: { a: 'axe', w: 'axe' }, stakes: { a: 'hammer', w: 'hammer' }, meadow: { a: 'scythe net', w: 'scythe net' }, hound: { a: 'spade', b: 'hound', w: 'spade' }, turnips: { a: 'pullUp hoe pick', w: 'pick' }, apples: { a: 'shakeIt' }, beasts: { a: 'pet coax carryCradle', b: 'cat boar sheep cow hen' },
-    pillar: { a: 'topple', f: 'pillar' }, upend: { a: 'upend', f: 'trestle' }, mill: { a: 'haul', f: 'chain' }, rope: { a: 'tug', w: 'rope' }, hens: { a: 'bear', f: 'portcullis' }, ram: { a: 'holdShut' }, well: { a: 'winch', f: 'windlass' }, wheel: { f: 'greatwheel' }, capstan: { a: 'capstan', f: 'capstan' }, coal: { a: 'cart', f: 'handcart' }, alley: { a: 'trundle', f: 'boulder cask' }
-  },
-  'ways, and friends (A9, A10)': {
-    wall_run: { a: 'wallRun wallDrop climbAside' }, two_steps: { a: 'wallUp' }, far_bars: { a: 'bar bars' }, runners: { a: 'board skate sledge' }, hook: { a: 'hook hookThrow hookPull hookHaul hookReel' }, fallen: { a: 'prone fallen' }, hurt_road: { a: 'helpUp pickUp layDown' }, two_mugs: { a: 'clink', w: 'mug' }, greet: { a: 'highFive hug handshake' }, leg_up: { a: 'legUp haulUp' }, throw_on: { a: 'fling' }, rope: { a: 'ropeDown' }
-  }
+  strong_man: { a: 'seized seizing bearHug slam tackle choke lull lock clash overpower breakFree mount bucks swats dismount thrownOff taunt gather burst kindle pullFree dashCut begging praying douse', m: 'jab cross hook uppercut haymaker elbow kick roundhouse sweep flyingkick knee axekick twohand claw bash cast rising plunge', w: 'sword buckler book bucket' },
+  // the farm's beasts and tools, and the works
+  logs: { a: 'axe', w: 'axe' }, stakes: { a: 'hammer', w: 'hammer' }, meadow: { a: 'scythe net', w: 'scythe net' }, hound: { a: 'spade', b: 'hound', w: 'spade' }, turnips: { a: 'pullUp hoe pick', w: 'pick' }, apples: { a: 'shakeIt' }, beasts: { a: 'pet coax carryCradle', b: 'cat boar sheep cow hen' },
+  pillar: { a: 'topple', f: 'pillar' }, upend: { a: 'upend', f: 'trestle' }, mill: { a: 'haul', f: 'chain' }, rope: { a: 'tug', w: 'rope' }, hens: { a: 'bear', f: 'portcullis' }, ram: { a: 'holdShut' }, well: { a: 'winch', f: 'windlass' }, wheel: { f: 'greatwheel' }, capstan: { a: 'capstan', f: 'capstan' }, coal: { a: 'cart', f: 'handcart' }, alley: { a: 'trundle', f: 'boulder cask' },
+  // ways along, and friends
+  wall_run: { a: 'wallRun wallDrop climbAside' }, two_steps: { a: 'wallUp' }, far_bars: { a: 'bar bars' }, runners: { a: 'board skate sledge' }, hook: { a: 'hook hookThrow hookPull hookHaul hookReel' }, fallen: { a: 'prone fallen' }, hurt_road: { a: 'helpUp pickUp layDown' }, two_mugs: { a: 'clink', w: 'mug' }, greet: { a: 'highFive hug handshake' }, leg_up: { a: 'legUp haulUp' }, throw_on: { a: 'fling' }, tower_rope: { a: 'ropeDown' }
 };
 export const WHY = {
   a: { sheathe: 'the slots: 3 puts the sword away, wherever he is', unsheathe: 'the slots: 1 has it out again', steer: 'every jump with the stick across it, anywhere', wallFlip: 'up a wall and over the head of who has him against it: the game\'s (Emberdeep), where foes do; no wall of the yard has a foe before it', hooked: 'a person torn off his feet by the hook: in the yard it takes crates, pots and slimes, and nobody is hurt', goIn: 'through a door in the wall behind him, off the level: a side view\'s (E.Platformer), and the yard is seen from above' },

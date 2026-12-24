@@ -112,14 +112,6 @@ FEL('wait', 2.5, { like: { pose: 'block' }, rate: [7, 6],   // (one hand drums o
   codex(x, t) { const d = Math.max(0, Math.sin(t * 15)) * (Math.sin(t * 1.9) > -.3 ? 1 : 0); return { L: [7, 3.5, 17 + 2 * d], palm: [.2, .5, -.75], gripL: .5 * d, R: [5.5, 5, 14], quill: [.1, -.5, .9], shut: .42, cock: .24, nod: .1, look: .5 * Math.sin(t * .9), leaves: [-2, .7, 0], add: { tilt: [-.06, .06], z: -.6 } }; },
   dan(x, t) { const d = Math.max(0, Math.sin(t * 15)) * (Math.sin(t * 1.9) > -.3 ? 1 : 0); return { armL: [4.6, -1, -3.5, 8, -98], armR: [3.8, -1, -5, 2, -98], nod: -.05, look: .55 * Math.sin(t * .9), jaw: .15, tail: [2, 5 * Math.sin(t * 3), 0], add: { tilt: [-.2, 0], footR: [2.5, .8, 2.2 * d] } }; } });
 
-/* ---------- with a beast ---------- */
-/* a stroke along its back (E.ACTIONS.pet; the farm of the Playground): where the palm would lie on its coat is in the state (toolF ahead of him, toolR to his right, toolZ up). Codex comes down to it and lays its free hand there, its quill well out of the way,
-   its mask bent over what it reads; Dan goes down before it and draws the back of a scythe along it, as lightly as he can, his tail going slowly from side to side */
-const FEL_coat = (s, rig) => { const k = (rig && rig.o && rig.o.size) || 1; return Number.isFinite(s.toolF) ? [s.toolF / k, s.toolR / k, s.toolZ / k] : [12, -3, 9]; };
-FEL('pet', 2.4, { like: { pose: 'crouch' }, rate: [12, 9],
-  codex(x, t, s, rig) { const k = FEL_up(x < 1 ? 0 : x < 2 ? x - 1 : x < 3 ? 1 : 4 - x), p = FEL_coat(s, rig), b = Math.sin(t * 2.4); return { L: [5.5 + (p[0] - 5.5) * k, 9 - (9 + p[1]) * k, 17 + (p[2] + 1.5 - 17) * k], palm: [.5, 0, -1], gripL: .15, R: [-1 - 3 * k, 10 + 2 * k, 17 + 5 * k], quill: [-.6, .5, .7], nod: .42 * k, mask: [2.2 * k, 0, -2.2 * k], cock: .16 * b * k, shut: .1 * k + .04 * b, leaves: [0, .5, -1.5 * k], halo: [0, .4, 0], add: { z: -7.5 * k + .5 * b * k, tilt: [.34 * k, 0] } }; },
-  dan(x, t, s, rig) { const k = FEL_up(x < 1 ? 0 : x < 2 ? x - 1 : x < 3 ? 1 : 4 - x), p = FEL_coat(s, rig), side = p[1] < 0 ? 'L' : 'R', other = side === 'L' ? 'armR' : 'armL'; return { [side]: [5 + (p[0] - 11) * k, Math.abs(p[1]) + 5, 9 + (p[2] + 1 - 5) * k, -30 + 14 * k, -40 + 34 * k], [other]: [-1, 5.5, -7 + 2 * k, -78, -10], nod: .34 * k, look: (side === 'L' ? -.2 : .2) * k, jaw: .06, tail: [2 * k, 6 * Math.sin(t * 3.2) * k, 0], add: { z: -3 * k, tilt: [.46 * k, 0], footL: [2.5 * k, .6, 0], footR: [-2 * k, .6, 0] } }; } });
-
 /* ---------- at ease: it sits, it dances (a dance is told in beats of the music) ---------- */
 FEL('sitDown', 2.5, { like: v => (v % 5 < 3 ? { sit: true } : {}), vs: {}, secs: 1.4 });   // (as both sit by a fire: the bodies' own word, till it leans to get up)
 FEL('groove', 1.5, { like: { pose: 'cheer' }, rate: [9, 8],   // (from side to side, a beat to each, up on the beat's half: the hand of that side goes up)
