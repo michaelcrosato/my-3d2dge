@@ -254,7 +254,8 @@ function BST_drawBeast(m, r, alpha) {
   const s = m.scale || 1, view = r.view, big = B.big, [fc, fm, oc] = foeTint(m), rig = B.rig;   // (the flash is throttled on bosses: foeReact)
   // a light blow on a boss or an elite flares only the outline (foeTint); a body drawn part by part has no outline pass, so
   // it takes the faintest warm tint instead, and its own colors still read
-  const tint = fc ? [fc, fm] : big && m.alive && m.rimT > 0 ? [FLASH, .07] : null;
+  // (and one that can be climbed the green that is another's line, HLD_RIDE, in few steps: a worm keeps its colours by each)
+  const tint = fc ? [fc, fm] : (big || B.drawWith) && m.alive && m.HLD_use && HLD_open(m) ? [HLD_RIDE, Math.round(4 + 3 * Math.sin(game.time * 7 + m.ph)) * .02] : big && m.alive && m.rimT > 0 ? [FLASH, .07] : null;
   const lift = (m.z || 0) + (m.bstLift || 0);
   if (!B.noShadow) r.shadow(m.x, m.y, (B.shadow || m.r + 2) * (lift > 0 ? Math.max(.4, 1 - lift * .015) : 1), .5 * alpha);
   if (m.alive && m.elite && !m.untargetable) r.decal(() => { const c = m.elite === 2 ? '#ffc040' : m.elite === 3 ? '#ff5a3a' : '#6a9aff'; r.groundRing(m.x, m.y, (B.shadow || m.r) + 4, c, .6 + .3 * Math.sin(game.time * 5)); }, { emissive: .6 });

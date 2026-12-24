@@ -445,6 +445,7 @@ const foeTall = m => !MOV.off && m.z > 0 && (!!m.EXE_x || (!!m.act && (m.act.ran
  *  high as figures are drawn there */
 function foeCrown(m, view) {
   const a = m.act, s = m.scale || 1; if (!a || MOV.off) return (m.z || 0) + (m.head || 28) * s; const h = HLD_whom(m);   // (h: who is up on it, or in its arms: over his head, not across his face)
+  if (m.BRD && !m.rig) return Math.max(foeTop(m), BRD_peak(m), h ? h.rig.head()[2] + 5 : 0);   // (a boss that is a beast is drawn as high as it is, in every view)
   return (!m.rig ? Math.max(foeTop(m), h ? h.rig.head()[2] + 5 : 0) : a.name === 'reeling' && a.u < .9 ? 19 * (m.rig.o.size || 1) : Math.max(m.z || 0, m.rig.head()[2], h ? h.rig.head()[2] : 0) + 5) * MOV_tall(view);
 }
 /** its top for what shows through it (r.actor's): one a hero has hold of, or that goes down under his hands, hides him from nobody (the two are one picture, and his silhouette over it, HERO_XRAY, spoils that), but

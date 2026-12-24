@@ -196,7 +196,7 @@ function BRD_bucks(m, a) { const p = a.pair, F = p && p.fist, k = F ? F.t / F.T 
 function BRD_sac(x, y, z, all) { sfxAt('bst_squelch', { x, y }, { pitch: all ? .6 : 1 }); sfxAt('bst_egg', { x, y }, {}); P.bits(x, y, z, all ? 40 : 16, ['#f0e8c8', '#dccca4', '#b8a07e', '#9ad84a']); P.ring(x, y, 4, all ? 46 : 24, '#d8f0a0', .35); if (all) { P.dust(x, y, z, 12, { color: '#d8d0a0', speed: 60 }); shake(4); } }
 netFile({ makers: { BRD_sac: [() => BRD_sac, f => { BRD_sac = f; }] } });
 // she runs with him, whirls, and is run into her own walls (that is worth two stabs); each stab opens the sac he sits before, and there is that much less of it; brought down she is on her back, her legs in the air, and he on her belly. The sac gone, she lays no more
-def('giants', 'broodmother', { end: true,
+def('giants', 'broodmother', { end: true, low: .5,
   mount: { onto: 'astride' /* not words */, seat: m => { const R = m.body.rig, q = BRD_onBody(m, -.9, 0, 2.6); return [q[0], q[1], q[2], m.facing, clamp(R.pitch, -.5, .5), 0]; }, pace: 1.35, turn: 5, first: .8, every: .5, k: .85, heave: .8, swerve: 3.4, reach: 46, half: 1.8, crash: 60, brink: .5, rests: .5 },
   goesOut(m) { sfxAt('bst_screech', m, { pitch: .7, vol: .6 }); P.bits(m.x, m.y, 10, 10, ['#9ad84a', '#d8f0a0']); }, pants(m, dt) { if (Math.random() < dt * 6) P.add({ kind: 'bit', x: m.x + (Math.random() - .5) * 20, y: m.y + (Math.random() - .5) * 20, z: 9, vz: 10, g: 200, max: .7, color: '#9ad84a' }); },
   walled: () => 2,
@@ -245,7 +245,7 @@ function BRD_wormSays(m, name, u, a) {
 const BRD_DIVE = { after: 6.4, warns: 1.15 };
 const BRD_EARTH = ['#6a5a4a', '#8a7a64', '#4a3a2a'];
 // it runs with half of it out of the floor, and he on its neck; when it has had enough of him it rears, roars, and has him in its jaws, unless he is off it by then or has it down. Brought down its neck lies along the floor, and its horns are broken: it dives no more to come up under anybody
-def('giants', 'wyrm', { burrows: true, end: true, long: m => 5.4 * BST_R0(m),
+def('giants', 'wyrm', { burrows: true, end: true, low: .3, peak(m) { const q = m.body.rig.seg[0]; return Math.max(0, q.z) + q.r; }, long: m => 5.4 * BST_R0(m),
   mount: { onto: 'astride' /* not words */, seat: BRD_wormSeat, pace: 1.55, turn: 2.7, first: 1, every: .7, k: .8, heave: .9, swerve: 1.4, reach: 50, half: 1.7, crash: 70, brink: .5, rests: .5 },
   goesOut(m) { sfxAt('bst_roar', m, { pitch: 1.5, vol: .5 }); P.bits(m.x, m.y, 4, 22, BRD_EARTH); }, pants(m, dt) { if (Math.random() < dt * 7) P.smoke(m.x + Math.cos(m.facing) * 14, m.y + Math.sin(m.facing) * 14, 10, 1, { size: 3, color: '#4a4048', dark: '#1a1418', light: '#6a6068' }); },
   moves(m, a, dt) {

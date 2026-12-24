@@ -251,7 +251,6 @@ function HLD_ridden(p, dt) {
   if (p.over) return false; const { h, m, S, E0: R, far } = p; p.t += dt;
   if (p.its) HLD_runs(p, dt, dt * foeClock(m));
   if (!p.his) return false; h.inv = Math.max(h.inv, R.phase === 'on' ? 0 : .1); if (!far && R.phase === 'on' && R.grip < .02) HLD_flings(p); const q = HLD_asks(p); if (S.stabbed) p.wants = q.slot ? 1.4 : (p.wants || 0) - dt; const on = HLD_sized(p, () => R.update(dt, HLD_bot(h) ? HLD_botRides(p, dt) : { move: q.move, attack: !far && (q.slot || q.on || p.wants > 0) }));   // (wants: on a boss, where the stabs are what he is up there for, one pressed in the middle of a lurch waits for its end)
- 
   if (R.landed) { sfxAt('hnd_grip', h, { pitch: .8 }); handsEvent('mounted', { h, on: m }); shake(1.5); P.dust(m.x, m.y, 0, 8, { speed: 40 }); }
   if (R.stabbed) p.wants = 0; if (R.stabbed && !far && p.its) HLD_stabs(p); if (R.phase === 'on') rumbleGrip(h, R.grip); if (p.over) return false;
   if (ED.net === 'client' && h.NET_hn !== p.hurt) { p.hurt = h.NET_hn; HLD_jolts(p, h.hitA === undefined ? h.facing : h.hitA + Math.PI); }   // (a bolt has met him: the host has said so)

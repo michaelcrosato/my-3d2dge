@@ -35,6 +35,7 @@
  *                       land(m, a): each time it comes down on a floor; struck(hit, m, a): each time a blow has hurt it (an act may bring its own in place of the kind's)
  *                       show(dt, m, a): what every copy of a shared world does by itself while it lasts (dust, sparks, a sound): no rule in it
  *                       top       so high a shot still meets it, however low the rest of it is (hands on a lip: 48b-hands-b.js, fingers)
+ *                       stands(m, a)   how much of its height it has meanwhile, 0 to 1 (foeStands, 30-foe-falls.js); both: whoever has it in this act (by) is drawn with it, in one picture (HLD_whom, 34a-holds.js)
  *    There are: finished (23-executions.js), held, thrown (3), launched (a pad's: 47-mechanics-b.js).
  *
  * 2. WHAT IT WEARS is worked out in one place, foeWears(m), each time its body is posed: rows laid one over the other by rank, each for the bodies it has words for.
