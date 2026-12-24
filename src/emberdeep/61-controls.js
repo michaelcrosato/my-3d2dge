@@ -402,8 +402,17 @@ const FS = {   // the engine's game.fullscreen (new E.Game({ fullscreen: 'button
 };
 for (const ev of ["fullscreenchange", "webkitfullscreenchange"])
 	document.addEventListener(ev, () => syncTouchControls(true));
-const TOUCH = { el: null, key: "" };
+const TOUCH = { el: null, key: "", feel: NaN };   // (feel: when the bar's Emote was pressed, until a step has taken it: touchFeels)
 let TOUCH_any = null;
+/** has the bar's Emote just been pressed: the wheel of feelings is that button's alone (89-feelings.js FLS_step asks, each
+ *  step). It has a press of its own, not the use button's, which would go to whatever there is to use as well; and it is
+ *  no action of the input's: each of those has a key in either half of a keyboard (19-heroes.js), and this is a finger's
+ *  only. One that no step of the world took at once (he was in a talk) is over */
+function touchFeels() {
+	const on = game.time - TOUCH.feel < 0.1;
+	TOUCH.feel = NaN;
+	return on;
+}
 function syncTouchControls(force = false) {
 	const show =
 		!UI_bare() &&   // (?noui in a scene: only the picture)
@@ -429,6 +438,7 @@ function syncTouchControls(force = false) {
 		return;
 	}
 	TOUCH.key = key;
+	TOUCH.feel = NaN;
 	if (TOUCH.el) {
 		for (const b of TOUCH.el.querySelectorAll("[data-act]"))
 			game.input.release("Act:" + b.dataset.act);
@@ -477,9 +487,11 @@ function syncTouchControls(force = false) {
 					["bag", TX("controls.button.bag")],
 					["map", TX("controls.button.map")],
 					["portal", TX("controls.button.portal")],
-					["interact", TX("controls.button.feel")],   // (the use button with nothing to use: the wheel of feelings, 89-feelings.js)
-				].filter(([a]) => !HUB.active || (a !== "pause" && a !== "portal")))   // (a 52in1 round has no menu and no way home: 98-hub.js)
-		formElement("button", label, bar, { type: "button", "data-act": a, dir: E.lang.dir });
+					["feel", TX("controls.button.feel")],   // (the wheel of feelings: touchFeels)
+				].filter(([a]) => !HUB.active || (a !== "pause" && a !== "portal"))) {   // (a 52in1 round has no menu and no way home: 98-hub.js)
+			const b = formElement("button", label, bar, { type: "button", "data-act": a, dir: E.lang.dir });
+			if (a === "feel") b.addEventListener("pointerdown", () => (TOUCH.feel = game.time));
+		}
 	game.input.bindButtons(root);
 	TOUCH.look = {};
 	touchLook();
@@ -491,13 +503,15 @@ let TOUCH_g = null;
 function touchFit(b) {
 	TOUCH_g = TOUCH_g || document.createElement("canvas").getContext("2d");
 	TOUCH_g.font = "600 10px system-ui,sans-serif";
-	const w = Math.max(1, ...b.textContent.split(/[\s-]+/).map((t) => TOUCH_g.measureText(t).width)), room = (b.clientWidth || 46) - 5;   // (its padding, and a pixel)
+	const w = Math.max(1, ...b.textContent.split(/[\s-]+/).map((t) => TOUCH_g.measureText(t).width)), room = (b.offsetWidth || 48) - 7;   // (its border and its padding, 6 together whether it glows or not, and a pixel)
 	b.style.fontSize = w > room ? Math.max(7, Math.floor((20 * room) / w) / 2) + "px" : "";
 }
 /** the touch buttons as the moment changes (each step; a button is touched only when what it shows changes): a skill
  *  button names the skill in its slot (an empty slot's stays hidden, holding its place), dims while it cools or Ember is
  *  short; Use pops up only where there is something to use, saying what (TRADE, TALK, TRAVEL, EXECUTE, PICK UP: UI.promptVerb);
- *  Potion counts what is left; Portal shows only where one can open (a depth, the Proving Grounds) */
+ *  Potion counts what is left; Portal shows only where one can open (a depth, the Proving Grounds); Emote where somebody
+ *  sees him, the town and in company, while nothing asks for the use button but what it is offered whenever nothing else
+ *  does (his hound at his heel, to be stroked: feelLow) */
 function touchLook() {
 	const root = TOUCH.el,
 		h = ED.hero,
@@ -505,7 +519,7 @@ function touchLook() {
 	if (!root || !h) return;
 	for (const b of root.querySelectorAll("[data-act]")) {
 		const a = b.dataset.act,
-			i = SLOT_ACTS.indexOf(a), feels = a === "interact" && b.parentElement.classList.contains("ed-touch-bar"), id0 = feels ? "feel" : a;
+			i = SLOT_ACTS.indexOf(a);
 		let text = null, hide = false, gone = false, dim = false, lit = false, fresh = false;   // (fresh: it glows: an art he has just read is in it, and he has not used it yet: 28a-arts.js; or what the opening shows him: 59-opening.js. lit: somebody waits for an answer: 89-feelings.js)
 		if (i >= 0) {
 			const id = h.slots[i], S = id && REG.skills[id];
@@ -513,9 +527,9 @@ function touchLook() {
 			text = S ? S.name : "";
 			dim = !!S && (h.cds[id] > 0 || h.ember < skillCost(h, S));
 			fresh = !!S && !!h.ART_new && h.ART_new.slot === i;
-		} else if (feels) {   // (where somebody sees him: the town, and in company; not while there is something to use, whose button it is then)
+		} else if (a === "feel") {
 			gone = MOV.off || !(ED.mode === "town" || ED.heroes.length > 1 || !!ED.net || HUB.active);
-			hide = !!UI.prompt || UI.modal; lit = feelCalls(h);   // (it is there to be answered with: 89-feelings.js)
+			hide = UI.modal || (!!UI.prompt && !feelLow(h)); lit = feelCalls(h);   // (lit: it is there to be answered with: 89-feelings.js)
 		} else if (a === "interact") {
 			hide = !UI.promptVerb || UI.modal;
 			text = UI.promptVerb || TX("controls.button.use");
@@ -527,8 +541,8 @@ function touchLook() {
 		} else if (a === "dodge") fresh = OPN_wants(h) === "dodge";   // (59-opening.js, 3)
 		else if (a === "portal" && b.parentElement.classList.contains("ed-touch-bar")) gone = (ED.mode !== "level" && ED.mode !== "proving") || !!PTY.vs; // (versus: no way home)
 		const k = [text, hide, gone, dim, lit, fresh].join("|");
-		if (was[id0] === k) continue;
-		was[id0] = k;
+		if (was[a] === k) continue;
+		was[a] = k;
 		if (text !== null && b.textContent !== text) {
 			b.textContent = text;
 			if (b.parentElement.classList.contains("ed-touch-actions")) touchFit(b);
