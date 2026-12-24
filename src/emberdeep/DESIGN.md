@@ -1180,8 +1180,8 @@ a word where its mind decides); what it does to the two bodies is the engine's (
 
 ## Hands: the yard
 
-The playground's four grounds for the moves of hands (`docs/HANDOFF-HANDS.md`, G2), in `93-playground.js`: the farm (tools, beasts, what grows), the fair (feelings, dances, music),
-the row (what ails him, a numbered plate each) and the ring (fighting); and over the range's own cells its other arms (a crossbow, a gun, a staff, a wall to shoot over, a gun on a post, the saddle). Each has a section of its own whose head says what stands there and which places are open, with their coordinates.
+The playground's grounds for the moves of hands (`docs/HANDOFF-HANDS.md`, G2), in `93-playground.js`: the farm (tools, beasts, what grows), the fair (feelings, dances, music),
+the row (what ails him, a numbered plate each), the ring (fighting) and the works (what is heavy); and over the range's own cells its other arms (a crossbow, a gun, a staff, a wall to shoot over, a gun on a post, the saddle). Each has a section of its own whose head says what stands there and which places are open, with their coordinates.
 Emberdeep's own play has none of it: a move goes into the game's parts once the game takes it.
 
 - **A station is one block** (GROUNDS OF STATIONS in the file is the manual): `station('ring', 'thrower', { spot, sign, howto, ...hooks })`, in its ground's section.
@@ -1228,7 +1228,7 @@ Emberdeep's own play has none of it: a move goes into the game's parts once the 
 - **The tests**: `node tools/hands/yard.mjs`, with no browser, goes through every thing and every station by their blocks and names what one lacks: its words, its picture, a peg to itself, free ground to stand on, a sign clear of the others; it takes each thing off its rack, uses it and puts it back;
   and by a station, a plate and a thing of its own (`PG.make`) it holds the calls to what their manuals say.
   `tools/stations/music.mjs`, `crowd.mjs`, `stage.mjs`, `stand.mjs` and `beds.mjs` hold the fair and the garden to their play;
-  `ailments.mjs`, `shieldman.mjs` and `range-arms.mjs` the row, the left arm's arms and the range's to what they do. `racks.mjs` and `trough.mjs` there have a thing walked up to from every side at three sizes and pressed as its prompt shows, and a weapon in his hand on the way.
+  `ailments.mjs`, `shieldman.mjs` and `range-arms.mjs` the row, the left arm's arms and the range's to what they do; `beasts.mjs`, `farm-work.mjs` and `works.mjs` the farm and the works. `racks.mjs` and `trough.mjs` there have a thing walked up to from every side at three sizes and pressed as its prompt shows, and a weapon in his hand on the way.
   Part 29 of `tools/ed-playground-test.mjs` has what is seen, and pressed by each hero in both versions. What a station does wants checks of its own beside them.
 - **The gorge and the court of bells** (THE WAYS, THE COURT, THE HOOK; rows 104 to 123, columns 44 to 84) are for the ways along that the engine's section 35 has beside his feet: along a wall and up it, round bars, down a rail standing, a hook on a line; and nine bells, each hung where one jump of his has it and no other does.
   A rule of that section is a body's, and he has one body for the whole yard: `waysHere` switches each on where its stations stand and off again, so an older station's jump at a wall is what it was. A string of small lights shows the way of a move (`lights(id, points)`): each is picked up as he goes through it, and all of them are a word.
@@ -1267,6 +1267,37 @@ The town's people talk with their hands and use what stands there, whoever comes
   A use of rank -5 or under (`FLS_K.low`: what is offered whenever nothing else is, as a hound's that has sat down at his heel) has the tap alone: held on, the press is the wheel's.
 - **`heroManner`, `heroWaits`** (96) lay a gesture over a hero who has nothing in hand: a new moment is a row of `MAN_SET` and whoever calls `MAN_play(h, id)`.
 - **Tests:** `node tools/ed-hands-test.mjs townsfolk homecoming home-played feelings feelings-wire` (home-played: as people play it, the stick held and the key tapped), `node tools/ed-manners-test.mjs`. `window.__edTown`, `window.__edFeel` are their handles.
+
+## Beasts, tools and heavy things: the yard
+
+The playground's half of A7 and A8 (`docs/HANDOFF-HANDS.md`), in `93-playground.js`: the farm's herd and its work, the street's dog, the range's horse, and the works, the ground south of the row. The engine has the bodies and the strength (its sections 32 to 34); what is here is what each is for.
+
+- **A beast** is `newBeast(id, manners, look, [x, y], o)`: an `E.Body` with its figure (`rig`, an `E.Beast`), a name (`playground.beast.<id>`) and a mind. `MANNERS` says what its kind is like (how fast, how shy, what it eats, its voice, and what it does all day by turns),
+  `HERD` who lives on the farm, `RANGES` the ground each keeps to. A ground that has one calls `beastStep(b, dt)` in its `step`, `beastPose(b, dt)` in its `after` (what is on his arm goes where his body has gone) and `beastsDraw(r, list)`.
+- **What it does next** is asked anew each step (`beastPlan`): in his hands, afraid, called, hungry, at dusk, its own mind, its own day, the first of these that holds. `b.mind(b, dt)` is a mind of its own over its kind's day (the hound's, the cat's); `b.lead(b, dt)` has it whole for as long as it is set
+  (the line at the great turnip, the ram at his door). Both answer `{ to, v, near, face, say, look }`: where to, how fast, and the words of its figure there; `straight: true` goes round nothing.
+- **To stroke one**: the use button, a tap for two strokes, held for more; at the third it is his friend (`b.trust`) for as long as the yard is open, comes to a beckon, minds no blade and helps at the great turnip. Pressed again meanwhile: on his arm (`MANNERS.arm`: the engine's cradle), onto its back (`BACKS`), or over it rolls.
+  Codex and Dan stroke too (`act_pet`, `24b-feelings.js`). In the choice of what the button is for, a beast comes last (its kind has no rank with `E.Use`): a peg or an apple in reach goes before a hen that stands there. It is offered only where he could do it (`mayStroke`: the
+  engine's `canPet`), so not through a fence. Only a sprint is running at one (`pelting`): at his plain pace a shy one stands, looks at him and lets him.
+- **Where they go**: `roadTo` is a point on the way where the paddock's fence lies between (the gap, or a corner of the shorter way round); `beastStep` asks it for every place a mind names. Whoever is off his own ground goes home by himself, unless the hero has set him down there, ridden or led him there (`b.led`), and is by.
+  Nothing is pushed further than a unit a step, and always through the map's `collide` (`nudge`, `giveWay`): with a fence behind it a beast stands, and he is held off. Beasts go by `nearMap(b)`, the yard's map with the solids of their own ground alone.
+- **Away from its cells** a ground stays awake and is drawn for as long as its `busy()` says something of it is with him: what he carries, rides or leads off the farm, and whatever of its own lies where he may see it (`abroad`). A station whose things can leave says so there.
+- **Nobody is hurt.** A cut near one frightens it (`scare(b, from, secs)`), and a hen that cries has the cock after him (`hensCry`): three pecks, no heart.
+- **What they eat** lies in `farm.feed` (`{ kind, x, y, left, lasts, his }`); `FEED` and `MANNERS.eats` say who has it. What he holds that one of them likes (`H.feed`) is given by the same button, off his flat hand (`fromPalm`), and the pail of oats held out does it for all of them.
+- **The hound** brings the stick, down off a roof too (`springStep`), and with the spade in his hand leads him to `farm.buried`: three spadefuls (`digUp`).
+- **A tool** of the shed is `workTool(id, peg, { aim, struck })`: `aim(m)` says what a stroke goes for from where he stands (the engine's reach does the rest), `struck(q)` what it has done there. A place for one more (a stump, a post) is a line in its `aim`.
+- **The works**: `heavy(id, x, y, P, o)` places one of the engine's heavy things and says what the button is called there (`P.id`, `P.word`), when it is offered (`P.when`) and whether Codex and Dan have it (`P.any`: the door, the pillar, the capstan, the cart, the balls).
+  Held, the button is his strength (`works.at`); let go, whatever it is falls, runs back or rolls on, and every station is built on that. A heavy thing's own cue lasts one step and may come in his body's: a station reads `t.P.fell` and `t.P.bumped`, which are kept for it, and not `t.fell`.
+  What he works there that is not beside him is `P.sees()`, points of the world: the picture leans to have it in with him while he works it and as it comes down after (`worksAt`, in THE PICTURE LEANS), or while `P.looks()` says that there is something to see.
+- **A fall that has a word of its own** (a butt, a cork, over the pig's head) says it with `sayFall(word)`, or KNOCKED BACK, which every fall has, takes its place in the same step.
+- **Who works there** is `mate(id, look, [x, y, way], job)`: `job(p, dt)` answers where to be and which gesture to make there; `p.work` is an action of the engine's that has him (Wat's at the capstan).
+- **The bench** conjures a pillar, a table, a chain, a gate, a windlass, a capstan, a cart, a boulder and a door for the ten (`ACT_PROP`, its last number how long they are held), a hound to stroke and somebody at the other end of a rope (`ACT_PLACE`).
+- **Dusk** (the fair's lantern) reaches over the farm: each beast goes home and sleeps, the butterflies are fireflies, and the cock crows as it is light.
+- **An egg**: a hen that has eaten well lays one. Left on the grass it hatches, and the chick goes after whoever was by (`b.his`); on his hand it keeps.
+- **Far from him** a figure is moved on less often (`owed(p, dt, k)`: each second step past 150, each fourth past 270, none past 480), by how far it is and not by what is seen of it, so a session replays the same on any screen. A beast's goes by twos near him too, and by fours while it goes nowhere (`rests`);
+  whoever stands at a post all day goes by `standsBy`.
+- **To ride the horse or to stroke it** is told by where he stands: before its shoulder its neck (`atNeck`), beside its back the saddle. `rig.saddle({ fights: true })` lets go of the reins for an aim or a blow, as any seat that fights does.
+- **The tests**: `tools/stations/beasts.mjs`, `farm-work.mjs` and `works.mjs`.
 
 ## Several heroes
 
