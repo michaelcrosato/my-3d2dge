@@ -195,7 +195,7 @@ function heroDie(hit, st) {
 const heroDodges = (h, fresh = .1) => h.dodgeT > fresh || (!!h.act && h.act.dodges > fresh);
 /** evasion: a chance to sidestep a hit entirely */
 function heroBeforeHit(hit, amt) {
-  const a = this.act; if (a && a.takes && !((amt = a.takes(hit, amt)) > 0)) return 0;
+  const a = this.act; if (a && a.takes && !((amt = a.takes(hit, amt)) > 0)) return 0; if (this.SHD_on && !((amt = SHD_stops(this, hit, amt)) > 0)) return 0;   // (what he does, then a Bulwark's shield on his arm: 31a-taken-shield.js)
   const ev = (this.stats.dodge || 0) / 100;
   if (ev > 0 && Math.random() < Math.min(.6, ev)) { P.text(this.x, this.y, 30, CAPS(TX('hero.evade')), '#bff6ff'); return 0; }
   return amt;

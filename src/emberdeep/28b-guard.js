@@ -109,7 +109,7 @@ const GRD_BURST = { r: 74, half: .85 };
 /** foe m struck, and hero h met it in time: its blow is over, its arms fly wide, it reels, and with little enough life in it it goes to its knees */
 function GRD_opens(h, m, a) {
   handsEvent('parried', { m, by: h, what: 'blow' /* not words */ }); if (!m.alive || m.boss || !m.arch || m.arch.bossBody) return; if (!(m.act && m.act.rank >= 4)) { if (m.act) endFoeAct(m, 'force' /* not words */); foeStops(m); }
-  foeOpens(m); m.stunT = Math.max(m.stunT || 0, 1.15); m.cool = Math.max(m.cool || 0, .8); knock(m, a, 125); if (m.rig) m.rig.kick(-4); if (typeof SHD_offArm === 'function') SHD_offArm(m, h, a);
+  foeOpens(m); m.stunT = Math.max(m.stunT || 0, 1.15); m.cool = Math.max(m.cool || 0, .8); knock(m, a, 125); if (m.rig) m.rig.kick(-4); SHD_offArm(m, h, a);
   if (TUNE.exeLife > 0 && exeBody(m) && m.hp <= m.maxHp * TUNE.parryReel * (m.elite ? .5 : 1)) { m.reelT = game.time + TUNE.exeWindow; P.ring(m.x, m.y, 3, 18, '#ffb04a', .35); }
 }
 /** a shot p goes back where it came from, off hero h's shield: his now, as hot as it was and faster, at whoever let it go if he is before him still. One of NET_MAKERS (each copy flies its own) */
