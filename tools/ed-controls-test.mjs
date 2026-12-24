@@ -807,6 +807,47 @@ try {
 		},
 	);
 	await check(
+		"finger",
+		"The hound at his heel is stroked by a finger on the Use button, tapped or held, and the wheel of feelings is Emote's alone",
+		async () => {
+			const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+			const p = await phone.newPage();
+			track(p);
+			await ready(p, "depth-3");
+			const cdp = await phone.newCDPSession(p), T = (type, pts) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: pts.map(([x, y]) => ({ x, y })) });
+			await p.touchscreen.tap(200, 380);   // (a finger is what he plays with from here on)
+			// a hound of his own, no foe about, and nothing else there to use
+			await p.evaluate(() => { const X = window.__ed; X.ED.hero.hound = { n: 1, c: 0 }; X.descend(3); X.BUS.on("step", () => { X.ED.foes.length = 0; }, "global"); });
+			await p.waitForFunction(() => __ed.ED.mode === "level" && __ed.ED.L.t > 0.5 && __ed.ED.hero.z === 0 && !__ed.ED.hero.act, null, { timeout: 20000 });
+			await p.evaluate(() => { for (const u of __ed.hands.uses()) if (u.rank > -5) u.dead = true; });
+			const use = p.locator('.ed-touch-actions [data-act="interact"]'), emote = p.locator('.ed-touch-bar [data-act="feel"]');
+			const state = () => p.evaluate(() => { const h = __ed.ED.hero; return { act: h.act ? h.act.name : null, wheel: !!(h.FLS && h.FLS.wheel.open) }; });
+			for (const [how, ms] of [["tapped", 90], ["held", 900]]) {
+				await p.waitForFunction(() => __ed.UI.promptVerb === "Stroke" && !__ed.ED.hero.act, null, { timeout: 25000 });
+				await settled(p, 150);
+				assert.match((await use.textContent()).toLowerCase(), /stroke/, "the button says what it does");
+				const b = await use.boundingBox(), at = [b.x + b.width / 2, b.y + b.height / 2], seen = [];
+				await T("touchStart", [at]);
+				for (let t = 0; t < ms; t += 90) { await p.waitForTimeout(90); seen.push(await state()); }
+				await T("touchEnd", []);
+				for (let k = 0; k < 6; k++) { await p.waitForTimeout(90); seen.push(await state()); }
+				assert.ok(seen.some((s) => /^HOU/.test(s.act || "")), how + ", the hound is stroked: " + JSON.stringify(seen));
+				assert.ok(!seen.some((s) => s.wheel), how + ", and no wheel of feelings lies over him: " + JSON.stringify(seen));
+			}
+			await p.evaluate(() => __ed.goTown());
+			await p.waitForFunction(() => __ed.ED.mode === "town" && !__ed.ED.hero.act, null, { timeout: 20000 });
+			await p.waitForTimeout(1500);
+			await p.waitForFunction(() => { const b = document.querySelector('.ed-touch-bar [data-act="feel"]'); return b && b.offsetParent && getComputedStyle(b).visibility !== "hidden"; }, null, { timeout: 15000 });
+			const e = await emote.boundingBox();
+			await T("touchStart", [[e.x + e.width / 2, e.y + e.height / 2]]);
+			await p.waitForTimeout(90);
+			await T("touchEnd", []);
+			await p.waitForFunction(() => { const h = __ed.ED.hero; return !!(h.FLS && h.FLS.wheel.open); }, null, { timeout: 4000 });
+			assert.deepEqual(await p.evaluate(() => __ed.game.errors), []);
+			await phone.close();
+		},
+	);
+	await check(
 		"hub",
 		"inside 52in1 the DualSense comes through the hub's channel (AIHubSettings), each extra only while its Settings allow it, never WebHID",
 		async () => {

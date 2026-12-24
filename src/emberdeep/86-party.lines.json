@@ -6,7 +6,8 @@
     "party.raised": "{name} is up again",
     "party.down": "Down",
     "party.wait": "You are down: a friend can raise you",
-    "party.stairs.waiting": "Waiting for {names}"
+    "party.stairs.waiting": "Waiting for {names}",
+    "party.note": "{name}: {text}"
   },
   "notes": {
     "party.fallen": "A notice, in capitals in that player's colour, when one hero of a party of two to four loses all his life while others still fight: he lies on the floor until a friend helps him up. {name} is his short name on the screen (P2: player 2).",
@@ -15,6 +16,7 @@
     "party.raised": "A notice, in capitals, when a fallen hero has been helped back on his feet. {name} is his short name on the screen (P2: player 2).",
     "party.down": "One word beside a small skull, in capitals on the small plate that shows another player's hero, while he lies fallen (he has no life left and waits for help). Not the direction.",
     "party.wait": "Over the skill bar of a player whose own hero lies fallen while his friends still fight: he can do nothing until one of them helps him up.",
+    "party.note": "A notice at the top of the screen that is meant for one player of a party alone, in his colour (P2: SHOULDER CHARGE IS YOURS. ...): {name} is his short name on the screen (P2: player 2), {text} a whole sentence in capitals, from another line.",
     "party.stairs.waiting": "Shown to a hero who stands on the waystone that leads to the next depth, while others of his party are still on their way: it takes everyone down together. {names} are the short names of those it waits for (P2, or P2 and P3)."
   },
   "max": {

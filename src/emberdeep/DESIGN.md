@@ -1357,7 +1357,7 @@ A party's rules (H-1b; 86-party.js and a line each where the thing is; D188 to D
   draws with `HUD_pass(r, h, fn)`. The plates come after the HUD: a row of it that a language's longer or taller words would
   run under them stands right of them (`PTY_beside`, `PTY_clearOf`; the level card's rules too, its `keep`).
 - **What one player must know** goes to him: `heroNote(h, text, color, dur)` is player 1's notice, or rises over a seat's own
-  head; `notify` is everyone's. His prompt is in his half or over his head, named with his own keys (`promptText(s,
+  head (a whole sentence, or one with keys in it, is a notice under his name, in his colour); `notify` is everyone's. His prompt is in his half or over his head, named with his own keys (`promptText(s,
   heroKeys(h))`).
 
 How players join, play and leave (H-2; `85-join.js`, prefix `JOIN_`, over the engine's section 10j; D196 to D202). Alone its

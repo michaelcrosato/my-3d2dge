@@ -2,7 +2,7 @@
 // waiting in the panel where all six are full; the panel lists it from the start and says where it lies, buys no first rank of it, and further ones like any skill's; a respec gives back what he paid and leaves him the art;
 // his key bounces over the slot till he has used it once. Every hero of a party reads for himself; where everybody has it, a chest stands in its place. Whoever is struck or rolls off before the light has gone into him has
 // not read it. No autopilot, no trial hero, no round's hero and no gear knows one.
-import { game, tap, check, note, done } from './lib.mjs';
+import { game, tap, player, check, note, done } from './lib.mjs';
 
 const G = await game({ depth: 1 }), { X, ED } = G, W = G.page.window, A = W.__edArts, P = W.__edSkills || {}, heard = []; let h = G.h; X.BUS.on('read', e => heard.push([e.what, e.id, e.h === ED.hero]), 'global');
 const skill = id => X.REG.skills[id], arts = A.all(), kept = () => JSON.parse(W.localStorage.getItem('my3d2dge:' + X.characterSaveKey(ED.hero.character)) || 'null') || {}, panel = () => X.UI.panels.skills.api, [x, y] = G.open(4);
@@ -41,6 +41,11 @@ await hero(); A.learn(h, 'charge'); { const L = G.L, [t] = A.lies(L, x + 30, y, 
 // ---------- a party ----------
 { const Q = await game({ depth: 1, heroes: 3 }), B = Q.page.window.__edArts, [a, b] = Q.open(5), t = B.tome(Q.L, a, b, 'charge', Math.PI), H = Q.hs; H.forEach((q, i) => { Q.hand(q); Q.put(q, a + Math.cos(i * 2.1) * 17, b + Math.sin(i * 2.1) * 17, 0); }); await Q.step(4); await tap(Q, H[1]); await Q.step(150); const one = H.map(q => B.knows(q, 'charge')); check(JSON.stringify(one) === '[false,true,false]' && t.glow > .9, 'in a party one reads for himself, and it stays lit for the others', [one, t.glow]);
   for (const q of [H[0], H[2]]) { await tap(Q, q); await Q.step(150); } check(H.every(q => B.knows(q, 'charge')) && t.read.length === 3, 'till every one of them has read it', H.map(q => B.knows(q, 'charge'))); await Q.step(90); check(t.glow < .3, 'and is dark then', t.glow); }
+// what a second player whose slots are full is told: a sentence with keys in it, his own, to be read to its end (19-heroes.js heroNote); a word stays over his head
+for (const dev of ['keyboard', 'gamepad', 'touch']) { const Q = await game({ depth: 1, heroes: 2 }), B = Q.page.window.__edArts, NT = Q.page.window.__edUI.feed, [a, b] = Q.open(5), q = Q.hs[1], use = player(Q, q), over = [], P = Q.X.game.particles, was = P.text; q.input.lastDevice = dev; P.text = function (...o) { over.push(String(o[3])); return was.apply(this, o); };
+  const full = q.slots.length === 6 && q.slots.every(Boolean); B.tome(Q.L, a, b, 'charge', Math.PI); Q.put(Q.h, a - 60, b, 0); Q.put(q, a + 17, b, 0); await Q.step(6); use(true); await Q.step(4); use(false); await Q.step(170); const told = NT.top.map(n => n.text), at = NT.top.find(n => /SLOT/.test(n.text));
+  check(full && B.knows(q, 'charge') && !!at && /^P2: /.test(at.text) && !/[{}]/.test(told.concat(over).join()) && at.color === Q.X.party.seatColor(q) && at.dur >= 5 && !over.some(s => s.length > 34), `a second player on ${dev}, his slots full, is told where his art is: in the notices, under his name, in his colour and with his own keys`, [full, told, over, at && at.color]);
+  Q.X.party.heroNote(q, 'NO POTIONS', '#ff8a7a', 1.2); check(over.at(-1) === 'NO POTIONS' && NT.top.every(n => !/POTIONS/.test(n.text)) && NT.quick.length === 0, 'and a word is over his own head still', [over.at(-1), NT.quick.map(n => n.text)]); P.text = was; }
 
 // ---------- a show, a bot, and seeded heroes ----------
 { await hero(); const t = book(120, 0); G.put(h, x - 30, y, 0); h.bot = null; X.bot(true); h.bot.show = true; const n = await G.until(() => A.knows(h, 'charge'), 1500); check(n >= 0, `a show's autopilot walks up to one and reads it (${(n / 120).toFixed(1)} s)`, n); X.bot(false); }
