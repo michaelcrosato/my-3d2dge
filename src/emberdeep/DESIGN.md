@@ -497,7 +497,7 @@ Half of a depth's rooms lie off the way. From the third depth on one or two of w
   is struck (`gateHit`) and laid flat, to the name of who let it fall; a hero is put aside. No foe can lift one. `GAT_opens`, `GAT_drops` work it from elsewhere: a **lever** (`GAT_lever`: by hand, or by any blow), a **plate** (`GAT_plate`: for as long as a hero, a foe, a body or a keg is on it), a **windlass** (`GAT_windlass`: held, `gateWind`).
 - **A sealed door** shows the sign of the depth's own element and as many dark stones as it wants deeds; one that is done near by sends a spark into the next, and with the last the slab goes down and the room is cut out of the rock. `def('deeds', element, ...)` says what counts, and `may` where it could be done at all: a door stands nowhere else. A new element wants a row.
 - **Up on something:** a plinth (`RMB_plinth`) he climbs with a tap: any blow from there is a dive (`24b-step-and-blade.js`). There is no upper floor: his place is his action's. **Cover:** a broken line of low walls before two of the packs that shoot.
-- **For the next room:** letters, a `book`, and a look at it in its depth, from the way and from inside, in the four views: `node tools/move-film.mjs rooms --only <name>-lies`.
+- **For the next room:** letters, a `book`, and a look at it in its depth, from the way and from inside, in the three views: `node tools/move-film.mjs rooms --only <name>-lies`.
 - **Tests:** `node tools/ed-hands-test.mjs gates deeds book book-more book-wire`; films: `node tools/move-film.mjs gates`, `rooms`. Knobs: Physics & world, Rooms and gates.
 
 ### Hands: the opening

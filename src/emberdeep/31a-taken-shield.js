@@ -144,6 +144,6 @@ netFile({ things: { SHD_shield: { lerp: true, read: t => [netR1(t.x), netR1(t.y)
     t.n = clamp(netNum(r[4], 3), 0, 9); const by = r[2] === 2 && r[5] ? netHero(r[5] - 1) : null; if (by) { if (t.by !== by) SHD_wears(by, t); return; } if (t.by) { if (t.by.SHD_on === t) t.by.SHD_on = null; t.by = null; }
     const st = netNum(r[2]); if (t.st !== st) { t.st = st; t.t = 0; if (st === 3) { t.yaw = netNum(r[6]); t.lay = 1; t.vx = Math.cos(t.yaw) * SHD.speed; t.vy = Math.sin(t.yaw) * SHD.speed; t.met = new Set(); } if (st === 1 || st === 4) t.lay = 1; } t.x = r[0]; t.y = r[1]; t.z = r[3]; },
   step(t, dt) { t.t += dt; if (t.st === 0) { t.roll += dt * 9; t.lay = approach(t.lay, 1, dt * 1.7); } else if (t.st === 3) t.roll += dt * 26; else if (t.st === 4 && t.t < .5) t.roll += dt * 14 * (1 - t.t / .5); } } },
-  makers: { SHD_rings: [() => SHD_rings, f => { SHD_rings = f; }] }, local: { hero: ['SHD_upT', 'SHD_blows', 'SHD_hard'], thing: ['roll', 'lay'] } });
+  makers: { SHD_rings: [() => SHD_rings, f => { SHD_rings = f; }] }, local: { hero: ['SHD_upT' /* not words */, 'SHD_blows' /* not words */, 'SHD_hard' /* not words */], thing: ['roll', 'lay'] } });
 /* a handle for tests and tools */
 window.__edShield = { SHD, make: SHD_make, off: SHD_offArm, wears: SHD_wears, throws: SHD_throws, line: SHD_line };

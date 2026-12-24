@@ -50,5 +50,5 @@ console.log('5. a lever, a plate, a windlass');
   G.hold(h, 'interact'); const n = await G.until(() => back > 0, 400); G.hold(h, 'interact', false); check(n > 0 && w.st === 1 && back === 1, `wound in, it is done once (${(n / 120).toFixed(2)} s more)`, [n, back]); await G.step(60); check(w.st === 1 && k === 1 && !(X.hands.useOf(h) && X.hands.useOf(h).thing === w), 'and stays so', [w.st, k]); w.use.dead = true; }
 
 console.log('6. in every view');
-{ let bad = ''; for (const v of ['iso', 'threequarter', 'topdown', 'brawler']) { X.game.setView(v); for (const side of ['N', 'W', 'S', 'E']) { const t = gate(side); K.lever(L, t.x + 40, t.y + 26, 0, { to: [t.x, t.y], shines: true, does() {} }); K.plate(L, t.x - 30, t.y + 34, t); stand(t, 1, 30); K.opens(t); await G.step(50); if (X.game.errors.length && !bad) bad = v + ' ' + side; } } check(!bad, 'drawn without a fault', bad); X.game.setView('iso'); }
+{ let bad = ''; for (const v of ['iso', 'topdown', 'side']) { X.game.setView(v); for (const side of ['N', 'W', 'S', 'E']) { const t = gate(side); K.lever(L, t.x + 40, t.y + 26, 0, { to: [t.x, t.y], shines: true, does() {} }); K.plate(L, t.x - 30, t.y + 34, t); stand(t, 1, 30); K.opens(t); await G.step(50); if (X.game.errors.length && !bad) bad = v + ' ' + side; } } check(!bad, 'drawn without a fault', bad); X.game.setView('iso'); }
 done();

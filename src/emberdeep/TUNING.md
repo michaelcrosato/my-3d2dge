@@ -74,13 +74,15 @@ The Difficulty page (0.25× to 4×) is separate, and still the quickest way to m
 | How fast you level | Progression | `00-core.js` (`SCALE.xpNeed`), `20-hero.js` (`gainXp`) |
 | How hits feel (freeze, shake, knockback) | Physics & world → Feel, Combat → Knockback | `10-combat.js` |
 | What a blade driven into a rune, a nest or a pylon does, how a lantern and a brand burn and are thrown, a sluice, a ride on the wind | Physics & world → Lanterns, water and runes | `48a-hands-a.js` |
+| What a spider on its back takes, what a beast that rolls or is thrown does | Combat → Beasts by hand | `33a-beasts-by-hand.js` |
 | Which blows lay a monster flat, how long it lies there, how long the slain stay | Combat → Falls | `30-foe-falls.js` (`foeFelled`, `corpseLife`) |
 | What a rope bridge bears, who catches the lip, how an ore cart, a chain and a cage hit | Physics & world → Bridges, carts and chains | `48b-hands-b.js` |
 | What the hound does, how many wolves and boars, how long a banner's strength lasts | Physics & world → Wolves, the hound and banners | `54c-hound.js`, `34-fangs.js`, `54d-banner.js` |
 | How many blows a cracked wall takes, how far and how hard a Shoulder Charge goes | Physics & world → Cracked walls and the charge | `48-rooms.js`, `28a-arts.js` |
+| How the Ember Guard, the Shield Ride and Batter work, what a Bulwark’s shield does when it is thrown | Physics & world → Arts you find | `28b-guard.js`, `28c-shield-ride.js`, `28d-batter.js`, `31a-taken-shield.js` |
 | How many rooms made by hand a depth has, what they hold, the ring's waves, the boulder, how hard a gate falls | Physics & world → Rooms and gates | `48c-room-book.js`, `48d-gates.js` |
 | Getting out of the ice, tottering at a brink, lightning between the wet, a boss’s roar, a brazier’s warmth, a blade off a shield | Physics & world → What ails them | `24e-hero-ails.js`, `48b-hands-b.js` (`HNB_brinks`), `30-foe-ails.js` (`AIL_leap`), `54c-braziers.js` |
-| How many packs are not waiting for you, how far they hear and see, what a blow on one at rest is worth | Physics & world → Hands: packs at rest | `33a-at-rest.js` |
+| How many packs are not waiting for you, how far they hear and see, what a blow on one at rest is worth | Physics & world → Packs at rest | `33a-at-rest.js` |
 | Light, darkness and the camera | Physics & world → Light & camera | `90-scenes.js` |
 | How hard the game is for two to four heroes, how a fallen friend is raised | Physics & world → Together | `30-monsters-core.js`, `86-party.js` |
 | A versus match: its heroes, how hard they hit each other, its lives and clock | Physics & world → Versus | `87-versus.js` |
@@ -168,6 +170,9 @@ The rules every hit goes through, for both sides: how much damage rolls vary, ho
 | **Foe throw range** (Throws) | Simple | 120 (40 to 260) | How far you can throw a monster you hold over your head (world units; 16 = one tile). A heavy one goes half as far. |
 | **Speed with a foe held up** (Throws) | Advanced | 0.7× (0.2× to 1×) | How fast you walk with it, as a share of your run (a heavy one: 70% of that). |
 | **Grip on a foe** (Throws) | Advanced | 5 s (0 s to 30 s) | How long you can hold it before it tears itself free. 0 turns lifting off: holding the use button finishes it. |
+| **A spider on its back** (Beasts by hand) | Simple | 1.5× (0× to 6×) | Struck as it crouches to spring or rears up to spit, a spider goes over on its back and lies there kicking, open: your blows do so many times as much to it meanwhile. 0: nothing turns one over. |
+| **A body that rolls** (Beasts by hand) | Simple | 0.9× (0× to 6×) | An eye that is down on the floor goes off like a ball when you strike it, and a swelling bloater when you shove it (any bloater by a kick). This is what the eye does to each monster in its way, in blows of your weapon; the bloater bursts on the first. 0: neither rolls. |
+| **What a thrown beast leaves** (Beasts by hand) | Simple | 0.8× (0× to 6×) | A beast you hurl does where it comes down what is in it: a wisp and an imp go off, a spider’s silk holds fast, a slime sticks to whoever it struck. This is how hard, in blows of your weapon. 0: a body is a body. |
 | **Time in its arms** (Holds and rides) | Simple | 1.5 s (0 s to 5 s) | How long a brute that has you in its arms squeezes before it slams you down, unless you tear yourself out first: press anything, or throw the stick from side to side. 0: nothing takes hold of you. |
 | **What the slam costs** (Holds and rides) | Simple | 1× (0× to 10×) | Scales what it costs you to be slammed down out of a monster’s arms (1 = seven tenths of one of its own blows). 0: nothing but the time on the floor. |
 | **Grip on its back** (Holds and rides) | Simple | 1× (0× to 6×) | How well you hold on to a dazed brute you have climbed: at 1 its third lurch throws you if you never lean against one, its sixth if you always do. 0: nobody climbs anything. |
@@ -312,6 +317,19 @@ The world itself: gravity (falling, lobbed shots, loot bounce), how far knocks p
 | **The ring: how many at a time** (Rooms and gates) | Simple | 6 (1 to 24) | How many monsters the first wave in the ring has. Each wave after it has one more. |
 | **What the boulder does to you** (Rooms and gates) | Simple | 0.35× (0× to 1×) | The share of your life the boulder in the idol’s passage takes if it runs you over. Roll through it, step into a niche, or be faster. |
 | **What it does to them** (Rooms and gates) | Simple | 9× (0× to 40×) | What that boulder does to a monster it rolls over, in blows of your weapon. |
+| **Ember Guard: time to parry** (Arts you find) | Simple | 0.17 s (0 s to 0.6 s) | A blow or a shot that lands so soon after you raise the guard is parried: it costs no ember, the striker is thrown open and the shot goes back. 0: the guard only stops them. |
+| **Ember Guard: who kneels to a parry** (Arts you find) | Simple | 0.6× (0× to 1×) | A monster with no more than this share of its life left goes to its knees when you parry it, and can be finished (a champion at half of that). 0: a parry only throws it open. |
+| **Ember Guard: a shot sent back** (Arts you find) | Simple | 2.2× (0× to 15×) | What a parried bolt or bone does to whoever let it go, in blows of your weapon. |
+| **Ember Guard: ember a blow costs** (Arts you find) | Simple | 14 (0 to 60) | What the heaviest blow takes out of your ember when it stops on the guard; a light one takes a third of that. Without enough of it the guard is beaten down. |
+| **Ember Guard: walking behind it** (Arts you find) | Advanced | 0.5× (0× to 1×) | How fast you walk with the guard up, as a share of your run. |
+| **Ember Guard: bash** (Arts you find) | Simple | 0.9× (0× to 10×) | What the blow out of the guard does, in blows of your weapon. It throws the first before you off its feet. |
+| **Shield Ride: how far** (Arts you find) | Simple | 170 (40 to 600) | How far the shield carries you over stone if nothing stops it (world units; 16 = one tile). On ice, on water and down a gust it goes twice as far. |
+| **Shield Ride: bowled over** (Arts you find) | Simple | 1.1× (0× to 10×) | What it does to each monster you ride down, in blows of your weapon. |
+| **Shield Ride: cut in passing** (Arts you find) | Simple | 0.7× (0× to 10×) | What your blade does to whoever stands beside your way, in blows of your weapon. |
+| **Batter: what it does** (Arts you find) | Simple | 2× (0× to 15×) | What a skull, the head of a crystal or a slime does to whoever it meets when you have struck it across the room, in blows of your weapon. |
+| **Batter: a shot struck back** (Arts you find) | Simple | 3× (0× to 15×) | What a bolt or a bone does to whoever it meets when you have struck it back, in blows of your weapon. |
+| **Batter: shots near you** (Arts you find) | Simple | 0.45× (0.1× to 1×) | How fast the monsters’ shots go near you while you have the blade drawn back, so that you can meet them. 1: as fast as ever. |
+| **A Bulwark’s shield, thrown** (Arts you find) | Simple | 2.4× (0× to 20×) | What a shield you have taken off a Bulwark does to everybody in the line you throw it along, in blows of your weapon. On your arm it takes three blows for you. |
 | **Lightning between the wet** (What ails them) | Simple | 0.5× (0× to 1×) | Whoever comes out of the water is wet for a few seconds, monsters and heroes: lightning that strikes one of them always shocks it and leaps on to the next wet one near, for this share of the blow, and on from there. 0: it does neither (in floodwater the water still carries it). |
 | **Tottering at a brink** (What ails them) | Simple | 0.55 s (0 s to 2 s) | How long a monster with a person’s body totters when a shove leaves it on the very edge of a drop: any touch then, a blow or your shoulder, sends it over. 0: it stands there as anywhere. |
 | **Shaking yourself out of the ice** (What ails them) | Simple | 0.1 s (0 s to 0.6 s) | Frozen, each time you throw the stick to its other side, and each button you press, takes so much off the time you stand in the ice (.6 seconds in all). 0: you wait it out. |
@@ -319,12 +337,12 @@ The world itself: gravity (falling, lobbed shots, loot bounce), how far knocks p
 | **A brazier’s warmth** (What ails them) | Simple | 25 s (0 s to 120 s) | In the Rime Deep a blue brazier struck with fire, or lit by hand, burns red: whoever is knocked, thrown or slides through it catches fire. And where foes of frost are about, or have chilled you, kneel to it, and for so long no chill takes hold of you. 0: the braziers are only light. |
 | **A blade off a shield** (What ails them) | Advanced | 0.2 s (0 s to 1 s) | How long your blade is thrown back when a Bulwark takes it on its shield. You walk on as you like, and what you press meanwhile waits for it: then the combo goes on, and its last blow, as any heavy one, breaks the guard. 0: it swings through as if nothing had stopped it. |
 | **How fast great gears turn** (Shapes) | Simple | 60 u/s (0 to 240) | In the works (depth 9 and deeper ones shaped like it) the floor is three gears that turn and carry whoever stands on them: this is how fast their rims go, and the nearer the middle the slower (your own run is about 90). 0 stops them. |
-| **Packs at rest** (Hands: packs at rest) | Simple | 0.22× (0× to 1×) | How many of a depth’s packs are not waiting for you: they sit round a fire, sleep, talk, one of them on watch. They have to hear or see you first. 0 turns it off. Takes hold from the next level. |
-| **How far they hear you run** (Hands: packs at rest) | Simple | 80 (0 to 400) | How far off a pack at rest hears your steps at a run (world units; 16 = one tile). At a walk it hears nothing. |
-| **How far the watch sees** (Hands: packs at rest) | Simple | 96 (0 to 400) | How far the one on watch sees down the cone on the floor before it. Who sits by a fire sees half as far. |
-| **How long they take to start up** (Hands: packs at rest) | Advanced | 1× (0.2× to 5×) | How long a pack that has been woken scrambles for its feet and its weapons (about half a second) before it fights. |
-| **A blow on one at rest** (Hands: packs at rest) | Simple | 1.5× (1× to 10×) | How much more a blow does to a monster that is at rest, or not yet on its feet. |
-| **What a pack taken at rest leaves** (Hands: packs at rest) | Simple | 1× (0× to 1×) | How likely a pack that is slain before any of it gets on its feet leaves an item and gold, as a Warden that never rang does. 0: neither. |
+| **Packs at rest** (Packs at rest) | Simple | 0.22× (0× to 1×) | How many of a depth’s packs are not waiting for you: they sit round a fire, sleep, talk, one of them on watch. They have to hear or see you first. 0 turns it off. Takes hold from the next level. |
+| **How far they hear you run** (Packs at rest) | Simple | 80 (0 to 400) | How far off a pack at rest hears your steps at a run (world units; 16 = one tile). At a walk it hears nothing. |
+| **How far the watch sees** (Packs at rest) | Simple | 96 (0 to 400) | How far the one on watch sees down the cone on the floor before it. Who sits by a fire sees half as far. |
+| **How long they take to start up** (Packs at rest) | Advanced | 1× (0.2× to 5×) | How long a pack that has been woken scrambles for its feet and its weapons (about half a second) before it fights. |
+| **A blow on one at rest** (Packs at rest) | Simple | 1.5× (1× to 10×) | How much more a blow does to a monster that is at rest, or not yet on its feet. |
+| **What a pack taken at rest leaves** (Packs at rest) | Simple | 1× (0× to 1×) | How likely a pack that is slain before any of it gets on its feet leaves an item and gold, as a Warden that never rang does. 0: neither. |
 | **Darkness** (Light & camera) | Simple | 1× (0× to 6×) | Scales each place’s ambient light. Higher shows more of the level outside torchlight; 0 is pitch black. |
 | **Camera smoothing** (Light & camera) | Advanced | 0.18 s (0 s to 1 s) | How long the camera takes to catch up with you. 0 locks it on you. |
 | **Map reveal radius** (Light & camera) | Advanced | 1× (0.3× to 5×) | How much of the map around you is uncovered as you explore (9 tiles). |

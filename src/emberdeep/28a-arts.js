@@ -2,7 +2,7 @@
  * ARTS: skills nobody can buy with a level (docs/HANDOFF-HANDS.md, B3 and A6; DESIGN.md, Hands: rooms and arts). They are new ways to move, not bigger numbers, and they are found: a tome holds each.
  *
  * 1. AN ART is an entry of REG.skills (25-skills-core.js) like any other, with
- *      art       { lies: a line, where one that is not known is said to lie (the skills panel says it) }
+ *      art       { lies: a line, where one that is not known is said to lie (the skills panel says it), waits: true while no depth has its tome yet: nobody is told of it, and only Tools and the shows have it }
  *      noAuto, noRank: true   the autopilot learns none by itself, and no gear raises one: so what seeded heroes learn and wear (versus' trial heroes, 52in1's, the clips') is what it was
  *    h.arts, in his save, lists what he has read. ART_knows(h, id): is it his (read, or given a rank by Tools); ART_all(): every art there is. Once known it is ranked, given a rune and mastered with points as
  *    any skill is; its first rank was free, so no respec takes it.
@@ -18,8 +18,8 @@
 const ART_all = () => Object.values(REG.skills).filter(S => S.art), ART_LIGHT = '#ffc46a', ART_PALE = '#fff3cc';
 /** is art id hero h's */
 const ART_knows = (h, id) => !!h && ((!!h.arts && h.arts.includes(id)) || !!(h.skills && h.skills[id] && h.skills[id].rank));
-/** is it told of in his skills panel: it is his, or it lies where he may go: not in a round of 52in1, a world shared over it or versus, where no depth has it (59-opening.js) */
-const ART_found = (h, id) => ART_knows(h, id) || !(ED.round || ED.net || PTY.vs);
+/** is it told of in his skills panel: it is his, or it lies where he may go: not in a round of 52in1, a world shared over it or versus, where no depth has it (59-opening.js), nor one that waits for its place */
+const ART_found = (h, id) => ART_knows(h, id) || !(REG.skills[id].art.waits || ED.round || ED.net || PTY.vs);
 /** hero h has it from now on: in the first slot that is empty, the third before the others. Returns that slot, or -1: it waits in the panel */
 function ART_learn(h, id) {
   if (!h.arts) h.arts = []; if (!h.arts.includes(id)) h.arts.push(id); if (!PRG_base(h, id)) h.skills[id] = { rank: 1 };

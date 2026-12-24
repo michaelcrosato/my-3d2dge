@@ -380,11 +380,11 @@ function RST_flame(r, x, y, z, t, k = 1) { L.add(x, y, z + 3, 40 * k, .6 * (.94 
 function RST_candle(r, P, T) { const c = Math.cos(T.f), s = Math.sin(T.f); RST_flame(r, T.x + s * 6.4, T.y - c * 6.4, 11.9 * MOV_tall(r.view), game.time + T.x, 2.1); }
 
 /* ---------- laying them out ---------- */
-/** the packs that could rest: no rare's, nobody's who has something to do already, and none that stands by a rune circle: that crowd is there to be led into it. One
+/** the packs that could rest: no rare's, nobody's who has something to do already, none that has planted its banner (54d-banner.js), and none that stands by a rune circle: that crowd is there to be led into it. One
  *  that a cage hangs over (48b-hands-b.js) has it over its fire (g.cage) */
 function RST_groups() {
   const runes = (ED.L && ED.L.runes) || [], cages = ED.L ? ED.L.things.filter(t => t.kind === 'HNB_cage' && !t.dead) : [], led = g => { const [x, y] = RST_mid(g); return runes.some(q => Math.hypot(q.x - x, q.y - y) < (q.r || 20) + RST.runes); };
-  const M = new Map(); for (const m of ED.foes) if (m.pack && m.alive && !m.boss) (M.get(m.pack) || M.set(m.pack, []).get(m.pack)).push(m); const all = [...M.values()].filter(a => a.length > 2 && a.every(m => !m.act && m.elite < 2 && !m.arch.noPack && !m.arch.takedown && (m.build === 'rig' || m.build === 'blob' || m.build === 'crawler')) && !led(a));
+  const flown = new Set(((ED.L && ED.L.BAN) || []).map(t => t.pack)), M = new Map(); for (const m of ED.foes) if (m.pack && m.alive && !m.boss && !flown.has(m.pack)) (M.get(m.pack) || M.set(m.pack, []).get(m.pack)).push(m); const all = [...M.values()].filter(a => a.length > 2 && a.every(m => !m.act && m.elite < 2 && !m.arch.noPack && !m.arch.takedown && (m.build === 'rig' || m.build === 'blob' || m.build === 'crawler')) && !led(a));
   for (const g of all) { const [x, y] = RST_mid(g); g.cage = cages.find(q => Math.hypot(q.x - x, q.y - y) < 60) || null; } return all;
 }
 /** what stands on the floor of a depth, by squares of 64 (o.of), so that a place is asked for what is near it alone: some thousand places are looked at for a depth's packs. Taken anew for each camp: the one before has put down its own */
