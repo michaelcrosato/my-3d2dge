@@ -248,11 +248,12 @@ function HLD_runs(p, dt, own) {
 }
 /** a step of the ride: first the mount goes where he leans, its figure with it, then he (the engine's section 31, THE ORDER); by whichever of the two is still in it */
 function HLD_ridden(p, dt) {
-  if (p.over) return false; const { h, m, E0: R, far } = p; p.t += dt;
+  if (p.over) return false; const { h, m, S, E0: R, far } = p; p.t += dt;
   if (p.its) HLD_runs(p, dt, dt * foeClock(m));
-  if (!p.his) return false; h.inv = Math.max(h.inv, R.phase === 'on' ? 0 : .1); if (!far && R.phase === 'on' && R.grip < .02) HLD_flings(p); const q = HLD_asks(p), on = HLD_sized(p, () => R.update(dt, HLD_bot(h) ? HLD_botRides(p, dt) : { move: q.move, attack: !far && (q.slot || q.on) }));
+  if (!p.his) return false; h.inv = Math.max(h.inv, R.phase === 'on' ? 0 : .1); if (!far && R.phase === 'on' && R.grip < .02) HLD_flings(p); const q = HLD_asks(p); if (S.stabbed) p.wants = q.slot ? 1.4 : (p.wants || 0) - dt; const on = HLD_sized(p, () => R.update(dt, HLD_bot(h) ? HLD_botRides(p, dt) : { move: q.move, attack: !far && (q.slot || q.on || p.wants > 0) }));   // (wants: on a boss, where the stabs are what he is up there for, one pressed in the middle of a lurch waits for its end)
+ 
   if (R.landed) { sfxAt('hnd_grip', h, { pitch: .8 }); handsEvent('mounted', { h, on: m }); shake(1.5); P.dust(m.x, m.y, 0, 8, { speed: 40 }); }
-  if (R.stabbed && !far && p.its) HLD_stabs(p); if (R.phase === 'on') rumbleGrip(h, R.grip); if (p.over) return false;
+  if (R.stabbed) p.wants = 0; if (R.stabbed && !far && p.its) HLD_stabs(p); if (R.phase === 'on') rumbleGrip(h, R.grip); if (p.over) return false;
   if (ED.net === 'client' && h.NET_hn !== p.hurt) { p.hurt = h.NET_hn; HLD_jolts(p, h.hitA === undefined ? h.facing : h.hitA + Math.PI); }   // (a bolt has met him: the host has said so)
   if ((q.dodge || q.use) && !far && R.phase === 'on') HLD_leaps(p); if (R.phase === 'out' && !p.off) { p.off = R.why; HLD_isOff(p); }
   HLD_told(p); if (!on) HLD_down(p); return on;
@@ -516,8 +517,10 @@ window.__edHold = { paint: HLD_paint, open: HLD_open, pic: HLD_one, joined: HLD_
 // kind, grab, then, creep, shove: the engine's (E.Hold, section 31); at: where it has him (a function of the foe), if not where its hands are. wind, lock: how long its arms stand open, and for how long before the end it no longer turns; reach, half, turn: how far, how wide, how fast it turns
 // meanwhile; lunge: [speed, seconds], what it comes on by at the end of that (it is painted that much longer); miss: how long its arms are shut on nothing; bite, blow: what the grab and the slam cost him, of its own blow; tug: how much of the hold [a press, a throw of the stick to a side]
 // tears off; skip: so much of the grab has gone by as it has him; after: how long it reels when he has torn himself out
+// moves(m, p, dt): a body the hold has to move itself; freed(m, p): what becomes of it as he has torn himself out of it (true: that is all; left out: it is dazed, for after)
 /** a haymaker of its left arm */
 const HLD_LEFT = Object.assign({}, E.MOVES.haymaker, { hand: 'L', a0: -2.1, a1: .5, twist: -1.6 });
+// pace (1): times TUNE.ridePace; stab(p), stabbed(p): what a stab is worth, in his blows, and what else comes of one (the bosses', 35a-boss-rides.js)
 // open: may he climb it now; onto, seat: the engine's (section 31); turn: how fast it turns, radians a second; first, every: seconds to its first lurch, and between two; k: how hard they are (each harder), notch: what one costs him of his grip who does nothing, and tire: each of them, lean as he may; heave: how much of its pace it keeps in one, swerve: how fast it comes round meanwhile the way he leans with it, radians a second; swing: its blow to the left, and to the right, reach, half: how far and wide;
 // crash: from how fast on a wall hurts it; brink: how long it teeters; bolt: how long it runs on when he has leapt; daze: and stands dazed, where a wall has stopped it; rest: how long it stands having thrown him; rests: how long before anybody gets up on it again; stabTime: how long a stab takes
 def('mounts', 'brute', { open: m => !!m.act && (m.act.name === 'dazed' || m.act.name === 'reeling'), onto: 'neck', turn: 4.2, first: .7, every: .55, k: .75, notch: .26, tire: .17, heave: .65, swerve: .7, swing: [HLD_LEFT, E.MOVES.haymaker], reach: 34, half: 1.5, crash: 55, brink: .5, bolt: .8, daze: 1.4, rest: .5, rests: 5, stabTime: .5 });

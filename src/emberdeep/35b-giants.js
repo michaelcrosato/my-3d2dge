@@ -31,10 +31,9 @@ const BRD_BITS = {
     const sk = E.tones(S.col), mt = E.tones('#c8ccd8'), c = Math.cos(S.spin), n = Math.sin(S.spin) * .55, at = (a, b) => [X + (a * c - b * n) * sc, Y + (a * n + b * c * .55) * sc], A0 = at(-9, 0), B = at(-1, 3), C = at(6, 0), D = at(19, 5);
     px.line(G, C[0], C[1] + 1, D[0], D[1] + 1, '#140c1c', 3); px.line(G, C[0], C[1], D[0], D[1], mt.base, 2); px.line(G, C[0], C[1] - 1, D[0], D[1] - 1, mt.hi, 1); BST_limb(G, A0, B, 2.4 * sc * .7, 2 * sc * .7, sk, false, '#140c1c'); BST_limb(G, B, C, 2 * sc * .7, 1.6 * sc * .7, sk, false, '#140c1c'); px.disc(G, A0[0], A0[1], 1.6 * sc, '#6a1e2a'); } }
 };
-/** what of a giant's, struck off it at (x, y, z), goes flying the way a, hops, rolls and lies there for as long as the place lasts (one of NET_MAKERS: every copy sees it. what: a name of BRD_BITS, and no other: it may come from the wire) */
+/** what of a giant's, struck off it at (x, y, z), goes flying the way a, hops, rolls and lies there for a minute (one of NET_MAKERS: every copy sees it. what: a name of BRD_BITS, and no other: it may come from the wire) */
 function BRD_flies(what, x, y, z, a, col = '#8a7a8a', v = 62) {
   const B = Object.hasOwn(BRD_BITS, what) ? BRD_BITS[what] : null; if (!B) return; const c = Math.cos(a), s = Math.sin(a), M = ED.L && ED.L.map, o = { tip: 1, spin: a, lit: 1, col, still: false }; let X0 = x, Y0 = y, z0 = z * MOV_tall(game.view), vz = 95, sp = v, turn = 0;   // (from as high as it is drawn there)
- 
   sfxAt('hnd_parry', { x, y }, { pitch: .7 });
   FX.visual(60, (r, u, f) => {
     if (!r.visible(X0, Y0, z0, 30, 40, 30)) return; const fade = u > .96 ? (1 - u) / .04 : 1; o.lit = B.lit ? clamp(1 - f.t / B.lit, 0, 1) : 0; r.shadow(X0, Y0, B.r, .4 * fade);
@@ -54,7 +53,7 @@ def('giants', 'cinderking', {
   goesOut(m) { sfxAt('hnd_fire', m, { pitch: .5 }); BRD_kingSmokes(m, 11, 12, 60); for (let i = 0; i < 12; i++) P.add({ kind: 'ember', x: m.x + (Math.random() - .5) * 16, y: m.y + (Math.random() - .5) * 16, z: 14 + Math.random() * 40, vx: (Math.random() - .5) * 60, vy: (Math.random() - .5) * 60, vz: 20 + Math.random() * 40, drag: 2, max: .8, color: '#ff8a3a' }); },
   pants(m, dt) { if (Math.random() < dt * 5) BRD_kingSmokes(m, 1, 24, 44); if (Math.random() < dt * 4) P.add({ kind: 'ember', x: m.x + (Math.random() - .5) * m.r, y: m.y + (Math.random() - .5) * m.r, z: 20 + Math.random() * 20, vz: 14, drag: 1, max: .8, color: '#c84a1a' }); },
   /** somebody is up on him: he calls his dead to have him off, for as long as he has his crown; and they stand where his own blade goes */
-  mounted(m, h) { if (m.BRD_x) return; const S = BOS_kingSpots(m, 3 + m.phase, { x: m.x, y: m.y }, .8); sfxAt('bos_roar', m, { vol: .5, pitch: 1.2 }); game.after(.8, () => { if (m.alive && ED.boss === m) BOS_kingRaise(S); }); void h; },
+  mounted(m) { if (m.BRD_x) return; const S = BOS_kingSpots(m, 3 + m.phase, { x: m.x, y: m.y }, .8); sfxAt('bos_roar', m, { vol: .5, pitch: 1.2 }); game.after(.8, () => { if (m.alive && ED.boss === m) BOS_kingRaise(S); }); },
   /** a vent he strides over goes off under him */
   rides(m, p) { if (p.v < 20 || ED.net === 'client') return; for (const v of ED.L.things) if (v.kind === 'vent' && v.prime && (v.st === 'idle' || v.st === 'warn') && !(v.cool > 0) && Math.hypot(v.x - m.x, v.y - m.y) < 13) { v.st = 'warn'; v.t = Math.max(v.t, BOS_VENT_WARN - .1); v.src = p.h; } },
   /** into a wall: a stab's worth. Into his own throne: it is the end of the ride, and of the throne */

@@ -526,7 +526,7 @@ function netFoes(dt) {
  *  listed runs its own update and is numbered for its going alone. A new kind of thing is filed from its own part (netFile({ things }): 17-hands.js; tools/hub-sim.mjs --census names what is
  *  not). What a player's own copy has just done to one (a use's press) it keeps for .8 s before the record has its say again */
 const NET_THING = {
-  deco: { still: true }, galevent: { still: true }, windmark: { still: true }, MOV_rope: { still: true }, MOV_post: { still: true }, throne: {},
+  deco: { still: true }, galevent: { still: true }, windmark: { still: true }, MOV_rope: { still: true }, MOV_post: { still: true }, throne: { read: t => [t.broken ? 1 : 0], put(t, r) { t.broken = r[0] ? 1 : 0; if (t.broken) t.heat = t.flare = 0; } },
   // a keg: where it stands, flies or is carried; 0 at rest, 1 lit, 2 in a hero's hands (who), 3 thrown (its height)
   keg: { lerp: true,
     read: t => [netR1(t.x), netR1(t.y), t.heldBy ? 2 : t.MOV_fly ? 3 : t.fuse >= 0 ? 1 : 0, t.heldBy ? t.heldBy.pid : t.MOV_fly ? netR1((MOV.flying.find(f => f.k === t) || { z: 0 }).z) : 0],

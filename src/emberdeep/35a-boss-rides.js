@@ -178,7 +178,7 @@ function BRD_atop(Q, at) {
       if (st >= 0 || (!Q.far && (basic || down))) { h.slotQ = null; if (st < 0) { st = Math.max(st, 0); struck = false; } }
       if (st < 0) { st = Math.min(0, st + dt) || -1e-9; this.rig = { pair: 'pin' /* not words */, pairU: .19, expr: 'angry' }; if (st > -.001) st = -1e-9; return true; }
       st += dt / (BRD_STAB / Math.max(.6, h.attackSpeed || 1)); this.rig = { pair: 'pin' /* not words */, pairU: st < .5 ? lerp(.19, .5, st * 2) : lerp(.5, .72, (st - .5) * 2), expr: st > .4 ? 'shout' : 'angry' };
-      if (st >= .45 && !struck) { struck = true; if (!Q.far) BRD_hews(Q); if (h.act !== this) return true; } if (st >= 1) st = -1e-9; return true;
+      if (st >= .45 && !struck) { struck = Q.struck = true; if (!Q.far) BRD_hews(Q); if (h.act !== this) return true; } if (st >= 1) st = -1e-9; return true;
     },
     end() { if (Q.his) { Q.his = false; if (Q.its) Q.its.by = null; } } }));
   return act;
@@ -252,6 +252,17 @@ function BRD_bar(g, x, y, w, m) {
   if (!m.BRD || !BRD_row(m) || !(TUNE.bossSpent > 0) || PTY.vs || (m.BRD_b >= 1 && !m.act)) return; const up = m.act && m.act.name === 'ridden', N = TUNE.bossStabs, k = up ? clamp(1 - m.BRD_n / N, 0, 1) : m.act && BRD_ACTS[m.act.name] ? 0 : clamp(m.BRD_b, 0, 1), hot = !up && k <= 0 && !game.reduceMotion && Math.sin(game.time * 14) > 0;
   px.rect(g, x - 1, y, w + 2, 4, '#0c0818'); px.rect(g, x, y + 1, w, 2, hot ? '#4a6a34' : '#24301e'); if (k > 0) px.rect(g, x, y + 1, Math.round(w * k), 2, HLD_RIDE); if (up) for (let i = 1; i < N; i++) px.rect(g, x + Math.round(w * i / N), y + 1, 1, 2, '#0c0818');
 }
+/** the slot his attack is in, or 0 */
+const BRD_slot = h => { const i = SLOT_ACTS.findIndex((q, k) => BRD_basic(h, k)); return i < 0 ? 0 : i; };
+/** what there is to do up there, without a word: the cap of his attack's key over the two of them, a blade by touch, between two lurches, until he has struck; and the same as it lies under him */
+BUS.on('draw', ({ r }) => {
+  if (MOV.off || UI_bare()) return;
+  for (const h of viewHeroes(r)) {
+    const a = h && h.act, p = a && a.pair, m = p && p.m; if (!m || !m.alive || !m.BRD || h.net || (h.bot && !h.bot.manual) || !(p.kind === 'ride' /* not words */ ? !p.over && p.E0.phase === 'on' && !p.fist && !(p.brink > 0) && !p.wounds : p.kind === 'atop' /* not words */ && a.landed && !p.struck) || !r.visible(m.x, m.y, m.z, 20, 20, 90)) continue;
+    const I = heroKeys(h), key = !I || ctlDevice(I) === 'touch' ? '' : keyLabel(SLOT_ACTS[BRD_slot(h)], true, undefined, I), z = p.kind === 'ride' /* not words */ ? foeCrown(m, r.view) + 6 : (h.z || 0) * (m.rig ? MOV_tall(r.view) : 1) + (h.head || 26) + 4;
+    r.overlay(g => { const [x, y] = r.w(p.kind === 'ride' /* not words */ ? m.x : h.x, p.kind === 'ride' /* not words */ ? m.y : h.y, z), b = game.reduceMotion ? 0 : Math.round(Math.abs(Math.sin(game.time * 6)) * 2); EXE_key(g, x, y - 13 - b, key, '#ff8a4a'); });
+  }
+});
 /** how much of its fire a boss has, 1 all, 0 none: it goes out as it is spent, and comes back while somebody rides it (each copy's own, eased) */
 const BRD_fire = m => (m.BRD_f === undefined ? 1 : m.BRD_f);
 
