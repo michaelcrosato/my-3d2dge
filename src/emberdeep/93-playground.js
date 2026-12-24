@@ -1266,7 +1266,7 @@ function stationLine() {
 /** the prompt over the legend: what the use button would do, as the game's prompt says it ('[E] Open the chest'; by
  *  touch the verb alone), else how to do the station's move; above the touch buttons by touch. -> its top */
 function pgPrompt(g, W0, H, top) {
-  const id = usePrompt(), ride = id && south('how'), line = id ? null : stationLine(), own = !id && PS.place === 'yard' && south('tells'), how = !own ? line : own === true ? null : TX('playground.' + own); if (!id && !how) return top;   // (ride: on a thing he drives, how it is driven, over what gets him off it)
+  const id = usePrompt(), ride = id && south('how'), line = id ? null : stationLine(), own = !id && south('tells'), how = !own ? line : own === true ? null : TX('playground.' + own); if (!id && !how) return top;   // (ride: on a thing he drives, how it is driven, over what gets him off it)
   const s = id ? promptText(TX('playground.prompt.' + id, howVals())) : keysIn(how), F = UI.frame, lh = UI_lh(10), f = { align: 'center', shadow: '#05040a', outline: '#0c0818' };
   const side = TOUCH.el && F.actL > 0, w0 = side ? F.actL - 4 : W0, rows = t => E.font.width(t) <= w0 - 12 ? [t] : E.font.wrap(t, w0 - 12).slice(0, 2), H0 = ride ? rows(keysIn(TX('playground.' + ride))) : [], R = [...H0, ...rows(s)], y = top - 3 - R.length * lh, cx = Math.round(w0 / 2);   // (by touch: the room left of the touch buttons, at the foot)
   R.forEach((l, i) => UI_say(g, l, cx, y + i * lh, id && i >= H0.length ? '#ffffff' : '#e8e0f8', f));
@@ -4661,7 +4661,7 @@ function guestStep(p, dt, still) {
 const SEATS = GUESTS.filter(G => !G.stage).map(G => G.seat);
 /** how far that is now, in pixels of the screen: [to the right, up is below 0] */
 function leanTo() {
-  const v = game.view, W = game.screen.W, H = game.screen.H, F = UI.frame, o = v.p(mover.x, mover.y, 16 + Math.max(0, mover.z) * eyeUp()), P = SEATS.map(q => v.p(q[0], q[1])), X = P.map(q => q[0] - o[0] + W / 2), foot = Math.max(...P.map(q => q[1])) - o[1] + H / 2 + 3, l = F.l + 12, r = W - F.r - 12, a = Math.min(...X), b = Math.max(...X);
+  const v = game.view, W = game.screen.W, H = game.screen.H, F = UI.frame, o = v.p(mover.x, mover.y, pictureUp()), P = SEATS.map(q => v.p(q[0], q[1])), X = P.map(q => q[0] - o[0] + W / 2), foot = Math.max(...P.map(q => q[1])) - o[1] + H / 2 + 3, l = F.l + 12, r = W - F.r - 12, a = Math.min(...X), b = Math.max(...X);
   const head = v.p(mover.x, mover.y, mover.z)[1] - o[1] + H / 2 + E.charView(v).bz * 35 * (mover.size || 1), up = Math.min(0, Math.max(H - F.b - (byTouch() ? 6 : 26) - foot, F.t + 12 - head)), side = a < l && b > r ? (l + r - a - b) / 2 : a < l ? l - a : b > r ? r - b : 0;
   return [E.clamp(side, l + 30 - W / 2, r - 30 - W / 2), up];
 }
@@ -7796,7 +7796,7 @@ function bodyDraw(r, P, z) { const m = P.m; if (!r.visible(m.x, m.y, m.z, 40, 40
 /** he is put where he belongs: at rest, and nothing begun */
 function putAt(P, x, y, facing, z = 0) { const m = P.m; if (m.action && !m.action.done) m.action.cancel(); if (m.heldBy) { m.heldBy = null; } Object.assign(m, { x, y, z, vx: 0, vy: 0, vz: 0, facing, onGround: true, downed: false, lying: null, stun: 0, fallen: false, limp: 0, inHazard: false }); m.lastSafe = { x, y, z }; P.lift = 0; P.rig.snap && P.rig.snap(m.rigState()); }
 /** is a place out of the picture, with a margin: where somebody may be put with nobody seeing */
-const unseen = (x, y) => { const v = game.view, p = v.p(x - mover.x, y - mover.y, 0), c = v.p(0, 0, 16 + Math.max(0, mover.z) * .6); return Math.abs(p[0] - c[0] - LEAN.x) > game.W / 2 + 40 || Math.abs(p[1] - c[1] - LEAN.y) > game.H / 2 + 60; };   // (from the picture's middle, wherever that leans to)
+const unseen = (x, y) => { const v = game.view, p = v.p(x - mover.x, y - mover.y, 0), c = v.p(0, 0, pictureUp()); return Math.abs(p[0] - c[0] - LEAN.x) > game.W / 2 + 40 || Math.abs(p[1] - c[1] - LEAN.y) > game.H / 2 + 60; };   // (from the picture's middle, wherever that leans to)
 /** the way that runs across the view, on the ground: two who meet along it are both seen */
 const acrossView = () => { const g = game.view.screenDirToGround(1, 0); return Math.atan2(g[1], g[0]); };
 let co = null;   // the company as it stands: { traveller, child, lad, cook, slime: the road's, hug: the villager's and the child's, bridge, pull: who holds the use button down, on what }
