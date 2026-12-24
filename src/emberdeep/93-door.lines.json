@@ -1,0 +1,12 @@
+{
+  "lines": {
+    "door.coming": "The playground is on its way",
+    "door.back": "Back",
+    "door.away": "The playground can't be reached now"
+  },
+  "notes": {
+    "door.coming": "Alone on a dark screen under the game's name, over a moving bar, while the Playground (the Gallery's yard and side course, where every move can be tried) is being loaded: a moment on most devices, some seconds on a slow connection.",
+    "door.back": "A button on that screen, under the bar: the player thinks better of it, and is back where they came from, the main menu or the Gallery (the game's showcase).",
+    "door.away": "A notice over the main menu or the Gallery for four seconds, in capitals: the player chose the Playground, which has to be loaded first, and there is no internet connection or no answer. Everything else goes on as it was."
+  }
+}

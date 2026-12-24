@@ -149,7 +149,7 @@ const MENU_ROWS = {
         [{ kind: 'go', label: TX('menu.diff.reset'), go: () => { settingsReset(); menuSay(TX('menu.diff.reset_done')); } }]);
   },
   tools: tab => devToolRows(tab),
-  tuning: sec => devTuneRows(sec),
+  tuning: (sec, all) => devTuneRows(sec, all),
   help: tab => ({ keys: menuKeysRows, guide: menuGuideRows, about: menuAboutRows })[tab]()
 };
 const menuDiffOf = k => k.startsWith('hero') ? 'hero' : k.startsWith('foe') || k === 'density' ? 'monsters' : 'world';
@@ -191,17 +191,28 @@ const menuAboutRows = () => [
   { kind: 'go', label: TX('menu.help.copy'), help: TX('menu.help.copy.about'), go: () => menuCopy(E.diagnose(game).short, TX('menu.help.copied')) }
 ];
 
-/* ---------- the search: the rows of every page that hold the words, under their page's name; the inspectors' monsters, bosses, items and skills by name ---------- */
+/* ---------- the search: the pages of that name, then the rows of every page that hold all the words, under their page's name; the inspectors' monsters, bosses, items and skills by name. What a player calls by another
+   word is found too (menu.search.also) ---------- */
 const menuRowText = r => [r.label, RWS_say(r.help), RWS_say(r.keys), r.group, r.key, r.kind === 'pick' && !r.many ? RWS_opts(r).map(o => o[1]).join(' ') : '', r.items ? r.items.map(i => i.label + ' ' + (RWS_say(i.help) || '')).join(' ') : ''].filter(Boolean).join(' ').toLowerCase();
+/** [[what may be typed ...], [the rows' own words for it ...]] of each */
+const MENU_ALSO = TX('menu.search.also').toLowerCase().split(';').map(s => s.split(':').map(t => t.split(',').map(w => w.trim()).filter(Boolean)));
+/** does a text hold what is looked for: all its words, or the game's own word for it */
+function menuAsks(q) {
+  const words = q.split(/\s+/), ours = MENU_ALSO.filter(([said]) => said.some(w => w === q || w + 's' === q || (q.length > 2 && w.startsWith(q)))).flatMap(([, own]) => own || []);
+  return text => words.every(w => text.includes(w)) || ours.some(w => text.includes(w));
+}
 function menuFound(q) {
-  const out = []; for (const [id, name] of MENU_LIST) {
-    if (id === 'help') continue;
-    for (const [tab, tname] of menuTabs(id).length ? menuTabs(id) : [[null, null]]) {
-      const hit = MENU_ROWS[id](tab, true).filter(Boolean).filter(r => (RWS_TAKES(r) || r.kind === 'info') && menuRowText(r).includes(q)).map(r => Object.assign(r, { id: id + ':' + tab + ':' + (r.id === undefined ? r.label : r.id) }));
+  const out = [], holds = menuAsks(q), pages = [], known = new Set(); for (const [id, name] of MENU_LIST) {
+    const T = menuTabs(id), to = (tab, label) => pages.push({ kind: 'go', id: 'page:' + id + ':' + tab, label, help: MENU_INTRO[id], more: true, go: () => { menuShow(id, tab); MENU.R.first(); } });
+    if (holds(name.toLowerCase())) to(undefined, name); else for (const [tab, tname] of T) if (holds(tname.toLowerCase())) to(tab, name + ' › ' + tname);
+    for (const [tab, tname] of id === 'help' ? T.filter(t => t[0] === 'keys') : T.length ? T : [[null, null]]) {
+      const hit = MENU_ROWS[id](tab, true).filter(Boolean).filter(r => (RWS_TAKES(r) || r.kind === 'info') && holds(menuRowText(r)) && !(id === 'help' && known.has(r.label))).map(r => Object.assign(r, { id: id + ':' + tab + ':' + (r.id === undefined ? r.label : r.id) }));
+      for (const r of hit) known.add(r.label);   // (a key that Controls has is not said twice)
       if (hit.length) out.push({ kind: 'head', id: 'in:' + id + ':' + tab, label: name + (tname ? ' › ' + tname : '') }, ...hit);
     }
   }
-  const parts = devFound(q); if (parts.length) out.push({ kind: 'head', id: 'in:parts', label: DEV_SAYS.found }, ...parts);
+  const parts = devFound(holds); if (parts.length) out.push({ kind: 'head', id: 'in:parts', label: DEV_SAYS.found }, ...parts);
+  if (pages.length) out.unshift({ kind: 'head', id: 'in:pages', label: TX('menu.search.pages') }, ...pages);
   return out.length ? out : [{ kind: 'note', id: 'none', text: TX('menu.search.none') }];
 }
 

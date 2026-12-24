@@ -23,6 +23,8 @@
     "menu.find": "Find a setting",
     "menu.find.short": "Find…",
     "menu.search.none": "Nothing matches. Try a simpler word: zoom, light, speed, life, drop, boss.",
+    "menu.search.also": "execute, finisher, finishing move: execution; emote, gesture, hug, greet: cheer; grab, lift, carry: grip; dog, pet, puppy: hound; rumble, haptic, force feedback: vibration; fps: frame rate; brightness, gamma, too dark: darkness; god mode, invincible, immortal: invulnerable; fullscreen, window: full screen; screenshake, camera shake: screen shake; resolution, pixelated: pixel size; lag, performance, quality: automatic quality; keybind, rebind, hotkey, shortcut, gamepad, joystick: controls; debug: tools; teleport: travel; minimap: map; roll: dodge; health, hp, heal: life; mana, energy: ember; xp: experience; money, coin: gold; enemy, enemies, mob: monster",
+    "menu.search.pages": "Pages",
     "menu.search.count": {
       "one": "{count} setting has it.",
       "other": "{count} settings have it."
@@ -248,6 +250,8 @@
     "menu.find": "For screen readers: the search field of the Settings window.",
     "menu.find.short": "In the search field of the Settings window while it is empty. As short as it can be.",
     "menu.search.none": "The Settings window, where the search finds nothing.",
+    "menu.search.also": "Never shown: for the search of the Settings window, words a player may type for what its rows call something else. Groups, parted by semicolons: before the colon what may be typed, after it the words to look for in the rows, as they are in this language; words are parted by commas.",
+    "menu.search.pages": "The Settings window, its search: the heading over the window's own pages of that name (Controls, Sound ...).",
     "menu.search.count": "Settings, at the window's foot while a word is searched for: how many settings have it in their name or their help. {count} is a number, 0 too.",
     "menu.head.camera": "A heading on the Graphics page of Settings.",
     "menu.head.picture": "A heading on the Graphics page: the screen's picture (pixel size, frame rate, full screen).",

@@ -1,5 +1,5 @@
 // One scene in several views at once (engine/my-3d2dge.js: game.splitScreen's views, section 10j, and the view with
-// the camera's zoom and turn on it, section 10; docs/HANDOFF-MOVES.md, B12: a move judged in all four views side by
+// the camera's zoom and turn on it, section 10; docs/HANDOFF-MOVES.md, B12: a move judged in all its views side by
 // side). Each case scripted with no browser, on a headless game that draws (a stand-in renderer).
 //   1. without views a split is as it was: no viewport has a view of its own, and each draws in the game's
 //   2. with views each viewport has its own: the scene is drawn in it (r.view, game.view and game.baseView are the
