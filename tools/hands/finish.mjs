@@ -30,7 +30,8 @@ console.log('1. the reel');
   check(X.party.promptOf(h) && !!h.exeCur, 'he is offered the nearest', X.party.promptOf(h)); m.hp = m.maxHp; const g = G.foe('husk', x + 60, y); X.dealDamage(g, Object.assign(X.heroHit(h, .01), { kb: 60 })); check(!(g.reelT > now()), 'one with life left does not reel'); await G.step(280); check(!m.act && !s.act, 'and in two seconds it is over', [m.act && m.act.name, s.act && s.act.name]); }
 
 console.log('2. each in its place');
-const all = Object.values(exe.F).filter(F => !F.who), WH = {}; for (const F of all) {
+const all = Object.values(exe.F).filter(F => !F.who && !F.boss), WH = {};   // (a boss's own last blows: boss-ends.mjs)
+ for (const F of all) {
   const R = WH[F.id] = await play(F.id), fine = R.offer && R.told && R.told.how === F.id && R.kills === 1 && !R.m.alive && !h.act && R.x && R.x.long === true && R.over < 1.75;
   check(fine, `${F.id}: offered, played whole and dead of it, once`, { offer: R.offer, how: R.told && R.told.how, kills: R.kills, acts: R.acts, over: R.over, chose: R.x && R.x.F.id });
 }

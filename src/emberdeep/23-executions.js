@@ -21,11 +21,13 @@
  *                 to be played whole for the foe's own sake: 4)
  *      two        true: it needs the second one that reels (at.two), its o.and
  *      place      true: it uses the place, so it is played whole, and its word stands over him (execution.word.<id>);  whole: true: that alone
+ *      boss       true: a boss's own last blow (35b-giants.js), by its kinds: nobody else is ever finished by it
  *      kicks      true: its body is let go of as it leaves his foot, and flies as any thrown one does (23b-throw.js THR_fling: to, far, hits, of fits' answer): it dies on what it meets
  *      speed (1), quick (1.2)   how fast it is played whole, and short;  until: the beat from which a stick that is held ends one played whole (left out: the one after the strike)
  *      strike(x), rest(x), slays(x, v), slain(x, v)   more that happens as the blow lands, as the body has come to rest, just before v dies of it, and just after. x: { h, m, F, A (the action),
  *                 long, at, way, all: them, and more of fits' answer };  clean: true: no blood
  *      his(x, A)  words of a body of its own (Codex's codexPose, Dan's dan), laid over the pair's for him;  lies: { dieBy: 'stiff' }: how the body goes down by itself, where the pair does not lay it
+ *      goes(x)    more of it as it goes, each step of his;  late: true: it dies as he is off it, not as the blow lands;  over: true: he is drawn before it all the while
  *      sounds     [[a sound of hnd_*, its volume, its pitch], ...] at the strike (a blade goes in);  shake (4)
  *      wear       a beast's picture meanwhile, by its body: { blob: (m, u) => words }, u the share of the whole;  kinds: ['bat']: those kinds' alone
  *    Never the last one again while another fits, and those before it gladly not (h.EXE_last).
@@ -58,6 +60,7 @@ const EXE_lies = m => (!m.act ? null : m.act.rank === 6 ? m.act.lies || null : m
 const EXE_lifts = m => !!m.canFly || m.arch.ai === 'pouncer';
 /** what E would do to monster m now: 'silent' (a takedown from behind), 'finish' (an execution) or null */
 function exeKind(h, m) {
+  if (m.boss) return !MOV.off && m.alive && !m.exeBy && m.act && m.act.name === 'last' ? 'finish' : null;   // (a boss, on its knees at its last: 35a-boss-rides.js)
   if (!m.alive || m.spawnT > 0 || m.exeBy || m.boss || m.arch.bossBody || m.air || (m.act && m.act.rank >= 4) || !exeBody(m)) return null;
   if (MOV.off ? m.canFly || (m.z || 0) > 2 || m.st.freeze : m.falling || m.untargetable || ((m.z || 0) > 2 && !EXE_lifts(m))) return null;
   if (m.arch.takedown && !m.alarmed && EXE_turned(h, m)) return 'silent';   // from its back (more than ~110 degrees off its facing)
@@ -69,8 +72,8 @@ const EXE_cuts = h => { const a = h.act; return !MOV.off && !!a.skill && a.cance
  *  creeps): { m, kind }, or null */
 function exeTarget(h) {
   if (!h || !h.alive || h.dead || h.dodgeT > 0 || (h.act && !h.act.free && !EXE_cuts(h)) || h.potionT > 0) return null;
-  const L0 = ED.L, old = h.bot && !h.bot.manual && !h.bot.show, reach = m => { const k = exeKind(h, m); return !!k && !(old && (m.build !== 'rig' || (k === 'finish' && !!m.st.freeze))) && Math.hypot(m.x - h.x, m.y - h.y) <= EXE.range[k] + m.r; };   // (old: the autopilot, but in a show: the persons that reel, as ever)
-  const near = E.targets(h, ED.foes, { range: EXE.range.finish, sight: L0 && L0.map, filter: reach });
+  const L0 = ED.L, old = h.bot && !h.bot.manual && !h.bot.show, reach = m => { const k = exeKind(h, m); return !!k && !(old && (m.boss || m.build !== 'rig' || (k === 'finish' && !!m.st.freeze))) && Math.hypot(m.x - h.x, m.y - h.y) <= (m.boss ? BRD_K.reach : EXE.range[k]) + m.r; };   // (old: the autopilot, but in a show: the persons that reel, as ever)
+  const near = E.targets(h, ED.foes, { range: ED.boss ? BRD_K.reach : EXE.range.finish, sight: L0 && L0.map, filter: reach });
   return near.length ? { m: near[0].target, kind: exeKind(h, near[0].target) } : null;
 }
 /** a monster hears a noise of strength k (E.hears): a mind of its own is told, any other wakes with its pack */
@@ -204,7 +207,7 @@ const EXE_along = (F, a) => ({ dir: F.pair === 'shoulderThrow' ? a + Math.PI : a
 function EXE_choose(h, m, at, how) {
   const all = Object.values(REG.finishers), want = EXE.force ? REG.finishers[EXE.force] : how ? all[(how[0] >> 1) - 1] : null, last = h.EXE_last || (h.EXE_last = []);
   const can = F => (F.kind || 'finish') === at.kind && (!F.who || F.who.includes(h.character)) && !(F.not && F.not.includes(h.character)) && (F.bodies || EXE_RIG).includes(at.body) && (!F.kinds || F.kinds.includes(m.kind)), fit = F => { const q = F.fits(h, m, at); return q ? Object.assign({ k: 1 }, q, { F }) : null; };
-  if (want) { const q = can(want) && fit(want); if (q) return how ? Object.assign(q, { o: Object.assign({}, q.o, EXE_along(want, at.way)) }) : q; if (how && !want.two) return { F: want, k: 0, o: EXE_along(want, at.way) }; }   // (told, and not to be done quite so here: done all the same. One that needs a second foe, where there is none by now, is another's)
+  if (want) { const q = can(want) && fit(want); if (q) return how ? Object.assign(q, { o: Object.assign({}, q.o, EXE_along(want, at.way)) }) : q; if (how && !want.two && !want.boss && !m.boss) return { F: want, k: 0, o: EXE_along(want, at.way) }; }   // (told, and not to be done quite so here: done all the same. One that needs a second foe, where there is none by now, is another's)
   let best = null, bv = -Infinity; for (const F of all) { const q = can(F) ? fit(F) : null; if (!q) continue; const i = last.lastIndexOf(F.id), v = q.k - (i < 0 ? 0 : [100, 9, 4][last.length - 1 - i] || 0); if (v > bv) { bv = v; best = q; } }
   if (!best) return { F: REG.finishers[at.kind === 'silent' ? 'silent' : at.body === 'rig' ? 'leap' : 'tread'], k: 0, o: null };   // (nowhere to do anything better: the one that asks for no room)
   last.push(best.F.id); if (last.length > EXE.kept) last.shift(); return best;
@@ -238,17 +241,17 @@ const EXE_words = s => { delete s.x; delete s.y; delete s.z; return s; };
 /** start an execution ('finish') or a takedown ('silent': from its back) of monster m. how: [which finisher and whether whole (0: chosen here), which way], from another copy
  *  of a shared world, which was told it as he began (98-net.js: netDid's 7, netExecute); the action keeps it (act.how) */
 function exeStart(h, m, kind, how = null) {
-  if (MOV.off) return EXE_before(h, m, kind, how || [0, 0]);
+  if (MOV.off) return EXE_before(h, m, kind, how || [0, 0]); if (m.boss) BRD_takes(h, m);   // (off its back, or its belly: 35a-boss-rides.js)
   MOV.applied = true; const told = !!how && how[0] > 1 && how[0] >> 1 <= Object.keys(REG.finishers).length, at = EXE_about(h, m, kind, told ? how[1] : undefined), merit = EXE_merit(m); at.whole = told ? !!(how[0] & 1) : merit; const q = EXE_choose(h, m, at, told ? how : null), F = q.F, long = at.whole || !!F.place || !!F.whole, on = {};
   const A = EXE_measured(m, () => new E.Action(F.pair, Object.assign({ body: h, other: m, floor: 0, speed: long ? F.speed || 1 : F.quick || 1.2, on }, at.knees ? { knees: true } : null, at.aside ? EXE_along(F, at.ang) : null, EXE_lump(m), q.o, F.kicks ? { out: false } : null)));
-  const x = Object.assign({}, q, { h, m, F, A, kind, long, at, way: q.o && q.o.dir !== undefined ? q.o.dir : at.ang, all: [m].concat(q.and || []), struck: false, past: false, late: !!ED.net, el: (h.look && h.look.el) || 'phys' }), B = A.beats.map(b => b[0]), i = B.indexOf('strike'), next = B[i + 1], cut = B.indexOf(F.until || next);
+  const x = Object.assign({}, q, { h, m, F, A, kind, long, at, way: q.o && q.o.dir !== undefined ? q.o.dir : at.ang, all: [m].concat(q.and || []), struck: false, past: false, late: !!ED.net || !!F.late, el: (h.look && h.look.el) || 'phys' }), B = A.beats.map(b => b[0]), i = B.indexOf('strike'), next = B[i + 1], cut = B.indexOf(F.until || next);
   const T = EXE_tied(h, x.all); x.go = dt => T.go(A, dt); on.strike = () => EXE_strike(x); on.recover = () => EXE_rest(x); if (next !== 'recover') on[next] = () => { x.past = true; }; else on.recover = () => { x.past = true; EXE_rest(x); };
   h.slotQ = null; h.dodgeQ = 0; m.exeBy = h; if (A.rigState().air || at.d > 24) { sfxAt('hnd_whoosh', h, { vol: .45, pitch: 1.5 }); P.dust(h.x, h.y, 0, 6, { speed: 40 }); }
-  const act = startAction(h, { name: 'execute', holds: m, how: [2 * (Object.keys(REG.finishers).indexOf(F.id) + 1) + (long ? 1 : 0), x.way], x, placed: true, leash: T.leash, tall: true, clear: true, moveK: 0, cancel: false, interrupt: false, moveCancel: false, free: false, face: A.facing, z: h.z, rig: EXE_his(x),
+  const act = startAction(h, { name: 'execute', holds: m, how: [2 * (Object.keys(REG.finishers).indexOf(F.id) + 1) + (long ? 1 : 0), x.way], x, placed: true, leash: T.leash, tall: !m.boss || !!m.rig, clear: true, moveK: 0, cancel: false, interrupt: false, moveCancel: false, free: false, face: A.facing, z: h.z, rig: EXE_his(x),
     update(dt) {
-      const going = x.go(dt); h.inv = Math.max(h.inv, .08); this.rig = EXE_his(x); this.z = h.z; this.face = h.facing;   // (the action moves him: updateHero keeps its height and facing; untouchable to its end, however slowly he goes)
+      const going = x.go(dt); h.inv = Math.max(h.inv, .08); this.rig = EXE_his(x); this.z = h.z; this.face = h.facing; if (m.boss) this.over = h.z > 5 || F.over ? 40 : 0;   // (over: up on a giant he is drawn before it, whichever way it lies. The action moves him: updateHero keeps its height and facing; untouchable to its end, however slowly he goes)
       if (A.left && !x.flung) EXE_kicked(x);   // (off his foot: the ground's own to fly)
-      EXE_told(x); if (!x.struck || (h.z || 0) > 1.5) return going; if (!long) return !x.past && going;   // (a plain one: as the blow has landed he is his own man)
+      EXE_told(x); if (F.goes) F.goes(x); if (!x.struck || (h.z || 0) > 1.5) return going; if (!long) return !x.past && going;   // (a plain one: as the blow has landed he is his own man)
       this.cancel = this.free = this.fresh = true; if (B.indexOf(A.beat) >= cut) { this.moveCancel = undefined; this.fresh = false; } return going;
     },
     end() { EXE_leaves(x); }
@@ -288,7 +291,7 @@ function EXE_strike(x) {
 function EXE_gives(x) {
   const { h, m, kind, F, long } = x; if (!h.alive || h.dead) return;
   h.hp = Math.min(h.maxHp, h.hp + h.maxHp * TUNE.exeHeal * x.all.length); h.dodges = Math.min(h.maxDodge, h.dodges + 1);
-  const word = kind === 'silent' ? TX('execution.silent') : F.place && long ? TX('execution.word.' + F.id) : m.elite ? TX('execution.executed') : null; if (word) P.text(h.x, h.y, (h.head || 26) + 10, CAPS(word), kind === 'silent' ? '#8fe3ff' : '#ffb04a');
+  const word = kind === 'silent' ? TX('execution.silent') : F.place && long ? TX('execution.word.' + F.id) : m.elite && !m.boss ? TX('execution.executed') : null; if (word) P.text(h.x, h.y, (h.head || 26) + 10, CAPS(word), kind === 'silent' ? '#8fe3ff' : '#ffb04a');
   makeNoise({ x: m.x, y: m.y, z: 10, loud: EXE.noise[kind] }, m); for (const v of x.all) BUS.emit('execute', { h, m: v, kind, how: F.id });
 }
 /** foe v dies of it, its body the action's to lay down */

@@ -326,7 +326,7 @@ function updateHero(h, dt, o = {}) {
   // a one-deep queue (the newest press wins) and goes off the moment the action is free, for up to half a second
   if (!town || o.canAct) {
     const fresh = [];
-    for (let i = 0; i < 6; i++) if (inp.buffered(SLOT_ACTS[i], .16)) { fresh[i] = true; if (useSlot(h, i)) { inp.consume(SLOT_ACTS[i]); h.slotQ = null; } else if (h.act) { inp.consume(SLOT_ACTS[i]); h.slotQ = { i, t: .5, at: game.time }; } }
+    for (let i = 0; i < 6; i++) if (inp.buffered(SLOT_ACTS[i], .16)) { fresh[i] = true; if (h.exeCur && BRD_strikes(h, i)) { inp.consume(SLOT_ACTS[i]); break; } if (useSlot(h, i)) { inp.consume(SLOT_ACTS[i]); h.slotQ = null; } else if (h.act) { inp.consume(SLOT_ACTS[i]); h.slotQ = { i, t: .5, at: game.time }; } }
     // (it waits out a locked action, a leap in the air, like the dodge's queue, for up to 1.2 s; and it runs before the
     // held keys: a held attack must not starve a tapped skill. Down on the floor or in a fall it is a blow of its own: STB_press, 24b)
     if (h.slotQ && STB_press(h)) h.slotQ = null;
@@ -509,7 +509,7 @@ function drawHero(h, r) {
   const V = W ? W.view : view, dz = MOV_drawZ(h, view), fl = h.flash > 0 ? ['#ffe6d8', .3] : W && W.mix > 0 ? [W.color, W.mix] : heroCharred(h) || (ailIce(h) > 0 ? null : statusTint(h));
   const lay = foeAslant(h, V, heroDowned(h) && !flat); if (h.dead && h.lies && !(h.z > 1) && !flat && h.lies.t > .3) foeLiesShadow(h, r, 1, lay);   // (one who lies, turned a little where his head would point straight up the screen: 30-foe-falls.js)
   if (!(W && W.alpha === 0) && !HLD_joined(h, r)) r.actor(h.x, h.y, dz, (g, ox, oy) => { ailThrough(h, () => { if (!CHG_two(h, g, ox, oy, lay)) h.rig.draw(g, ox, oy, lay); }); if (W && W.cut) W.cut(g, ox, oy, dz); drawFlask(h, g, ox, oy, lay); if (h.drawExtra) h.drawExtra(g, ox, oy, lay); if (h.dead && h.lies && h.lies.ice) FAL_iced(g, ox, oy, Math.ceil(26 * (view.scale || 1.5)), h.lies); },
-    { xray: h.act && h.act.clear ? HERO_XLINE : HERO_XRAY, alpha: (h.dead ? 1 : h.fade !== undefined ? h.fade : MOV_alpha(h)) * (W ? W.alpha : 1), bias: h.drawBias || 0, flash: fl && fl[0], flashMix: fl && fl[1], outlineColor: h.flash > 0 ? '#fff4e6' : undefined, ghost: seen ? actGhost(h, ghost) : null });   // (gone into it he is not drawn at all: his outline would show through a wall before him)
+    { xray: h.act && h.act.clear ? HERO_XLINE : HERO_XRAY, alpha: (h.dead ? 1 : h.fade !== undefined ? h.fade : MOV_alpha(h)) * (W ? W.alpha : 1), bias: (h.act && h.act.over) || h.drawBias || 0, flash: fl && fl[0], flashMix: fl && fl[1], outlineColor: h.flash > 0 ? '#fff4e6' : undefined, ghost: seen ? actGhost(h, ghost) : null });   // (gone into it he is not drawn at all: his outline would show through a wall before him)
   h.rig.drawSmear(r, (h.act && h.act.smear) || h.smear);
   if (h.act && h.act.draw) h.act.draw(r);
   // his own light: h.lightR / h.lightI let mechanics (the dark) and gear change it

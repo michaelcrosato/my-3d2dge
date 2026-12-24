@@ -147,6 +147,7 @@ function dealDamage(tgt, hit) {
 }
 function killUnit(u, hit) {
   if (!u.alive || ED.net === 'client') return;   // (the host's to say: 98-net.js)
+  if (u.boss && BRD_stays(u, hit)) return;   // (a boss's last blow is a hero's own to give: 35a-boss-rides.js)
   const st = u.st; u.alive = false; u.hp = 0; u.deadT = 0; u.st = {};
   if (u.onDie) asHero(null, () => u.onDie(hit || {}, st));   // (what its death does is nobody's doing: in versus it strikes each hero once, by its own line: 19-heroes.js)
   BUS.emit('kill', { src: hit && hit.src, tgt: u, hit: hit || {}, st });   // st: what it was afflicted with when it died

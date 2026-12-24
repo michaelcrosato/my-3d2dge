@@ -75,14 +75,14 @@ A.define('bst_roar', [{ wave: 'saw', freq: 90, to: 55, dur: 1.3, vol: .26, vib: 
  * CRAWLER RIG
  *   new BST_Crawler({ size, H (ride height), ceph, abd, egg (egg-sac abdomen 0..1), long (leg length), pattern:
  *     'chevron' | 'hourglass' | 'spots' | 'bands', flip (dies on its back), colors: { base, leg, belly, mark, eye, fang, joint, sac, vein } })
- *   rig.update(dt, { x, y, z, lift, vx, vy, facing, dead (seconds since death), pose: { crouch, rear, fang, lunge, hurt, curl, dash } })
+ *   rig.update(dt, { x, y, z, lift, vx, vy, facing, dead (seconds since death), pose: { crouch, rear, fang, lunge, hurt, curl, dash, splay (its legs have given out: flat on its belly), kick (on its back, legs in the air) } })
  *   rig.draw(g, ox, oy, view)  (an actor)  or  rig.draw(null, 0, 0, view, { r, x, y, z, alpha })  (every part queued on its own)
  * Local frame: f forward, r right, z up, centred on the body. Planted feet live in world space.
  * ============================================================================= */
 const BST_LEG = [   // hip angle (from forward) on the cephalothorax, rest-spot angle and distance, femur and tibia length
   { ha: .5, ra: .62, D: 13.6, L1: 7.6, L2: 9.2 }, { ha: 1.15, ra: 1.3, D: 12.4, L1: 6.8, L2: 8 },
   { ha: 1.9, ra: 2.0, D: 12.2, L1: 6.8, L2: 7.8 }, { ha: 2.55, ra: 2.6, D: 13.4, L1: 7.6, L2: 9 }];
-const BST_RATE = { crouch: 7, rear: 5, fang: 18, lunge: 16, air: 12, curl: 3.2, hurt: 12, dash: 6, over: 4.5 };
+const BST_RATE = { crouch: 7, rear: 5, fang: 18, lunge: 16, air: 12, curl: 3.2, hurt: 12, dash: 6, over: 4.5, splay: 9, kick: 7 };
 class BST_Crawler {
   constructor(o = {}) {
     this.o = Object.assign({ size: 1, H: 3.8, ceph: 1.1, abd: 1.15, egg: 0, long: 1, thick: 1, pattern: 'chevron', flip: true, palps: true }, o);
@@ -90,7 +90,7 @@ class BST_Crawler {
     this.T = {}; for (const k of ['base', 'leg', 'belly', 'mark', 'fang', 'sac', 'joint']) this.T[k] = E.tones(C[k]);
     this.legs = []; for (let i = 0; i < 8; i++) { const s = i < 4 ? -1 : 1, k = i % 4; this.legs.push({ s, k, grp: (k + (s > 0 ? 1 : 0)) % 2, d: BST_LEG[k], foot: [0, 0, 0], from: [0, 0, 0], u: -1, dur: .12, seed: Math.random() }); }
     this.x = 0; this.y = 0; this.rootZ = 0; this.facing = 0; this.t = Math.random() * 9; this.init = false; this.wasAir = false;
-    this.W = { crouch: 0, rear: 0, fang: 0, lunge: 0, air: 0, curl: 0, hurt: 0, dash: 0, over: 0 };
+    this.W = { crouch: 0, rear: 0, fang: 0, lunge: 0, air: 0, curl: 0, hurt: 0, dash: 0, over: 0, splay: 0, kick: 0 };
     this.pitch = 0; this.roll = 0; this.sq = 0; this.sqV = 0; this.abdY = 0; this.abdV = 0; this.turn = 0; this.spd = 0; this.bz = 0; this.hop = 0; this.glow = [];
     this.cfv = [1, 0, 0]; this.crv = [0, 1, 0]; this.czv = [0, 0, 1];
   }
@@ -109,7 +109,7 @@ class BST_Crawler {
     this.abdV += (-this.turn * .05 - this.abdY * 70 - this.abdV * 9) * dt; this.abdY = clamp(this.abdY + this.abdV * dt, -.5, .5);
     // attitude: the nose dips at speed and into a bite, rears for threats, rolls into turns; small ones die on their backs
     const flipU = this.over = dead && o.flip ? Math.max(this.over || 0, E.ease.inOut(clamp((s.dead - .1) / .4, 0, 1))) : Math.max(clamp(P.flip || 0, 0, 1), dead ? 0 : E.ease.inOut(W.over));   // (P.flip: turned over alive, 0 to 1, as a finisher has it; over: on its back, and back up, at its own pace: 30-foe-ails.js)
-    const pitchT = -.13 * clamp(sp / 70, 0, 1) + .5 * W.rear + .14 * W.crouch - .22 * W.lunge + .12 * W.hurt;
+    const pitchT = -.13 * clamp(sp / 70, 0, 1) + .5 * W.rear + .14 * W.crouch - .22 * W.lunge + .12 * W.hurt - .3 * W.splay;
     this.pitch = approach(this.pitch, pitchT, dt * 4); this.roll = flipU > 0 ? Math.PI * flipU : approach(this.roll, clamp(-this.turn * .035, -.3, .3), dt * 3);
     this.hop = Math.sin(flipU * Math.PI) * 4 * S;
     const cp = Math.cos(this.pitch), spn = Math.sin(this.pitch), cr = Math.cos(this.roll), sr = Math.sin(this.roll), ct = Math.cos(this.facing), st = Math.sin(this.facing);
@@ -117,12 +117,12 @@ class BST_Crawler {
     // ride height: breathing when still, a dip while legs are in the air, low in a crouch, flat when it dies
     let lifting = 0; for (const Lg of this.legs) if (Lg.u >= 0) lifting += Math.sin(Lg.u * Math.PI);
     const H = o.H * S, idle = 1 - clamp(sp / 30, 0, 1);
-    this.bz = lift + lerp(H * (1 - .45 * W.crouch - .18 * W.hurt + .3 * W.rear) - lifting * .05 * H + Math.sin(this.t * 2.4) * .06 * H * idle, H * .55, W.curl) + this.hop;
+    this.bz = lift + lerp(H * (1 - .45 * W.crouch - .18 * W.hurt + .3 * W.rear - .34 * W.splay) - lifting * .05 * H + Math.sin(this.t * 2.4) * .06 * H * idle, H * .55, W.curl) + this.hop;
     // the gait: each foot stays planted until it strays from its rest spot, then steps in its group (alternating tetrapods)
-    const cf = Math.cos(this.facing), sf = Math.sin(this.facing), D = o.long * S, spread = 1 + .2 * W.crouch, lead = .09;
+    const cf = Math.cos(this.facing), sf = Math.sin(this.facing), D = o.long * S, spread = 1 + .2 * W.crouch + .52 * W.splay, lead = .09;
     const thr = (2.4 + Math.min(sp, 130) * .026) * S * o.long;
     const busy = [0, 0]; for (const Lg of this.legs) if (Lg.u >= 0) busy[Lg.grp]++;
-    const loose = W.air > .02 || W.curl > .02;
+    const loose = W.air > .02 || W.curl > .02 || W.kick > .02;
     if (this.wasAir && !air) { for (const Lg of this.legs) { Lg.foot = this._drawnFoot(Lg); Lg.foot[2] = 0; Lg.u = -1; } if (S > 1.5) { BST_dust(this.x, this.y, 10 * S); } }   // landed: the tucked feet plant where they touch down, then step out
     this.wasAir = air;
     for (const Lg of this.legs) {
@@ -149,6 +149,7 @@ class BST_Crawler {
     if (W.rear > 0 && k < 2) { const a = d.ra * (k ? .8 : .95) + .15, q = rel(2.2 + Math.cos(a) * d.D * .92, s * Math.sin(a) * d.D * 1.02, k ? -1 + Math.sin(this.t * 7 + s) * .6 : 1.6 + Math.sin(this.t * 9 + s * 2) * 1.2); f = BST_lerp3(f, q, W.rear * (k ? .55 : 1)); }
     if (W.crouch > 0 && k === 0) { const q = rel(2.2 + Math.cos(d.ra) * d.D * .8, s * Math.sin(d.ra) * d.D * .8, -this.o.H * .2); f = BST_lerp3(f, q, W.crouch * .45); }
     if (W.air > 0) { const q = rel(2.2 + Math.cos(d.ra) * d.D * .6 + (k === 0 ? 3 : k === 3 ? -1.5 : 0), s * Math.sin(d.ra) * d.D * .62, k === 0 ? .5 : -this.o.H * .6 - Math.sin(this.t * 20 + k) * .6); f = BST_lerp3(f, q, W.air); }
+    if (W.kick > 0) { const w = this.t * (9 + k) + k * 2.1 + s, q = rel(2.2 + Math.cos(d.ra) * d.D * (.62 + .22 * Math.sin(w)), s * Math.sin(d.ra) * d.D * (.66 + .2 * Math.cos(w * .8)), -this.o.H * (2.1 + .7 * Math.sin(w * 1.1))); f = BST_lerp3(f, q, W.kick); }   // (on its back: up is down)
     if (W.curl > 0) { const tw = Math.sin(this.t * 26 + k * 2 + s) * Math.max(0, 1 - W.curl * .8) * 1.2; const q = rel(2.2 * .4 + Math.cos(d.ra) * 2.4, s * (2.4 + Math.sin(d.ra) * 1.4), -(this.o.H * .75) + tw); f = BST_lerp3(f, q, W.curl); }
     return f;
   }
@@ -253,7 +254,8 @@ function BST_drawBeast(m, r, alpha) {
   const s = m.scale || 1, view = r.view, big = B.big, [fc, fm, oc] = foeTint(m), rig = B.rig;   // (the flash is throttled on bosses: foeReact)
   // a light blow on a boss or an elite flares only the outline (foeTint); a body drawn part by part has no outline pass, so
   // it takes the faintest warm tint instead, and its own colors still read
-  const tint = fc ? [fc, fm] : big && m.alive && m.rimT > 0 ? [FLASH, .07] : null;
+  // (and one that can be climbed the green that is another's line, HLD_RIDE, in few steps: a worm keeps its colours by each)
+  const tint = fc ? [fc, fm] : (big || B.drawWith) && m.alive && m.HLD_use && HLD_open(m) ? [HLD_RIDE, Math.round(4 + 3 * Math.sin(game.time * 7 + m.ph)) * .02] : big && m.alive && m.rimT > 0 ? [FLASH, .07] : null;
   const lift = (m.z || 0) + (m.bstLift || 0);
   if (!B.noShadow) r.shadow(m.x, m.y, (B.shadow || m.r + 2) * (lift > 0 ? Math.max(.4, 1 - lift * .015) : 1), .5 * alpha);
   if (m.alive && m.elite && !m.untargetable) r.decal(() => { const c = m.elite === 2 ? '#ffc040' : m.elite === 3 ? '#ff5a3a' : '#6a9aff'; r.groundRing(m.x, m.y, (B.shadow || m.r) + 4, c, .6 + .3 * Math.sin(game.time * 5)); }, { emissive: .6 });
@@ -312,8 +314,9 @@ BUS.on('step', () => {
   if (!ED.heroes.length) return;
   for (const m of ED.foes) {
     if (!m.bstPounce || !m.alive) continue;
-    if (m.z <= 0 && !m.air) { m.bstPounce = false; continue; }
+    if (m.z <= 0 && !m.air) { m.bstPounce = false; if (m.ai) m.ai.cling = false; continue; }
     if (m.bstHit || m.z >= 16) continue;
+    if (m.ai && m.ai.cling) { const h = ED.heroes.find(q => q.alive && !q.dead && Math.hypot(q.x - m.x, q.y - m.y) < m.r + q.r + 4); if (!h) continue; m.ai.cling = false; m.bstHit = true; if (heroDodges(h, 0) || h.inv > 0) { if (h.onDodgedHit) h.onDodgedHit({ src: m, amount: m.dmg }); continue; } if (BRD_clings(h, m)) { m.bstPounce = false; continue; } m.bstHit = false; }
     let bit = false; if (AI.strike(h => Math.hypot(h.x - m.x, h.y - m.y) < m.r + h.r + 3, h => {   // (every hero it lands on)
       if (dealDamage(h, { src: m, amount: m.dmg * (m.arch.pounceDmg || 1.4), el: m.el, kb: 120, ang: angTo(m, h) })) { bit = true; onFoeHit(m, h); P.impact(lerp(m.x, h.x, .5), lerp(m.y, h.y, .5), 10, 7, '#ffb08a'); sfx('bst_bite', { vol: .7 }); }
     })) m.bstHit = true;
@@ -337,7 +340,7 @@ function BST_crawlerAI(m, dt) {
     AI.move(m, dd > 4 ? dir : [0, 0], dt, a.go ? 1.2 : .08);
     AI.face(m, dd > 8 && a.go ? Math.atan2(dir[1], dir[0]) : toH, dt, 10);
     p.fang = d < 50 ? .25 + .25 * Math.sin(game.time * 11 + m.ph) : 0;
-    if (m.arch.pounce !== false && d < 64 && d > 18 && m.cool <= 0 && AI.takeTurn(m)) { a.state = 'crouch'; a.t = .5; m.tok = true; sfx('bst_hiss', { vol: .35, pitch: 1.3 / (m.scale || 1) }); FX.telegraph({ shape: 'line', x: m.x, y: m.y, ang: toH, len: d + 8, w: 9 * (m.scale || 1), dur: .5, owner: m }); a.ang = toH; }
+    if (m.arch.pounce !== false && d < 64 && d > 18 && m.cool <= 0 && AI.takeTurn(m)) { a.state = 'crouch'; a.t = .5; m.tok = true; a.cling = BRD_clingMay(m, h); sfx('bst_hiss', { vol: .35, pitch: (a.cling ? .8 : 1.3) / (m.scale || 1) }); FX.telegraph({ shape: 'line', x: m.x, y: m.y, ang: toH, len: d + 8, w: 9 * (m.scale || 1), dur: .5, owner: m, color: a.cling ? HLD_COLOR[0] : '#ff4a3a' }); a.ang = toH; }   // (cling: it goes for his back: 35a-boss-rides.js)
     else if (d < m.r + h.r + 6 && m.cool <= 0 && AI.takeTurn(m)) { a.state = 'bite'; a.t = .34; m.tok = true; a.bit = false; }
   } else if (a.state === 'crouch') {   // the wind-up: low, front legs raised, fangs spread, a shiver
     AI.move(m, [0, 0], dt, 1); AI.face(m, a.ang, dt, 14); p.crouch = 1; p.fang = .7;
@@ -357,7 +360,7 @@ function BST_crawlerAI(m, dt) {
     if (a.t <= 0) { a.state = 'roam'; a.side = Math.random() < .5 ? 1 : -1; }
   }
 }
-BST_crawlerAI.stops = m => { const a = m.ai; m.bstPounce = false; if (a.state && a.state !== 'roam') { a.state = 'recover'; a.t = .5; m.cool = Math.max(m.cool, .9); } };   // (what it lets go of when something takes its body: foeStops, 30-foe-acts.js)
+BST_crawlerAI.stops = m => { const a = m.ai; m.bstPounce = false; a.cling = false; if (a.state && a.state !== 'roam') { a.state = 'recover'; a.t = .5; m.cool = Math.max(m.cool, .9); } };   // (what it lets go of when something takes its body: foeStops, 30-foe-acts.js)
 const BST_CRAWLER_PALS = [
   { base: '#4a3a4e', leg: '#3e3242', belly: '#2a2230', mark: '#d8a840', eye: '#ff5a3a', fang: '#e0d0b8', joint: '#7a6a7e' },   // cave spider, amber chevrons
   { base: '#2e2632', leg: '#28222c', belly: '#1e1a22', mark: '#d8303a', eye: '#ff4a4a', fang: '#e8d8c0', joint: '#5a4a5e' },   // widow, red hourglass
@@ -1088,7 +1091,7 @@ function BST_broodTick(m, dt) {
 }
 /** her silk thread: while she hangs (or drops) a strand runs up into the darkness */
 function BST_drawThread(m, r) {
-  const lift = m.bstLift || 0; if (lift < 3 || !m.alive) return;
+  const lift = m.bstLift || 0; if (lift < 3 || !m.alive || (m.act && m.act.name === 'finished' && BRD_clock(m, m.act.u, BRD_BROOD) > 2.05)) return;   // (cut: 35b-giants.js)
   r.queue(m.x, m.y, lift, g => { const [x0, y0] = r.w(m.x, m.y, lift + 10 * (m.scale || 1)), [x1, y1] = r.w(m.x, m.y, lift + 420); px.blend(g, .8, 'normal', () => { px.line(g, x0, y0, x1, y1, '#e8e4f0'); px.line(g, x0 + 1, y0, x1 + 1, y1, '#8a86a0'); }); }, { bias: -.1 });
 }
 def('archetypes', 'broodmother', { name: TX('monster.broodmother.name'), tags: ['beast', 'spider', 'boss'], bossBody: true, noPack: true, minDepth: 999, weight: 0, ownEntrance: true,   // her drop is her waking (the arena adds only the name card)
@@ -1104,7 +1107,7 @@ def('bosses', 'broodmother', { name: TX('boss.broodmother.name'), title: TX('bos
   // (a shared arena module, when present, calls this instead of its element burst when she wakes or enrages)
   bosRoar(m, kind) { P.ring(m.x, m.y, 10, 80, '#f0eef8', .6); for (let i = 0; i < 16; i++) { const a = i / 16 * TAU; P.add({ kind: 'bit', x: m.x + Math.cos(a) * 20, y: m.y + Math.sin(a) * 20, z: 6, vx: Math.cos(a) * 90, vy: Math.sin(a) * 90, vz: 60, g: 200, max: .8, color: '#f0eef8' }); } if (kind !== 'phase') BST_webPatch(m.x, m.y, 30, true); },
   update(m) { if (m.dormant) m.patT = Math.max(m.patT, 1); BST_webWalk(m); },   // runs before the core moves her: silk never slows her
-  onPhase(m, i) { if (m.bst) m.bst.rage = 1.2; sfx('bst_screech', { vol: .8, pitch: .8 + i * .1 }); if (i >= 1) for (let k = 0; k < 2 + i; k++) { const a = Math.random() * TAU, d = 40 + Math.random() * 40; BST_egg(m.x, m.y, { z: 20, vz: 150, vx: Math.cos(a) * d / .75, vy: Math.sin(a) * d / .75, hatch: 2.5 + Math.random(), n: 2 }); } },
+  onPhase(m, i) { if (m.bst) m.bst.rage = 1.2; sfx('bst_screech', { vol: .8, pitch: .8 + i * .1 }); if (i >= 1 && !(m.BRD_x >= 3)) for (let k = 0; k < 2 + i; k++) { const a = Math.random() * TAU, d = 40 + Math.random() * 40; BST_egg(m.x, m.y, { z: 20, vz: 150, vx: Math.cos(a) * d / .75, vy: Math.sin(a) * d / .75, hatch: 2.5 + Math.random(), n: 2 }); } },
   onDie(m) { notify(CAPS(TX('beast.broodmother.slain')), '#9ad84a', 3); } });
 
 /* ---------- her patterns (any boss may use the generic ones: web spray, venom pools, the scuttling charge) ---------- */
@@ -1143,7 +1146,7 @@ def('patterns', 'scuttle', { name: TX('pattern.scuttle.name'), role: 'close', ra
       const a = ang + Math.sin((this.t - .75) * 16) * .3; b.vx = Math.cos(a) * sp; b.vy = Math.sin(a) * sp; this.rig = { dash: true, expr: 'shout', bst: { fang: 1 } };
       if (Math.random() < dt * 30) P.dust(b.x, b.y, 0, 1, { speed: 40 }); if (Math.random() < dt * 12) sfx('bst_skitter', { vol: .6, pitch: .6 });
       AI.strike(q => Math.hypot(q.x - b.x, q.y - b.y) < b.r + q.r + 6, q => { if (dealDamage(q, { src: b, amount: b.dmg * 1.4, el: b.el, kb: 260, ang, knockdown: true })) { shake(5); sfx('bst_bite'); P.impact(q.x, q.y, 14, 10); } }, this.hit);   // (each hero in her lane once)
-      if (ED.L.map.solidAt(b.x + Math.cos(ang) * (b.r + 6), b.y + Math.sin(ang) * (b.r + 6))) { this.crash = this.t; b.vx = b.vy = 0; shake(7); sfx('boom'); P.dust(b.x + Math.cos(ang) * b.r, b.y + Math.sin(ang) * b.r, 10, 14, { speed: 70 }); MON_tell(b, 'dazed', CAPS(TX('beast.dazed')), '#fff2c4', 1, 40); }
+      if (ED.L.map.solidAt(b.x + Math.cos(ang) * (b.r + 6), b.y + Math.sin(ang) * (b.r + 6))) { this.crash = this.t; b.vx = b.vy = 0; shake(7); sfx('boom'); P.dust(b.x + Math.cos(ang) * b.r, b.y + Math.sin(ang) * b.r, 10, 14, { speed: 70 }); if (BRD_walled(b)) return false; MON_tell(b, 'dazed', CAPS(TX('beast.dazed')), '#fff2c4', 1, 40); }
       return true;
     }
     b.vx *= .85; b.vy *= .85;
@@ -1227,7 +1230,7 @@ def('archetypes', 'wyrm', { name: TX('monster.wyrm.name'), tags: ['beast', 'burr
   ai: BST_burrowAI, update: BST_wyrmTick, draw: (m, r, a) => BST_drawBeast(m, r, a),
   onDie(m) { shake(10); sfx('bst_roar', { vol: 1, pitch: .7 }); P.bits(m.x, m.y, 20, 30, ['#4e3c38', '#6a5a4a', '#ff7a2a']); for (let i = 0; i < 6; i++) { const a = Math.random() * TAU, d = 30 + Math.random() * 80; BST_rock({ team: 'hero', x: m.x + Math.cos(a) * d, y: m.y + Math.sin(a) * d, delay: .8 + i * .25, amount: 0 }); } } });
 def('bosses', 'wyrm', { name: TX('boss.wyrm.name'), title: TX('boss.wyrm.title'), levelName: TX('boss.wyrm.level_name'), arch: 'wyrm', size: 1, hp: 52, dmg: 1.7, el: 'fire', music: BST_SONG_WYRM,
-  phases: [{ at: 1, patterns: ['wyrmdive', 'wyrmburst', 'spitring'], gap: 1 }, { at: .66, patterns: ['wyrmdive', 'wyrmburst', 'spitring', 'tailsweep', 'cavein'], gap: .85 }, { at: .33, patterns: ['wyrmdive', 'wyrmburst', 'spitring', 'tailsweep', 'cavein'], gap: .6 }],
+  phases: [{ at: 1, patterns: ['wyrmdive', 'wyrmburst', 'spitring'], gap: 1 }, { at: .66, patterns: ['wyrmdive', 'wyrmburst', 'spitring', 'tailsweep', 'cavein', 'wyrmjaws'], gap: .85 }, { at: .33, patterns: ['wyrmdive', 'wyrmburst', 'spitring', 'tailsweep', 'cavein', 'wyrmjaws'], gap: .6 }],
   intro(m) { m.bst = { t: 0, intro: -1, rage: 0 }; m.hz = -BST_R0(m) * 3; m.body.rig.reset(m.x, m.y, m.hz, m.facing, 'column'); },
   bosRoar(m) { P.bits(m.x, m.y, 4, 26, ['#6a5a4a', '#8a7a64', '#4a3a2a', '#ff7a2a']); P.ring(m.x, m.y, 10, 70, '#c8a070', .5); P.dust(m.x, m.y, 0, 14, { speed: 90, size: 2.4, color: '#8a7a64' }); },
   update(m) { if (m.dormant) m.patT = Math.max(m.patT, 1); },
