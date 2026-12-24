@@ -57,7 +57,7 @@ window.__ed = { PG, TUNE, TUNE_OVR, TUNE_KNOBS, tuneSet, tuneReset, ovrSet, CHAR
   // several heroes in one world (19-heroes.js; tools/ed-party-sim.mjs): bot seats for the tests, the helpers they check
   party: { PTY, AI, blast, add: o => PTY_botSeat(o), remove: k => PTY_unseat(ED.heroes[k]), kill: k => { const h = ED.heroes[k]; if (h && h.alive) killUnit(h, { src: null, amount: h.hp, el: 'phys', tags: ['test'] }); return !!h; },
     go: depth => descend(depth), end: () => PTY_end(), list: () => ED.heroes.map((h, k) => ({ seat: k, character: h.character, bot: !!h.bot, alive: !!h.alive, dead: !!h.dead, hp: Math.round(h.hp), maxHp: Math.round(h.maxHp), level: h.level, x: Math.round(h.x), y: Math.round(h.y), kills: h.kills || 0, gold: h.gold, bag: h.bag.length })),
-    target: m => AI.target(m), mark: m => AI.mark(m), standing, nearestHero, heroInput, heroKeys, isHero, heroOf, promptOf, UI_hero, UI_in, stats: PTY.stats,
+    target: m => AI.target(m), mark: m => AI.mark(m), standing, nearestHero, heroInput, heroKeys, isHero, heroOf, heroNote, promptOf, UI_hero, UI_in, stats: PTY.stats,
     // the party's rules (86-party.js): raise seat k (by the first who stands), what its HUD and camera work out
     raise: k => PTY_raise(ED.heroes[k], standing()[0]), down: PTY_down, box: () => PTY_box(standing().map(h => [h.x, h.y])), room: PTY_room, huds: () => HUD_heroes(game.r).length, plates: () => PTY.plates.map(p => ({ x: p.x, y: p.y, color: seatColor(p.h), faded: p.over })), seatName, seatColor, makeInput: makeBotInput, dropFor,
     chest: (x, y) => BOS_chestDrop(x, y, {}), leave: retry => RUN_leave(retry),

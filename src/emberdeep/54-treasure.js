@@ -12,7 +12,7 @@
  *   the camp's fire   (TRS_fire) use drops him down by it, hands out: life and flasks back in a second, once; a dead one catches from his spark first. Let be, he sits, and so do his friends
  *   a great find   (TRS_raise) the first legendary or unique a hero takes in a depth goes up over his head in its own light, its name under him: .9 s, and he may walk on under it
  *   altars     54b-altars.js
- * THE MAP shows a chest once its cell is seen, until it is open; the line at a depth's end says how many of them he found (TRS_tally). How many, how good and how often are knobs (01-tune.js,
+ * THE MAP shows a chest once its cell is seen, until it is open; the line at a depth's end says how many of them he found, and that a vault was left shut (TRS_tally). How many, how good and how often are knobs (01-tune.js,
  * Treasure). WHERE THEY STAND: def('placers', 'chests' | 'breaks' | ...), after the scenes: a prop is hidden and a thing put in its place, or (what breaks) the prop stays as it is, and the thing
  * is only where it can be struck. What is solid stands clear of every lip, out of the lanes people run along and out of narrow passages (TRS_way, TRS_room); and where it is seen (TRS_shows): from the straight
  * way (one at the least of a depth's), its front to the eye (TRS_eye), not behind a pillar and not under the depth's title. A CHEST'S STATE is on it (t.st: 0 shut, 1 its lid open, 2 split, 3 its jaws are shut
@@ -489,8 +489,11 @@ function TRS_glory(h, it) {
   }, (f, dt) => { const up = h.rigState && (h.rigState.carryTrophy > .05); if (f.t > .3 && !up) off += dt; });
 }
 
-/** how many of a depth's chests were found, for the line at its end: '' where it had none */
-function TRS_tally(L0) { const S = L0 && L0.TRS; return S && S.all ? '  •  ' + CAPS(TX('treasure.tally', { found: NUM(S.open), all: NUM(S.all) })) : ''; }
+/** what is found of a depth's treasure, for the line at its end: how many of its chests, and the vaults whose wall still stands (48-rooms.js), or whoever has every chest would think he has seen it all; '' where it had neither */
+function TRS_tally(L0) {
+  const S = L0 && L0.TRS, shut = ((L0 && L0.RMS) || []).filter(q => q.wall && !q.wall.st).length, more = s => '  •  ' + CAPS(s);
+  return (S && S.all ? more(TX('treasure.tally', { found: NUM(S.open), all: NUM(S.all) })) : '') + (shut ? more(TX('treasure.vault', { count: shut })) : '');
+}
 /** a show's autopilot (93-autopilot.js) walks up to one with irons on it, when nobody is about, and strikes them off: every use it is offered it presses by itself */
 def('shows', 'chests', { step(h, I, B, dt) {
   const L0 = ED.L, S = L0 && L0.TRS; if (!S || (h.act && !h.act.free && !(h.act.cancel === 'skill')) || h.dodgeT > 0 || ED.foes.some(m => m.alive && !m.dormant && Math.hypot(m.x - h.x, m.y - h.y) < 60)) return false;

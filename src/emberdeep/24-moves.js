@@ -95,14 +95,19 @@
  * and from a rope or a line in poses of their own (hang, hangZ, swing, reach; gripZ: how high a body's hands hold a rope; a
  * ghost: codes 2 and 3). Its words are lines (24-moves.lines.json: move.*, and the tips tip.keg.carry, tip.swim.water,
  * tip.ledge.hang, tip.rope.swing and tip.cable.ride).
- * ?moves=off (or __ed.MOV.off = true) makes every hook do nothing: the game exactly as before Part G, the gallery's
- * POSES reel without the moves' rows (tests and filmstrip comparisons use it). MOV.stage(name) puts the hero where a
+ * ?moves=off (or __ed.MOV.off = true) makes every hook do nothing, here and in the parts that came after: no move is there,
+ * and nothing that is placed in a depth for hands to find (17-hands.js mayPlace); the gallery's POSES reel goes without the
+ * moves' rows (tests and filmstrip comparisons use it). It is not the game from before Part G. What stays: the shapes the
+ * levels have now (52-layouts.js: of the planned depths 3, 4, 6 to 9 and 11 to 14 are other levels than they were), one owner
+ * of a foe's body and one crash for whatever flies (30-foe-acts.js: a foe launched over the void falls there), a new game that
+ * begins in depth 1, and no captured landing or death for the Wanderer. So compare two builds with the moves off in both, and
+ * never one without them with an older one. MOV.stage(name) puts the hero where a
  * move shows ('teeter', 'pant', 'knock', 'carry', 'throw', 'swim', 'ledge', 'letgo', 'rope', 'cable', 'roll': filmstrips,
  * clips, tests).
  * Private names start with MOV_.
  * ============================================================================= */
 const MOV = {
-  /** true: every move's hook does nothing (?moves=off, or set by a test): the game as it was before Part G */
+  /** true: every move's hook does nothing, and nothing is placed for hands (?moves=off, or set by a test; what stays all the same: the header) */
   off: qs.get('moves') === 'off',
   /** true once a move has changed play this run (a test compares two runs until then): a knockdown's hop or mercy, a keg
    *  lifted, his width over deep water, the foes' way turned while he is over blocked floor, a lip caught, a rope or a line
@@ -758,12 +763,13 @@ function MOV_ashore(L0, x, y, r) {
  * He has come down on the void (20-hero.js's collision line, and the step listener as a roll ends): true when he caught
  * the lip, and the collision is skipped. Off a roll, a knockdown's hop, a leap or a blink that ends there: the lip is the
  * one the collision would have put him back on. Not while an action that is not over yet carries him (a leap in the air,
- * a launch, an execution: cancel false), nor on ground he runs on (the collision stops him at the lip before his middle is over it)
+ * a launch, an execution: cancel false), but for one that only brings him down out of somebody's arms (HLD_drops, 34a-holds.js: the floor he was held over
+ * may be gone by then); nor on ground he runs on (the collision stops him at the lip before his middle is over it)
  */
 function MOV_catch(h) {
   const L0 = ED.L, a = h.act;
   if (MOV.off || !h.alive || h.dead || h.dodgeT > 0 || h.z > 2.2 || !L0 || !L0.mkaPit || !MOV_pit(L0, h.x, h.y) || (ED.mode !== 'level' && ED.mode !== 'proving')) return false;
-  if (a && a.cancel === false && !a.felled) return false;
+  if (a && a.cancel === false && !a.felled && a.name !== 'HLD_drops' /* not words */) return false;
   const to = MOV_ashore(L0, h.x, h.y, h.r || 4.5); return !!to && MOV_hang(h, to);
 }
 /** the lip between open floor at `to` and (x, y) over the void: { x, y (on the edge), nx, ny (the way out over the drop,
@@ -788,13 +794,15 @@ function MOV_lip(L0, to, x, y) {
  * off once he is up), quicker when a roll is pressed, as the autopilot does (but where a clip's plan has him linger: h.bot.linger); he ends standing on `to`, with his mercy. A
  * fresh push away from the lip (the stick let go or turned since he caught it, then held away .3 s) lets go: he falls into
  * the dark and stands on `to` again, TUNE.fallCost of his life the poorer, never slain by it. However it is cut short (he
- * dies of a burn, the level is left) he is put on `to`
+ * dies of a burn, the level is left) he is put on `to`. By a rope bridge that is coming down he hangs from the rock at its
+ * end instead (HNB_firm, 48b-hands-b.js), and one who hangs by its planks as they go throws himself over to it from there
  */
 function MOV_hang(h, to) {
-  const L0 = ED.L; if (MOV.off || !L0 || !h || !h.alive || h.dead) return false;
+  const L0 = ED.L, was = h && h.act; if (MOV.off || !L0 || !h || !h.alive || h.dead) return false; to = HNB_firm(L0, h, to);
+  if (was && was.name === 'MOV_hang' && !was.done) { if (was.part === 'fall') { was.to.x = to.x; was.to.y = to.y; return true; } was.done = true; }   // (he has let go already: that is where he comes back to)
   const E0 = HNB_edge(L0, to, MOV_lip(L0, to, h.x, h.y)), { nx, ny } = E0, v = game.view, r = h.r || 4.5,   // (HNB_edge: a rope bridge's lip is its planks', 48b-hands-b.js)
      face = Math.atan2(-ny, -nx), K = MOV_LIP;
-  const o = h.rig instanceof E.Humanoid ? h.rig.o : null, chin = nx * v.fx + ny * v.fy < -.2, hx = E0.x + nx * r * .8, hy = E0.y + ny * r * .8, x0 = h.x, y0 = h.y, z0 = Math.max(0, h.z), over = Math.max(K.over, Math.hypot(hx - x0, hy - y0) / K.reach);
+  const o = h.rig instanceof E.Humanoid ? h.rig.o : null, chin = nx * v.fx + ny * v.fy < -.2, hx = E0.x + nx * r * .8, hy = E0.y + ny * r * .8, x0 = h.x, y0 = h.y, z0 = was && was.done && was.name === 'MOV_hang' ? h.z : Math.max(0, h.z), far = Math.hypot(hx - x0, hy - y0), over = Math.max(K.over, far / K.reach), hop = z0 < 0 ? Math.min(26, 8 + far * .2) : 0;   // (hop: from his hands, up off what goes and across)
   const depth = Math.max((h.head || 26) * (chin ? K.chin : K.full), o ? (o.hipZ + o.torso + 1) * o.size : 0);   // (a Humanoid's hands never go lower than its shoulders: they stay on the lip)
   MOV.applied = true; h.inv = Math.max(h.inv, .15); let part = 'over', t = 0, climb = null, away = 0, fresh = false;
   const act = startAction(h, { name: 'MOV_hang' /* not words */, slots: true, cancel: false, interrupt: false, noDown: true, noShadow: true, quiet: true, collide: false, moveK: 0, face, z: z0, to, lip: E0, depth, done: false, letgo: false, alpha: undefined,
@@ -802,7 +810,7 @@ function MOV_hang(h, to) {
     update(dt) {
       this.t += dt; t += dt; MOV_hold(h); this.part = part;
       if (part === 'over') {
-        const u = Math.min(1, t / over); h.x = lerp(x0, hx, E.ease.outQuad(u)); h.y = lerp(y0, hy, E.ease.outQuad(u)); this.z = lerp(z0, -depth, Math.pow(u, 1.6));
+        const u = Math.min(1, t / over); h.x = lerp(x0, hx, E.ease.outQuad(u)); h.y = lerp(y0, hy, E.ease.outQuad(u)); this.z = lerp(z0, -depth, Math.pow(u, 1.6)) + hop * Math.sin(Math.PI * u);
         this.rig = { hang: u > .3, hangZ: Math.max(0, -this.z), air: u <= .3, expr: 'shout' };
         if (u >= 1) { part = 'hang'; t = 0; MOV_sheathe(h, this, true); P.dust(E0.x, E0.y, 0, 5, { speed: 22 }); h.rig.kick(-3); sfx('thud', { vol: .35, pitch: 1.4 }); }
         return true;
@@ -832,6 +840,7 @@ function MOV_hang(h, to) {
     },
     end() { if (!this.done) { this.done = true; h.x = to.x; h.y = to.y; h.z = this.z = 0; } h.drawExtra = undefined; MOV_sheathe(h, this, false); }
   });
+  h.x = x0; h.y = y0; h.z = z0;   // (whatever he was at has not put him elsewhere as it ended)
   h.drawExtra = (g, ox, oy, view) => { if (h.z < 0 && h.act === act) MOV_hideUnder(g, ox, oy, view, h.x, h.y, MOV_drawZ(h, view), nx, ny); };
   if (!h.bot) MOV_tip(h, 'ledge', TX('tip.ledge.hang'));
   return true;
@@ -878,12 +887,13 @@ function MOV_hideUnder(g, ox, oy, view, x, y, z, nx, ny, wide = 32) {
   }
 }
 
-/** a ghost over the void (98-hub.js hubGhostPaint: its own canvas, its feet at (ox, oy)), for its state s: the rope it
- *  swings on, from its hands up (this copy's own rope hangs where it was: a ghost takes none), and hanging or falling
- *  what the floor hides of it rubbed out */
+/** a ghost over the void (98-hub.js hubGhostPaint: its own canvas, its feet at (ox, oy)), or another player's hero there (98-net.js), for its state s: the
+ *  rope it swings on, from its hands up (this copy's own rope hangs where it was: a ghost takes none), and hanging or falling what the floor hides of it
+ *  rubbed out. Only of one who is well under the floor, and never of one with something held up over his head: he stands on it, however his knees give (a throw over
+ *  the shoulder has his feet a hair's breadth under it for ten frames, and all of him below them would go) */
 function MOV_paintVoid(g, rig, ox, oy, view, s) {
   if (MOV.off || !s) return;
-  if (rig.z < 0) MOV_hideUnder(g, ox, oy, view, rig.x, rig.y, rig.z * MOV_tall(view), -Math.cos(rig.facing), -Math.sin(rig.facing));
+  if (rig.z < -1 && !s.hold) MOV_hideUnder(g, ox, oy, view, rig.x, rig.y, rig.z * MOV_tall(view), -Math.cos(rig.facing), -Math.sin(rig.facing));
   if (s.swing === undefined || s.swingMove === false) return;
   const L1 = rig.hand('L'), R1 = rig.hand('R'), c = Math.cos(rig.facing), n = Math.sin(rig.facing), sn = Math.sin(s.swing), cs = Math.cos(s.swing), zm = view.zoom || 1;
   const at = k => { const v = view.p((L1[0] + R1[0]) / 2 - rig.x - c * sn * k, (L1[1] + R1[1]) / 2 - rig.y - n * sn * k, (L1[2] + R1[2]) / 2 - rig.z + cs * k); return [ox + v[0], oy + v[1]]; };

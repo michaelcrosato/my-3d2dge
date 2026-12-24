@@ -80,7 +80,7 @@ function spawnMonster(id, x, y, o = {}) {
     team: 'foe', arch, kind: id, name: arch.name, x, y, z: 0, vx: 0, vy: 0, vz: 0, r: arch.r || 5, alive: true, spawnT: o.instant ? 0 : .6, facing: R() * TAU,
     st: {}, res: Object.assign({}, arch.res || {}), armor: (arch.armor || 0) * (1 + depth * TUNE.foeArmorGrowth), head: arch.head || 28, mass: arch.mass || 1,
     level: depth, el, elite, affixes: [], dmg: arch.dmg * dmgK, speed: (arch.speed || 30) * (1 + Math.min(TUNE.foeSpeedCap, depth * TUNE.foeSpeedGrowth)) * (.9 + R() * .2),   // (DIFF.foeSpeed runs its whole clock: updateFoes)
-    xp: (arch.xp || 10) * SCALE.foeXp(depth) * [1, 3, 6, 25][elite], ai: {}, atk: null, cool: R() * 1.5, next: 0, flash: 0, ph: R() * TAU, tok: false, kbT: 0, stunT: 0, owed: 0, rest: !(ED.foes.length & 1), act: null,
+    xp: (arch.xp || 10) * SCALE.foeXp(depth) * [1, 3, 6, 25][elite], ai: {}, atk: null, cool: R() * 1.5, next: 0, flash: 0, ph: R() * TAU, tok: false, kbT: 0, stunT: 0, owed: 0, rest: (ED.foes.length + 1) & 7, act: null,   // (rest: a step of its own each, so that no step has to pose them all: animFoe)
     canFly: !!arch.flies, scale: o.scale || (elite === 2 ? 1.12 : 1)
   };
   m.maxHp = m.hp = Math.round(arch.hp * hpK);
@@ -379,6 +379,7 @@ const foeClock = u => u && u.team === 'foe' ? (u.timeK === undefined ? 1 : u.tim
 /** pose the body in what it wears (foeWears, 30-foe-acts.js). A figure that only stands or walks is posed every other
  *  step, for both (half of a crowd each step): sixty poses a second is what a screen shows, and nothing in play reads one. In a
  *  blow, a cast, the air or a stagger every step counts: where its hand is, is where the blow lands and the bolt leaves.
+ *  Further off than a picture shows (foeFar) it is posed every eighth, with the time it is owed.
  *  Frozen solid it keeps the pose it was caught in, whatever it would wear; what an act does with it tips it over as it is, as stiff as a board (its word down: lifted overhead it lies across) */
 function animFoe(m, dt) {
   const vis = !OPT.lod || isVisible(m);
@@ -387,11 +388,14 @@ function animFoe(m, dt) {
   if (m.rig) {
     if (!vis) return;
     const a = m.act, falls = FAL_thins(m) || AIL_thins(m), calm = falls || (!m.boss && !m.air && !m.atk && !m.sp && (a ? a.rank < 4 : !(m.stunT > 0)));   // (what is done to it, from rank 4 up, every step; what it does by itself, every other; one that falls, rises or turns over in the air every other too, and where twenty and more do at once, or ail, fewer: 30-foe-falls.js, 30-foe-ails.js)
-    dt += m.owed || 0; m.owed = 0; if (calm && (m.rest = ((m.rest | 0) + 1) % (falls || 2))) { m.owed = dt; return; }
+    dt += m.owed || 0; m.owed = 0; if (calm && (m.rest = ((m.rest | 0) + 1) % (falls || (foeFar(m) ? 8 : 2)))) { m.owed = dt; return; }
     m.rig.update(dt * (m.st.chill ? .75 : 1), foeWears(m));
   } else if (m.blob) m.blob.update(dt, foeWears(m));
   else if (m.body && m.body.update) m.body.update(dt, m);   // (a beast's body asks foeWears itself: 33-beasts.js)
 }
+/** is foe m further from every hero than a picture shows (300: at the game's own zoom at the most the end of a phone held upright does, zoomed out as far as it goes the corners of any). By how far off it is and never by who sees
+ *  it: how a body is posed says where its bolt leaves and when its foot comes down, so a small window, the views of a split screen and a session played back have one world */
+const foeFar = m => { const H = ED.heroes; for (const h of H) { const dx = h.x - m.x, dy = h.y - m.y; if (dx * dx + dy * dy < 9e4) return false; } return H.length > 0; };
 const isVisible = m => { if (SPL.on) return SPL_sees(m); const s = game.view.p(m.x, m.y, 0), vx = s[0] - game.cam.x, vy = s[1] - game.cam.y; return vx > -80 && vx < game.screen.W + 80 && vy > -60 && vy < game.screen.H + 140; };
 function separate(list) {
   const G = GRID;
@@ -474,9 +478,9 @@ function drawFoeAt(m, r) {
   if (m.alive && m.elite) r.decal(() => { const c = m.elite === 2 ? '#ffc040' : m.elite === 3 ? '#ff5a3a' : '#6a9aff'; r.groundRing(m.x, m.y, m.r * s + 4, c, .6 + .3 * Math.sin(game.time * 5)); }, { emissive: .6 });
   const A0 = m.alive && m.atk && m.atk.busy ? m.atk : null, kept = !fl && !sunk && FAL.many > FAL.crowd && FAL_falls(m) ? FAL_every() / 2 : fl ? 1 : ailKept(m);
   if (A0 && A0.phase === 'wind' && m.arch.attacks) { const at = m.arch.attacks[m.next] || m.arch.attacks[0]; telegraphArc(r, m, A0.u, (at.reach || 12) * s + (at.extraReach || 0), at.half || .8); }
-  if (r.gpu) L.caster(m.x, m.y, 3.2 * s, 22 * s);
-  if (m.rig) r.actor(m.x, m.y, z, (g, ox, oy) => ailThrough(m, () => { foeFigure(m, g, ox, oy, lay, pg); if (sunk) foeRubbed(g, ox, oy, view, m); }), { every: kept, key: m, flash: fl, flashMix: fm, alpha, outline: outline || !!fl || oc === FLASH_LINE, outlineColor: oc, rim: outline, top: foeVeils(m), xray: m.act && HLD_whom(m) ? HERO_XLINE : undefined });
-  else if (m.blob) r.actor(m.x, m.y, z, (g, ox, oy) => ailThrough(m, () => { m.blob.draw(g, ox, oy, view); if (m.drawExtra) m.drawExtra(g, ox, oy, view); }), { every: kept, key: m, flash: fl, flashMix: fm, alpha, outline: outline || !!fl || oc === FLASH_LINE, outlineColor: oc, rim: outline, top: foeVeils(m) });
+  if (r.gpu) L.caster(m.x, m.y, 3.2 * s, 22 * s); const own = !!sunk || m.z < 0;   // (what of it is under the floor, in the earth, in the water or under a lip, is rubbed out of its picture: so that has to be its own, and never the frame: r.actor's)
+  if (m.rig) r.actor(m.x, m.y, z, (g, ox, oy) => ailThrough(m, () => { foeFigure(m, g, ox, oy, lay, pg); if (sunk) foeRubbed(g, ox, oy, view, m); }), { own, every: kept, key: m, flash: fl, flashMix: fm, alpha, outline: outline || !!fl || oc === FLASH_LINE, outlineColor: oc, rim: outline, top: foeVeils(m), xray: m.act && HLD_whom(m) ? HERO_XLINE : undefined });
+  else if (m.blob) r.actor(m.x, m.y, z, (g, ox, oy) => ailThrough(m, () => { m.blob.draw(g, ox, oy, view); if (m.drawExtra) m.drawExtra(g, ox, oy, view); }), { own, every: kept, key: m, flash: fl, flashMix: fm, alpha, outline: outline || !!fl || oc === FLASH_LINE, outlineColor: oc, rim: outline, top: foeVeils(m) });
   else if (m.arch.body === 'wisp') r.actor(m.x, m.y, m.z, (g, ox, oy) => ailThrough(m, () => drawWisp(g, ox, oy, m, r)), { rim: false, alpha, emissive: ailIce(m) < 1 ? 1 : false, outline });   // (its light is out while it is in the ice)
   else if (m.body) r.actor(m.x, m.y, z, (g, ox, oy) => m.body.draw(g, ox, oy, view, m), { flash: fl, flashMix: fm, alpha, outline: outline || !!fl || oc === FLASH_LINE, outlineColor: oc, rim: outline, top: foeVeils(m) });
   if (A0 && m.rig) m.rig.drawSmear(r, m.el !== 'phys' ? EL(m.el).smear.slice().reverse() : CLAW_SMEAR);
@@ -519,7 +523,7 @@ function drawFoeBars(r) {
   r.overlay(g => {
     const names = [];
     for (const m of ED.foes) {
-      if (!m.alive || m.spawnT > 0 || m.boss || (!m.elite && m.hp >= m.maxHp) || (m.act && m.act.name === 'sinks')) continue;
+      if (!m.alive || m.spawnT > 0 || m.boss || (!m.elite && m.hp >= m.maxHp) || m.falling || m.z < -8 || (m.act && m.act.name === 'sinks')) continue;   // (none over one that falls, hangs from a lip or goes under: whatever life it has left, the dark has it, and its bar would stand there with nobody under it)
       if (!r.visible(m.x, m.y, m.z, 20, 20, 40) || !r.shows(m.x, m.y, m.z)) continue;
       const [x, y] = r.w(m.x, m.y, foeCrown(m, r.view) + 4), w = m.elite ? 26 : 16;
       px.rect(g, x - w / 2 - 1, y - 1, w + 2, 4, '#0c0818'); px.rect(g, x - w / 2, y, w, 2, '#3a1a26'); px.rect(g, x - w / 2, y, Math.max(0, Math.round(w * m.hp / m.maxHp)), 2, m.elite === 2 ? '#ffb040' : m.elite ? '#6a9aff' : '#e0463c');

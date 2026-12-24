@@ -22,7 +22,7 @@ const UI = {
   isOpen(id) { return this.stack.some(s => s.id === id); },
   get modal() { return this.stack.some(s => this.panels[s.id] && this.panels[s.id].modal !== false); },
   open(id, data) { if (HUB.active && (id === 'pause' || id === 'death' || id === 'settings')) return;   // (nothing leaves a 52in1 round: Esc, Options, a lost focus and a fall open none of them, 98-hub.js)
-    const P0 = this.panels[id]; if (!P0) return; if (this.isOpen(id)) return this.close(id); const K = UI_in(); this.stack.push({ id, data }); this.focus = 0; this.keyNav = K.lastDevice === 'gamepad' || performance.now() - this.keyT < 250; if (P0.open) P0.open(data); sfx('select'); K.clear(); },
+    const P0 = this.panels[id]; if (!P0) return; if (this.isOpen(id)) return this.close(id); const K = UI_in(); this.stack.push({ id, data }); this.focus = 0; this.keyNav = K.lastDevice === 'gamepad' || performance.now() - this.keyT < 250; if (P0.open) P0.open(data); sfx('select'); K.clear(); BUS.emit('panel', { id, h: UI_hero() }); },   // (heard by the tips: whoever has opened his bag is not told of it, 94-tips.js)
   close(id) { const i = id ? this.stack.findIndex(s => s.id === id) : this.stack.length - 1; if (i < 0) return; const K = UI_in(), s = this.stack.splice(i, 1)[0], P0 = this.panels[s.id]; if (!this.stack.length) this.who = null; if (P0 && P0.close) P0.close(s.data); this.focus = 0; sfx('cancel', { vol: .5 }); K.clear(); },
   closeAll() { while (this.stack.length) this.close(); },
   data(id) { const s = this.stack.find(q => q.id === id); return s && s.data; }
@@ -767,6 +767,7 @@ function drawLevelCard(g, W, H, cx, c) {
  *    under the boss bar, well clear of the hero. It holds (its lines wait, their clocks stopped) while a level card or
  *    a boss's name card is up, so no title is ever talked over, and while a hero leaps into a waystone, who turns over
  *    right there; a queue past four lines hurries the oldest out;
+ *  - a tip about the very moment (first: 94-tips.js, 2) stands before all of them and alone, while they wait;
  *  - a line that repeats merges with the live one ('BAG FULL  x3'), and level-ups fold into one line;
  *  - over a panel every line moves to a band above the panel (over its title strip when there is no room), never
  *    over its body and always under its tooltips; the death screen shows none.
@@ -783,7 +784,7 @@ function NT_pull() { while (notes.length) NT_route(notes.shift()); if (NT.named.
 function NT_route(n) {
   if (!n || UI.isOpen('death')) return;
   {
-    const e = { text: String(n.text), color: n.color, t: 0, dur: n.dur || 3, n: 1 };
+    const e = { text: String(n.text), color: n.color, t: 0, dur: n.dur || 3, n: 1 }; if (n.tip) { e.tip = n.tip; e.first = !!n.first; }   // (first: it stands before all the others and alone, about this very moment: 94-tips.js)
     const k = NT.named.findIndex(q => q.name === e.text);
     if (k >= 0) {   // an item he just picked up: the pickup log (the same name twice counts)
       const it = NT.named.splice(k, 1)[0].it, same = NT.picks.find(q => q.text === e.text && q.t < q.dur - .6);
@@ -801,7 +802,7 @@ function NT_route(n) {
     }
     if (lv) e.lv = lv;
     if (e.dur <= 1.6) { NT.quick.push(e); if (NT.quick.length > 2) NT.quick.shift(); }
-    else { NT.top.push(e); if (NT.top.length > 12) NT.top.shift(); }
+    else if (e.first) NT.top.unshift(e); else { NT.top.push(e); if (NT.top.length > 12) NT.top.splice(NT.top[0].first ? 1 : 0, 1); }
   }
 }
 /** a level card or a boss's name card is up (and no panel: over a panel the band shows everything) */
@@ -813,7 +814,7 @@ const NT_held = () => NT_card() || NT_clear() < 1;
 function NT_age(dt) {
   const held = NT_held(), tick = (list, n) => { for (let i = 0; i < list.length; i++) if (i < n) list[i].t += dt; for (let i = list.length - 1; i >= 0; i--) if (list[i].t > list[i].dur) list.splice(i, 1); };
   if (UI.modal) tick(NT.top, NT.top.length);   // over a panel only the newest shows: the rest runs out unseen
-  else if (!held) { const n = NT.shown || 1, q = NT.top[0]; if (q && NT.top.length - n > 3) q.dur = Math.min(q.dur, Math.max(q.t + .5, 1.5)); tick(NT.top, n); }   // a long queue hurries the oldest line out
+  else if (!held) { const n = NT.top[0] && NT.top[0].first ? 1 : NT.shown || 1, q = NT.top[0]; if (q && !q.first && NT.top.length - n > 3) q.dur = Math.min(q.dur, Math.max(q.t + .5, 1.5)); tick(NT.top, n); }   // a long queue hurries the oldest line out
   tick(NT.quick, 2); tick(NT.picks, 6);
 }
 const NT_alpha = n => n.t < .15 ? n.t / .15 : n.t > n.dur - .5 ? (n.dur - n.t) / .5 : 1;
@@ -863,7 +864,7 @@ function drawNoticeFeed(g, W, H, rect, hud) {
     const F = UI.frame, grid = TOUCH.el && F.actT > 0 && F.actT < 28 + UI_up() + HUD_under() + 5 * UI_lh(10) + 8, gr = grid && F.actL - F.l > W / 2, [gl, gg] = HUD_gap(W, 28 + UI_up() + HUD_under(), 4, true, 5 * UI_lh(10));
     const L0 = Math.max(UI.feedL || 118, gl, grid && !gr ? F.actR - F.l + 4 : 0), R0 = Math.max(W - gg - 2, gr ? W - (F.actL - F.l) + 4 : 0), SF = SPL.on ? SPL_feed(W) : null, ww = SF ? SF.w : clamp(W - L0 - R0 - 8, 110, 300), fx = SF ? SF.x : Math.round(clamp((L0 + W - R0) / 2, ww / 2 + 4, W - ww / 2 - 4)), m = UI.mouse, rows = [];
     let shown = 0;   // whole lines from the oldest, at most five rows (the first always shows); the rest wait their turn
-    for (const n of NT.top.slice(0, NT_TOP)) { const L = E.font.wrap(label(n), ww); if (shown && rows.length + L.length > 5) break; shown++; const a = NT_alpha(n) * NT_clear(); for (const s of L) rows.push({ s, n, a }); }
+    for (const n of NT.top.slice(0, NT_TOP)) { const L = E.font.wrap(label(n), ww); if (shown && (NT.top[0].first || rows.length + L.length > 5)) break; shown++; const a = NT_alpha(n) * NT_clear(); for (const s of L) rows.push({ s, n, a }); }
     NT.shown = shown;
     const st = UI_lh(10), y0 = SF ? SF.y : 28 + UI_up() + HUD_under() + VS_under(), o0 = UI.hotO || [0, 0], mx = m.x - o0[0], my = m.y - o0[1], ghost = rows.length && mx > fx - ww / 2 - 4 && mx < fx + ww / 2 + 4 && my > y0 - 3 && my < y0 + rows.length * st + 2 ? .3 : 1;   // (under the boss bar, which is lower where the letters are taller)
     rows.forEach((r0, i) => { if (r0.a > 0) line(r0.s, fx, y0 + i * st, r0.n.color, r0.a * ghost); });

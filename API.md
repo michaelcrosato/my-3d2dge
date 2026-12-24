@@ -1,4 +1,4 @@
-# my-3D2dge API card (v0.185.0)
+# my-3D2dge API card (v0.186.0)
 
 The whole 2D engine on one card: read it once, top to bottom, and build. my-3D2dge is a retro-modern 2D engine made for AI
 models. Everything is drawn by code (no image or sound files), characters are 3D skeletons drawn as pixel art, and one world
