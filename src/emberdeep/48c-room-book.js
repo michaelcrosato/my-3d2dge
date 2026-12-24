@@ -578,11 +578,13 @@ function RMB_climbs(h, t) {
 }
 /** where he looks as he stands there: at the nearest who is after him, or as he did */
 const RMB_faces = (h, was) => { let b = null, bd = 90; for (const m of ED.foes) if (m.alive && !(m.spawnT > 0)) { const d = Math.hypot(m.x - h.x, m.y - h.y); if (d < bd) { bd = d; b = m; } } return b ? angTo(h, b) : was; };
+/** how much room what hangs there wants round it (a chain he swings by, a cage that comes down: 48b-hands-b.js), or 0 */
+const RMB_swings = t => (t.kind === 'HNB_chain' || t.kind === 'HNB_cage' ? 58 : 0);
 /** the packs of a level: [middle x, y, its foes] */
 const RMB_packs = () => { const M = new Map(); for (const m of ED.foes) if (m.pack && m.alive && !m.boss && !(m.act && RMB_home(m))) (M.get(m.pack) || M.set(m.pack, []).get(m.pack)).push(m); return [...M.values()].filter(g => g.length > 2).map(g => [g.reduce((s, m) => s + m.x, 0) / g.length, g.reduce((s, m) => s + m.y, 0) / g.length, g]); };
 def('placers', 'perches', { dressed: true, place(L0, R) {
   if ((L0.depth || 1) < RMB_K.from || !L0.exit) return; const W = TRS_way(L0), K = RMB_UP, had = [];
-  for (const [x, y] of R.shuffle(RMB_packs())) { if (had.length >= K.many) break; if (W.off(x, y) > 60) continue; for (let k = 0; k < 26; k++) { const a = R() * TAU, d = K.near[0] + R() * (K.near[1] - K.near[0]), px0 = x + Math.cos(a) * d, py0 = y + Math.sin(a) * d; if (!TRS_free(L0, px0, py0, 11) || W.lane(px0, py0) || W.calm(px0, py0) < 1 || had.some(q => Math.hypot(q[0] - px0, q[1] - py0) < 180) || !L0.map.los(px0, py0, x, y) || TRS_behind(L0, px0, py0)) continue; RMB_plinth(L0, px0, py0, Math.PI / 2 - (R() < .5 ? 0 : .5)); had.push([px0, py0]); break; } }
+  for (const [x, y] of R.shuffle(RMB_packs())) { if (had.length >= K.many) break; if (W.off(x, y) > 60) continue; for (let k = 0; k < 26; k++) { const a = R() * TAU, d = K.near[0] + R() * (K.near[1] - K.near[0]), px0 = x + Math.cos(a) * d, py0 = y + Math.sin(a) * d; if (!TRS_free(L0, px0, py0, 11) || L0.things.some(t => RMB_swings(t) && Math.hypot(t.x - px0, t.y - py0) < RMB_swings(t)) || W.lane(px0, py0) || W.calm(px0, py0) < 1 || had.some(q => Math.hypot(q[0] - px0, q[1] - py0) < 180) || !L0.map.los(px0, py0, x, y) || TRS_behind(L0, px0, py0)) continue; RMB_plinth(L0, px0, py0, Math.PI / 2 - (R() < .5 ? 0 : .5)); had.push([px0, py0]); break; } }
 } });
 
 /* ---------- 13. COVER ----------
@@ -590,7 +592,7 @@ def('placers', 'perches', { dressed: true, place(L0, R) {
 def('placers', 'cover', { place(L0, R) {
   if ((L0.depth || 1) < RMB_K.from || !L0.exit) return; const m = L0.map, W = TRS_way(L0), open = (cx, cy) => m.walkable(cx, cy) && !m.floorTags[cy * L0.w + cx]; let n = 0;
   const free = (cx, cy) => { const x = (cx + .5) * T16, y = (cy + .5) * T16, far = (o, d) => Math.hypot(o.x - x, o.y - y) > d; if (!open(cx, cy) || W.lane(x, y) || !far(L0.start, 90) || !far(L0.exit, 50)) return false; for (let k = -1; k < 2; k++) for (let l = -1; l < 2; l++) if (!m.walkable(cx + k, cy + l) && m.cell(cx + k, cy + l) <= 0) return false;   // (not by a drop)
-    return !L0.things.some(t => !t.dead && t.kind !== 'deco' && !far(t, 20 + (t.r || 5))) && L0.torches.every(t => far(t, 20)) && ED.foes.every(q => far(q, 16)) && (L0.runes || []).every(q => far(q, (q.r || 20) + 14)); };
+    return !L0.things.some(t => !t.dead && t.kind !== 'deco' && !far(t, RMB_swings(t) || 20 + (t.r || 5))) && L0.torches.every(t => far(t, 20)) && ED.foes.every(q => far(q, 16)) && (L0.runes || []).every(q => far(q, (q.r || 20) + 14)); };
   for (const [x, y, g] of R.shuffle(RMB_packs())) {
     if (n >= 2) break; if (g.filter(q => (q.arch.tags || []).includes('ranged')).length < 2 || W.at(x, y) < 0) continue; let a = 0, best = 1e9; for (let k = 0; k < 16; k++) { const b = k / 16 * TAU, v = W.at(x + Math.cos(b) * 60, y + Math.sin(b) * 60); if (v >= 0 && v < best) { best = v; a = b; } } if (best > 1e8) continue;   // (a: the side he comes from)
     const c = Math.cos(a), s = Math.sin(a), [ax, ay] = Math.abs(c) > Math.abs(s) ? [0, 1] : [1, 0]; let line = []; for (const d of [64, 52, 78]) { const cx = Math.floor((x + c * d) / T16), cy = Math.floor((y + s * d) / T16), l = []; for (const k of [-5, -4, -2, -1, 1, 2, 4, 5]) if (free(cx + ax * k, cy + ay * k)) l.push({ cx: cx + ax * k, cy: cy + ay * k, wall: 3 }); if (l.length > line.length) line = l; }

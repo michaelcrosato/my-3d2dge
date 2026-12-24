@@ -325,7 +325,7 @@
 12 + carts: no thing, 0 uses  5a3bfc85
 12 + chains: HNB_cage 3, HNB_ring 3, 0 uses  8b0161d9
 12 + rooms: RMB_keep 2, RMB_throne 1, TRS_chest 1, 1 uses, 11 foes, 118 cells, 1 props hidden  3b7f2894
-12 + cover: no thing, 0 uses, 7 cells  43ac811e
+12 + cover: no thing, 0 uses, 7 cells, 1 props hidden  3ba42e99
 12 + braziers: no thing, 0 uses  5a3bfc85
 12 + opening: no thing, 0 uses  5a3bfc85
 12 + sluices: no thing, 0 uses  5a3bfc85
