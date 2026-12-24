@@ -284,7 +284,7 @@ const netHaves = (h, m, range) => !!m && m.alive && !m.exeBy && !(m.act && m.act
 /** an execution his own copy began (d: netDid's 7): of the same monster, where it stood there (it had not heard yet where it went since), if it may be had here still (thrown since, it is put back: else the two copies play it at two places), or he has it in his hands here too */
 function netExecute(h, d) {
   const m = NET.get('foe', d.x), kind = d.y & 1 ? 'silent' : 'finish', [x, y] = d.m;
-  if (!netHaves(h, m, m && m.boss ? BRD_K.reach : EXE.range[kind]) || !(m.boss || (m.act && m.act.by === h) || (kind === 'silent' ? m.arch.takedown : m.reelT > game.time - .6 || m.st.freeze))) return false;
+  if (!netHaves(h, m, m && m.boss ? BRD_K.reach : EXE.range[kind]) || !(m.boss || (m.act && m.act.by === h) || (kind === 'silent' ? m.arch.takedown || RST_had(m) : m.reelT > game.time - .6 || m.st.freeze))) return false;
   if (Math.hypot(m.x - x, m.y - y) < 90 && ED.L.map.los(m.x, m.y, x, y)) { m.x = x; m.y = y; collideUnit(m); }
   netAs(h, () => exeStart(h, m, kind, [d.y >> 1, d.a])); return true;
 }
@@ -314,8 +314,8 @@ function netInput(h) {
  *  (60 and more). One who comes back at the host's word is level with it (netInto) and says what he does */
 function netExtra() {
   const h = netOwn(); if (!h || !h.alive) return {};
-  const I = h.bot ? h.bot.input : heroInput(h), mv = h.picks ? [0, 0] : I.move(), down = h.act && h.act.arrives && !h.act.free && !h.act.NET_even, m = down ? [0, 0] : I.worldMove || game.view.screenDirToGround(mv[0], mv[1]), at = h.bot && I.aimAt, g = at || (h.act && h.act.aims && h.act.aims(h)) || [h.tx, h.ty], dev = I.lastDevice;
-  const x = { m: [Math.round(m[0] * 100), Math.round(m[1] * 100)], g: [netR1(netNum(g[0], h.x)), netR1(netNum(g[1], h.y))], o: Math.round((at ? Math.atan2(at[1] - h.y, at[0] - h.x) : h.aim) * 1000) / 1000 };
+  const I = h.bot ? h.bot.input : heroInput(h), mv = h.picks ? [0, 0] : I.move(), down = h.act && h.act.arrives && !h.act.free && !h.act.NET_even, m = down ? [0, 0] : I.worldMove || game.view.screenDirToGround(mv[0], mv[1]), at = h.bot && I.aimAt, soft = RST_softly(h), g = at || (h.act && h.act.aims && h.act.aims(h)) || [h.tx, h.ty], dev = I.lastDevice;
+  const x = { m: [Math.round(m[0] * soft * 100), Math.round(m[1] * soft * 100)], g: [netR1(netNum(g[0], h.x)), netR1(netNum(g[1], h.y))], o: Math.round((at ? Math.atan2(at[1] - h.y, at[0] - h.x) : h.aim) * 1000) / 1000 };
   const D = NET_X.did = NET_X.did.filter(d => game.time - d.t < .4); if (D.length) x.e = D.slice(-4).map(d => [d.n, d.k, d.a, d.g[0], d.g[1], Math.round((game.time - d.t) * 1000)].concat(d.g.slice(2, 8)));   // (what he has just begun here, in order: netDone)
   if (h.act && h.act.says) { const q = h.act.says(); if (q) x.q = q; }   // (what he rides, and where he has it: 34a-holds.js)
   if (dev === 'touch') x.v = 't'; else if (dev === 'gamepad') x.v = 'p'; if (h.STB_go && h.STB_go.on) x.s = 1;   // (he sprints: 24b-step-and-blade.js)

@@ -8,7 +8,8 @@
  *    nearest in reach that he sees, E.targets) has the key itself over its head, and no line stands at the foot of the screen. Frozen solid, any foe at
  *    or under TUNE.exeFrozen of its life can be had too, for as long as it is ice. The press cuts a swing or a cast short, as a roll does: a player who holds the attack button down is always in one.
  * 2. ONE GRAB, TWO ENDS. The press begins the same grab for both (23b-throw.js): let go by its end, and he finishes it; still down, and it goes up over
- *    his head, to be hurled. What is too heavy for that, and what does not know of him (a Warden from behind: 'silent'), is finished at once. A foe on its
+ *    his head, to be hurled. What is too heavy for that, and what does not know of him ('silent': a Warden, or a person of a pack at rest, from behind; one that sleeps, from
+ *    any side: 33a-at-rest.js), is finished at once. A foe on its
  *    knees stays there till his hand has it, and is hauled up by it (the engine's knees: true). Where one of the two would stand right before the other
  *    for whoever looks on, he steps round it as he takes it (EXE_aside).
  * 3. A FINISHER is def('finishers', id, { ... }) (23a-finishers.js has them all), chosen as he presses by the place, the foe and the weapon:
@@ -30,7 +31,7 @@
  *      goes(x)    more of it as it goes, each step of his;  late: true: it dies as he is off it, not as the blow lands;  over: true: he is drawn before it all the while
  *      sounds     [[a sound of hnd_*, its volume, its pitch], ...] at the strike (a blade goes in);  shake (4)
  *      wear       a beast's picture meanwhile, by its body: { blob: (m, u) => words }, u the share of the whole;  kinds: ['bat']: those kinds' alone
- *    Never the last one again while another fits, and those before it gladly not (h.EXE_last).
+ *    Never the last one again while another fits, and those before it gladly not (h.EXE_last); the silent ones go by how it rests alone.
  * 4. SHORT BY RULE, LONG BY MERIT. A plain one is his grab and the blow: as it has landed he is his own man again, and the body falls by itself. It is played whole,
  *    slowed a little, for an elite, for the last of a pack, for the first of its kind in a depth and where the place is used; and from the blow on a roll or a skill's
  *    press cuts that short too, and the stick or a key held down as the body falls. The foe dies as the blow lands (its loot, its experience, TUNE.exeHeal of his life and a roll back with it), and its body
@@ -55,7 +56,7 @@ const EXE_BEASTS = { blob: true, crawler: true, worm: true, eye: true, wisp: tru
 /** how foe m's body is built, where it is one that can reel and be finished ('rig': a person's), else null: a flame, a swarm's small fry, a straw dummy. With the moves off a person's alone */
 const exeBody = m => m.rig instanceof E.Humanoid ? 'rig' : !MOV.off && EXE_BEASTS[m.build] && (m.mass || 1) >= .5 ? m.build : null;
 /** how foe m lies on the floor ('back', 'face', 'left', 'right'), where something has laid it there and it has not got up yet; else null. m.lying says it where the act that has it does (null as it gets up, 'seat' against a wall) */
-const EXE_lies = m => (!m.act ? null : m.act.rank === 6 ? m.act.lies || null : m.act.rank !== 3 || m.act.name === 'reeling' ? null : m.lying !== undefined ? (m.lying === 'seat' ? null : m.lying) : (m.lies && m.lies.lie) || 'back');
+const EXE_lies = m => (!m.act ? null : RST_sits(m) === 'lies' ? 'left' /* not words */ : m.act.rank === 6 ? m.act.lies || null : m.act.rank !== 3 || m.act.name === 'reeling' ? null : m.lying !== undefined ? (m.lying === 'seat' ? null : m.lying) : (m.lies && m.lies.lie) || 'back');
 /** does its own mind carry it off the floor (wings, a slime's hop) */
 const EXE_lifts = m => !!m.canFly || m.arch.ai === 'pouncer';
 /** what E would do to monster m now: 'silent' (a takedown from behind), 'finish' (an execution) or null */
@@ -63,7 +64,7 @@ function exeKind(h, m) {
   if (m.boss) return !MOV.off && m.alive && !m.exeBy && m.act && m.act.name === 'last' ? 'finish' : null;   // (a boss, on its knees at its last: 35a-boss-rides.js)
   if (!m.alive || m.spawnT > 0 || m.exeBy || m.boss || m.arch.bossBody || m.air || (m.act && m.act.rank >= 4) || !exeBody(m)) return null;
   if (MOV.off ? m.canFly || (m.z || 0) > 2 || m.st.freeze : m.falling || m.untargetable || ((m.z || 0) > 2 && !EXE_lifts(m))) return null;
-  if (m.arch.takedown && !m.alarmed && EXE_turned(h, m)) return 'silent';   // from its back (more than ~110 degrees off its facing)
+  if ((m.arch.takedown ? !m.alarmed : m.build === 'rig' && RST_still(m)) && (EXE_turned(h, m) || RST_sleeps(m))) return 'silent';   // from its back (more than ~110 degrees off its facing); one that sleeps from any side (33a-at-rest.js)
   return m.reelT > game.time || (m.st.freeze && m.hp <= m.maxHp * TUNE.exeFrozen * (m.elite ? .6 : 1)) ? 'finish' : null;
 }
 /** is he in the middle of a blow or a cast that the button may cut short, as a roll does (a player's own: the autopilot finishes its swing, as ever). A channel he holds (Whirlwind) ends with it too, as with a roll; its key still down, he goes on spinning after */
@@ -72,7 +73,7 @@ const EXE_cuts = h => { const a = h.act; return !MOV.off && !!a.skill && a.cance
  *  creeps): { m, kind }, or null */
 function exeTarget(h) {
   if (!h || !h.alive || h.dead || h.dodgeT > 0 || (h.act && !h.act.free && !EXE_cuts(h)) || h.potionT > 0) return null;
-  const L0 = ED.L, old = h.bot && !h.bot.manual && !h.bot.show, reach = m => { const k = exeKind(h, m); return !!k && !(old && (m.boss || m.build !== 'rig' || (k === 'finish' && !!m.st.freeze))) && Math.hypot(m.x - h.x, m.y - h.y) <= (m.boss ? BRD_K.reach : EXE.range[k]) + m.r; };   // (old: the autopilot, but in a show: the persons that reel, as ever)
+  const L0 = ED.L, old = h.bot && !h.bot.manual && !h.bot.show, reach = m => { const d = Math.hypot(m.x - h.x, m.y - h.y), k = d <= EXE.range.finish + m.r ? exeKind(h, m) : null; return !!k && !(old && (m.boss || m.build !== 'rig' || RST_still(m) || (k === 'finish' && !!m.st.freeze))) && d <= (m.boss ? BRD_K.reach : EXE.range[k]) + m.r; };   // (old: the autopilot, but in a show: the persons that reel, as ever)
   const near = E.targets(h, ED.foes, { range: ED.boss ? BRD_K.reach : EXE.range.finish, sight: L0 && L0.map, filter: reach });
   return near.length ? { m: near[0].target, kind: exeKind(h, near[0].target) } : null;
 }
@@ -208,9 +209,9 @@ function EXE_choose(h, m, at, how) {
   const all = Object.values(REG.finishers), want = EXE.force ? REG.finishers[EXE.force] : how ? all[(how[0] >> 1) - 1] : null, last = h.EXE_last || (h.EXE_last = []);
   const can = F => (F.kind || 'finish') === at.kind && (!F.who || F.who.includes(h.character)) && !(F.not && F.not.includes(h.character)) && (F.bodies || EXE_RIG).includes(at.body) && (!F.kinds || F.kinds.includes(m.kind)), fit = F => { const q = F.fits(h, m, at); return q ? Object.assign({ k: 1 }, q, { F }) : null; };
   if (want) { const q = can(want) && fit(want); if (q) return how ? Object.assign(q, { o: Object.assign({}, q.o, EXE_along(want, at.way)) }) : q; if (how && !want.two && !want.boss && !m.boss) return { F: want, k: 0, o: EXE_along(want, at.way) }; }   // (told, and not to be done quite so here: done all the same. One that needs a second foe, where there is none by now, is another's)
-  let best = null, bv = -Infinity; for (const F of all) { const q = can(F) ? fit(F) : null; if (!q) continue; const i = last.lastIndexOf(F.id), v = q.k - (i < 0 ? 0 : [100, 9, 4][last.length - 1 - i] || 0); if (v > bv) { bv = v; best = q; } }
+  let best = null, bv = -Infinity; for (const F of all) { const q = can(F) ? fit(F) : null; if (!q) continue; const i = at.kind === 'silent' ? -1 : last.lastIndexOf(F.id), v = q.k - (i < 0 ? 0 : [100, 9, 4][last.length - 1 - i] || 0); if (v > bv) { bv = v; best = q; } }
   if (!best) return { F: REG.finishers[at.kind === 'silent' ? 'silent' : at.body === 'rig' ? 'leap' : 'tread'], k: 0, o: null };   // (nowhere to do anything better: the one that asks for no room)
-  last.push(best.F.id); if (last.length > EXE.kept) last.shift(); return best;
+  if (at.kind !== 'silent') { last.push(best.F.id); if (last.length > EXE.kept) last.shift(); } return best;   // (the silent ones go by how it rests, and are not taken in turn)
 }
 /** does foe m itself have one played whole coming: an elite, the first of its kind in this depth, or, a person's body, the last of its pack (the beasts' are quick ones) */
 function EXE_merit(m) {
@@ -379,7 +380,8 @@ function EXE_step(h) {
   const t = h.exeCur = exeTarget(h); if (!t) return;
   if (h.bot && !h.bot.manual) { if (THR_show(h, t)) return; exeStart(h, t.m, t.kind); h.exeCur = null; return; }   // the autopilot takes every one it can
   THR_offer(h, t.m); const silent = t.kind === 'silent', named = t.m.elite === 2;   // (a rare elite's name is its own: no article before it)
-  if (!EXE.told[t.kind] && !PTY.vs && !tipHush()) { EXE.told[t.kind] = true; if (silent || !EXE.done) tip(t.kind, silent ? CAPS(TX('tip.silent.behind')) : CAPS(TXS('tip.finish.reels', 'tip.finish.execute')), '#ffb04a'); }
+  if (!EXE.told[t.kind] && !PTY.vs && !tipHush() && !(silent && (ED.depth || 1) < 3)) {   // (one asleep is had from the first depth on, and nobody is told so: the key over its head says it)
+    EXE.told[t.kind] = true; if (silent || !EXE.done) tip(t.kind, silent ? CAPS(TX('tip.silent.behind')) : CAPS(TXS('tip.finish.reels', 'tip.finish.execute')), '#ffb04a'); }
   heroPrompt(h, '{key:interact} ' + TX(silent ? (named ? 'execution.prompt.silent_named' : 'execution.prompt.silent') : named ? 'execution.prompt.finish_named' : 'execution.prompt.finish', { monster: t.m.name }),
     TX(silent ? 'execution.verb.silent' : 'execution.verb.finish'), null);   // (the touch Use button says it; no promptFn: the press is handled here. The line itself is not drawn: the key is over its head, 60-ui-core.js HUD_prompt)
   const inp = [heroKeys(h), h.bot ? heroInput(h) : null].find(I => I && (I.pressed('interact') || (!MOV.off && I.buffered && I.buffered('interact', EXE.wait)))); if (inp) { inp.consume('interact'); EXE_press(h, t); h.exeCur = null; }

@@ -80,6 +80,7 @@ The Difficulty page (0.25× to 4×) is separate, and still the quickest way to m
 | How many blows a cracked wall takes, how far and how hard a Shoulder Charge goes | Physics & world → Cracked walls and the charge | `48-rooms.js`, `28a-arts.js` |
 | How many rooms made by hand a depth has, what they hold, the ring's waves, the boulder, how hard a gate falls | Physics & world → Rooms and gates | `48c-room-book.js`, `48d-gates.js` |
 | Getting out of the ice, tottering at a brink, lightning between the wet, a boss’s roar, a brazier’s warmth, a blade off a shield | Physics & world → What ails them | `24e-hero-ails.js`, `48b-hands-b.js` (`HNB_brinks`), `30-foe-ails.js` (`AIL_leap`), `54c-braziers.js` |
+| How many packs are not waiting for you, how far they hear and see, what a blow on one at rest is worth | Physics & world → Hands: packs at rest | `33a-at-rest.js` |
 | Light, darkness and the camera | Physics & world → Light & camera | `90-scenes.js` |
 | How hard the game is for two to four heroes, how a fallen friend is raised | Physics & world → Together | `30-monsters-core.js`, `86-party.js` |
 | A versus match: its heroes, how hard they hit each other, its lives and clock | Physics & world → Versus | `87-versus.js` |
@@ -318,6 +319,12 @@ The world itself: gravity (falling, lobbed shots, loot bounce), how far knocks p
 | **A brazier’s warmth** (What ails them) | Simple | 25 s (0 s to 120 s) | In the Rime Deep a blue brazier struck with fire, or lit by hand, burns red: whoever is knocked, thrown or slides through it catches fire. And where foes of frost are about, or have chilled you, kneel to it, and for so long no chill takes hold of you. 0: the braziers are only light. |
 | **A blade off a shield** (What ails them) | Advanced | 0.2 s (0 s to 1 s) | How long your blade is thrown back when a Bulwark takes it on its shield. You walk on as you like, and what you press meanwhile waits for it: then the combo goes on, and its last blow, as any heavy one, breaks the guard. 0: it swings through as if nothing had stopped it. |
 | **How fast great gears turn** (Shapes) | Simple | 60 u/s (0 to 240) | In the works (depth 9 and deeper ones shaped like it) the floor is three gears that turn and carry whoever stands on them: this is how fast their rims go, and the nearer the middle the slower (your own run is about 90). 0 stops them. |
+| **Packs at rest** (Hands: packs at rest) | Simple | 0.22× (0× to 1×) | How many of a depth’s packs are not waiting for you: they sit round a fire, sleep, talk, one of them on watch. They have to hear or see you first. 0 turns it off. Takes hold from the next level. |
+| **How far they hear you run** (Hands: packs at rest) | Simple | 80 (0 to 400) | How far off a pack at rest hears your steps at a run (world units; 16 = one tile). At a walk it hears nothing. |
+| **How far the watch sees** (Hands: packs at rest) | Simple | 96 (0 to 400) | How far the one on watch sees down the cone on the floor before it. Who sits by a fire sees half as far. |
+| **How long they take to start up** (Hands: packs at rest) | Advanced | 1× (0.2× to 5×) | How long a pack that has been woken scrambles for its feet and its weapons (about half a second) before it fights. |
+| **A blow on one at rest** (Hands: packs at rest) | Simple | 1.5× (1× to 10×) | How much more a blow does to a monster that is at rest, or not yet on its feet. |
+| **What a pack taken at rest leaves** (Hands: packs at rest) | Simple | 1× (0× to 1×) | How likely a pack that is slain before any of it gets on its feet leaves an item and gold, as a Warden that never rang does. 0: neither. |
 | **Darkness** (Light & camera) | Simple | 1× (0× to 6×) | Scales each place’s ambient light. Higher shows more of the level outside torchlight; 0 is pitch black. |
 | **Camera smoothing** (Light & camera) | Advanced | 0.18 s (0 s to 1 s) | How long the camera takes to catch up with you. 0 locks it on you. |
 | **Map reveal radius** (Light & camera) | Advanced | 1× (0.3× to 5×) | How much of the map around you is uncovered as you explore (9 tiles). |

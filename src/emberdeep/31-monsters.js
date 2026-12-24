@@ -795,7 +795,8 @@ function MON_roost(m) {
   }
   if (!best) return;
   const d = best.s - 6, x = m.x + Math.cos(best.a) * d, y = m.y + Math.sin(best.a) * d; if (!MON_open(x, y)) return;
-  m.x = m.homeX = x; m.y = m.homeY = y; m.z = Math.min(best.hh - 7, 32); m.MON_roost = true; m.MON_roostCell = best.c; m.facing = best.a + Math.PI;
+  m.MON_from = [m.x, m.y]; m.x = m.homeX = x; m.y = m.homeY = y; m.z = Math.min(best.hh - 7, 32); m.MON_roost = true;   // (MON_from: where the depth put it. Its wall is one that this player's view shows, so who asks where a pack stands, for every copy of a shared world, asks for that)
+  m.MON_roostCell = best.c; m.facing = best.a + Math.PI;
 }
 /** is a wall cell drawn cut down to a stub in this view (a wall in front of the floor)? A bat can't hang from one */
 const MON_cutWall = (map, c) => !!(map.cutaway && map.isFront && map.isFront(c[0], c[1], game.view));
@@ -853,7 +854,7 @@ def('archetypes', 'bat', { name: TX('monster.bat.name'), tags: ['beast', 'flying
     { dk: '#4a3a4a', base: '#a898a8', lt: '#ece0ec', wing: '#7a6480', eye: '#ff4040', pupil: '#3a0000', inner: '#f0a0b0' }], elKeys: ['base', 'wing'],
   ai: 'bat', draw: MON_draw,
   post(m, r) {   // eyes that shine in the dark (drawn again after lighting), where the blob puts them, hanging or not
-    if (!m.alive || !m.blob || foeAlpha(m) < .5) return;
+    if (!m.alive || !m.blob || foeAlpha(m) < .5 || RST_sleeps(m)) return;   // (asleep, 33a-at-rest.js: out)
     const b = m.blob, zz = m.z;
     r.queue(m.x, m.y, zz, g => {
       const [ox, oy] = r.w(m.x, m.y, zz), f = MON_blobFrame(b, Math.round(ox), Math.round(oy), r.view), pv = Math.round(oy - b.o.R * b.scale * r.view.scale), lx = clamp(r.view.p(b.look[0], b.look[1], 0)[0], -1, 1);

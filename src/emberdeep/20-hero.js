@@ -247,7 +247,7 @@ function sideAim(h, m) {
 }
 function heroAim(h, dt = 1 / 60) {
   const inp = heroInput(h), view = game.view;   // h.bot: the autopilot drives a virtual input (93-autopilot.js); a seat his player's (19-heroes.js)
-  const mv = h.picks ? [0, 0] : inp.move(), md = inp.worldMove ? inp.worldMove.slice() : view.screenDirToGround(mv[0], mv[1]), mlen = Math.hypot(md[0], md[1]);   // (picks: he picks on the wheel of feelings by the way he pushes: 89-feelings.js)
+  const mv = h.picks ? [0, 0] : inp.move(), md = inp.worldMove ? inp.worldMove.slice() : view.screenDirToGround(mv[0], mv[1]), soft = RST_softly(h); if (soft < 1) { md[0] *= soft; md[1] *= soft; } const mlen = Math.hypot(md[0], md[1]);   // (picks: he picks on the wheel of feelings by the way he pushes: 89-feelings.js. soft: he creeps, by a key: 33a-at-rest.js)
   const touch = !h.bot && inp.lastDevice === 'touch', assist = h.bot || (touch ? inp.assist : CONTROL.aimAssist);
   let aimA = null, tgt = null;
   if (inp.aimSource === 'bot' && inp.aimAt) { tgt = inp.aimAt; aimA = Math.atan2(tgt[1] - h.y, tgt[0] - h.x); }
@@ -277,7 +277,7 @@ function heroAutoBasic(h, md, mlen) {
   const m = nearestEnemy('hero', h.x, h.y, reach + 30); if (!m || (m.team !== 'foe' && !PTY.vs) || Math.hypot(m.x - h.x, m.y - h.y) - (m.r || 0) > reach) return;
   if (mlen > .1 && md[0] * (m.x - h.x) + md[1] * (m.y - h.y) <= 0) return;
   if (h.act && !h.act.free && h.act.skill !== id) return;
-  const k = m.arch ? exeKind(h, m) : null; if ((m.arch && m.arch.takedown && !m.alarmed) || (k && Math.hypot(m.x - h.x, m.y - h.y) <= EXE.range[k] + (m.r || 0))) return;   // (one unaware of him, or reeling within USE's reach: a takedown or an execution is the player's)
+  const k = m.arch ? exeKind(h, m) : null; if ((m.arch && m.arch.takedown && !m.alarmed) || RST_still(m) || (k && Math.hypot(m.x - h.x, m.y - h.y) <= EXE.range[k] + (m.r || 0))) return;   // (one unaware of him, or reeling within USE's reach: a takedown or an execution is the player's)
   h.aim = angTo(h, m); useSlot(h, i, true);
 }
 function updateHero(h, dt, o = {}) {
@@ -383,6 +383,7 @@ function updateHero(h, dt, o = {}) {
   // wounded: he hunches and leans as life runs low; idle in a level, he checks his blade now and then
   h.rig.o.hunch = low * .3; h.rig.o.lean = low * .12;
   if (!act && !town && h.idleT > 5 && h.idleT % 9 < 1.4 && !rs.pose) { rs.pose = 'block'; rs.expr = null; }
+  RST_creeps(h, rs);   // (near a pack at rest that has not heard him he goes low: 33a-at-rest.js)
   heroManner(h, rs, dt, !!act || h.dodgeT > 0);   // (a nod, a fist for a level, loot put away: 96-hero-manners.js)
   MOV_lively(h, rs, dt, town, mlen, !!act || h.dodgeT > 0 || !!h.MAN);   // idles, an edge, a beam, out of breath: keys for his body only (24-moves.js; none while an action or a roll has him)
   heroAils(h, rs, dt, md, mlen);   // (what ails him, and what the place does to him: 24e-hero-ails.js)

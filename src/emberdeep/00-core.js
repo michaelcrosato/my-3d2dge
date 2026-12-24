@@ -30,7 +30,7 @@ const NOUI = qs.has('noui');
 const canvas = document.getElementById('screen');
 const BASE = { minH: 220, minW: 320, maxW: 1e4, maxH: 1e4 };   // the biggest whole-number scale that shows 320 x 220 game pixels, the picture grown to every edge at every shape (52in1 hands a game its whole window: no bars, D149)
 /* keys (Diablo IV style): WASD moves, the mouse aims; LMB / RMB / 1-4 are the six skill slots, Space dodges,
-   Q drinks, E interacts, T opens a town portal, I (B, C) bag, K skills, P passives, Tab map, Z or Alt loot labels, Esc menu.
+   Q drinks, E interacts, T opens a town portal, R walks softly (on, off), I (B, C) bag, K skills, P passives, Tab map, Z or Alt loot labels, Esc menu.
    A controller (PlayStation layout, docs/CONTROLS.md): the left stick moves, the right stick aims; □ △ ○ L1 R1 R2 the six
    slots, ✕ dodges, L2 drinks, L3 or d-pad → interacts, R3 or d-pad ↓ opens a portal, d-pad ↑ or the touchpad holds the
    map, d-pad ← holds the loot labels, Create the bag, Options the menu. Pad16 (PS) is the 52in1 hub's: never bound.
@@ -40,7 +40,7 @@ const BASE = { minH: 220, minW: 320, maxW: 1e4, maxH: 1e4 };   // the biggest wh
 const INPUT = {
   up: ['KeyW', 'ArrowUp'], down: ['KeyS', 'ArrowDown'], left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'],   // (the left stick moves; the d-pad is the map, the labels, the portal and the use)
   s0: ['Mouse0', 'KeyJ', 'Pad2'], s1: ['Mouse2', 'KeyL', 'Pad3'], s2: ['Digit1', 'Pad1'], s3: ['Digit2', 'Pad4'], s4: ['Digit3', 'Pad5'], s5: ['Digit4', 'Pad7'],
-  dodge: ['Space', 'ShiftLeft', 'ShiftRight', 'Pad0'], potion: ['KeyQ', 'Pad6'], interact: ['KeyE', 'Enter', 'NumpadEnter', 'Pad10', 'Pad15'], portal: ['KeyT', 'Pad11', 'Pad13'],
+  dodge: ['Space', 'ShiftLeft', 'ShiftRight', 'Pad0'], potion: ['KeyQ', 'Pad6'], interact: ['KeyE', 'Enter', 'NumpadEnter', 'Pad10', 'Pad15'], portal: ['KeyT', 'Pad11', 'Pad13'], walk: ['KeyR'],   // (walk: softly, on and off: 33a-at-rest.js; a stick has it in the thumb)
   bag: ['KeyI', 'KeyB', 'KeyC', 'Pad8'], skills: ['KeyK'], tree: ['KeyP'], map: ['Tab', 'Pad12', 'Pad17'], labels: ['KeyZ', 'AltLeft', 'Pad14'],
   menuUp: ['ArrowUp', 'KeyW', 'Pad12', 'PadAxisUp'], menuDown: ['ArrowDown', 'KeyS', 'Pad13', 'PadAxisDown'],
   menuLeft: ['ArrowLeft', 'KeyA', 'Pad14', 'PadAxisLeft'], menuRight: ['ArrowRight', 'KeyD', 'Pad15', 'PadAxisRight'],

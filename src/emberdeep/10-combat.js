@@ -233,7 +233,7 @@ FX.bolt = o => {
     const nx = p.x + p.vx * dt, ny = p.y + p.vy * dt, map = ED.L && ED.L.map;
     if (map && map.heightAt(nx, ny) > p.z) {
       if (p.bounce > 0) { p.bounce--; if (map.heightAt(nx, p.y) > p.z) p.vx = -p.vx; else p.vy = -p.vy; elBurst(p.x, p.y, p.z, p.el, 3); }
-      else { elBurst(p.x, p.y, p.z, p.el, 4); end(); return false; }
+      else { elBurst(p.x, p.y, p.z, p.el, 4); if (p.team === 'hero') RST_noise(p.x, p.y, RST.clatter, 0); end(); return false; }   // (a pack at rest looks to where it rang on the stone: 33a-at-rest.js)
     } else { p.x = nx; p.y = ny; }
     if (lk.trail !== false && Math.random() < dt * 30) trail();
     if (p.team === 'foe' && !p.nearMiss) for (const h of ED.heroes) if (heroDodges(h) && d2(p.x, p.y, h.x, h.y) < (h.r + p.r + 14) ** 2 && Math.abs(p.z - (h.z || 0) - 8) < 20) { p.nearMiss = true; heroNearMissOf(h, p.src, () => -1); break; }   // a shot that flies past a roll (his, not another hero's)

@@ -316,6 +316,7 @@ function updateFoes(dt) {
     // the monster's clock (foeClock): a mechanic may slow it (time wells), the Monster speed slider runs every monster
     // faster or slower: its walk, wind-ups, swings, cooldowns and boss patterns. Its statuses and flashes keep world time
     const tk = m.timeK === undefined ? 1 : m.timeK; dt = dt0 * foeClock(m); SPL.at = m;
+    if (m.act && RST_away(m)) continue;   // (it is at rest, further off than any picture shows: it has no step at all, 33a-at-rest.js)
     m.flash -= dt0; m.rimT = (m.rimT || 0) - dt0; m.stunT -= dt; m.kbT -= dt;
     if (m.spawnT > 0) { m.spawnT -= dt; continue; }
     tickStatus(m, dt0 * tk); if (!m.alive) continue;
@@ -388,8 +389,8 @@ function animFoe(m, dt) {
   if (m.AIL && m.AIL.i) AIL_thaws(m, vis);   // (out of the ice again: 30-foe-ails.js)
   if (m.rig) {
     if (!vis) return;
-    const a = m.act, falls = FAL_thins(m) || AIL_thins(m), calm = falls || (!m.boss && !m.air && !m.atk && !m.sp && (a ? a.rank < 4 : !(m.stunT > 0)));   // (what is done to it, from rank 4 up, every step; what it does by itself, every other; one that falls, rises or turns over in the air every other too, and where twenty and more do at once, or ail, fewer: 30-foe-falls.js, 30-foe-ails.js)
-    dt += m.owed || 0; m.owed = 0; if (calm && (m.rest = ((m.rest | 0) + 1) % (falls || (foeFar(m) ? 8 : 2)))) { m.owed = dt; return; }
+    const a = m.act, falls = FAL_thins(m) || AIL_thins(m), calm = falls || (!m.boss && !m.air && !m.atk && !m.sp && (a ? a.rank < 4 : !(m.stunT > 0)));   // (what is done to it, from rank 4 up, every step; what it does by itself, every other; one that falls, rises or turns over in the air every other too, and where twenty and more do at once, or ail, fewer: 30-foe-falls.js, 30-foe-ails.js. Who rests, or is far off, a good deal fewer: 33a-at-rest.js)
+    dt += m.owed || 0; m.owed = 0; if (calm && (m.rest = ((m.rest | 0) + 1) % (falls || Math.max(RST_thins(m) || 0, foeFar(m) ? 8 : 2)))) { m.owed = dt; return; }
     m.rig.update(dt * (m.st.chill ? .75 : 1), foeWears(m));
   } else if (m.blob) m.blob.update(dt, foeWears(m));
   else if (m.body && m.body.update) m.body.update(dt, m);   // (a beast's body asks foeWears itself: 33-beasts.js)

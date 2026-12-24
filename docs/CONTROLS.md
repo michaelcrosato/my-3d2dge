@@ -211,7 +211,7 @@ the kit.
 
 | Genre (kits) | Keyboard and mouse | Pad (PlayStation) | Touch assists (`input.assist`) |
 |---|---|---|---|
-| Hack-and-slash (Emberdeep) | WASD move, the mouse aims, left and right click and 1-4 the skills, Space dodge, Q potion, E interact (held with nothing to use, the wheel of gestures), T portal, I bag, Tab map, Esc menu | left stick move, right stick aim, □ △ ○ L1 R1 R2 the skills, ✕ dodge, L2 potion, L3 interact (held, the wheel), R3 portal, the touchpad map, Create the bag | the basic attack by itself at a foe in reach; aim onto the nearest foe |
+| Hack-and-slash (Emberdeep) | WASD move, the mouse aims, left and right click and 1-4 the skills, Space dodge, Q potion, E interact (held with nothing to use, the wheel of gestures), T portal, R creep, I bag, Tab map, Esc menu | left stick move, right stick aim, □ △ ○ L1 R1 R2 the skills, ✕ dodge, L2 potion, L3 interact (held, the wheel), R3 portal, the touchpad map, Create the bag | the basic attack by itself at a foe in reach; aim onto the nearest foe |
 | Shoot-'em-up (shooter) | arrows or WASD move, Space, Z, J or left click fire (held), X or K bomb | ✕ or R2 fire, ○ or L2 bomb | fire by itself |
 | 3D action | WASD or arrows; J or left click attack, Shift or K dash, Space jump, E, L or right click the bolt (toward the pointer), Q, Tab or middle click lock on, C the camera, a click takes the mouse to look (in the chase camera and first person) | left stick move; the right stick turns the camera, ✕ jump, □ or R2 attack, ○ dash, △ or R1 the bolt, L2 (or L1) lock-on, R3 the camera | a swing at a foe in reach, the bolt aimed onto one |
 | 3D shooter | WASD, the mouse looks (a click takes it), left click or J fire, right click or K aim, R reload, Space jump, C crouch, Shift sprint, E use, G grenade, Q or the wheel swap | L2 aim, R2 fire, ✕ jump, ○ crouch, L3 sprint, □ reload, △ swap, L1 grenade, gyro aim | fire by itself at a foe under the sights, the aim drawn onto one, a sprint at the stick's rim |
@@ -233,6 +233,7 @@ holds no key in both and none doing two things in play):
 | skills 1 and 2 | F, G | `.` or Num 1, `/` or Num 2 |
 | skills 3 to 6 | 1 2 3 4 | `,` L `;` `'` or Num 3 to 6 |
 | dodge, potion, use (held: the wheel of gestures, picked with the mouse or, on the right, the arrows), portal | Space or Shift, Q, E, T | right Shift or Num 0, K or Num 7, Enter, J or Num 8 |
+| walk softly, on and off | R | N |
 | bag, skills, passives, map, labels | B or C, **X**, **Y**, Tab, Z or Alt | P or Num 9, O, I, U or Num `.`, M |
 | menu; choose, back | Esc; Space or F, Esc or G | Backspace; Enter or `.`, Backspace or `/` |
 | in a panel: the second action, tabs, totals, centre, zoom | V; Tab; Tab; R; E Q | Delete or `,`; `[` `]`; U; J or Home; `=` `-` |

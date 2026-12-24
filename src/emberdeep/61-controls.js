@@ -13,6 +13,7 @@ const CONTROL_ACTIONS = [
 	["potion", TX("action.potion")],
 	["interact", TX("action.interact")],
 	["portal", TX("action.portal")],
+	["walk", TX("action.walk")],
 	["bag", TX("action.bag")],
 	["skills", TX("action.skills")],
 	["tree", TX("action.tree")],
@@ -74,6 +75,9 @@ if (storedControls && typeof storedControls === "object") {
 			if (!own.some((c) => /^Pad/.test(c) && c !== "Pad17") && own.includes("Pad17")) own.splice(own.indexOf("Pad17"), 1);
 			if (CONTROL.bindings[a] || own.join() !== (INPUT[a] || []).join()) CONTROL.bindings[a] = own;
 		}
+	// an action younger than the save: a key he had already given to something else stays that one's
+	for (const a of ["walk"])
+		if (!CONTROL.bindings[a] && INPUT[a].some((c) => Object.values(CONTROL.bindings).some((cs) => cs.includes(c)))) CONTROL.bindings[a] = [];
 }
 CONTROL.v = 2;   // (the saves from here on are the standard's)
 CONTROL.deadzone = clamp(CONTROL.deadzone, 0.05, 0.5);
