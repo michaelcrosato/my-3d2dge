@@ -465,7 +465,7 @@ async function rules() {
   // the leash: two walk apart for ten seconds, in every view; pressed against the edge one slides along it; a launch pad's
   // passenger is gathered
   X.descend(2); await P.step(240); Y.remove(2); calm();
-  for (const view of ['iso', 'threequarter', 'topdown', 'brawler']) {
+  for (const view of ['iso', 'topdown', 'side']) {
     X.game.setView(view); calm(); [ox, oy] = open(7); put(A, ox - 10, oy); put(D, ox + 10, oy); hands(D); A.bot = { input: Y.makeInput(), manual: true }; const g = X.game.view.screenDirToGround(1, 0); A.bot.input.worldMove = [-g[0], -g[1]]; D.input.worldMove = g; let miss = 0, top = 0;
     await P.step(120 * 5, () => { clear(); const b = Y.box(), R = Y.room(); if (b[0] > R[0] + .01 || b[1] > R[1] + .01) miss++; top = Math.max(top, b[0]); for (const h of ED.heroes) if (ED.L.map.solidAt(h.x, h.y)) miss++; });
     ok(miss === 0 && top > 60, `${view}: two who walk apart stay on the screen, never in a wall (${top.toFixed(0)} of ${Y.room()[0].toFixed(0)} px)`);

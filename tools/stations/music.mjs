@@ -82,7 +82,7 @@ const L9 = await S.visits([Math.PI / 4, -Math.PI / 2, Math.PI].map(a => [{ into:
 every(L9, l => l && l.end > 0 && l.once && l.leap < 2.6 && l.back < -2 && l.front > 2, 'once in every frame, on his back, round to his belly and home, and nowhere a leap');
 
 console.log('10. who stands where');
-const W10 = (await S.visits(['iso', 'threequarter', 'topdown', 'brawler'].map(view => [{ view, into: 2 }, F => [[1306, 1078, Math.PI], [1216, 1100, Math.PI / 2], [1160, 1112, 0]].map(([x, y, a]) => {
+const W10 = (await S.visits(['iso', 'topdown', 'side'].map(view => [{ view, into: 2 }, F => [[1306, 1078, Math.PI], [1216, 1100, Math.PI / 2], [1160, 1112, 0]].map(([x, y, a]) => {
   const go = n => { for (let i = 0; i < n; i++) F.game.advance(1 / 60); }, d = F.game.view.screenDirToGround(0, 1); F.PG.ready('sword'); F.spot('crowd'); go(240); F.PG.ready('lute'); F.put(x, y, a); go(20); F.hold('attack'); go(200); const N = F.PG.ground('fair').crowd.people.filter(p => { const X = p.x - F.h.x, Y = p.y - F.h.y, on = X * d[0] + Y * d[1], off = Math.abs(Y * d[0] - X * d[1]); return p.z < 5 && on > 3 && on < 44 && off < 15; }).length; F.hold('attack', false); go(240); return { x, y, before: N }; })]))).flatMap(r => r || []);
 every(W10, w => w.before === 0, 'a show on the green: nobody between him and the eye');
 const K = await S.visit({ into: 2 }, F => ['lute', 'lantern', 'can', 'horn'].map(id => { F.PG.ready(id); F.put(1216, 1108, 0).tick(30); F.hold('slot3').tick(40); const open = F.PG.inYard.ready, wheel = F.PG.hands.open; F.hold('slot3', false).tick(30); const after = F.PG.inYard.ready; F.press('slot3').tick(8); return { id, open, wheel, after, tap: F.PG.inYard.ready }; }));

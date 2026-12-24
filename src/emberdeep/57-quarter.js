@@ -209,7 +209,7 @@ function QTR_room(id, B, o = {}) {
   const wall = typeof B.wall === 'function' ? B.wall(w, h) : B.wall;   // (a room whose size is its plan's: its walls' faces made for it)
   const map = new E.TileMap({ w, h, tile: U, cells, types: { 1: wall }, chunks: true, floorTex: (x, y) => B.floor(x, y, plan), outside: false });
   // the walls toward the camera (the row or column on its side, corners too) drop to a ledge, so the room shows whole
-  map.isFront = (cx, cy, v) => { if (v.isTop || v.pitchDeg > 75) return false; const bx = -Math.round(v.fx), by = -Math.round(v.fy); return (by < 0 && cy === h - 1) || (by > 0 && cy === 0) || (bx < 0 && cx === w - 1) || (bx > 0 && cx === 0); };
+  map.isFront = (cx, cy, v) => { if (v.isTop || v.isSide || v.pitchDeg > 75) return false; const bx = -Math.round(v.fx), by = -Math.round(v.fy); return (by < 0 && cy === h - 1) || (by > 0 && cy === 0) || (bx < 0 && cx === w - 1) || (bx > 0 && cx === 0); };
   // the camera's bounds padded to the screen where the room is smaller: it holds the room in the middle (a low view
   // would set a small map on the screen's foot, under a phone's touch buttons); where it is bigger, it follows him
   const fit = map.bounds.bind(map);
@@ -542,7 +542,7 @@ const QTR_DIO = {
     },
     light(r, X, st) { const fl = .85 + .1 * Math.sin(game.time * 7) * Math.sin(game.time * 2.3); L.add(X.x, X.y, QTR_Z + 20, 30, .6 * fl + st.flare * .9, { color: '#ffb060', shadow: true }); } },
   /* the Perspective Lab: a brass lens on a stand, one small room inside it seen through a camera that turns between the
-   * engine's views every few seconds (iso, three-quarter, top-down), the view's name on a plate under it */
+   * engine's views every few seconds (iso, top-down, side), the view's name on a plate under it */
   lens: { top: 26,
     draw(r, g, X) {
       const K = TOWN.kit, x = X.x, y = X.y, z0 = QTR_Z, t = game.time, cz = z0 + 9.6, RL = 6.2, F = y + .2, P = (u, z) => [x + u, F, z], W = (u, z) => K.W3(r, P(u, z));
@@ -757,7 +757,7 @@ BUS.on('strike', e => {
   TOWN.kit.tsfx(TOWN.kit.snd.tink, A.x, A.y, { vol: .8, pitch: .8 + Math.random() * .3 });
 });
 /** the Perspective Lab's lens: each view [its name (its line, quarter.lens.<id>: its plate shows it in capitals), yaw, pitch (degrees), its line's id], how long it holds, how long the turn takes */
-const QTR_LENS = Object.assign([[QW('lens.iso', null, 'Iso'), 45, 30, 'iso'], [QW('lens.three_quarter', null, 'Three-quarter'), 0, 55, 'three_quarter'], [QW('lens.top_down', null, 'Top-down'), 0, 86, 'top_down']], { hold: 3.2, turn: .8 });
+const QTR_LENS = Object.assign([[QW('lens.iso', null, 'Iso'), 45, 30, 'iso'], [QW('lens.top_down', null, 'Top-down'), 0, 86, 'top_down'], [QW('lens.side', null, 'Side'), 0, 0, 'side']], { hold: 3.2, turn: .8 });
 /** the Stress test's case, how full: filling for 7 s (slow, then fast), full for 1.2 s, emptied in .8 s */
 const QTR_fill = t => { const k = t % 9; return k < 7 ? (k / 7) ** 1.6 : k < 8.2 ? 1 : 1 - (k - 8.2) / .8; };
 /** a small brass plate square to the screen under a point, its words in the tiny font (the town's sign style) */

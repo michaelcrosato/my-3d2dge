@@ -7,7 +7,7 @@
 //   console.log(t, V.problems()); await V.close(); await browser.close();
 // visit(browser, o)   the page opened, the hero there and on his feet. o: at (what follows the #: 'depth-3', 'town',
 //                     'playground/yard/wanderer/new/vault', 'playground/side/dan'), hero ('wanderer', 'codex', 'dan' or a new one's id),
-//                     view ('iso', 'threequarter', 'topdown', 'brawler'; the side course has its own), query ('mechs=launch&moves=off'),
+//                     view ('iso', 'topdown', 'side'; the side course has its own), query ('mechs=launch&moves=off'),
 //                     seed (1), page (examples/emberdeep.html), into (seconds of the way in; without it until he has landed in a depth or in
 //                     town and stands up straight, 1.5 anywhere else), width and height (1280 x 720: a buffer of 427 x 240, three screen pixels to one of the game's)
 //   -> run(fn, arg)     fn(F, arg) in the page, sent as its text: it knows F, arg and the page, nothing of the file it is written in
@@ -49,7 +49,7 @@ import { existsSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-export const root = join(dirname(fileURLToPath(import.meta.url)), '..'), GROUND_VIEWS = ['iso', 'threequarter', 'topdown', 'brawler'], HEROES = ['wanderer', 'codex', 'dan'];
+export const root = join(dirname(fileURLToPath(import.meta.url)), '..'), GAME_VIEWS = ['iso', 'topdown', 'side'], HEROES = ['wanderer', 'codex', 'dan'];
 
 /** before the page's own scripts (page.addInitScript, or in tools/page.mjs's window): the engine's E.lang.t watched from the moment the engine is there, so what the parts ask for as they load counts too */
 export function noLine() {

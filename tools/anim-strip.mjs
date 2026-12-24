@@ -6,7 +6,7 @@
 //          [--view side] [--facing 0] [--rig '{"build":"heroic","weapon":null}'] [--out check-output/anim-strips]
 //          [--rows 6] [--scale 2] [--no-png]
 // --clips: the clips to draw (all of the sets' clips without it); a name in two of the sets is picked as SET:Clip
-// --view: side (the default), iso, threequarter, topdown, brawler; --facing: the way the figure faces, in degrees
+// --view: side (the default), iso, topdown; --facing: the way the figure faces, in degrees
 // --rig: the Humanoid's options as JSON (the game's own figure: its build, weapon, cape), the engine's defaults without
 // --no-png: the words alone (no picture is written)
 // Prints, a clip: its length, whether it loops and travels, its tags and description, a line a frame, the moments

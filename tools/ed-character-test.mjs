@@ -25,7 +25,7 @@ const opt = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 &
 const url = pathToFileURL(resolve(opt('page', 'examples/emberdeep.html'))).href, quick = process.argv.includes('--quick');
 if (quick && !on(...PARTS.filter(p => !/shared|phone/.test(p)))) refuse('--quick leaves out shared and phone: nothing is left of --only ' + ONLY.join(','));
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
-const VIEWS = ['iso', 'threequarter', 'topdown', 'brawler'];
+const VIEWS = ['iso', 'topdown', 'side'];
 const WAIT = 60000;   // (how long a moment may take on a busy machine: the wait ends as it comes, and only what never comes waits it out)
 
 /** a page that records page errors, console errors and engine warnings (my-3D2dge: / EMBERDEEP:) */

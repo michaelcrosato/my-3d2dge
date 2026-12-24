@@ -637,7 +637,7 @@ function drawDrops(r) {
         r.queue(d.x, d.y, 0, g => { const [x, y] = r.w(d.x, d.y, 0), [, ty] = r.w(d.x, d.y, tall); px.glow(g, 1); px.blend(g, .35 * pulse, 'add', () => { px.rect(g, x - 2, ty, 4, y - ty, rc.beam); px.rect(g, x - 1, ty, 2, y - ty, '#ffffff'); }); }, { emissive: true, bias: -.1 });
         L.add(d.x, d.y, 6, it.rarity >= 3 ? 60 : 36, .7, { color: rc.beam });
       }
-      if (d.rest || !waits) labels.push(d);
+      if ((d.rest || !waits) && r.shows(d.x, d.y, d.z)) labels.push(d);
     }
   }
   // name labels above items (overlapping ones stack upward). Tiny, or the normal font on a TV (each label 11 px tall, not 9);

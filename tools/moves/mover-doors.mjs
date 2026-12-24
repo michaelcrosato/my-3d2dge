@@ -32,9 +32,9 @@
 //      either hand, its head turned away from that hand and its chest leant toward it; a table that names its arms (the sweep)
 //      is played as written with either side
 // Usage: node tools/moves/mover-doors.mjs   (needs no build and no browser). Exit code 1 on failure.
-import { load } from '../engine-lib.mjs';
+import { load, ownViews } from '../engine-lib.mjs';
 
-const warns = [], E = load({ modules: [], console: { log() {}, warn: (...a) => warns.push(a.join(' ')), error: (...a) => warns.push(a.join(' ')) } });
+const warns = [], E = ownViews(load({ modules: [], console: { log() {}, warn: (...a) => warns.push(a.join(' ')), error: (...a) => warns.push(a.join(' ')) } }));
 const problems = [], check = (name, ok, detail) => { console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${name}${detail ? ': ' + detail : ''}`); if (!ok) problems.push(name + (detail ? ': ' + detail : '')); };
 const DT = 1 / 120, PI = Math.PI, f1 = v => (+v).toFixed(1), f2 = v => (+v).toFixed(2), near = (a, b, e = 1e-9) => Math.abs(a - b) <= e;
 const turnOff = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
@@ -62,7 +62,7 @@ console.log('1. the things');
   const map = yard(false), ids = ['door', 'gate', 'slider', 'hatch'], F = ids.map((id, i) => map.fixture(id, 100 + i * 60, 300, 0, {}));
   check('map.fixture places a door, a gate, a sliding door and a hatch, each a solid, and says how each is worked', F.every(f => f instanceof E.Fixture && map.solids.includes(f.solid)) && F.map(f => f.way).join() === 'swing,swing,slide,lift', F.map(f => f.way).join(' '));
   check('each begins shut, heavy, not locked, and nothing said', F.every(f => f.at === 0 && f.to === 0 && !f.on && f.heavy && !f.locked && !f.worked && !f.barged && !f.changed));
-  const VIEWS = ['iso', 'threequarter', 'topdown', 'brawler', 'side'], bad = []; let shots = 0;
+  const VIEWS = ['iso', 'steep', 'topdown', 'low', 'side'], bad = []; let shots = 0;
   for (const id of ids) for (const params of id === 'hatch' ? [undefined, { t: .5 }, { t: 1 }] : [undefined]) {
     const seen = [];
     for (const vid of VIEWS) for (let k = 0; k < 8; k++) {
@@ -72,7 +72,7 @@ console.log('1. the things');
       for (const x of [x0, x1]) for (const y of [y0, y1]) for (const z of [Math.max(0, z0), z1]) { const p = view.p(x * c - y * s, x * s + y * c, z); a = Math.min(a, p[0]); A = Math.max(A, p[0]); b = Math.min(b, p[1]); B = Math.max(B, p[1]); }
       let out = 0; for (let j = 0; j < I.rgba.length / 4; j++) if (I.rgba[j * 4 + 3]) { const px = j % I.w - I.ox + .5, py = Math.floor(j / I.w) - I.oy + .5; if (px < a - 1.5 || px > A + 1.5 || py < b - 1.5 || py > B + 1.5) out++; }
       if (out) bad.push(`${id} draws ${out} pixels outside its bounds in ${vid} ${k}`);
-      if (vid === 'iso' || vid === 'threequarter') I.parts.forEach((n, i) => { seen[i] = (seen[i] || 0) + n; });
+      if (vid === 'iso' || vid === 'steep') I.parts.forEach((n, i) => { seen[i] = (seen[i] || 0) + n; });
     }
     const unseen = seen.map((n, i) => n ? -1 : i).filter(i => i >= 0); if (unseen.length) bad.push(`${id} ${JSON.stringify(params || {})}: primitive ${unseen.join(', ')} is not seen`);
   }

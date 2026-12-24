@@ -62,5 +62,8 @@ export function load(o = {}) {
   return ctx.My3D2dge;
 }
 
+/** two views of a game's own beside the ready-made ones, straight on and tilted 55 degrees and 25 ('steep', 'low'), for what must hold in any view there may be: the engine they were added to, back */
+export function ownViews(E) { E.VIEWS.steep = new E.View('steep', 'Steep', 0, 55, 1.5, 1.35); E.VIEWS.low = new E.View('low', 'Low', 0, 25, 1.5, 1); return E; }
+
 /** the modules a slice names in its header ("@modules arcade dualsense"), from its source: [names] */
 export const sliceModules = src => { const m = /@modules ([a-z0-9 -]+)/.exec(src.slice(0, src.indexOf('*/') + 2)); return m ? m[1].trim().split(/\s+/) : []; };

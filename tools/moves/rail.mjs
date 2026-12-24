@@ -26,9 +26,9 @@
 //   9. random input among rails, lines, poles, walls, a plateau and water with every option on: no error, no number
 //      that isn't one, never in a wall, never off its rail; the same seed gives the same run
 // Usage: node tools/moves/rail.mjs   (needs no build and no browser). Exit code 1 on failure.
-import { load } from '../engine-lib.mjs';
+import { load, ownViews } from '../engine-lib.mjs';
 
-const warns = [], E = load({ modules: [], console: { log() {}, warn: (...a) => warns.push(a.join(' ')), error: (...a) => warns.push(a.join(' ')) } });
+const warns = [], E = ownViews(load({ modules: [], console: { log() {}, warn: (...a) => warns.push(a.join(' ')), error: (...a) => warns.push(a.join(' ')) } }));
 const problems = [], check = (name, ok, detail) => { console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${name}${detail ? ': ' + detail : ''}`); if (!ok) problems.push(name + (detail ? ': ' + detail : '')); };
 const DT = 1 / 120, f1 = v => (+v).toFixed(1), f2 = v => (+v).toFixed(2), near = (a, b, e = 1e-6) => Math.abs(a - b) <= e;
 const rng = seed => { let s = seed >>> 0; return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
@@ -145,7 +145,7 @@ console.log('2. hand over hand');
   const Fs = play(held(130, { o: { railSpeed: 60 }, steps: 121, go: () => ({ move: [1, 0] }) }));
   check('railSpeed sets its pace', fine(Fs) && near(last(Fs).x, 130 + 60 * 119 / 120, .6), f1(last(Fs).x));
   const NS = () => [{ x: 160, y: 60, z: 55, x2: 160, y2: 160 }];
-  const views = ['brawler', 'iso', 'topdown', 'threequarter'].map(vn => {
+  const views = ['low', 'iso', 'topdown', 'steep'].map(vn => {
     const view = E.VIEWS[vn], Q = play({ rails: NS(), at: [160, 100, HANG + .5], air: true, v: [0, 0, -5], steps: 150, view, go: () => pad([0, 1]) }), a = view.p(Q.log[5].x, Q.log[5].y, Q.log[5].z), b = view.p(last(Q).x, last(Q).y, last(Q).z);
     return fine(Q) && Q.log[5].on && last(Q).on && b[1] > a[1] + 5 && last(Q).y > 110 ? '' : `${vn}: ${f1(b[1] - a[1])} down the screen`;
   }).filter(Boolean);
@@ -177,8 +177,8 @@ console.log('3. letting go');
   check('a crouch press lets go: it drops straight down and lands', fine(Dr) && Dr.log[59].on && !Dr.log[60].on && Dr.log.slice(60).every(l => !l.on && near(l.x, 130) && l.vx === 0) && last(Dr).g && !Dr.hero.hurt, why(Dr));
   const Hc = play({ at: [130, 100, 0], steps: 200, go: (i, h) => ({ crouch: i > 5, jumpPressed: i === 2, jump: true }) });
   check('a crouch held as it takes hold is no press', fine(Hc) && last(Hc).on, why(Hc) || `let go at ${when(Hc, l => l.i > 20 && !l.on)}`);
-  const Pd = play(held(130, { steps: 100, view: E.VIEWS.brawler, go: i => pad([0, 0], { crouch: i === 60 }) }));
-  check("a pad's crouch press lets go too, and its jump press swings off", fine(Pd) && Pd.log[59].on && !Pd.log[60].on && fine(play(held(130, { steps: 100, view: E.VIEWS.brawler, go: i => pad([0, 0], { jump: i === 60 }), each: (l, h) => { if (l.i === 60 && !(l.vx > 80)) throw new Error('no swing'); } }))));
+  const Pd = play(held(130, { steps: 100, view: E.VIEWS.low, go: i => pad([0, 0], { crouch: i === 60 }) }));
+  check("a pad's crouch press lets go too, and its jump press swings off", fine(Pd) && Pd.log[59].on && !Pd.log[60].on && fine(play(held(130, { steps: 100, view: E.VIEWS.low, go: i => pad([0, 0], { jump: i === 60 }), each: (l, h) => { if (l.i === 60 && !(l.vx > 80)) throw new Error('no swing'); } }))));
   // the crouch that lets go, still down on the steps after it (a button is pressed for longer than a step), is no slam:
   // the acrobatics read a press against the step before whatever took it (section 17e), and the rail took it
   const noSlam = c => play(held(130, { steps: 120, o: { acrobatics: true }, go: c, each: (l, h) => { l.trick = h.trick; } }));

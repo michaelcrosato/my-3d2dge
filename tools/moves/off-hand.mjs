@@ -23,11 +23,11 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import vm from 'node:vm';
-import { load, root, CORE } from '../engine-lib.mjs';
+import { load, root, CORE, ownViews } from '../engine-lib.mjs';
 import { SoftCanvas } from '../soft-canvas.mjs';
 import { STATES } from '../figure-states.mjs';
 
-const warns = [], E = load({ modules: [], console: { log() {}, warn: (...a) => warns.push(a.join(' ')), error: (...a) => warns.push(a.join(' ')) } });
+const warns = [], E = ownViews(load({ modules: [], console: { log() {}, warn: (...a) => warns.push(a.join(' ')), error: (...a) => warns.push(a.join(' ')) } }));
 const problems = [], check = (name, ok, detail) => { console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${name}${detail ? ': ' + detail : ''}`); if (!ok) problems.push(name + (detail ? ': ' + detail : '')); };
 const DT = 1 / 60, V3 = E.V3, f1 = v => (+v).toFixed(1), f2 = v => (+v).toFixed(2), gap = (a, b) => V3.len(V3.sub(a, b)), T = Math.PI * 2;
 /** a figure that has been in a state for a second; o: its options; st: the state, or i => one (v: its speed ahead) */
@@ -51,7 +51,7 @@ console.log('1. nothing asked');
 
 console.log('2. the things');
 {
-  const less = []; for (const style of ['hd', 'classic']) for (const id of THINGS) for (const view of ['iso', 'threequarter', 'topdown', 'brawler', 'side']) { let seen = 0; for (let k = 0; k < 8; k++) seen += differ(drawn(made({ style }, {}, 20, k * T / 8), view), drawn(made({ style, off: id }, {}, 20, k * T / 8), view)) > 12 ? 1 : 0; if (seen < 7) less.push(`${style} ${id} ${view}: from ${seen} sides`); }
+  const less = []; for (const style of ['hd', 'classic']) for (const id of THINGS) for (const view of ['iso', 'steep', 'topdown', 'low', 'side']) { let seen = 0; for (let k = 0; k < 8; k++) seen += differ(drawn(made({ style }, {}, 20, k * T / 8), view), drawn(made({ style, off: id }, {}, 20, k * T / 8), view)) > 12 ? 1 : 0; if (seen < 7) less.push(`${style} ${id} ${view}: from ${seen} sides`); }
   check('each is seen in both styles, in every view, from seven sides of eight or more', !less.length, less.join('; '));
   const rig = made({ off: 'shield' }), s = rig.tip('L'); rig.o.off = 'torch'; for (let i = 0; i < 30; i++) step(rig, {}); const t = rig.tip('L'); rig.o.off = null; step(rig, {});
   check('changed on a living figure, and taken away', t[2] - s[2] > 6 && rig.tip('L') === null, `${f1(s[2])} up, then ${f1(t[2])}`);
@@ -147,7 +147,7 @@ console.log('8. in both hands');
   const k = made({ weapon: 'rifle' }, { aimGun: 1 }), z = k.tip()[2], x = k.J.shC[0]; let up = 0, back = 0; for (let i = 0; i < 24; i++) { step(k, { aimGun: 1, aimLoose: (i + 1) / 25 }); up = Math.max(up, k.tip()[2] - z); back = Math.max(back, x - k.J.shC[0]); } check('a shot kicks it up and him back, and it settles', up > 2.5 && back > 1.2 && Math.abs(k.tip()[2] - z) < .5, `${f1(up)} up, ${f1(back)} back`);
   const c = made({ weapon: 'rifle' }, { climb: true, vz: 30 }, 40); check('climbing, it is on his back', c._of.wk === 1 && c._sheW === 1 && c.o.stow === undefined);
   // on his back: what it covers of him from in front, by the figure without it
-  const over = []; for (const view of ['iso', 'brawler']) for (const weapon of ['rifle', 'crossbow', 'bow']) for (const deg of [-60, -45, -20, 0, 20, 45, 60]) { const a = (view === 'iso' ? 45 : 90) + deg, p = drawn(made({ weapon }, { sheathe: true }, 60, a * Math.PI / 180), view), q = drawn(made({ weapon: null }, { sheathe: true }, 60, a * Math.PI / 180), view); let n = 0; for (let i = 0; i < p.length; i += 4) if (!(q[i] === 0x44 && q[i + 1] === 0x55 && q[i + 2] === 0x66) && (p[i] !== q[i] || p[i + 1] !== q[i + 1] || p[i + 2] !== q[i + 2])) n++; if (n > 2) over.push(`${weapon}, ${view}, ${deg}: ${n}`); }
+  const over = []; for (const view of ['iso', 'low']) for (const weapon of ['rifle', 'crossbow', 'bow']) for (const deg of [-60, -45, -20, 0, 20, 45, 60]) { const a = (view === 'iso' ? 45 : 90) + deg, p = drawn(made({ weapon }, { sheathe: true }, 60, a * Math.PI / 180), view), q = drawn(made({ weapon: null }, { sheathe: true }, 60, a * Math.PI / 180), view); let n = 0; for (let i = 0; i < p.length; i += 4) if (!(q[i] === 0x44 && q[i + 1] === 0x55 && q[i + 2] === 0x66) && (p[i] !== q[i] || p[i + 1] !== q[i + 1] || p[i + 2] !== q[i + 2])) n++; if (n > 2) over.push(`${weapon}, ${view}, ${deg}: ${n}`); }
   check('put away it is behind his trunk from in front', !over.length, over.slice(0, 5).join('; '));
   // the spanning: the stock's line against his trunk's, and his hands on the string
   const thin = [], slips = [], line = (a, b, c, d) => { let m = 99; for (let i = 0; i <= 20; i++) for (let j = 0; j <= 20; j++) m = Math.min(m, gap(V3.lerp(a, b, i / 20), V3.lerp(c, d, j / 20))); return m; };
@@ -214,7 +214,7 @@ console.log('12. at random');
       fa += (R() - .5) * .3; const dt = pick([DT, DT, 1 / 120, 0, .05]), q = { ...s, x, y, z: s.air ? 6 : 0, facing: fa, vx: Math.cos(fa) * s.v, vy: Math.sin(fa) * s.v }; delete q.v; x += q.vx * dt; y += q.vy * dt; if (s.act) q.actBeat = E.ACTIONS[s.act].beats[i % E.ACTIONS[s.act].beats.length][0]; if (at && at.busy) { q.attack = at.state; at.update(dt); } rig.update(dt, q);
       const J = rig.J, P = [rig.hand('L'), rig.tip(), rig.tip('L') || [0, 0, 0], rig.flame() || [0, 0, 0]]; for (const k in J) P.push(J[k]); if (!P.every(p => p.every(Number.isFinite))) { bad.push(`step ${i}: a number that is none`); break; }
       for (const [a, b, c, l, m] of [['shL', 'elbowL', 'handL', 'armUpper', 'armLower'], ['shR', 'elbowR', 'handR', 'armUpper', 'armLower'], ['hipL', 'kneeL', 'footL', 'legUpper', 'legLower'], ['hipR', 'kneeR', 'footR', 'legUpper', 'legLower']]) if (s.gait && rig._gaitW >= 1 && (gap(J[a], J[b]) > rig.o[l] * 1.02 || gap(J[b], J[c]) > rig.o[m] * 1.02)) bad.push(`step ${i}: ${b} ${f2(gap(J[a], J[b]))}, ${c} ${f2(gap(J[b], J[c]))} (${Object.keys(s).join(' ')})`);
-      if (i % 37 === 0) drawn(rig, pick(['iso', 'side', 'topdown', 'brawler'])); out.push(P[0][0] + P[1][1] * 3 + P[2][2] * 7);
+      if (i % 37 === 0) drawn(rig, pick(['iso', 'side', 'topdown', 'low'])); out.push(P[0][0] + P[1][1] * 3 + P[2][2] * 7);
     } return { bad, sig: out.join() };
   };
   const bad = []; let same = true; for (let k = 1; k <= 24; k++) { const a = run(k); bad.push(...a.bad.slice(0, 2).map(b => `run ${k}, ${b}`)); if (k <= 4 && run(k).sig !== a.sig) same = false; }

@@ -16,9 +16,9 @@
 //  11. with his hands full: the arm that carries goes on carrying over each of them, a body's free hand does what one hand does, and what
 //      wants a full hand is refused, or ended by what comes into it
 // Usage: node tools/moves/whole-body.mjs   (needs no build and no browser). Exit code 1 on failure.
-import { load } from '../engine-lib.mjs';
+import { load, ownViews } from '../engine-lib.mjs';
 
-const warns = [], E = load({ modules: [], console: { log() {}, warn: (...a) => warns.push(a.join(' ')), error: (...a) => warns.push(a.join(' ')) } });
+const warns = [], E = ownViews(load({ modules: [], console: { log() {}, warn: (...a) => warns.push(a.join(' ')), error: (...a) => warns.push(a.join(' ')) } }));
 const problems = [], check = (name, ok, detail) => { console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${name}${detail !== undefined && detail !== '' ? ': ' + detail : ''}`); if (!ok) problems.push(name + (detail ? ': ' + detail : '')); };
 const DT = 1 / 120, S = { x: 0, y: 0, z: 0, vx: 0, vy: 0, facing: 0 }, BUILDS = ['heroic', 'chibi', 'bulky', 'skeleton'];
 const FEEL = ['joy', 'pump', 'laugh', 'grief', 'despair', 'anger', 'help', 'applaud', 'kneeSlide', 'salute', 'toast', 'aloft'], ON = ['sitDown', 'pray', 'cower', 'wait', 'attend', 'warm', 'talk'], ALL = [...FEEL, ...ON];
@@ -87,7 +87,7 @@ for (const build of BUILDS) {
 }
 { // where a joint is on the screen from the middle of the head, in world units, + up, its outline taken off: (the figure, a joint or a point, the way it faces, the view)
   const out = (r, p, a, V) => { const s = q => { const c = Math.cos(a + r.spin), n = Math.sin(a + r.spin), x = q[0] * c - q[1] * n, y = q[0] * n + q[1] * c; return [(V.ax * x + V.ay * y) / V.scale, (V.bx * x + V.by * y + V.bz * q[2]) / V.scale, V.dx * x + V.dy * y + V.dz * q[2]]; }, [x, y, d] = s(p), [X, Y, D] = s(r.J.head); return [Math.hypot(x - X, y - Y) - r.o.headR, Y - y - r.o.headR, d > D + r.o.headR * .5]; };   // (and whether it is before the head, nearer the eye)
-  const least = (f, views = ['iso', 'threequarter', 'brawler', 'side']) => { let m = [9e9]; for (const build of BUILDS) for (const v of views) for (let k = 0; k < 8; k++) if (v !== 'side' || k % 4 === 0) { const d = f(build, k * Math.PI / 4, E.VIEWS[v]); if (d < m[0]) m = [d, build, v, k * 45]; } return m; }, say = m => `${f2(m[0])} at the least (${m.slice(1).join(' ')})`;
+  const least = (f, views = ['iso', 'steep', 'low', 'side']) => { let m = [9e9]; for (const build of BUILDS) for (const v of views) for (let k = 0; k < 8; k++) if (v !== 'side' || k % 4 === 0) { const d = f(build, k * Math.PI / 4, E.VIEWS[v]); if (d < m[0]) m = [d, build, v, k * 45]; } return m; }, say = m => `${f2(m[0])} at the least (${m.slice(1).join(' ')})`;
   const G = {}; for (const b of BUILDS) G[b] = { pump: at('pump', when('pump', 'held'), { build: b }).r, aloft: at('aloft', when('aloft', 'held'), { build: b }).r, salute: at('salute', when('salute', 'held'), { build: b }).r, pray: at('pray', when('pray', 'still'), { build: b }).r };
   { const p = least((b, a, V) => out(G[b].pump, G[b].pump.J.handR, a, V)[1]), q = least((b, a, V) => out(G[b].aloft, G[b].aloft.J.handL, a, V)[1]); check('a fist pumped and a find held up are over the head on the screen, not on it, from eight sides, in four views, on every build', p[0] > .1 && q[0] > .1, `${say(p)}; ${say(q)}`); }
   { const s = least((b, a, V) => { const J = G[b].salute.J; return Math.max(...[0, .25, .5, .75, 1].map(t => { const [d, , before] = out(G[b].salute, J.elbowR.map((v, i) => v + (J.handR[i] - v) * t), a, V); return before ? 9 : d; })); }, ['iso', 'side']); check('the salute\'s forearm is seen from every side: before the face, or past the outline of the head, from behind too', s[0] > .3, say(s)); }

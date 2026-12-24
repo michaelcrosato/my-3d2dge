@@ -20,7 +20,7 @@ npm run test:changed                          # optional: the suites GitHub will
    The playground puts him beside the others, as the game plays him and with the new moves: `#playground/yard/<id>/game` (G switches, N takes the next hero).
    For an animation, record a filmstrip: `node tools/filmstrip.mjs "examples/emberdeep.html?character=<id>#gallery/skills/<skill>" --seed 1 --steps "wait:200 rec:16:20"`.
    To judge one move, by its hands and feet and from every side, before it is in the game: `node tools/pose-strip.mjs <action or spec.js> --hero <id>` (its header is the manual).
-   A move of the game's beside the other heroes', in the four views on one sheet, at the size a player sees it: `node tools/move-film.mjs ledge --hero wanderer,<id>` (its header has the rest; `--list` the names).
+   A move of the game's beside the other heroes', in every view on one sheet, at the size a player sees it: `node tools/move-film.mjs ledge --hero wanderer,<id>` (its header has the rest; `--list` the names).
 
 ## 1. The brief, first
 
@@ -31,7 +31,7 @@ Write it before any code, in the entry's `desc` and `style` and the file's heade
 - **Motion language**: how it moves and turns (grounded strides, a hover with inertia, quick hops), and how it dodges (a roll, a fold, a blink).
 - **Combat**: its role and its starting skills as verbs (cleave, pin, pull, mark). One should hurt what stands in front of it; the character test checks that.
 - **Palette**: three materials, each shaded with `E.tones(color)` (deep, shadow, base, light, highlight). Shadows lean cool and highlights warm by themselves.
-- **Readability**: it must read at game scale in all four of the game's views (iso, three-quarter, top-down, brawler) on every theme's floor. The sheet measures this.
+- **Readability**: it must read at game scale in all three of the game's views (iso, top-down, side) on every theme's floor. The sheet measures this.
 
 ## 2. Pick the body
 
@@ -184,5 +184,5 @@ Nobody measures him against the others or tunes him to them unless the owner ask
 
 - [ ] The brief is in the file and in `desc` and `style`.
 - [ ] `npm run character:check -- <id>` passes and the sheet has nothing left to look at that you did not choose.
-- [ ] It looks right in all four views and plays well in the gallery and a depth.
+- [ ] It looks right in every view and plays well in the gallery and a depth.
 - [ ] The pull request's `tests` job is green.

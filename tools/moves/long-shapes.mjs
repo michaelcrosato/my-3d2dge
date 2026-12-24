@@ -29,11 +29,11 @@
 //  13. one solid kept from frame to frame, as a game has it (its slabs are kept too, for as long as they hold): the view turned
 //      round it, the solid turned as a door swings and moved as a cart goes, and its o drawn at a place that is not its own
 // Usage: node tools/moves/long-shapes.mjs   (needs no build and no browser). Exit code 1 on failure.
-import { load } from '../engine-lib.mjs';
+import { load, ownViews } from '../engine-lib.mjs';
 
-const warns = [], E = load({ modules: [], console: { log() {}, warn: (...a) => warns.push(a.join(' ')), error: (...a) => warns.push(a.join(' ')) } });
+const warns = [], E = ownViews(load({ modules: [], console: { log() {}, warn: (...a) => warns.push(a.join(' ')), error: (...a) => warns.push(a.join(' ')) } }));
 const problems = [], check = (name, ok, detail) => { console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${name}${detail ? ': ' + detail : ''}`); if (!ok) problems.push(name + (detail ? ': ' + detail : '')); };
-const PI = Math.PI, R = 5, VIEWS = ['iso', 'threequarter', 'topdown', 'brawler', 'side'];
+const PI = Math.PI, R = 5, VIEWS = ['iso', 'steep', 'topdown', 'low', 'side'];
 const post = { make: ({ n }) => [['row', n + 1, [16, 0, 0], ['box', 'oak', [0, 0, 0], [2, 2, 12]]], ['row', n, [16, 0, 0], ['box', 'oak', [8, 0, 8], [16, 1, 2]]]] };
 E.SHAPES.lsFence = { params: { n: 6 }, make: ({ n }) => [['group', [-8 * n, 0, 0], 0, post.make({ n })]] };
 E.SHAPES.lsLog = { parts: [['box', 'bark', [0, 0, 0], [96, 10, 9]]] };
@@ -109,7 +109,8 @@ console.log('3. the picture whole');
 {
   let gaps = 0, n = 0, most = 0; const seen = new Set();
   for (const [, id] of SHAPES) for (const vid of VIEWS) for (let f = 0; f < 16; f += 3) {
-    const L = frame(vid, 0, alone(id, { facing: f * PI / 8 }).draw).filter(q => q.cv), cv = L[0].cv; n++; most = Math.max(most, L.length); seen.add(L.length);
+    const A = alone(id, { facing: f * PI / 8 }); if (A.map) A.map.cutAt = Y + 90;   // (from the side the world is cut open at a line, and what stands across that is cut with it: section 13g; here the line runs before the whole of it)
+    const L = frame(vid, 0, A.draw).filter(q => q.cv), cv = L[0].cv; n++; most = Math.max(most, L.length); seen.add(L.length);
     const P = L.slice().sort((p, q) => p.a - q.a); if (P.some(q => q.cv !== cv || q.y !== P[0].y || q.a - q.from !== P[0].a - P[0].from) || P[0].from !== 0 || P[P.length - 1].b - P[0].a !== cv.width || P.some((q, i) => i && q.a !== P[i - 1].b)) gaps++;
   }
   check('the slabs side by side are the one picture, each column of it drawn once, at its own place', gaps === 0 && most > 4, `${gaps} of ${n} pictures not whole; from ${Math.min(...seen)} to ${most} slabs`);
@@ -121,7 +122,7 @@ console.log('4. what one point sorts');
 {
   let cut = 0, n = 0; for (const [id, o] of [['crate'], ['barrel'], ['pot'], ['pine', { scale: 2.25 }]]) for (const vid of VIEWS) for (let f = 0; f < 16; f++) { n++; if (frame(vid, 0, alone(id, { facing: f * PI / 8, ...o }).draw).filter(q => q.cv).length !== 1) cut++; }
   check('what is as wide as it is long, a crate, a barrel, a pot, a pine, is drawn in one piece however it is turned', cut === 0 && n === 320, `${cut} of ${n} were cut`);
-  const along = frame('threequarter', 0, alone('lsFence', { facing: 0 }).draw).filter(q => q.cv).length, across = frame('threequarter', 0, alone('lsFence').draw).filter(q => q.cv).length;
+  const along = frame('steep', 0, alone('lsFence', { facing: 0 }).draw).filter(q => q.cv).length, across = frame('steep', 0, alone('lsFence').draw).filter(q => q.cv).length;
   check('and so is a fence that runs straight across the screen, or straight away from the camera', along === 1 && across === 1, `${across}, ${along}`);
   const B = alone('lsFence', { bias: -90 }), L = frame('iso', 0, r => { B.draw(r); who(r, 0, X - 40, Y - 20); }), D = frame('iso', 0, r => r.shape('lsFence', X, Y, 0, { facing: PI / 2, shadow: false }));
   check('one given a bias is sorted whole, by it', L.filter(q => q.cv).length === 1 && L[0].cv && L[1].body === 0);
@@ -131,7 +132,7 @@ console.log('4. what one point sorts');
 console.log('5. on a long solid\'s top');
 {
   let under = 0, over = 0, n = 0, pairs = 0;
-  for (const vid of ['iso', 'threequarter', 'topdown', 'brawler']) for (let turn = 0; turn < 8; turn++) for (const f of [0, 1, 2]) {
+  for (const vid of ['iso', 'steep', 'topdown', 'low']) for (let turn = 0; turn < 8; turn++) for (const f of [0, 1, 2]) {
     const A = alone('lsCounter', { facing: f * PI / 4 }), so = A.so, on = [-34, -17, 0, 17, 34].map((d, i) => E.pointOn(so, [d, i % 2 ? 3 : -3, 14])); let by;
     const L = frame(vid, turn * 45, r => {
       const v = r.view; by = on.map(([x, y]) => [1, -1].map(q => { let k = 0; while (side(v, so, x + v.fx * k * q, y + v.fy * k * q) === 0) k += .5; return [x + v.fx * (k + R) * q, y + v.fy * (k + R) * q]; }));   // (one before the counter and one behind it, each in the thing's own column)
@@ -140,7 +141,7 @@ console.log('5. on a long solid\'s top');
     on.forEach((p, i) => { n++; const j = at(i), u = L[j].u; if (L.some((q, k) => q.cv && q.b > u - 6 * v.scale && q.a < u + 6 * v.scale && k > j)) under++; pairs += 2; if (at(10 + i) < j) over++; if (at(20 + i) > j) over++; });
   }
   check('a thing on a long counter is drawn over it, wherever along it the thing stands', under === 0, `${under} of ${n} under it`);
-  let dark = 0, lit = 0; for (const vid of ['iso', 'threequarter', 'topdown', 'brawler']) for (let turn = 0; turn < 8; turn++) for (const f of [0, 1, 2]) for (const d of [-30, 4, 30]) for (const id of ['jar', 'crate']) {
+  let dark = 0, lit = 0; for (const vid of ['iso', 'steep', 'topdown', 'low']) for (let turn = 0; turn < 8; turn++) for (const f of [0, 1, 2]) for (const d of [-30, 4, 30]) for (const id of ['jar', 'crate']) {
     const A = alone('lsCounter', { facing: f * PI / 4 }), p = E.pointOn(A.so, [d, 2, 14]), pic = frame(vid, turn * 45, r => r.shape(id, ...p, { scale: .7, shadow: false })).map(q => q.cv)[0], L = frame(vid, turn * 45, r => { A.draw(r); r.shape(id, ...p, { scale: .7 }); }), own = new Set(frame(vid, turn * 45, A.draw).map(q => q.cv)), at = L.findIndex(q => q.cv === pic), sh = L.findIndex(q => q.cv !== pic && !own.has(q.cv)); lit++; if (at < 0 || sh < 0 || sh > at) dark++; }
   check('and over its own shadow on it', dark === 0, `${dark} of ${lit} under it`);
   check('and whoever is before the counter over the thing, whoever is behind it under', over === 0, `${over} wrong of ${pairs}`);
@@ -150,7 +151,7 @@ console.log('6. who sits in one');
 {
   // a long bench, somebody on the middle of it at three places, his point a little before the bench's or a little behind it; and one who stands before it and one behind, in his own column
   let off = 0, n = 0, past = 0;
-  for (const vid of ['iso', 'threequarter', 'topdown', 'brawler']) for (let turn = 0; turn < 8; turn++) for (const d of [-20, 0, 20]) for (const q of [1, -1]) {
+  for (const vid of ['iso', 'steep', 'topdown', 'low']) for (let turn = 0; turn < 8; turn++) for (const d of [-20, 0, 20]) for (const q of [1, -1]) {
     const A = alone('lsLog'), so = A.so; let by;
     const L = frame(vid, turn * 45, r => { const v = r.view, x = X + d + v.fx * 1.5 * q, y = Y + v.fy * 1.5 * q; by = [1, -1].map(s => { let k = 0; while (side(v, so, x + v.fx * k * s, y + v.fy * k * s) === 0) k += .5; return [x + v.fx * (k + R) * s, y + v.fy * (k + R) * s]; }); A.draw(r); who(r, 0, x, y, 0); who(r, 1, ...by[0]); who(r, 2, ...by[1]); }), v = game.view, at = k => L.findIndex(p => p.body === k), j = at(0);
     const over = v.order(X + d + v.fx * 1.5 * q, Y + v.fy * 1.5 * q) > v.order(X, Y), w = 6 * v.scale; n++; if (L.some((p, k) => p.cv && p.b > L[j].u - w && p.a < L[j].u + w && (over ? k > j : k < j))) off++; if (at(1) < j || at(2) > j) past++;
@@ -163,7 +164,7 @@ console.log('7. on a height');
 {
   // a terrace 20 high and a fence along it: no block it stands on is drawn over it, and a body well before it up there, or well behind, is drawn so at either end
   const rows = Array.from({ length: 40 }, (_, r) => (r > 14 && r < 26 ? '.'.repeat(10) + 't'.repeat(20) + '.'.repeat(10) : '.'.repeat(40))), Z = 20; let bad = 0, asked = 0, sunk = 0, slabs = 0;
-  for (const vid of ['iso', 'threequarter', 'brawler']) for (let turn = 0; turn < 8; turn++) for (const facing of [0, PI / 2]) {
+  for (const vid of ['iso', 'steep', 'low']) for (let turn = 0; turn < 8; turn++) for (const facing of [0, PI / 2]) {
     const map = new E.TileMap({ rows, legend: { t: 1 }, types: { 1: { h: Z } } }), b = map.solid('lsFence', X, Y, Z, { facing, shadow: false }), on = [-40, -20, 0, 20, 40].flatMap(d => [-18, 18].map(q => [X + d * b.c - q * b.s, Y + d * b.s + q * b.c]));
     const L = frame(vid, turn * 45, r => { const q = r.queue; r.queue = function (x, y, z, fn, o) { return q.call(this, x, y, z, o && o.occluder ? () => log.push({ block: [x, y], u: this.w(x, y, 0)[0] }) : fn, o); }; try { map.queueWalls(r); } finally { r.queue = q; } r.shape(b.shape, b.px, b.py, b.z, b.o); on.forEach(([x, y], n) => who(r, n, x, y, Z)); }), v = game.view;
     const w = wrong(L, v, b, on, R); bad += w.bad; asked += w.asked;
@@ -210,13 +211,13 @@ console.log('8. on one and under one, by rays');
     'two bodies under a beam and one on it': f => { const map = flat(), A = solid(map, 'lsBeam', [X, Y, 16], f); return [map, [A, ...[-12, 12].map(q => man(E.pointOn(A.g, [q + rnd(-4, 4), rnd(-8, 8), -16]), 13)), man(E.pointOn(A.g, [rnd(-24, 24), rnd(-7, 7), 6]))]]; },
     'a bridge from roof to roof, a body on it and one under it': () => { const map = roofs(), A = solid(map, 'lsBridge', [X, Y, 20], PI / 2); return [map, [A, man(E.pointOn(A.g, [rnd(-30, 30), rnd(-8, 8), 4])), man([X + rnd(-12, 12), Y + rnd(-8, 8), 0], 15)]]; }
   };
-  for (const name in S) { let bad = 0, most = 0, n = 0; for (const vid of ['iso', 'threequarter', 'topdown', 'brawler']) for (let turn = 0; turn < 8; turn++) { const [map, things] = S[name](PI / 2 + Math.floor(rnd(0, 16)) * PI / 16), h = hidden(vid, turn * 45, map, things); n++; if (h > 30) bad++; most = Math.max(most, h); } check(name, bad === 0, `${bad} of ${n} frames wrong, by ${most} points at the most`); }
+  for (const name in S) { let bad = 0, most = 0, n = 0; for (const vid of ['iso', 'steep', 'topdown', 'low']) for (let turn = 0; turn < 8; turn++) { const [map, things] = S[name](PI / 2 + Math.floor(rnd(0, 16)) * PI / 16), h = hidden(vid, turn * 45, map, things); n++; if (h > 30) bad++; most = Math.max(most, h); } check(name, bad === 0, `${bad} of ${n} frames wrong, by ${most} points at the most`); }
 }
 
 console.log('9. by how it is drawn this frame');
 {
   const bad = {}; let n = 0;
-  for (const vid of ['iso', 'threequarter', 'brawler']) for (let turn = 0; turn < 8; turn++) for (const f of [0, 1, 2, 3]) {
+  for (const vid of ['iso', 'steep', 'low']) for (let turn = 0; turn < 8; turn++) for (const f of [0, 1, 2, 3]) {
     const A = alone('lsCounter', { facing: f * PI / 4 }), so = A.so, o0 = so.o, on = [-34, -17, 0, 17, 34].map(d => E.pointOn(so, [d, 0, 14])); n += 5;
     // one frame: its jars first or last, the counter by o, a see-through copy of it 60 off after it or not; which of the jars are drawn under a piece of the counter's own picture
     const go = (name, o, first, ghost) => {
@@ -232,7 +233,7 @@ console.log('9. by how it is drawn this frame');
 console.log('10. drawn otherwise than it stands');
 for (const [name, id, gone] of [['a door its game draws swung, its solid left shut', 'door', false], ['and its solid taken out', 'door', true], ['a cart', 'cart', false]]) {
   let bad = 0, asked = 0, first = '';
-  for (const vid of ['iso', 'threequarter', 'topdown', 'brawler']) for (let turn = 0; turn < 8; turn++) for (let f = 0; f < 8; f += 3) for (const swing of [PI / 4, PI / 2]) {
+  for (const vid of ['iso', 'steep', 'topdown', 'low']) for (let turn = 0; turn < 8; turn++) for (let f = 0; f < 8; f += 3) for (const swing of [PI / 4, PI / 2]) {
     const facing = f * PI / 4, A = alone(id, { facing }), s = A.so, b = E.shapeBox(id, X, Y, 0, { facing: facing + swing }); if (gone) A.map.solids.length = 0;
     const spots = round(b).filter(([x, y]) => !A.map.collide({ x, y, z: 0, r: R - .1 }));   // (not where the solid lets nobody stand)
     const L = frame(vid, turn * 45, r => { A.map.queueWalls(r); r.shape(s.shape, s.px, s.py, s.z, { ...s.o, facing: facing + swing }); spots.forEach(([x, y], n) => who(r, n, x, y)); }), w = wrong(L, game.view, b, spots, R); bad += w.bad; asked += w.asked; first ||= w.first;

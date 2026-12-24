@@ -51,12 +51,12 @@ The engine's defaults reach SNES quality by themselves; games reach the PS1/N64 
   enemies are skeletons (`build: 'skeleton'`, add `outfit: 'robe'` and a staff for a lich), bats (`Blob` with `wings: true, mouth: 'fangs'`), cobwebs and vines on the walls.
 - *Metal Slug:* the `'desert'` backdrop, `ground` and `metal` tiles, crates, barrels, sandbags, palms and cactus, `broken` pillars,
   `particles.explosion` everywhere (with `particles.ground` set so debris bounces on platforms), `bulky` soldiers with `weapon: 'gun'`, `point: true` while firing, and screen shake on every blast.
-- *Legend of Mana / Secret of Mana:* the `threequarter` view, `E.tex.grass` / `dirt` / `water` floors by floor tag (a river with `block: true` and a plank bridge),
+- *Legend of Mana / Secret of Mana:* the `topdown` view, `E.tex.grass` / `dirt` / `water` floors by floor tag (a river with `block: true` and a plank bridge),
   houses of `timber` or `plaster` walls under `tiles` roofs, `hedge` walls with `leaves` tops and `rock` cliffs with `grass` tops, trees, bushes, flowers, fences and mushrooms as props,
   `chibi` characters with `face: { eyes: 'big' }` and bright palettes, rabbites (`Blob` with `ears: 'rabbit', feet: true`), and dialog boxes with portraits.
-- *Klonoa and 2.5D platformers:* PlatformMap in the `brawler` view (tiles show their top faces), a bright `'day'` or `'forest'` backdrop, props in front of and behind the play plane (`y` of -12 and +12),
+- *Klonoa and 2.5D platformers:* PlatformMap in a view of your own, tilted a little (`new E.View('tilt', 'Tilted', 0, 25, 1.5)`: tiles show their top faces), a bright `'day'` or `'forest'` backdrop, props in front of and behind the play plane (`y` of -12 and +12),
   and a soft camera `lead`.
-- *Final Fight / Streets of Rage:* the `brawler` view, a long street TileMap with brick and `plaster` building walls, awnings, streetlamps, hydrants, trash cans and burning fire drums along the sidewalk,
+- *Final Fight / Streets of Rage:* a view of your own that looks along the street (`new E.View('street', 'Street', 0, 25, 1.5)`), a long street TileMap with brick and `plaster` building walls, awnings, streetlamps, hydrants, trash cans and burning fire drums along the sidewalk,
   `bulky` heroes and thugs with varied palettes, and big impacts.
 
 ## Animation: fluid, varied, readable
@@ -112,7 +112,7 @@ Each builds its genre from the engine and its modules. Start from the card's qui
 - Talk with `Dialog`, and open a locked door with `map.set(cx, cy, 0)` after checking a key count. Only run enemies in the hero's room, and freeze everything while `cam.moving`.
 
 **Beat-'em-up (Final Fight, Streets of Rage).**
-- Use the `brawler` view with a long `TileMap` floor strip (walls along the top edge only) and `cam.bounds` that scroll right.
+- Look along the street in a view of your own (`E.VIEWS.street = new E.View('street', 'Street', 0, 25, 1.5)`) with a long `TileMap` floor strip (walls along the top edge only) and `cam.bounds` that scroll right.
 - Heroes and thugs are `Body` + `Humanoid` with `weapon: null`. Punches are attack specs with `blade: 0`; kicks use `kick: true, z0: 6, z1: 9`.
 - Hits need `E.inArc` plus a small y difference (same lane). Knock down with `body.push(dx, dy, 120)` and let gravity drop them.
 - A second player drops in (`game.allowJoin({ max: 2, onJoin })`): a hero of its own driven by its input, foes going for the nearer hero, `cam.frame(heroes)` instead of `follow`, game over when both are out.
@@ -158,7 +158,7 @@ Each builds its genre from the engine and its modules. Start from the card's qui
 - People talk through `E.Dialog` (`talk.say(lines, { name, portrait, choices, onChoice })`): their lines, flags and quests are the game's own data, a choice's answer setting a flag or starting a scene (a shop's window,
   the inn's night, a boss's fight).
 - The party is the game's own: members with stats, levels and gear, a bag, gold. An encounter comes every so many steps walked (`E.rng`): a flash into the battle scene (`game.go(battle, data, { fade: 'white' })`).
-- Battles are a scene in the `brawler` view with rigs lined up, a `Menu` of commands and a queue of actions (an ATB battle, Final Fantasy's). Each action steps forward, swings, applies damage and steps back.
+- Battles are a scene in the `side` view with rigs lined up, a `Menu` of commands and a queue of actions (an ATB battle, Final Fantasy's). Each action steps forward, swings, applies damage and steps back.
 - Saves: the party, the flags, the map and the place in `E.store`, a key a slot; a crystal to save at, the inn's autosave, Continue and Load on the title.
   Windows are `E.ui` boxes and `Menu`s, rows a thumb's height on a phone.
 
@@ -217,7 +217,7 @@ Keep what was said for a backlog, turn the pages on a timer for auto and at once
   Moving rides are shapes too: a generator's `params` (an angle in 16 or 24 steps) or `facing` (32 steps) each make a still picture, kept, so a turning carousel costs what a still one does.
 
 **3D-era remake (Mario 64, Ocarina, Crash).**
-- Use the `iso`, `threequarter` or `brawler` view with a `TileMap` whose wall heights are platforms (h 8, 16, 24...): walls lower than the hero's feet are walkable, so the level is a height map you platform across.
+- Use the `iso` view (`topdown` and `side` for the player to switch to) with a `TileMap` whose wall heights are platforms (h 8, 16, 24...): walls lower than the hero's feet are walkable, so the level is a height map you platform across.
 - The hero is an `E.Mover` with `acrobatics`, `ledge`, `analog` and `cut`, then `poles`, `rails`, `swim` and `hillSlide` where the level has them: the card's table, a section each.
 - A hill to slide down: a top, two or three cells falling 2 to 1 (`{ h: 96, h0: 64, slope: 'w' }`, `{ h: 64, h0: 32, slope: 'w' }`, `{ h: 32, slope: 'w' }`), flat ground to slide out on,
   and for a launch a short rise that ends in a drop.
@@ -229,7 +229,7 @@ const map = new E.TileMap({ rows: CITY, legend: { '#': 1, A: 2, ',': { floor: 'g
   types: { 1: { h: 64, cut: true }, 2: { h: 40, face: 'plaster', roof: 'tiles', windows: true, door: { chance: .5 } } } });
 const hero = new E.Mover({ x, y }), guard = new E.Mover({ x: gx, y: gy, walk: 30, run: 70 });
 guard.mind = new E.Suspicion(); guard.flow = new E.FlowField(map, { climb: 56, drop: 56, jump: 60 });
-// scene: { view: 'iso', views: ['iso', 'threequarter'], input: 'THIRDPERSON', touch: ['jump', 'attack', 'block', 'crouch'], ... }
+// scene: { view: 'iso', views: ['iso', 'topdown', 'side'], input: 'THIRDPERSON', touch: ['jump', 'attack', 'block', 'crouch'], ... }
 // update: hero.exposure = hero.crouch && map.floorAt(hero.x, hero.y) === 'grass' ? 0 : 1; hero.update(dt, map, game.input);
 //         const st = guard.mind.update(dt, E.sees(guard, hero, { map, range: 110 }), hero);
 //         goal: 'alert' the hero, 'search' guard.mind.last, else the next patrol point; guard.flow.update(goal.x, goal.y);
@@ -260,7 +260,7 @@ an item box and a typewriter as things of your own (`E.World3D.THINGS.door = (pe
 placed each frame ahead of `hero.facing`) and fog.
 
 **Sports (Sensible Soccer, NBA Jam, Tecmo Bowl).** Two against two in a walled cage, up to four players.
-- The field is a `TileMap` cage in `threequarter` (boards that cut low before the camera, nets); the ball and the players are `E.Body`s.
+- The field is a `TileMap` cage in `topdown` (boards that cut low before the camera, nets); the ball and the players are `E.Body`s.
   The ball bounces off the ground and the boards (`bounce`), and curls: turn its velocity a little across its path each step while the shooter pushes sideways (aftertouch).
 - A pass leads the teammate (aim where it is going, not where it is); a lob over a defender is `E.arc(from, to, gravity, { apex })`, the throw that lands at its feet;
   a shot's power fills a meter while its button is held and goes on letting go.
@@ -280,13 +280,13 @@ The party's portraits sit under the view (`rig.drawPortrait`).
 - Waves spawn from the room's edges by a timeline; grunts walk straight at the hero, others wander, hulks can't be killed, humans to rescue for points.
   `game.shake(2)` and `game.freeze(.03)` on every kill keep it loud; `E.Arcade` keeps the score, the lives and the table.
 
-**Bomberman.** A grid of cells in `overhead` or `threequarter`.
+**Bomberman.** A grid of cells in `overhead` or `topdown`.
 - Hard blocks on the even cells, soft ones to break; players and foes move cell to cell, keeping a turn asked early until the first opening.
 - A bomb is a cell with a fuse; its blast runs out cell by cell in four lines up to its range, stopping at a hard block, breaking the first soft one and lighting the bombs in its way (a chain).
   Power-ups drop from broken blocks: range, bombs, speed, a kick.
 - Two to four players on one machine: `game.allowJoin({ max: 4 })`, an input each (`game.players[i]`).
 
-**Gauntlet.** A `TileMap` dungeon in `threequarter` or `topdown`.
+**Gauntlet.** A `TileMap` dungeon in `topdown` or `iso`.
 - Up to four heroes (`game.allowJoin({ max: 4 })`, `cam.frame(heroes)`), health draining by the second, food and potions, keys for doors.
 - Generators spawn monsters until destroyed; hundreds of them walk one shared `E.FlowField` toward the nearest hero (one field for all, recomputed when a hero crosses a cell),
   drawn as rigs with `{ every: 3 }` (kept images) to stay fast.

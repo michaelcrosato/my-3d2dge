@@ -1838,7 +1838,7 @@ the page's HTML holds the touch buttons, the field a word is typed into (`TYP_*`
   - Fast, readable, fair.
 - **Modularity:**
   - Your parts must work in any theme, at any depth (scale damage and life with the core curves: monsters via `m.dmg`, hero hits via `heroHit` / `heroHitAmount`),
-    in any view (`V` cycles iso / three-quarter / top-down / brawler; Settings' VIEW row picks one), and at any zoom.
+    in any view (`V` cycles iso / top-down / side; Settings' View row picks one), and at any zoom.
   - They must combine with anything else.
 - **Performance:** 100-200 monsters in a level; keep per-frame work small and cull off-screen drawing with `r.visible`.
   Every map is made with `chunks: true`, so a level's first picture waits for the floor on the screen and not for all of it; a floor that changes in play is repainted a cell at a time (`BST_repaint`, `33-beasts.js`).
@@ -1857,7 +1857,7 @@ the page's HTML holds the touch buttons, the field a word is typed into (`TYP_*`
      `ladder`, `hill`, `dip`, `ice`, `belt`, `airjump`, `dash`, `cling`; `SIDE_SPOTS`) (add `?view=topdown` or `?character=codex` before the `#`).
      A wrong name warns with the list of right ones.
    - Steps separated by ` | ` may contain spaces.
-3. Look at your screenshots (Read the PNGs) and judge them against the quality bar. Check several views (`eval:__ed.game.setView('threequarter')`).
+3. Look at your screenshots (Read the PNGs) and judge them against the quality bar. Check several views (`eval:__ed.game.setView('side')`).
 4. `node tools/filmstrip.mjs <page>#depth-N --steps "..." --crop x,y,w,h` records animations frame by frame.
    Use it for every new animation.
    A monster, skill, boss or pose films best from its gallery entry (`<page>#gallery/bestiary/<id> --steps "wait:200 rec:16:36"`).

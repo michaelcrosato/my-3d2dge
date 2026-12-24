@@ -57,7 +57,7 @@ const PAGE = pathToFileURL(resolve(process.argv[2] || 'examples/emberdeep.html')
 const failures = [], ok = m => console.log('  ok   ' + m), fail = m => { failures.push(m); console.log('  FAIL ' + m); };
 const check = (cond, good, bad) => cond ? ok(good) : fail(bad || good);
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
-const VIEWS = ['iso', 'threequarter', 'topdown', 'brawler'];
+const VIEWS = ['iso', 'topdown', 'side'];
 /** a fresh page (its own storage) at a link, the game in its scene; its errors collected */
 async function open(hash, viewport = { width: 1280, height: 720 }, o = {}) {
   const ctx = await browser.newContext(Object.assign({ viewport }, o.ctx || {})), page = await ctx.newPage(), errors = [];
@@ -848,7 +848,7 @@ const panelWords = (page, id) => page.evaluate(id => {
         e.UI.closeAll(); h.x = X.vx; h.y = X.vy; h.vx = h.vy = 0; e.game.advance(2 / 60);
         const fake = [t(id + '.title', X.entry.title)], english = [X.entry.title.toUpperCase(), 'MADE ' + String(X.entry.made).toUpperCase()];
         if (X.look === 'window') { fake.push(t('quarter.sign.here', 'You are here')); english.push('YOU ARE HERE'); }
-        if (X.look === 'lens') english.push('ISO', 'THREE-QUARTER', 'TOP-DOWN');
+        if (X.look === 'lens') english.push('ISO', 'TOP-DOWN', 'SIDE');
         return { fake, english, lens: X.look === 'lens' ? e.TOWN.quarter.lens.map(v => t('quarter.lens.' + v[3], v[0])) : null };
       }, key);
       const T = await drawn(page);

@@ -16,7 +16,7 @@ The concept is a painted creature about a thousand pixels tall; in the game a he
 |---|---|---|
 | Two long bone scythes growing from the forearms | Two ivory crescents, bowed away from the body, a bright cutting edge; each swings on its own | The silhouette's signature: the palest, largest shapes, readable on every floor |
 | A crown of horns and spikes | Three horns of bone sweeping up and back, the middle one tallest; they rise when it roars | Tells it from the Wanderer and Codex from above; the same ivory as the scythes, so the crown reads against the body |
-| A ridge of spines down the back | Three plates of carapace lapping from the hips to the neck, a bone spine swept back from each, and bone spikes down the tail | Reads in the three-quarter and top-down views |
+| A ridge of spines down the back | Three plates of carapace lapping from the hips to the neck, a bone spine swept back from each, and bone spikes down the tail | Reads from above and from the side |
 | Hunched, reverse-kneed legs, three-taloned feet with a spur | Thigh, knee, hock and a long foot bone, solved with IK; three talons and a spur | The stalk is its motion language |
 | Purple egg clusters on the hips | Six sacs, three a hip, that swell and glow as they ripen | Became its resource, the brood (below) |
 | Tendrils hanging from the jaw | Three tendrils that fan out when it roars (red while it drinks) | A small, living detail |

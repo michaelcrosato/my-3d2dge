@@ -670,26 +670,25 @@ class View {
   /** the other way: the push of the stick on screen that sends a body that way over the ground: input.hold('move',
    *  view.groundDirToScreen(1, 0)) walks a test's hero east in any view */
   groundDirToScreen(dx, dy) {
+    if (!this.inv) { const l = Math.hypot(dx, dy) || 1, m = Math.min(1, l); return [dx / l * m, dy / l * m]; }   // (from the side up is into the picture, as screenDirToGround has it)
     const x = this.ax * dx + this.ay * dy, y = this.bx * dx + this.by * dy, l = Math.hypot(x, y) || 1, m = Math.min(1, Math.hypot(dx, dy));
     return [x / l * m, y / l * m];
   }
 }
 E.View = View;
-/** the ready-made views: iso (yaw 45, pitch 30), threequarter (pitch 55), topdown (80), brawler (25), side (0) and
- *  overhead (90, scale 1: world x/y = screen pixels); new E.Game({ view: 'iso' }) and game.setView('side') take
- *  their names */
+/** the ready-made views: iso (yaw 45, pitch 30), topdown (80), side (0) and overhead (90, scale 1: world x/y = screen
+ *  pixels); new E.Game({ view: 'iso' }) and game.setView('side') take their names. One of your own joins them by its
+ *  name: E.VIEWS.street = new E.View('street', 'Street', 0, 25, 1.5) */
 E.VIEWS = {
   iso: new View('iso', 'Isometric', 45, 30, Math.SQRT2, 1),                 // Diablo, Bastion (2:1 pixel iso)
-  threequarter: new View('threequarter', 'Three-quarter', 0, 55, 1.5, 1.35), // Zelda, Stardew, Enter the Gungeon
   topdown: new View('topdown', 'Top-down', 0, 80, 1.5, 1.3),                 // Hotline Miami, GTA 1
-  brawler: new View('brawler', 'Brawler', 0, 25, 1.5, 1),                    // Streets of Rage, Castle Crashers
   side: new View('side', 'Side', 0, 0, 1.5, 1),                              // Mega Man, platformers
   overhead: new View('overhead', 'Overhead', 0, 90, 1, 1)                    // 1942, puzzles: world x/y = screen pixels
 };
 /** the order game.nextView() cycles through when a game doesn't set game.views ('overhead' is left out) */
-E.VIEW_ORDER = ['iso', 'threequarter', 'topdown', 'brawler', 'side'];   // 'overhead' is left out: it is for flat games
+E.VIEW_ORDER = ['iso', 'topdown', 'side'];   // 'overhead' is left out: it is for flat games
 /**
- * The classic SNES RPG cheat: in steep ground views (pitch 40-70, like threequarter) characters are drawn from a lower,
+ * The classic SNES RPG cheat: in steep ground views (pitch 40 and more, as topdown) characters are drawn from a lower,
  * sprite-like angle so their faces show, at the same height on screen. Humanoid and Blob do this by themselves
  * (option charView: false turns it off for one rig, E.style.charPitch = false for all). E.charView(view) gives that view.
  */
@@ -700,7 +699,7 @@ function charView(view) {
   if (P === false || view.pitchDeg < 40 || view.pitchDeg >= 89) return view;
   const cp = P || 30, key = view.yawDeg + ':' + view.pitchDeg + ':' + view.scale + ':' + view.zBoost + ':' + cp;
   let v = _cviews.get(key);
-  // height on screen: kept as the view has it up to 70 degrees; steeper (top-down) views draw upright sprites as tall as three-quarter ones
+  // height on screen: kept as the view has it up to 70 degrees; steeper (top-down) views draw upright sprites as tall as one tilted 55 does
   const h = view.pitchDeg <= 70 ? view.zBoost * Math.cos(view.pitchDeg * DEG) : .78;
   if (!v) { v = new View(view.id, view.label, view.yawDeg, cp, view.scale, h / Math.cos(cp * DEG)); if (_cviews.size >= 256) _cviews.clear(); _cviews.set(key, v); }
   return v;
@@ -2872,6 +2871,8 @@ class Renderer {
     this.outline = '#140c1c'; this.rim = '#ffe2b8'; this.rimAlpha = .28; this.xrayColor = '#8fe3ff'; this.xrayOutline = '#e8fdff'; this.glowMask = true;
     // GPU mode: a hidden "info" image (height, surface type, glow) and an unlit overlay image
     this._iCv = plainCanvas(8, 8); this._iG = this._iCv.getContext('2d'); this._iG._info = true; this._iG._r = this; this._iG._mat = '#000';
+    /** cut: in a side view of a tile map, the world y this frame is cut open at (section 13g); null in any other */
+    this.cut = null;
     /** gpu: true during a frame drawn with GPU lighting (draw code can check r.gpu) */
     this._vCv = plainCanvas(8, 8); this._vG = ctx2d(this._vCv); this.gpu = false; this._tg = null;
   }
@@ -2924,7 +2925,7 @@ class Renderer {
     sc._begin(cx, cy, this.game.o.bg, vp); this._vp = vp || null;
     if (vp) { const g = this.ctx; g.save(); g.beginPath(); g.rect(vp.x, vp.y, vp.w, vp.h); g.clip(); }   // (a viewport: the scene drawn inside it, the floor too)
     /** ix, iy: the camera's whole-pixel offset this frame (a world point is at r.w(x, y, z) on the buffer) */
-    this.ix = sc.ix; this.iy = sc.iy; this._items.length = 0; if (this._pool.length > this._used) this._pool.length = this._used; this._used = 0; this._decals.length = 0; this._overlays.length = 0; this._map = null; this._slabs.clear(); (this._emis || (this._emis = [])).length = 0;
+    this.ix = sc.ix; this.iy = sc.iy; this.cut = null; this._marks = this._air = null; this._items.length = 0; if (this._pool.length > this._used) this._pool.length = this._used; this._used = 0; this._decals.length = 0; this._overlays.length = 0; this._map = null; this._slabs.clear(); (this._emis || (this._emis = [])).length = 0;
     const st = this.game.stats; st.actors = 0; st.culled = 0;
     if (this._xCv.width !== this.bw || this._xCv.height !== this.bh) { this._xCv.width = this._xoCv.width = this._oCv.width = this._eCv.width = this._sCv.width = this.bw; this._xCv.height = this._xoCv.height = this._oCv.height = this._eCv.height = this._sCv.height = this.bh; }
     this._xrayUsed = false; this._xrayOl = false; this._emOn = false;
@@ -2939,15 +2940,16 @@ class Renderer {
   w(x, y, z = 0) { const v = this.game.view; return [v.ax * x + v.ay * y - this.ix, v.bx * x + v.by * y + v.bz * z - this.iy]; }
   /** queue a depth-sorted draw. fn(g) draws into g. opts: {bias, occluder, hides, xray, emissive, solid (hides a glow behind it), footprint,
    *  box, top} occluder: a wall (x-ray silhouettes show through it, it sorts as a block). hides: only lets x-ray silhouettes show
-   *  through it (props, sprites, bodies), nothing else changes. box: [x0, y0, x1, y1], what it covers in buffer pixels:
+   *  through it (props, sprites, bodies), nothing else changes. gives: scenery: in a side view it gives way where it stands nearer the eye than the cut (section 13g; an occluder, what hides and what has a footprint do unasked;
+   *  false: it stays). box: [x0, y0, x1, y1], what it covers in buffer pixels:
    *  an occluder joins the x-ray only where its box meets a silhouette (without one, a 48 x 140 box round its foot: give
    *  a long wall its box); top: its top's height (one under the knees hides nothing). It sorts by its one point (x, y,
    *  z): a long thing that other things stand along sorts wrong somewhere: queue it a cell-long piece at a time (r.shape does so with a long solid) */
   queue(x, y, z, fn, o) {
     const bias = o && o.bias || 0, map = o && o.occluder ? null : this._map;   // (map: what stands on a wall block of it, or on a solid shape, sorts after that, by how the whole frame is drawn: _flush)
-    let it = this._pool[this._used++]; if (it === undefined) this._pool.push(it = { k: .5, fn, map, bias: .5, footprint: undefined, slab: undefined, occ: undefined, hides: undefined, top: undefined, box: undefined, actor: undefined, xray: undefined, x: .5, y: .5, z: .5, info: undefined, noInfo: undefined, em: false, solid: false });   // (last frame's, filled in anew: a thousand made every frame are much to clear away)
+    let it = this._pool[this._used++]; if (it === undefined) this._pool.push(it = { k: .5, fn, map, bias: .5, footprint: undefined, slab: undefined, occ: undefined, hides: undefined, top: undefined, box: undefined, actor: undefined, xray: undefined, x: .5, y: .5, z: .5, info: undefined, noInfo: undefined, em: false, solid: false, gives: false });   // (last frame's, filled in anew: a thousand made every frame are much to clear away)
     it.k = this.game.view.order(x, y, z) + bias; it.fn = fn; it.map = map; it.bias = bias; it.x = x; it.y = y; it.z = z; it.em = !!(o && o.emissive); it.solid = !!(o && (o.solid || o.occluder));
-    it.footprint = o && o.footprint; it.slab = o && o.slab; it.occ = o && o.occluder; it.hides = o && o.hides; it.top = o && o.top; it.box = o && o.box; it.actor = o && o.actor; it.xray = o && o.xray; it.info = o && o.info; it.noInfo = o && o.noInfo;
+    it.footprint = o && o.footprint; it.slab = o && o.slab; it.occ = o && o.occluder; it.hides = o && o.hides; it.top = o && o.top; it.box = o && o.box; it.actor = o && o.actor; it.xray = o && o.xray; it.info = o && o.info; it.noInfo = o && o.noInfo; it.gives = !!o && (o.gives !== undefined ? !!o.gives : !!(o.occluder || o.hides || o.footprint));
     this._items.push(it);
     if (it.em) this._emis.push(it);   // glowing things: canvas lighting leaves them out of the darkness (see flush)
   }
@@ -2959,9 +2961,10 @@ class Renderer {
   /** n screen points round a circle of radius rad on the ground at (x, y), height z: the outline of a ring or a fan */
   groundPts(x, y, rad, n = 18, z = 0) { const pts = [], O = _round(n); for (let i = 0; i < n; i++) pts.push(this.w(x + O[2 * i] * rad, y + O[2 * i + 1] * rad, z)); return pts; }
   /** a dithered disc lying on the ground (radius in world units, z its height): shadows, auras, area attacks */
-  groundDisc(x, y, rad, color, alpha = 1, z = 0) { px.polyDither(this.tgt, this.groundPts(x, y, rad, 18, z), color, alpha, this.ix, this.iy); }
+  groundDisc(x, y, rad, color, alpha = 1, z = 0) { if (this.cut !== null) return this._edgeOn(this.tgt, x, y, rad, color, alpha, z); px.polyDither(this.tgt, this.groundPts(x, y, rad, 18, z), color, alpha, this.ix, this.iy); }
   /** a ring lying on the ground (radius in world units) */
   groundRing(x, y, rad, color, alpha = 1, z = 0) {
+    if (this.cut !== null) return this._edgeOn(this.tgt, x, y, rad, color, alpha, z, true);
     const g = this.tgt, n = Math.max(16, Math.round(rad * this.view.scale * 5)), al = useAlpha(g), ga = g.globalAlpha; px.col(g, color);
     if (al) g.globalAlpha = ga * qa(alpha); const own = g._no === 0 && g._plain(), O = _round(n), v = this.w === Renderer.prototype.w ? this.game.view : null; let m = 0;
     for (let i = 0; i < n; i++) {
@@ -2973,6 +2976,7 @@ class Renderer {
   }
   /** a band of a ring on the ground from radius r0 to r1 and angle a0 to a1 (radians): melee telegraphs, sight cones */
   groundArc(x, y, r0, r1, a0, a1, color, alpha = 1, z = 0, g = this.tgt) {
+    if (this.cut !== null) return this._edgeOn(g, x, y, r1, color, alpha, z, false, [r0, a0, a1]);
     const n = Math.max(3, Math.ceil(Math.abs(a1 - a0) / .18)), pts = [];
     for (let i = 0; i <= n; i++) { const a = lerp(a0, a1, i / n); pts.push(this.w(x + Math.cos(a) * r1, y + Math.sin(a) * r1, z)); }
     for (let i = n; i >= 0; i--) { const a = lerp(a0, a1, i / n); pts.push(this.w(x + Math.cos(a) * r0, y + Math.sin(a) * r0, z)); }
@@ -3022,6 +3026,7 @@ class Renderer {
   /** soft contact shadow under a character: a cached dithered ellipse, correct for the current view.
    *  z = height of the surface it falls on (0 = floor; the top of a block or platform otherwise) */
   shadow(x, y, rad, alpha = .5, color = '#0c0818', z = 0) {
+    if (this.cut !== null && z <= .5) { const far = Math.abs(y - this.cut); if (far < 90 && this._marks) this._marks.push(g => { const [sx, sy] = this.w(x, y, 0), w = Math.round(rad * 1.5 * this.ppu); px.blend(g, alpha * (1 - far / 90), 'normal', () => px.rect(g, sx - w / 2, sy, w, 2, color)); }); return; }   // (edge on: a dash on the ground's edge, section 13g)
     (z > .5 ? f => this.queue(x, y, z - .01, f, { noInfo: true, bias: -.001 }) : f => this.decal(f))(() => {
       const v = this.view, R = Math.round(rad * 2) / 2, A = Math.round(alpha * 20) / 20, st2 = E.style.trans;
       const st = this._stamp('s' + v.id + v.pitchDeg + v.yawDeg + v.scale + ':' + R + ':' + A + color + st2, () => {
@@ -3077,17 +3082,17 @@ class Renderer {
     const at = () => { const [sx, sy] = this.w(x, y, z); return [Math.round(sx) - ax, Math.round(sy) - ay]; };
     const [bX, bY] = at();
     const hw = H / Math.max(.1, (v.scale || 1) * (v.zoom || 1));   // its height in world units
-    this.queue(x, y, z, g => { const [X, Y] = at(); if (p.emissive) px.glow(g, .8); put(g, spr, X, Y); }, { bias: o.bias, hides: o.hides !== undefined ? !!o.hides : hw >= HEIGHTS.chest, top: z + hw, box: [bX, bY, bX + W, bY + H], footprint: o.footprint });
+    this.queue(x, y, z, g => { const [X, Y] = at(); if (p.emissive) px.glow(g, .8); put(g, spr, X, Y); }, { bias: o.bias, gives: true, hides: o.hides !== undefined ? !!o.hides : hw >= HEIGHTS.chest, top: z + hw, box: [bX, bY, bX + W, bY + H], footprint: o.footprint });
     if (p.glowAt && o.halo !== false) this.queue(x, y, z, g => {   // lamps, lanterns and crystals glow even with lighting off; cone: true adds a light cone below
       if (g._info) return;
       const [X, Y] = at(), gx = X + W * p.glowAt[0], gy = Y + H * p.glowAt[1], R = o.haloR || Math.max(6, W * .9), c = o.haloColor || p.glowAt[2];
       if (o.cone) px.blend(g, .14, 'add', () => px.poly(g, [[gx - W * .25, gy], [gx + W * .25, gy], [gx + R * 1.3, Y + H], [gx - R * 1.3, Y + H]], c));
       this.glowDisc(g, gx, gy, R, c, .2); this.glowDisc(g, gx, gy, R * .5, c, .3);
-    }, { bias: (o.bias || 0) + .001, emissive: true });
+    }, { bias: (o.bias || 0) + .001, emissive: true, gives: true });
     if (gf) this.queue(x, y, z, g => {   // flames: their own item, emissive so lighting never dims them
       const [X, Y] = at(); px.glow(g, 1); put(g, gf, X, Y);
       if (o.halo !== false && !g._info) this.glowDisc(g, X + (flip ? spr.w - gf.mx : gf.mx) * k, Y + gf.my * k, o.haloR || Math.max(3, Math.min(10, W * .45)), o.haloColor || '#ffb040', .16);
-    }, { bias: (o.bias || 0) + .001, emissive: true });
+    }, { bias: (o.bias || 0) + .001, emissive: true, gives: true });
     if (o.light && p.light) this.game.lights.add(x, y, z + H * .7 / Math.max(.1, this.view.scale), o.lightRadius || 70, o.lightIntensity || 1, { color: o.lightColor || p.light, shadow: !!o.shadow });
   }
   /** background of dithered color bands, top to bottom: r.sky(['#0b1030', '#3b2d6b', '#e0806a']). Call first in draw. */
@@ -3242,10 +3247,10 @@ class Renderer {
     // fast path: nothing needs the offscreen composite, so draw straight into the frame
     if (o.outline === false && !o.flash && !o.ghost && !o.xray && (o.rim === false || this.gpu) && (o.alpha === undefined || o.alpha >= 1)) {
       const info = o.emissive ? gI => { gI._mat = this._infoCol(z, 10, o.emissive); gI._c = null; const [a, b] = this.w(x, y, z); drawFn(gI, Math.round(a), Math.round(b)); } : undefined;
-      this.queue(x, y, z, g => { const [a, b] = this.w(x, y, z); drawFn(g, Math.round(a), Math.round(b)); }, { bias: o.bias, info, solid: true, actor: true, hides: o.hides, footprint: o.footprint });
+      this.queue(x, y, z, g => { const [a, b] = this.w(x, y, z); drawFn(g, Math.round(a), Math.round(b)); }, { bias: o.bias, info, solid: true, actor: true, gives: !!o.gives, hides: o.hides, footprint: o.footprint });
       return;
     }
-    this.queue(x, y, z, g => this._composite(g, x, y, z, drawFn, o), { bias: o.bias, xray: o.xray, info: gI => this._actorInfo(gI, x, y, z, o), solid: o.alpha === undefined || o.alpha > .5, actor: !o.xray, hides: o.hides, top: o.top, footprint: o.footprint });
+    this.queue(x, y, z, g => this._composite(g, x, y, z, drawFn, o), { bias: o.bias, xray: o.xray, info: gI => this._actorInfo(gI, x, y, z, o), solid: o.alpha === undefined || o.alpha > .5, actor: !o.xray, gives: !!o.gives, hides: o.hides, top: o.top, footprint: o.footprint });
   }
   /** draw an actor at once, over what is drawn so far, not sorted by depth (a pass of the game's own: a body falling into
    *  a void painted over the level), with r.actor's options (outline, flash, alpha, ...) */
@@ -3394,7 +3399,8 @@ class Renderer {
   }
   /** sort the queue by depth and draw it (finish() calls it) */
   _flush() {
-    const g = this.ctx, items = this._items; if (this._mem) { g._back(); for (const G of [this._xG, this._xoG, this._oG, this._eG, this._sG]) G._back(); }   // (section 4b)
+    const g = this.ctx, items = this._items; if (this.cut !== null) this._giveWay(items);   // (a side view of a tile map: section 13g)
+    if (this._mem) { g._back(); for (const G of [this._xG, this._xoG, this._oG, this._eG, this._sG]) G._back(); }   // (section 4b)
     this.game.stats.items = items.length;
     const F = { slabs: this._slabs, at: new Map(), low: new Map() }; for (const it of items) if (it.map) it.k = it.map._lift(this.game.view, it.x, it.y, it.z, it.k, it, F);   // (now that everything is queued: what stands on a solid goes by how that is drawn this frame, whichever of them came first)
     items.sort(_byK);
@@ -4035,9 +4041,10 @@ class Game {
    *  the pointer is over, by its camera and its view; null between two */
   mouseGround() {
     const m = this.input.mouseScreen(), S = this._split; if (!m) return null;
-    if (!S || !S.vps.some(v => v.view)) return this.view.toGround(m[0], m[1]);
+    const on = (sx, sy, cut) => this.view.inv ? this.view.toGround(sx, sy) : cut !== null && cut !== undefined ? [sx / this.view.ax, cut] : null;   // (from the side: on the line, section 13g)
+    if (!S || !S.vps.some(v => v.view)) return on(m[0], m[1], this.r.cut);
     const sc = this.screen, x = m[0] - sc.ix, y = m[1] - sc.iy, v = S.vps.find(q => x >= q.x && x < q.x + q.w && y >= q.y && y < q.y + q.h);
-    return v && v.cam.x !== undefined ? _vpView(this, v, () => this.view.toGround(x - v.x + Math.floor(v.cam.x), y - v.y + Math.floor(v.cam.y))) : null;
+    return v && v.cam.x !== undefined ? _vpView(this, v, () => on(x - v.x + Math.floor(v.cam.x), y - v.y + Math.floor(v.cam.y), v.cut)) : null;
   }
   /** where the player aims from a body on the ground ({ x, y }): an angle in radians, or null while nothing aims. The
    *  right stick while it is pushed (through the view: up on the stick is up the screen), else the mouse where it was
@@ -4067,7 +4074,7 @@ class Game {
     const [sx, sy] = this.view.p(fx, fy, fz), off = c.offset;
     let tx = sx - this.screen.W / 2 - (off ? off[0] : 0), ty = sy - this.screen.H / 2 - (off ? off[1] : 0);
     if (this._framed || c.window || c.snapY) { const a = this._camAim(tx, ty); if (a) [tx, ty] = a; }   // (section 10i)
-    const b = c.bounds && c.bounds(this.view);
+    const b = c.bounds && c.bounds(this.view, this.screen.H);
     if (b) {
       const W = this.screen.W, H = this.screen.H, bottom = (c.align || (this.view.pitchDeg < 40 ? 'bottom' : 'center')) === 'bottom';
       tx = b.x1 - b.x0 < W ? (b.x0 + b.x1 - W) / 2 : clamp(tx, b.x0, b.x1 - W);
@@ -4959,7 +4966,7 @@ function _vpLayout(game) {
 }
 function _vpCam(game, v, dt) {   // (game.cam's rules in the viewport's size: centred on its focus, inside the bounds, eased)
   const c = v.cam, t = v.target; if (t) { c.tx = t.x; c.ty = t.y || 0; c.tz = (t.z || 0) + v.z; }
-  const [sx, sy] = game.view.p(c.tx, c.ty, c.tz), bf = c.bounds || game.cam.bounds, b = bf && bf(game.view), off = c.offset;
+  const [sx, sy] = game.view.p(c.tx, c.ty, c.tz), bf = c.bounds || game.cam.bounds, b = bf && bf(game.view, v.h), off = c.offset;
   let tx = sx - v.w / 2 - (off ? off[0] : 0), ty = sy - v.h / 2 - (off ? off[1] : 0);   // (offset: [x, y] pixels its focus stands off the viewport's middle, as game.cam.offset)
   if (b) { tx = b.x1 - b.x0 < v.w ? (b.x0 + b.x1 - v.w) / 2 : clamp(tx, b.x0, b.x1 - v.w); ty = b.y1 - b.y0 < v.h ? (b.y0 + b.y1 - v.h) / 2 : clamp(ty, b.y0, b.y1 - v.h); }
   if (c.snap || c.x === undefined || !(c.smooth > 0)) { c.x = tx; c.y = ty; c.vx = c.vy = 0; c.snap = false; return; }
@@ -10116,7 +10123,7 @@ const WALL = ['h', 'h0', 'top', 'side', 'line', 'course', 'face', 'roof', 'beam'
 const AO_AT = [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, -1], [-1, 1], [1, 1]];
 class TileMap {
   /**
-   * Walls standing on a floor (top-down, isometric, brawler). Either
+   * Walls standing on a floor (top-down, isometric, from the side). Either
    *   { rows: [...ASCII...], legend: { '#': 1, '@': 'hero' }, types, floorTex }   (recommended)
    * or { w, h, cells: [ids...], floor: [tags...], blocked: [0 | 1...], types, floorTex } (built in code: fill, setFloor;
    * with no cells it starts as open floor).
@@ -10515,7 +10522,8 @@ class TileMap {
   }
   /** projected pixel bounds of the whole map for this view, { x0, y0, x1, y1 } with an 8-pixel margin (camera clamping:
    *  game.cam.bounds = v => map.bounds(v)) */
-  bounds(view) {
+  bounds(view, tall) {
+    if (view.isSide && this._sideBounds) return this._sideBounds(view, tall);
     const W = this.w * this.T, H = this.h * this.T; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
     for (const [x, y, z] of [[0, 0, 0], [W, 0, 0], [0, H, 0], [W, H, 0], [0, 0, 48], [W, 0, 48], [0, H, 48], [W, H, 48]]) { const s = view.p(x, y, z); x0 = Math.min(x0, s[0]); x1 = Math.max(x1, s[0]); y0 = Math.min(y0, s[1]); y1 = Math.max(y1, s[1]); }
     return { x0: x0 - 8, y0: y0 - 8, x1: x1 + 8, y1: y1 + 8 };
@@ -10672,6 +10680,7 @@ class TileMap {
   }
   /** draw the baked floor (first thing in draw, after r.sky); walls come from queueWalls(r) */
   drawFloor(r) {
+    if (r.view.isSide && this._fromSide) { this._fromSide(r); return; }   // (section 13g)
     r._map = this; const v = r.view, angle = v.id + ':' + v.yawDeg + ':' + v.pitchDeg, key = angle + ':' + v.scale, now = r.game._wall, K = this._fk || (this._fk = new Map());
     let F = K.get(angle); if (AHEAD.on) F = null; else if (!F) { if (K.size >= 16) K.clear(); K.set(angle, F = { scale: v.scale, at: now, next: null }); } else if (F.scale !== v.scale) { F.scale = v.scale; F.at = now; }   // (for each view, a split screen's too: when its zoom last changed, each frame while it moves; next: _nextFloor)
     if (!AHEAD.on && (!this.floors[key] || this.floors[key] === F.next)) {   // the zoom moving: the last bake of this angle, scaled; crisp once it holds
@@ -10700,7 +10709,7 @@ class TileMap {
   /** is wall cell (cx, cy) in front of what the camera looks at, so cutaway cuts it down to its type's cutH (6 by
    *  default) in this view? A game may replace it on its map (map.isFront = (cx, cy, view) => ...) */
   isFront(cx, cy, view) {
-    if (!this.cutaway || view.isTop || view.pitchDeg > 75) return false;
+    if (!this.cutaway || view.isTop || view.isSide || view.pitchDeg > 75) return false;
     const t = this.types[this.cell(cx, cy)]; if (!t || !t.cut) return false;
     const bx = -Math.round(view.fx), by = -Math.round(view.fy);
     const behindFloor = (bx && this.cell(cx + bx, cy) === 0) || (by && this.cell(cx, cy + by) === 0);
@@ -10708,6 +10717,7 @@ class TileMap {
   }
   /** queue every visible wall box. Call once per frame after drawFloor. */
   queueWalls(r) {
+    if (r.view.isSide && this._wallsBehind) { this._wallsBehind(r); return; }
     const view = r.view, T = this.T; let tall = 0; for (const k in this.types) tall = Math.max(tall, this.types[k].h || 0);
     const under = Math.max(90, 40 - tall * view.bz), [a, b, c, d] = this._seen(r, 40, under), W = r.game._gl === null || r.gpu ? null : this._wallTurn(r), next = W !== null ? W.next : null, S = { view: W !== null ? W.view : view, m: null }; r._map = this;
     S.m = this._wallSet(S.view); const N = next !== null ? this._wallSet(next) : null;
@@ -11047,6 +11057,135 @@ TileMap.prototype._cvLegend = function (rows, legend) {
     if (!this._cv) this._cv = new Array(this.w * this.h);
     this._cv[y * this.w + x] = [+v.carry[0] || 0, +v.carry[1] || 0];
   }
+};
+/* =============================================================================
+ * 13g. FROM THE SIDE  a tile map in a side view: the world cut open where the player stands, as a side-scroller shows it.
+ *      game.setView('side')      // or a scene's view: 'side'; the map drawn as in any view: map.drawFloor(r); map.queueWalls(r)
+ *    THE CUT       One line goes across the world from left to right, at the y the camera looks at (map.cutAt: a y of the game's own, or a function (r) => y; r.cut is the frame's). What stands nearer the eye than that is out of the
+ *                  way: its walls, and all that has a wall between it and the line; and scenery (r.shape, r.prop, what r.queue is told gives), seen through where it is within CUT_NEAR (24), farther out not drawn. Bodies and a game's own
+ *                  effects stay. So nothing hides who is looked at. Up walks into the picture and down out of it, a slice of the world at a time
+ *    THE EARTH     What the line goes through is seen cut: the floor's own color on the ground and soil under it, blocks and walls in their own stone, a slope's rise, water to its depth (who swims is seen through it), a hole where
+ *                  floorTex gives null. Under a floor somebody laid its flags show on edge; a floor tagged grass, sand, snow or the like has only soil: map.laid (true, false, or a function of the tag) says it for one whose name does not
+ *    THE DISTANCE  Behind the line each column shows its nearest wall and what rises over that, taking on the color of the distance every few cells: map.air (without one the color of the dark, where the canvas lighting is on, else a dusk
+ *                  blue), and map.haze, how much of it (1; 0: none). The sky is the game's to draw, first, as in a side-scroller. r.shows(x, y, z): is what stands there in this picture, or is a wall before it? For a name, a bar, a sign over it
+ *    ON THE GROUND A disc, a ring and an arc (r.groundDisc, groundRing, groundArc) lie edge on, so they are drawn as what they cover of the line, bright, and faint over their whole width; a shadow is a dash under the feet
+ *    WHO IS WHERE  From here all depths look alike. r.depthMark(x, y, z) draws an arrow in the earth under a body that is not on the line: up, it is farther in, down, it is nearer; one more for every two cells. Nothing where it is
+ *    THE MOUSE     game.mouseGround() is the point of the line under it: left or right, at the line's own y. (Who is under the pointer is the game's to ask: r.w gives where anybody is drawn)
+ *    THE CAMERA    map.bounds(view) leaves the ground three tenths of the screen under it
+ *    A side view of a game with no tile map (section 16's levels) is as it ever was.
+ * ============================================================================= */
+const CUT_NEAR = 24, CUT_ROWS = 48, CUT_VEILS = [[20, .09], [52, .13], [104, .17], [190, .2], [330, .28]], CUT_CELLS = 8, CUT_KEPT = 40;   // (how far before the line scenery is still seen through; how many rows behind it are drawn; how much paler from how far on; the earth's pictures: how many cells wide, how many kept)
+/** where a side view's frame is cut open: map.cutAt, else the y the camera looks at (a viewport's own on a split screen) */
+TileMap.prototype._cutY = function (r) { const c = typeof this.cutAt === 'function' ? this.cutAt(r) : this.cutAt; return Number.isFinite(c) ? c : (r.viewport || r.game).cam.ty || 0; };
+// drawFloor, from the side: the frame's cut is set, the water's dark laid under the line, the distance and the earth queued
+TileMap.prototype._fromSide = function (r) {
+  r._map = this; if (AHEAD.on) return; const y = r.cut = this._cutY(r), v = r.view, T = this.T, air = this.air || (r.game.lights.on ? 'rgb(' + r.game.lights.dark.join(',') + ')' : '#2a2440'), haze = this.haze === undefined ? 1 : this.haze, was = r._map; if (r.viewport) r.viewport.cut = y; this._tallH = r.viewport ? r.viewport.h : r.H;
+  const row = clamp(Math.floor(y / T), 0, this.h - 1), x0 = Math.max(0, Math.floor(r.ix / v.ax / T)), x1 = Math.min(this.w - 1, Math.floor((r.ix + r.bw) / v.ax / T));
+  for (let cx = x0; cx <= x1; cx++) if (this._sideWet(cx, row) > 0) { const [a, gy] = r.w(cx * T, y, 0); px.rect(r.ctx, Math.floor(a), gy, Math.ceil(T * v.ax) + 1, r.bh - gy, '#0a1020'); }
+  r._map = null;   // (these stand on nothing)
+  r._air = haze > 0 ? [air, haze] : null;   // (laid between what there is, once all of it is queued: _giveWay)
+  r._marks = []; r.queue(0, y + .5, 0, g => { if (g._info) return; this._earth(g, r, y, row); if (g === r.ctx && r._marks) { const M = r._marks; r._marks = null; for (const f of M) f(g); } }, { noInfo: true, gives: false }); r._map = was;
+};
+// how deep the water is in a cell of floor: its own depth, or a wader's where only its tag says water
+TileMap.prototype._sideWet = function (cx, cy) { if (this.cell(cx, cy) !== 0 || !this.floorTags) return 0; const T = this.T, d = this.depthAt((cx + .5) * T, (cy + .5) * T); return d || (this.floorTags[cy * this.w + cx] === 'water' ? 12 : 0); };
+// queueWalls, from the side: in each column the nearest wall behind the line, and of those behind it only what rises over all before
+TileMap.prototype._wallsBehind = function (r) {
+  const v = r.view, T = this.T; if (AHEAD.on) return; if (r.cut === null) r.cut = this._cutY(r); const row = clamp(Math.floor(r.cut / T), 0, this.h - 1), W = r.game._gl === null || r.gpu ? null : this._wallTurn(r); r._map = this;
+  if (W !== null && W.next !== null) { W.view = W.next; W.next = null; } const S = { view: W !== null ? W.view : v, m: null }; S.m = this._wallSet(S.view); let n = 0;
+  const a = Math.max(0, Math.floor(r.ix / v.ax / T) - 1), b = Math.min(this.w - 1, Math.floor((r.ix + r.bw) / v.ax / T) + 1);
+  for (let cx = a; cx <= b; cx++) for (let cy = row - 1, tall = 0, to = Math.max(0, row - CUT_ROWS); cy >= to; cy--) {
+    const id = this.cell(cx, cy); if (id <= 0) continue; const t = this.types[id]; if (t.h <= tall) continue; tall = t.h; n++;
+    r.queue(cx * T + T / 2, cy * T + T / 2, 0, g => this._boxCached(g, r, cx, cy, t, t.h, S), { occluder: true, top: t.h });
+  }
+  if (W !== null) W.n = n;
+};
+// the ground cut through at the line: pictures CUT_CELLS wide, kept by the row, made anew as he comes to another
+TileMap.prototype._earth = function (g, r, y, row) {
+  const v = r.view, gl = r.game._gl !== null && this._eS && v.scale / this._eS < 1.4 && v.scale / this._eS > .7, s = gl ? this._eS : (this._eS = v.scale), k = v.scale / s, w = CUT_CELLS * this.T * v.ax;   // (while the zoom glides: the pictures there are, scaled)
+  for (let i = Math.floor(r.ix / w), to = Math.floor((r.ix + r.bw) / w); i <= to; i++) { const e = this._earthOf(v, s / v.scale, i, row, y, r); if (!e) continue; const X = e.x * k - r.ix, Y = e.y * k - r.iy; if (k === 1) g.drawImage(_shown(g, e.cv), X, Y); else g.drawImage(_shown(g, e.cv), X - TIE, Y - TIE, e.cv.width * k, e.cv.height * k); }
+};
+TileMap.prototype._earthOf = function (v, q, i, row, y, r) {
+  const T = this.T, ax = v.ax * q, bz = -v.bz * q, x0 = i * CUT_CELLS, c0 = Math.max(0, x0), c1 = Math.min(this.w - 1, x0 + CUT_CELLS - 1); let hill = false, tall = 0;
+  for (let cx = c0; cx <= c1; cx++) { const id = this.cell(cx, row); if (id > 0) { tall = Math.max(tall, this.types[id].h); hill = hill || !!this.types[id].slope; } }
+  const down = Math.ceil((this._tallH || 240) * .32) + 48, key = [i, row, ax.toFixed(4), this._drawn(), down, hill ? Math.round(y) : ''].join(), K = this._ec || (this._ec = new Map()), had = K.get(key); if (had) { K.delete(key); K.set(key, had); return had; }   // (a slope that rises into the picture: cut where he stands, a step at a time)
+  const X0 = Math.floor(x0 * T * ax), W = Math.max(1, Math.floor((x0 + CUT_CELLS) * T * ax) - X0), up = Math.ceil(tall * bz) + 1, H = up + down, cv = memCanvas(W, H), cg = cv.getContext('2d'), M = cv._mem, img = M ? null : cg.createImageData(W, H), d = M ? new Uint8ClampedArray(M._pix.buffer) : img.data;
+  const ys = hill ? y : (row + .5) * T, top = new Float32Array(W + 2), kind = new Uint8Array(W + 2), skin = new Array(W + 2), soil = new Array(W + 2), at = u => clamp(u, 0, 255);   // (kind: 0 nothing, 1 ground, 2 wall, 3 water, 4 a hole)
+  for (let u = -1; u <= W; u++) {
+    const wx = (X0 + u + .5) / ax, cx = Math.floor(wx / T), id = this.cell(cx, row), j = u + 1;
+    if (id > 0) { const t = this.types[id], side = hex(t.side || '#6a6070'), lid = hex(t.top || t.side || '#8a8090'); top[j] = t.slope ? this.topAt(cx, row, wx, ys) : t.h; kind[j] = 2; skin[j] = lid; soil[j] = side.map(c => c * .5); continue; }
+    if (id < 0) { const o = this.outside === false ? null : this._outsideCol(v); kind[j] = o ? 1 : 0; skin[j] = o; soil[j] = o && o.map(c => c * .6); continue; }
+    const tag = this.floorTags ? this.floorTags[row * this.w + cx] : null, fmat = this.floorMat || this.floorMats ? (this.floorMats && this.floorMats[tag]) || this.floorMat : null, c = fmat ? this._floorColor(fmat, wx, ys, tag, v) : this.floorTex(wx, ys, tag, v);
+    if (!c) { kind[j] = 4; continue; } const e = this._sideWet(cx, row), A = this._soilOf(tag, v); kind[j] = e > 0 ? 3 : 1; top[j] = 0; skin[j] = e > 0 ? [A[0], A[1], A[2], e] : c; soil[j] = A;
+  }
+  for (let u = 0; u < W; u++) {
+    const j = u + 1, k = kind[j]; if (k === 0) continue; const h = top[j], L = kind[u] === 2 || kind[u] === 1 ? top[u] : kind[u] === 0 ? 1e9 : -1e9, R = kind[j + 1] === 2 || kind[j + 1] === 1 ? top[j + 1] : kind[j + 1] === 0 ? 1e9 : -1e9, wx = (X0 + u + .5) / ax, S = skin[j], O = soil[j];
+    for (let p = Math.max(0, up - Math.round(h * bz)), first = p; p < H; p++) {
+      const z = (up - p - .5) / bz, o = (p * W + u) * 4, in_ = p - first; let a, b, c, f = 255;
+      if (k === 4) { const q = clamp(-z / 44, 0, 1); if (q >= 1) break; a = 26; b = 18; c = 24; f = 255 * (1 - q); }   // (its far side, going down into the dark)
+      else if (k === 3 && -z < S[3]) { const q = clamp(-z / 40, 0, 1), l = in_ === 0 ? 1.7 : in_ === 1 ? 1.25 : 1 - q * .55; a = S[0] * l; b = S[1] * l; c = S[2] * l + (in_ === 0 ? 30 : 0); f = in_ < 2 ? 235 : 150; }   // (water, seen through: its light top, deeper and darker)
+      else {
+        const lay = k === 3 ? in_ - Math.round(S[3] * bz) : in_, dark = 1 - clamp((h - z) / 78, 0, 1) * .72, E1 = lay < 1 ? 1.22 : lay < 3 ? 1 : lay < 4 ? .7 : 0;
+        if (E1 && k !== 3) { a = S[0] * E1; b = S[1] * E1; c = S[2] * E1; }
+        else if (k === 1 && O[3] && lay < 9 * bz) { const j2 = Math.floor(wx / 15), m = .86 + .3 * hash2(j2, row + 5), joint = lay > 8 * bz - 1 || (wx - j2 * 15) * ax < 1; const l = joint ? .5 : 1.25 * m * (lay < 5 ? 1.12 : hash2(Math.floor(wx * .8), Math.floor(z * .8)) < .12 ? .86 : 1); a = O[0] * l; b = O[1] * l; c = O[2] * l; }   // (a laid floor's flags, on edge)
+        else { const n = hash2(Math.floor(wx * .55) + 7, Math.floor(z * .55) + 911), m = n < .1 ? .74 : n > .94 ? 1.42 : n > .86 ? 1.14 : 1, band = Math.floor((z + 2.5 * Math.sin(wx * .045)) / (k === 2 ? 8 : 13)), l = dark * m * (((band % 2) + 2) % 2 ? 1 : .88); a = O[0] * l; b = O[1] * l; c = O[2] * l; }
+        if (z > L || z > R) { a = a * .5 + S[0] * .32; b = b * .5 + S[1] * .32; c = c * .5 + S[2] * .32; }   // (its bare side, beside a lower one: a lit edge)
+      }
+      d[o] = at(a); d[o + 1] = at(b); d[o + 2] = at(c); d[o + 3] = f;
+    }
+  }
+  if (M) M._v++; else cg.putImageData(img, 0, 0); const e = { cv, x: X0, y: -up }; K.set(key, e); if (K.size > CUT_KEPT) K.delete(K.keys().next().value); return e;
+};
+// the soil under a floor of this tag, [r, g, b, laid]: its colour over a dozen of its cells, browned; laid: stones were put there (1), or it grew (0: grass, sand, snow and the like)
+TileMap.prototype._soilOf = function (tag, v) {
+  const K = this._so || (this._so = new Map()), had = K.get(tag); if (had) return had; const T = this.T, a = [0, 0, 0]; let n = 0, i = 0, seen = 0; const N = this.w * this.h, step = 7919 % N || 1;
+  for (let k = 0; k < N && n < 24; k++, i = (i + step) % N) { if (this.cells[i] !== 0 || (this.floorTags ? this.floorTags[i] : null) !== tag) continue; if (++seen > 60) break; const x = (i % this.w + .3 + .4 * hash2(i, 3)) * T, y = (Math.floor(i / this.w) + .3 + .4 * hash2(i, 5)) * T, m = this.floorMat || this.floorMats ? (this.floorMats && this.floorMats[tag]) || this.floorMat : null, c = m ? this._floorColor(m, x, y, tag, v) : this.floorTex(x, y, tag, v); if (c) { a[0] += c[0]; a[1] += c[1]; a[2] += c[2]; n++; } }
+  const q = n ? a.map(c => c / n) : [60, 52, 60], wet = tag === 'water', say = typeof this.laid === 'function' ? this.laid(tag) : this.laid, laid = (say === undefined ? !/grass|dirt|sand|mud|snow|earth|leaf|leaves|moss|field|soil|gravel|ash/.test(String(tag || this.floorMat || '')) : say) ? 1 : 0, o = wet ? q.concat(0) : [q[0] * (laid ? .5 : .34) + 16, q[1] * (laid ? .5 : .3) + 10, q[2] * (laid ? .5 : .24) + 10, laid];
+  K.set(tag, o); return o;
+};
+// the world's edges in a side view, for a screen H tall: the ground three tenths of it from the bottom, and room over the tallest block for whoever stands on it
+TileMap.prototype._sideBounds = function (v, H = this._tallH || 240) { let tall = 0; for (const id in this.types) tall = Math.max(tall, this.types[id].h || 0); return { x0: -8, x1: this.w * this.T * v.ax + 8, y0: tall * v.bz - H * .7, y1: H * .3 }; };
+// what is in the way of the line goes, or is seen through; what is behind a wall that is not drawn goes with it
+Renderer.prototype._giveWay = function (items) {
+  const y = this.cut, m = this._map, T = m ? m.T : 16, row = Math.floor(y / T), V = CUT_VEILS, band = [0, 0, 0, 0, 0, 0]; let n = 0;
+  const walled = it => { if (!m) return false; const cx = Math.floor(it.x / T), to = Math.floor(it.y / T); if (to > row) for (let cy = row; cy <= to; cy++) { const id = m.cell(cx, cy); if (id > 0 && m.types[id].h > Math.max(12, it.z + 4)) return true; } return false; };   // (a wall the line itself runs through counts: what is before it is in the next room)
+  for (const it of items) {
+    const d = it.y - y; let a = 1; it.gone = false;
+    if (d > 2) { if (it.occ || (it.gives && d > CUT_NEAR) || walled(it)) { it.gone = true; continue; } if (it.gives) a = it.top !== undefined && it.top < 10 ? 1 : .4; else if (d > 48) a = .55; }
+    if (a < 1) { const f = it.fn; it.fn = g => { const was = g.globalAlpha; g.globalAlpha = was * a; f(g); g.globalAlpha = was; }; }
+    items[n++] = it; let b = 0; while (b < V.length && -d > V[b][0]) b++; band[b]++;
+  }
+  items.length = n; if (this._emis.length) this._emis = this._emis.filter(it => !it.gone && (it.y >= y || this.shows(it.x, it.y, it.z, 12)));   // (a glow behind a wall is not drawn again over it, with or without the glow mask)
+  if (this._air) for (let i = V.length - 1, k = 0; i >= 0; i--) {   // (the air between: a veil over all that is farther; two with nothing between them are one)
+    k = 1 - (1 - k) * (1 - V[i][1] * this._air[1]); if (i > 0 && band[i] === 0) continue; const a = k, c = this._air[0]; k = 0; this._map = null;
+    this.queue(0, y - V[i][0], 0, g => { const h = Math.min(this.bh, this.w(0, 0, 0)[1] + 1); if (h > 0) px.blend(g, a, 'normal', () => px.rect(g, 0, 0, this.bw, h, c)); }, { noInfo: true, gives: false }); this._map = m;
+  }
+};
+// a mark on the ground, seen edge on: what it covers of the line, bright; its whole width, faint. ring: its two ends stand up a little; arc: [r0, a0, a1], a band of it
+Renderer.prototype._edgeOn = function (g, x, y, rad, color, alpha, z, ring, arc) {
+  if (this._marks && g === this.ctx) { const a = alpha * g.globalAlpha; this._marks.push(q => this._edgeOn(q, x, y, rad, color, a, z, ring, arc)); return; }   // (it lies on the earth, which comes later)
+  const v = this.view, dy = this.cut - y, gy = Math.round(v.bz * z - this.iy), X = u => Math.round(v.ax * u - this.ix), bar = (a, b, t, h, al) => { const p = X(a), w = X(b) - p; if (w > 0) px.blend(g, clamp(al, 0, 1), 'normal', () => px.rect(g, p, t, w, h, color)); };
+  if (arc) {   // (a pixel at a time: where the line runs inside the band)
+    const [r0, a0, a1] = arc, lo = Math.min(a0, a1), span = Math.abs(a1 - a0); let from = null, x0 = 1e9, x1 = -1e9; for (let i = 0; i <= 12; i++) { const a = lo + span * i / 12; for (const q of [r0, rad]) { x0 = Math.min(x0, x + Math.cos(a) * q); x1 = Math.max(x1, x + Math.cos(a) * q); } }
+    bar(x0, x1, gy, 1, alpha * .35); if (Math.abs(dy) >= rad) return;
+    for (let p = X(x0), to = X(x1) + 1; p <= to; p++) { const wx = (p + this.ix) / v.ax - x, q = Math.hypot(wx, dy), a = Math.atan2(dy, wx), on = p < to && q >= r0 && q <= rad && ((((a - lo) % TAU) + TAU) % TAU) <= span; if (on && from === null) from = p; else if (!on && from !== null) { const f = from; px.blend(g, clamp(alpha * 1.5, 0, 1), 'normal', () => px.rect(g, f, gy - 1, p - f, 3, color)); from = null; } }
+    return;
+  }
+  if (rad > 10) bar(x - rad, x + rad, gy, 1, alpha * .35); if (Math.abs(dy) >= rad) return; const half = Math.sqrt(rad * rad - dy * dy);
+  if (ring) { bar(x - half, x + half, gy, 1, alpha * .8); for (const e of [-half, half]) { const p = X(x + e); px.blend(g, clamp(alpha * 1.4, 0, 1), 'normal', () => px.rect(g, p - 1, gy - 3, 2, 5, color)); } }
+  else bar(x - half, x + half, gy - 1, 3, alpha * 1.5);
+};
+/** is what stands at (x, y, z) in the picture as far as walls go? In a side view of a tile map (section 13g) not where one stands between it and the line, whichever way: a name, a bar or a sign over it would hang on a wall. In every
+ *  other view yes. h: how tall it is (16) */
+Renderer.prototype.shows = function (x, y, z = 0, h = 16) {
+  const m = this._map; if (this.cut === null || !m) return true; const T = m.T, cx = Math.floor(x / T), a = Math.floor(this.cut / T), b = Math.floor(y / T);
+  if (a !== b) for (let cy = Math.min(a, b), to = Math.max(a, b); cy <= to; cy++) { if (cy === b && b < a) continue; const id = m.cell(cx, cy); if (id > 0 && m.types[id].h > z + h * .7) return false; } return true;
+};
+/** in a side view of a tile map (section 13g): an arrow in the earth under a body at (x, y, z) that says which way it stands from the line everybody seems to stand on: up, farther into the picture (push up to reach it), down, nearer.
+ *  A second and a third for every two cells more; nothing for one that is on the line, nor in any other view. Call it in draw, before the HUD */
+Renderer.prototype.depthMark = function (x, y, z = 0, color = '#ffe08a') {
+  if (this.cut === null) return; const d = y - this.cut, n = Math.abs(d) < 10 ? 0 : Math.min(3, 1 + Math.floor((Math.abs(d) - 10) / 32)), up = d < 0; if (!n) return;
+  const [sx, sy] = this.w(x, y, 0), cx = Math.round(sx), y0 = Math.round(sy) + 6; if (cx < -8 || cx > this.bw + 8) return;
+  this.overlay(g => { for (const [w, c] of [[1, '#0a0814'], [0, color]]) for (let i = 0; i < n; i++) for (let j = 0; j < 4; j++) { const t = y0 + i * 4 + (up ? j : 3 - j); for (const e of [-j, j]) px.rect(g, cx + e - w, t - w, 1 + 2 * w, 2 + 2 * w, c); } });
 };
 /* =============================================================================
  * 13b. MATERIALS  one open registry for every surface: wall faces, wall tops, floors, platform tiles and the faces of
@@ -11527,8 +11666,8 @@ MATERIALS.grass.floor = (x, y) => E.tex.grass(x, y); MATERIALS.plain.floor = (x,
 /* =============================================================================
  * 16. PLATFORM MAP  side-scroller levels (Mario, Mega Man, Castlevania, Metroid).
  *    Tiles sit on the x/z plane (x right, z up) and are extruded a little in y, so the
- *    'side' view looks like an NES/SNES game and a tilted view ('brawler', or any
- *    View with yaw 0) looks like a 2.5D N64/PS1 remake. The play plane is y = 0.
+ *    'side' view looks like an NES/SNES game and a tilted view of your own with yaw 0
+ *    (new E.View('tilt', 'Tilted', 0, 25, 1.5)) looks like a 2.5D N64/PS1 remake. The play plane is y = 0.
  *    types[id] = { kind, style, side, top, line, mat }
  *      kind:  'solid' (default) | 'oneway' (jump up through, stand on top) | 'ladder'
  *             | 'slope' (dir: 1 rises to the right, -1 to the left; or from/to heights 0..1 for gentle slopes;
@@ -11775,7 +11914,7 @@ class PlatformMap {
   draw(r) {
     const view = r.view, g = r.ctx;
     r.game.lights._screenFrame = true;   // side-scroller lighting is measured on screen, not on a ground plane
-    if (Math.abs(view.yawDeg % 360) > 1) warn('pmap:yaw', 'PlatformMap is drawn for views with yaw 0 (side, brawler, or a custom tilted side view); other views look wrong');
+    if (Math.abs(view.yawDeg % 360) > 1) warn('pmap:yaw', 'PlatformMap is drawn for views with yaw 0 (side, or a tilted one of your own); other views look wrong');
     const key = view.id + ':' + view.yawDeg + ':' + view.pitchDeg + ':' + view.scale + ':' + view.zBoost + ':' + this.version;
     if (!this._bake || this._bake.key !== key) this._bake = { key, chunks: new Map(), b: this.bounds(view) };
     const b = this._bake.b, CW = 128, x0 = Math.floor(b.x0), y0 = Math.floor(b.y0);
@@ -13997,7 +14136,7 @@ Object.assign(Platformer.prototype, {
 /* ---- 37 ends ---- */
 
 /* =============================================================================
- * 17. BODY  ground-plane physics for top-down, isometric and brawler games:
+ * 17. BODY  ground-plane physics for top-down and isometric games:
  *    velocity, friction, wall bounce, knockback and real jumping (z) onto blocks.
  *      const b = new E.Body({ x, y, r: 5 });   b.vx = ...; b.update(dt, map);
  *    Walls lower than your feet (plus step) are walkable, so you can jump onto blocks.
@@ -17849,7 +17988,7 @@ Object.assign(Mover.prototype, {
  *    what stands there. His rope down a wall, from the top through his hands to its end:
  *      const R = hero.roping; if (R) { const h = rig.hand('R'); E.cord(r, [R.x, R.y, R.z], rig); E.cord(r, rig, [rig, 'R']); E.cord(r, [rig, 'R'], [h[0], h[1], Math.max(0, R.z - R.len)]); }
  *    E.drawHook(r, rig, hook, { color, metal, width, z }): the whirl over his head, the line loose as it flies and tight when it has bitten, and the hook.
- *    IN THE PICTURE  a view from high up, the three-quarter one too, draws people as from lower down (E.charView). The lines mind it, and one who has a bar is drawn with his hands on it, wherever that puts the rest of him (by barHold;
+ *    IN THE PICTURE  a view from high up draws people as from lower down (E.charView). The lines mind it, and one who has a bar is drawn with his hands on it, wherever that puts the rest of him (by barHold;
  *    rig.lowered: how many pixels lower that is): draw him at his own z and the bar where it is. A game that draws whoever is up on his own scale from straight above (section 26, SEEN FROM ABOVE) draws the bar so too, says barTall:
  *    true beside bar, and tells the lines z, the height it draws him at. On a hill, and up on wall blocks, the next block toward the eye covers an end of his board, or his head as he lies on his belly, unless you tell r.actor what
  *    ground he takes up: r.actor(x, y, z, draw, { footprint: rig.footprint }).
@@ -22187,7 +22326,7 @@ ACTIONS.lookBack = { beats: [['in', .16]], stay: true, mask: 'upper', fade: .08,
  *    height or under .3 of it is none to lean on (null); against a wall the shoulder is the one that was nearer as it was
  *    asked, before it walks up, and the whole body eases into the lean. The rig's state says
  *    leanTop: the height, or leanWall: the side, with roll; E.ACTIONS.leanTop and leanWall are the poses. It reads in
- *    the three-quarter and side views; from straight above he only gets shorter.
+ *    the side view and in one tilted like it; from straight above he only gets shorter.
  *    In a section of its own: a copy whose game never calls kneelAt can drop it.
  * ============================================================================= */
 Object.assign(Mover.prototype, {
@@ -27331,13 +27470,13 @@ Renderer.prototype.shape = function (id, x, y, z = 0, o = {}) {
   const put = (g, p, c) => { const [sx, sy] = this.w(x, y, z); if (nv !== view) { g.drawImage(p.cv, Math.round(sx) - Math.round(p.ox * zk), Math.round(sy) - Math.round(p.oy * zk), Math.round(p.cv.width * zk), Math.round(p.cv.height * zk)); return; } const X = Math.round(sx) - p.ox, Y = Math.round(sy) - p.oy; if (!c.box) { g.drawImage(p.cv, X, Y); return; } const W = p.cv.width, H = p.cv.height, a = clamp(p.ox + c.a, 0, W), w = clamp(p.ox + c.b, 0, W) - a; if (w > 0) g.drawImage(p.cv, a, 0, w, H, X + a, Y, w, H); };
   if (o.shadow !== false) {   // the footprint, soft, and darker where parts meet the floor: a picture made once per view, then copied
     const sw = shapeShadow(S, nv, o, k, G);
-    if (sw.cv) { if (z > .5) for (const c of slabs) this.queue(c.x, c.y, z - .01, g => { if (!g._info) put(g, sw, c); }, { bias: -.001, noInfo: true, slab: !!c.box, footprint: c.box }); else this.decal(g => { if (!g._info) put(g, sw, {}); }); }
+    if (sw.cv) { if (z > .5) for (const c of slabs) this.queue(c.x, c.y, z - .01, g => { if (!g._info) put(g, sw, c); }, { bias: -.001, gives: true, noInfo: true, slab: !!c.box, footprint: c.box }); else this.decal(g => { if (!g._info) put(g, sw, {}); }); }
   }
   const fp = o.footprint || (z > .5 ? [Math.min(...foot.map(q => q[0])), Math.min(...foot.map(q => q[1])), Math.max(...foot.map(q => q[0])), Math.max(...foot.map(q => q[1]))] : undefined);
   const hides = o.hides !== undefined ? !!o.hides : B[5] * k >= HEIGHTS.chest, top = z + B[5] * k;   // (low things hide no x-ray: a barrel, a crate)
   const big = comp && !(r.w <= AS - 8 && r.oy <= AOY - 4 && r.h - r.oy <= AS - AOY - 4 && r.ox <= AOX - 4 && r.w - r.ox <= AS - AOX - 4), b2 = big ? shapeRaster(id, rv, Object.assign({}, o, { outline: this.outline }), true) : r;   // (b2: one bigger than an actor's scratch image is drawn as it is, flash or not)
   if (!b2 || AHEAD.on) { if (AHEAD.made !== was) { touch(r.cv); if (b2 && b2 !== r) touch(b2.cv); if (r.lit) touch(r.lit.cv); } return; }
-  if (comp && !big) this.actor(x, y, z, (g, ox, oy) => g.drawImage(r.cv, ox - r.ox, oy - r.oy), { rim: false, hides, top, bias: o.bias, flash: o.flash, alpha: o.alpha, xray: o.xray, margin: r.w });
+  if (comp && !big) this.actor(x, y, z, (g, ox, oy) => g.drawImage(r.cv, ox - r.ox, oy - r.oy), { rim: false, gives: true, hides, top, bias: o.bias, flash: o.flash, alpha: o.alpha, xray: o.xray, margin: r.w });
   else {
     const b = b2, lit = b.lit && { cv: b.lit.cv, runs: b.lit.runs, ox: b.ox, oy: b.oy };
     const fill = (gI, p, c) => {   // GPU lighting's pass: its pixels in one color (the height gradient, as r.actor's composite gives them)
@@ -27347,14 +27486,14 @@ Renderer.prototype.shape = function (id, x, y, z = 0, o = {}) {
     };
     for (const c of slabs) {
       const footprint = o.footprint || (z > .5 && c.box) || fp, slab = !!c.box;
-      this.queue(c.x, c.y, z, g => put(g, b, c), { bias: o.bias, hides, top, footprint, slab, solid: true, info: gI => { gI._mat = this._infoVert(gI, x, y, z, 10, 0); fill(gI, b, c); } });
-      if (lit) this.queue(c.x, c.y, z, g => put(g, lit, c), { bias: (o.bias || 0) + .0005, footprint, slab, emissive: true, info: gI => { gI._mat = this._infoCol(z, 10, 1); fill(gI, lit, c); } });   // its glowing parts (a crystal, a flame): unlit
+      this.queue(c.x, c.y, z, g => put(g, b, c), { bias: o.bias, gives: true, hides, top, footprint, slab, solid: true, info: gI => { gI._mat = this._infoVert(gI, x, y, z, 10, 0); fill(gI, b, c); } });
+      if (lit) this.queue(c.x, c.y, z, g => put(g, lit, c), { bias: (o.bias || 0) + .0005, gives: true, footprint, slab, emissive: true, info: gI => { gI._mat = this._infoCol(z, 10, 1); fill(gI, lit, c); } });   // its glowing parts (a crystal, a flame): unlit
     }
   }
   if (o.light && S.lights) for (const [lx, ly, lz, c, rad] of S.lights) { const w = place([lx, ly]); this.game.lights.add(w[0], w[1], z + lz * k, rad || 60, 1, { color: c }); }
   if (S.flames) for (const [fx, fy, fz, fw, fh] of S.flames) {
     const w = place([fx, fy]), fk = k * view.scale, t = this.game.real * 9 + x * .37;
-    this.queue(w[0], w[1], z + fz * k + .01, g => { const [sx, sy] = this.w(w[0], w[1], z + fz * k); px.glow(g, 1); drawFlame(g, sx, sy, fw * fk, fh * fk, t); }, { emissive: true, bias: (o.bias || 0) + .002 });
+    this.queue(w[0], w[1], z + fz * k + .01, g => { const [sx, sy] = this.w(w[0], w[1], z + fz * k); px.glow(g, 1); drawFlame(g, sx, sy, fw * fk, fh * fk, t); }, { emissive: true, gives: true, bias: (o.bias || 0) + .002 });
   }
 };
 /**

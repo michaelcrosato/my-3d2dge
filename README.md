@@ -1,6 +1,6 @@
 # my-3D2dge
 
-**My "3D" 2D Game Engine:** a retro-modern 2D game engine made for AI models to build games with. Everything is drawn by code, with no image or sound files: characters are 3D skeletons drawn as crisp pixel art, and the same world plays isometric, three-quarter, top-down, side-on or as a brawler. It is for remaking the games of the 8-bit to 64-bit eras, and for new ones in their spirit that look and play like modern remasters.
+**My "3D" 2D Game Engine:** a retro-modern 2D game engine made for AI models to build games with. Everything is drawn by code, with no image or sound files: characters are 3D skeletons drawn as crisp pixel art, and the same world plays isometric, top-down or from the side. It is for remaking the games of the 8-bit to 64-bit eras, and for new ones in their spirit that look and play like modern remasters.
 
 | You want to | Go to |
 |---|---|

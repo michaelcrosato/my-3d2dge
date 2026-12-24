@@ -23,9 +23,9 @@
 //  10. random input among poles, walls, a plateau and water with every option on: no error, no number that isn't
 //      one, never in a wall, never off its pole; the same seed gives the same run
 // Usage: node tools/moves/pole.mjs   (needs no build and no browser). Exit code 1 on failure.
-import { load } from '../engine-lib.mjs';
+import { load, ownViews } from '../engine-lib.mjs';
 
-const warns = [], E = load({ modules: [], console: { log() {}, warn: (...a) => warns.push(a.join(' ')), error: (...a) => warns.push(a.join(' ')) } });
+const warns = [], E = ownViews(load({ modules: [], console: { log() {}, warn: (...a) => warns.push(a.join(' ')), error: (...a) => warns.push(a.join(' ')) } }));
 const problems = [], check = (name, ok, detail) => { console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${name}${detail ? ': ' + detail : ''}`); if (!ok) problems.push(name + (detail ? ': ' + detail : '')); };
 const DT = 1 / 120, f1 = v => (+v).toFixed(1), f2 = v => (+v).toFixed(2), near = (a, b, e = 1e-6) => Math.abs(a - b) <= e;
 const rng = seed => { let s = seed >>> 0; return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
@@ -171,7 +171,7 @@ console.log('3. round it');
   check('a diagonal climbs and turns at once', fine(Dg) && Dg.log[120].z > 50 && Math.abs(angDiff(Dg.log[0].a, Dg.log[120].a)) > 2);
   // a pad: the way that goes right on the screen
   let okScr = true, okKeep = true, worst = '';
-  for (const vn of ['topdown', 'iso', 'brawler']) for (const from of [[0, -1], [0, 1], [.7, .7], [-.7, -.7], [-.3, -.95]]) for (const sd of [1, -1]) {   // (not from where the pole's rim is furthest left or right on the screen: there both ways lead back)
+  for (const vn of ['topdown', 'iso', 'low']) for (const from of [[0, -1], [0, 1], [.7, .7], [-.7, -.7], [-.3, -.95]]) for (const sd of [1, -1]) {   // (not from where the pole's rim is furthest left or right on the screen: there both ways lead back)
     const view = E.VIEWS[vn], Q = play(held(40, { steps: 420, view, rig: false, go: i => pad(i === 0 ? [0, 0] : [sd, 0]), each: (l, h) => { l.sx = view.p(h.x, h.y, h.z)[0]; } }, from));
     const dx = Q.log[3].sx - Q.log[0].sx; let flips = 0, sg = 0;
     for (let i = 2; i < Q.log.length; i++) { const d = Math.sign(angDiff(Q.log[i - 1].a, Q.log[i].a)); if (d && sg && d !== sg) flips++; if (d) sg = d; }
@@ -182,7 +182,7 @@ console.log('3. round it');
   check('and the way is kept while the stick is held, all the way round', okKeep);
   const view = E.VIEWS.topdown, Re = play(held(40, { steps: 400, view, go: i => pad(i < 5 ? [0, 0] : i < 150 ? [1, 0] : i < 160 ? [0, 0] : [1, 0]), each: (l, h) => { l.sx = view.p(h.x, h.y, h.z)[0]; } }, [0, -1]));
   check('let go and pressed again, it picks the way anew from where it now hangs', fine(Re) && Re.log[20].sx > Re.log[5].sx && Re.log[175].sx > Re.log[160].sx, `${f2(Re.log[175].sx - Re.log[160].sx)}`);
-  const Up = play(held(40, { steps: 61, view: E.VIEWS.brawler, go: i => pad([0, i < 30 ? -1 : 1]) }));
+  const Up = play(held(40, { steps: 61, view: E.VIEWS.low, go: i => pad([0, i < 30 ? -1 : 1]) }));
   check('with a pad, up the screen climbs and down slides', fine(Up) && Up.log[29].z > Up.log[0].z + 7 && Up.log[60].z < Up.log[29].z - 15);
   // a wall in the way: the pole a body's width from a wall to its east
   const wl = lane('.............#'), wp = { x: 13 * 16 - 7, y: 100, h: 40, r: 2 }, Wl = play({ map: wl, poles: [wp], at: [wp.x - 8, 100, 20], air: true, v: [20, 0, 0], steps: 400, go: () => ({ move: [1, 0] }) });
@@ -259,9 +259,9 @@ console.log('5. kicking away, letting go');
   check('with the jumps on, the crouch that lets go, still held down after, is no slam', fine(Ls) && !Ls.log[30].on && Ls.log.every(l => l.trick !== 'slam') && last(Ls).g, `tricks: ${[...new Set(Ls.log.map(l => l.trick).filter(Boolean))].join(', ') || 'none'}`);
   const Lh = play({ at: [150, 100, 0], steps: 200, go: (i, h) => ({ move: h.onPole ? [0, 0] : [1, 0], jumpPressed: i === 40, jump: i >= 40 && i < 70, crouch: i > 45 }) });
   check('a crouch held as it takes hold is no press: it holds on', fine(Lh) && when(Lh, l => l.on) > 45 && last(Lh).on);
-  const Lp = play(held(60, { steps: 60, view: E.VIEWS.brawler, go: i => pad([0, 0], { crouch: i === 30 }) }));
+  const Lp = play(held(60, { steps: 60, view: E.VIEWS.low, go: i => pad([0, 0], { crouch: i === 30 }) }));
   check("a pad's crouch press lets go too, and leaves it standing tall", fine(Lp) && Lp.log[29].on && !Lp.log[30].on && Lp.hero.crouch === false);
-  const Kp = play(held(40, { steps: 60, view: E.VIEWS.brawler, go: i => pad([0, 0], { jump: i === 30 }) }));
+  const Kp = play(held(40, { steps: 60, view: E.VIEWS.low, go: i => pad([0, 0], { jump: i === 30 }) }));
   check("a pad's jump press kicks away", fine(Kp) && Kp.log[29].on && !Kp.log[30].on && near(Kp.log[30].vx, -RUN, 5));
 }
 

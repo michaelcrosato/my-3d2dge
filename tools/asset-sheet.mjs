@@ -8,13 +8,13 @@
 //   [--out check-output/asset-sheet] [--zoom 3] [--json]  (--json prints the numbers and lints as JSON)
 //   node tools/asset-sheet.mjs src/assets/sets/kenney-furniture.js --grid
 //                                                         contact sheets of a whole set, 30 to a page, for curating it:
-//                                                         each entry in the isometric and three-quarter views (a sprite
+//                                                         each entry in the isometric and top-down views (a sprite
 //                                                         as it is), with its id, parts and fit; and a page of the
 //                                                         set's materials, each with the entries that use it
-// Each sheet (a PNG per shape): every view (isometric, three-quarter, top-down as games draw it, brawler, side) and three
+// Each sheet (a PNG per shape): every view (isometric, top-down as games draw it, side) and three
 // more facings, beside the hero, on a light and a dark floor, the contact shadow under it. The lints:
 //   small from above   under 30 pixels seen from the top-down view
-//   a part not seen    a part with no pixel in the isometric or the three-quarter view (under a pixel, or hidden)
+//   a part not seen    a part with no pixel in the isometric or the top-down view (under a pixel, or hidden)
 //   few tones          fewer than 4 colors in the isometric view (a flat-looking object)
 //   low contrast       its mean lightness within 12% of a floor's
 //   tokens             the entry as written, in cl100k tokens (about: asset-lib's tok)
@@ -72,9 +72,9 @@ if (args.includes('--grid')) {
         g.fillStyle = i % 2 ? '#5b5548' : '#625c4e'; g.fillRect(x + 2, y + 2, CW - 4, CH - 4);
         const draw = (sp, cx, cy, maxW, maxH) => { if (!sp) return; const k = Math.max(1, Math.min(4, Math.floor(Math.min(maxW / sp.w, maxH / sp.h)))); g.drawImage(sp.cv, Math.round(cx - sp.w * k / 2), Math.round(cy - sp.h * k / 2), sp.w * k, sp.h * k); };
         const mat = !e.rows && !e.parts && E.MATERIALS[id];
-        if (mat) { draw(E.shapeSprite({ mats: { m: id }, parts: [['box', 'm', [0, 0, 0], [14, 14, 12]]] }, { view: 'iso' }), x + CW * .27, y + 72, CW * .5, 120); draw(E.shapeSprite({ mats: { m: id }, parts: [['box', 'm', [0, 0, 0], [40, 40, 1]]] }, { view: 'threequarter' }), x + CW * .73, y + 72, CW * .5, 120); }
+        if (mat) { draw(E.shapeSprite({ mats: { m: id }, parts: [['box', 'm', [0, 0, 0], [14, 14, 12]]] }, { view: 'iso' }), x + CW * .27, y + 72, CW * .5, 120); draw(E.shapeSprite({ mats: { m: id }, parts: [['box', 'm', [0, 0, 0], [40, 40, 1]]] }, { view: E.charView(E.VIEWS.topdown) }), x + CW * .73, y + 72, CW * .5, 120); }
         else if (e.rows) { const k = id.replace(':', '~g:'); const sp = sprites[k]; if (sp) { const c = sp.cv || sp.canvas || sp; const w = c.width, h = c.height, z = Math.max(1, Math.floor(Math.min(130 / w, 120 / h))); g.drawImage(c, x + CW / 2 - w * z / 2, y + 12 + 60 - h * z / 2, w * z, h * z); } }
-        else { draw(E.shapeSprite(id, { view: 'iso' }), x + CW * .27, y + 72, CW * .5, 120); draw(E.shapeSprite(id, { view: 'threequarter' }), x + CW * .75, y + 72, CW * .45, 120); }
+        else { draw(E.shapeSprite(id, { view: 'iso' }), x + CW * .27, y + 72, CW * .5, 120); draw(E.shapeSprite(id, { view: E.charView(E.VIEWS.topdown) }), x + CW * .75, y + 72, CW * .45, 120); }
         g.fillStyle = '#f4ead2'; g.font = '13px monospace'; g.fillText(id.split(':').pop().slice(0, 34), x + 8, y + CH - 24);
         g.fillStyle = '#c8bca0'; g.font = '11px monospace'; const f = e.fit; g.fillText((f && f.iou !== undefined ? 'IoU ' + f.iou + ' (worst ' + f.worst + ')  ' : '') + (e.parts ? e.parts.length + ' parts' : e.rows ? e.rows[0].length + 'x' + e.rows.length : ''), x + 8, y + CH - 9);
       });
@@ -107,7 +107,7 @@ const report = [];
 for (const id of ids) {
   const res = await page.evaluate(([id, zoom]) => {
     const E = My3D2dge, S = E.SHAPES[id], FACE = Math.PI / 2 + .45;
-    const VIEWS = [['Isometric', E.VIEWS.iso, FACE], ['3/4 view', E.VIEWS.threequarter, FACE], ['Top-down', E.charView(E.VIEWS.topdown), FACE], ['Brawler', E.VIEWS.brawler, FACE], ['Side', E.VIEWS.side, FACE],
+    const VIEWS = [['Isometric', E.VIEWS.iso, FACE], ['Top-down', E.charView(E.VIEWS.topdown), FACE], ['Side', E.VIEWS.side, FACE],
       ['Iso +90', E.VIEWS.iso, FACE + Math.PI / 2], ['Iso +180', E.VIEWS.iso, FACE + Math.PI], ['Iso +270', E.VIEWS.iso, FACE + Math.PI * 1.5]];
     const info = VIEWS.map(([, v, f]) => E.shapeInfo(id, { view: v, facing: f }));
     const FLOORS = { light: ['#8c8472', '#958b76', '#3e3a32'], dark: ['#3a3234', '#433a3b', '#1a1416'] };
@@ -139,10 +139,10 @@ for (const id of ids) {
       }
     });
     // the lints
-    const lints = [], iso = info[0], q3 = info[1], top = info[2];
+    const lints = [], iso = info[0], top = info[1];
     if (top.pixels < 30) lints.push('small from above: ' + top.pixels + ' pixels in the top-down view');
-    const unseen = iso.parts.map((n, i) => n || q3.parts[i] ? -1 : i).filter(i => i >= 0);
-    if (unseen.length) lints.push('a part not seen in the isometric or three-quarter view (under a pixel, or hidden): primitive ' + unseen.join(', '));
+    const unseen = iso.parts.map((n, i) => n || top.parts[i] ? -1 : i).filter(i => i >= 0);
+    if (unseen.length) lints.push('a part not seen in the isometric or the top-down view (under a pixel, or hidden): primitive ' + unseen.join(', '));
     if (iso.colors < 4) lints.push('few tones: ' + iso.colors + ' colors in the isometric view');
     let L = 0, n = 0; for (let j = 0; j < iso.rgba.length; j += 4) if (iso.rgba[j + 3]) { L += lum([iso.rgba[j], iso.rgba[j + 1], iso.rgba[j + 2]]); n++; } L /= n || 1;
     for (const [fl, fL] of Object.entries(floorLum)) if (Math.abs(L - fL) < 255 * .12) lints.push('low contrast with the ' + fl + ' floor: its mean lightness ' + Math.round(L) + ', the floor\'s ' + Math.round(fL));

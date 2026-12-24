@@ -115,7 +115,7 @@ Respecs retain starting ranks without refunding free points.
 
 His own suite is `node tools/ed-codex-test.mjs`; `node tools/ed-controls-test.mjs` plays the controls every hero shares.
 Character checks cover legacy-save preservation, independent continuation, actual menu selection, movement/dodge input, inventory and progression, every signature spell, empowerment, runes, healing, sandbox isolation,
-shared skills/equipment/passives/echoes, all four camera views, death/revival, gamepad input and phone layout/touch input.
+shared skills/equipment/passives/echoes, every camera view, death/revival, gamepad input and phone layout/touch input.
 Tests use Chromium and a simulated standard gamepad; physical devices were not available.
 
 `npm run character:check -- codex` draws the actual rig into its character sheet (every state in every view, with numbers for size, contrast and motion:

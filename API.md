@@ -28,7 +28,7 @@ For a game in one file, paste both scripts into the page, with a backslash befor
 ```js quickstart
 (() => {
 const E = My3D2dge;
-const game = new E.Game({ canvas: 'screen', res: 'ps1', expand: true, view: 'iso', views: ['iso', 'threequarter', 'brawler'], input: 'THIRDPERSON' });
+const game = new E.Game({ canvas: 'screen', res: 'ps1', expand: true, view: 'iso', views: ['iso', 'topdown', 'side'], input: 'THIRDPERSON' });
 const map = new E.TileMap({
   rows: ['####################',
          '#@...t....#....t...#',
@@ -115,7 +115,7 @@ game.start({ scene: 'title', scenes: { title, play, end } });
 ```js sidescroller
 (() => {
 const E = My3D2dge;
-const game = new E.Game({ canvas: 'screen', res: 'ps1', expand: true, view: 'side', views: ['side', 'brawler'], input: 'PLATFORMER' });
+const game = new E.Game({ canvas: 'screen', res: 'ps1', expand: true, view: 'side', views: ['side'], input: 'PLATFORMER' });
 const level = new E.PlatformMap({
   rows: ['                                            ',
          '                ???              o o        ',
@@ -193,9 +193,7 @@ game.start({ scene: 'play', scenes: { play } });
 | View | Looks like | Screen | Levels | Bodies |
 |---|---|---|---|---|
 | `'iso'` | Diablo, Landstalker | x down-right, y down-left, so up is (-x, -y) | `E.TileMap` | `E.Mover`, `E.Body` |
-| `'threequarter'` | Zelda LttP, Stardew | x right, y down | `E.TileMap` | `E.Mover`, `E.Body` |
-| `'topdown'` | GTA 1, Hotline Miami | x right, y down | `E.TileMap` | `E.Mover`, `E.Body` |
-| `'brawler'` | Final Fight, 2.5D | x right, y into the screen | either | either |
+| `'topdown'` | Zelda LttP, GTA 1, Hotline Miami | x right, y down | `E.TileMap` | `E.Mover`, `E.Body` |
 | `'side'` | Mario, Mega Man | x right, z up; y is depth, normally 0 | `E.PlatformMap` | `E.Platformer` |
 | `'overhead'` | 1942, Pac-Man | world x, y = screen pixels, once you `game.focus(W / 2, H / 2)` | none, or a TileMap | your own x, y |
 
@@ -552,16 +550,16 @@ Aim above SNES, level with the best PS1 and N64 2D games (Symphony of the Night,
 | Genre (examples) | View | Build it with |
 |---|---|---|
 | Platformer, run-and-gun (Mario, Mega Man, Metroid, Contra) | `side` | PlatformMap, Platformer, Backdrop, Bullets `'side'` |
-| Action adventure (Zelda, Mana) | `threequarter`, `topdown` | TileMap, `cam.room`, Mover, Attack, Dialog, hearts |
+| Action adventure (Zelda, Mana) | `topdown` | TileMap, `cam.room`, Mover, Attack, Dialog, hearts |
 | Action RPG, dungeon (Diablo) | `iso` | TileMap, FlowField, Mover, Combo, lights; worked example: Emberdeep (`src/emberdeep/`) |
-| 3D platformer or adventure remade in 2D (Mario 64, Ocarina) | `iso`, `brawler` | TileMap of heights, Mover with `acrobatics`, `ledge`, `analog`, `swim` |
+| 3D platformer or adventure remade in 2D (Mario 64, Ocarina) | `iso` | TileMap of heights, Mover with `acrobatics`, `ledge`, `analog`, `swim` |
 | Stealth, rooftops (Assassin's Creed, Arkham) | `iso` | Mover with `climbAny`, `glide`; `E.sees`, `E.Suspicion`, takedowns, E.Shell |
-| Beat-'em-up (Final Fight) | `brawler` | a street TileMap, Humanoid with `weapon: null`, Combo, waves that lock the screen, `game.allowJoin` |
+| Beat-'em-up (Final Fight) | one of your own, tilted 25 | a street TileMap, Humanoid with `weapon: null`, Combo, waves that lock the screen, `game.allowJoin` |
 | Fighting (Street Fighter II) | `side` | two Humanoids on Platformer bodies, Attacks with your frame data |
 | Shoot-'em-up (1942, Gradius) | `overhead` | sprites, Bullets, patterns, a timeline of waves, the arcade module |
 | Twin-stick (Smash TV) | `topdown` | Body or Mover, Bullets, `weapon: 'gun'`, `point: true`, `game.aimAngle` |
-| JRPG (Final Fantasy, EarthBound) | `threequarter`, `brawler` battles | TileMap towns, Dialog with choices, Menu, saves in `E.store` |
-| Roguelike, tactics, strategy, sims | `iso`, `threequarter` | rows made from `E.rng(seed)`, FlowField, `map.height`, `game.mouseGround()`, the minimap of E.Shell |
+| JRPG (Final Fantasy, EarthBound) | `topdown`, `side` battles | TileMap towns, Dialog with choices, Menu, saves in `E.store` |
+| Roguelike, tactics, strategy, sims | `iso`, `topdown` | rows made from `E.rng(seed)`, FlowField, `map.height`, `game.mouseGround()`, the minimap of E.Shell |
 | Survival horror, flight, first person | real 3D | the 3D engine |
 
 `AI_GUIDE.md` has a recipe for each, and for Bomberman, Sokoban, Breakout, Asteroids, Sonic, Prince of Persia, light guns and more.

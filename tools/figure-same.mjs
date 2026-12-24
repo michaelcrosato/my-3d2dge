@@ -92,7 +92,7 @@ if (isMainThread) {
   const WAYS = !!N.E.cord && !O.E.cord, onLevel = s => (WAYS && s.board && (s.grade || s.camber) ? { ...s, grade: 0, camber: 0 } : s);   // (against an engine from before section 35 three pictures are others on purpose: crawling on his belly a blade lies along him, where it lay across his face; a push on a board that is cut short dies away, where he leapt out of it; and a board on a hill lies on the hill, and his feet with it, where they stood level: there the two are given no hill)
   const fresh = s => since.some(k => k in s) || none('ACTIONS', s.act) || none('MOVES', s.attack && s.attack.spec && s.attack.spec.name) || (WAYS && (s.crawl === true || s.boardPush > 0)), told = E => STATES(E).filter(([, st, word]) => (!word || !!O.E.ACTIONS[word] || !!O.E.MOVES[word]) && !fresh(st(0))), SO = told(O.E), SN = told(N.E).filter(([n]) => SO.some(([m]) => m === n));
   const bad = []; let steps = 0, pics = 0, gone = false;
-  const cv = [new SoftCanvas(120, 120), new SoftCanvas(120, 120)], VIEWS = ['iso', 'side', 'topdown', 'threequarter', 'brawler'];
+  const cv = [new SoftCanvas(120, 120), new SoftCanvas(120, 120)], VIEWS = ['iso', 'side', 'topdown'];
   const pair = (o, ...s) => { const seed = s.length ? s[0] : 7, mk = E => new E.Humanoid(Object.assign({ seed, outfit: 'shirt' }, o, o.cape && typeof o.cape === 'object' ? { cape: Object.assign({}, o.cape) } : {})); return [mk(N.E), mk(O.E)]; };
   const say = (where, what) => { gone = true; if (bad.length < 40) bad.push(`${where}: ${what}`); };
   const base = { x: 0, y: 0, z: 0, vx: 0, vy: 0 };

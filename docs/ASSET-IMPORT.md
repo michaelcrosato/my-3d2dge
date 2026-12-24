@@ -107,7 +107,7 @@ Cute Fantasy (no redistribution). The 0x72 and Ninja Adventure packs are CC0 but
 ## Fit
 
 - **Shapes**: the silhouette IoU at game scale against the source's own triangles, drawn through the engine's rasterizer's
-  projection, in 8 views (isometric, three-quarter, top-down from the characters' angle, brawler, side, and the
+  projection, in 6 views (isometric, top-down from the characters' angle, side, and the
   isometric view turned three more ways): mean and worst; and the color dE of each triangle's own color against its part's.
   The store holds a mean of .8 or better, no view under .6.
 - **Materials**: `{ dE, structure }` as above.

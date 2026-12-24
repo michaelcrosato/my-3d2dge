@@ -295,7 +295,7 @@ const CHAR_STATES = [
   ['cheer', { pose: 'cheer', expr: 'shout' }, .6], ['wave', { pose: 'wave' }, .6]
 ];
 const CHAR_MOVED = ['hipC', 'shC', 'head', 'handL', 'handR'], CHAR_FEET = ['footL', 'footR'];   // (the joints a move must stir: CHAR_STATES' move rows; the feet where a body has them)
-const CHAR_VIEWS = ['iso', 'threequarter', 'topdown', 'brawler', 'side'];
+const CHAR_VIEWS = ['iso', 'topdown', 'side'];
 const CHAR_JOINTS = ['hipC', 'shC', 'head', 'handL', 'handR', 'bladeDir'];
 /** something to say by each name a pose may be made of, for a body to answer: checkRig's trial of the names a body says it knows */
 const CHAR_TRY = { hands: [9, 9, 30, 40, 60], L: [9, 9, 30, 40, 60], R: [9, 9, 30, 40, 60], arms: [8, 6, 6, 60, 60], armL: [8, 6, 6, 60, 60], armR: [8, 6, 6, 60, 60], feet: [6, 8, 6], footL: [6, 8, 6], footR: [6, 8, 6], z: 28, at: [5, 5], tilt: [1, .6], turn: .8, roll: .8, over: 1,

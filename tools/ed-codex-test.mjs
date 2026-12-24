@@ -530,7 +530,7 @@ try {
 	await check(
 		"All camera views, death/revival, gamepad and mobile character selection",
 		async () => {
-			for (const view of ["iso", "threequarter", "topdown", "brawler"]) {
+			for (const view of ["iso", "topdown", "side"]) {
 				await page.evaluate((v) => {
 					__ed.game.setView(v);
 					__ed.game.setZoom(2);

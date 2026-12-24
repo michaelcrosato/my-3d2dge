@@ -39,7 +39,7 @@ check(s.cells.every(i => tag(i) === 'bed' && !L.map.blocked[i]) && s.all.filter(
 {
   // (on the frame, in each view: a hand of his, as his figure is drawn, from the rim as that is drawn; one at the least is on it at any moment)
   const far = []; for (const who of ['wanderer', 'codex', 'dan']) {
-    const Z = await visit({ search: '?character=' + who }), t = Z.wheels[0], q = Z.h; for (const view of ['iso', 'threequarter', 'topdown', 'brawler']) {
+    const Z = await visit({ search: '?character=' + who }), t = Z.wheels[0], q = Z.h; for (const view of ['iso', 'topdown', 'side']) {
       Z.X.game.setView(view); t.use.at = 0; await stand(Z, t, q); Z.hold(q, 'interact'); await Z.step(24); const v = Z.X.game.view, on = p => { const g = q.rig, a = v.p(q.x, q.y, q.z || 0), b = Z.E.charView(v).p(p[0] - g.x, p[1] - g.y, p[2] - g.z); return [a[0] + b[0], a[1] + b[1]]; }, rim = Array.from({ length: 48 }, (_, k) => Z.Q.rimAt(t, k / 48 * Math.PI * 2, Z.Q.S.rim + 1.2, { view: v, w: (x, y, z) => v.p(x, y, z) })); let worst = 0;
       await Z.step(90, i => { if (i % 6) return; worst = Math.max(worst, Math.min(...['L', 'R'].map(k => { const [x, y] = on(q.rig.hand(k)); return Math.min(...rim.map(p => Math.hypot(p[0] - x, p[1] - y))); }))); }); Z.hold(q, 'interact', false); await Z.step(10); far.push([who, view, +worst.toFixed(1)]);
     }

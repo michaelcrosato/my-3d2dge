@@ -19,10 +19,10 @@
 //  12. its block draws in every view, to each side: a top from straight above, flanks from the side
 //  13. random input over hills: every number a number, never under the ground, the same run twice
 // Usage: node tools/moves/slopes.mjs   (needs no build and no browser). Exit code 1 on failure.
-import { load } from '../engine-lib.mjs';
+import { load, ownViews } from '../engine-lib.mjs';
 
 const warns = [], quiet = { log() {}, warn: (...a) => warns.push(a.join(' ')), error: (...a) => warns.push(a.join(' ')) };
-const E = load({ modules: [], console: quiet });
+const E = ownViews(load({ modules: [], console: quiet }));
 const problems = [], check = (name, ok, detail) => { console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${name}${detail ? ': ' + detail : ''}`); if (!ok) problems.push(name + (detail ? ': ' + detail : '')); };
 const DT = 1 / 120, f1 = v => (+v).toFixed(1), f2 = v => (+v).toFixed(2), near = (a, b, e = 1e-6) => Math.abs(a - b) <= e;
 const W = 40, row = (s = '') => s + '.'.repeat(W - s.length);
@@ -177,14 +177,14 @@ function push(E, map, o, vx, vy, steps, dt = DT) {
   {
     const four = mapOf(E, [row(), row('.a..d..n..s'), row('.aP'), row()], Object.assign({}, TYPES, { 1: { h: 12, slope: 'e', top: '#5a8a3a', side: '#7a5a3a', roof: 'plain' }, 5: { h: 12, slope: 'w', top: '#5a8a3a', side: '#7a5a3a' }, 6: { h: 16, slope: 'n', top: '#5a8a3a', side: '#7a5a3a', face: 'none' }, 7: { h: 16, slope: 's', top: '#5a8a3a', side: '#7a5a3a' }, 3: { h: 24, top: '#888', side: '#666' } }));
     let bad = [], seen = 0;
-    for (const name of ['iso', 'threequarter', 'topdown', 'brawler']) for (const [cx, cy] of [[1, 1], [4, 1], [7, 1], [10, 1], [1, 2]]) {
+    for (const name of ['iso', 'steep', 'topdown', 'low']) for (const [cx, cy] of [[1, 1], [4, 1], [7, 1], [10, 1], [1, 2]]) {
       let n = 0, x0 = 1e9, x1 = -1e9; const g = { set fillStyle(v) { this.c = v; }, get fillStyle() { return this.c; }, fillRect(x, y, w) { n += w > 0 ? 1 : 0; x0 = Math.min(x0, x); x1 = Math.max(x1, x + w); } };
       const view = E.VIEWS[name], r = { view, ix: 0, iy: 0, w: (x, y, z) => view.p(x, y, z), _faceMat: () => '#000', _infoCol: () => '#000' };
       try { four._wedge(g, r, cx, cy, four.types[four.cell(cx, cy)]); if (!(n > 5) || !(x1 - x0 > 8)) bad.push(`${name} ${cx},${cy}: ${n} spans`); else seen++; } catch (e) { bad.push(`${name} ${cx},${cy}: ${e.message}`); }
     }
     check('in every view, to each side, beside a wall and alone', !bad.length && seen === 20, bad.slice(0, 3).join('; ') || `${seen} blocks drawn`);
     const k = (name, cx) => { let n = 0; const g = { set fillStyle(v) {}, fillRect() { n++; } }, view = E.VIEWS[name]; four._wedge(g, { view, ix: 0, iy: 0, w: (x, y, z) => view.p(x, y, z), _faceMat: () => '#000', _infoCol: () => '#000' }, cx, 1, four.types[four.cell(cx, 1)]); return n; };
-    check('a top with its flanks from the side takes more drawing than its top alone', k('threequarter', 10) > 0 && k('iso', 1) > 0);
+    check('a top with its flanks from the side takes more drawing than its top alone', k('steep', 10) > 0 && k('iso', 1) > 0);
   }
 
   console.log('13. random input over hills');

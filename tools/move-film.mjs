@@ -1,4 +1,4 @@
-// Moments of Emberdeep as the game draws them: one move of the Wanderer's, Codex's and Dan's in the four views, its frames side by side
+// Moments of Emberdeep as the game draws them: one move of the Wanderer's, Codex's and Dan's in every view, its frames side by side
 // from the first to the last. All of it on one sheet at the size a player sees it (the game's own pixels: 427 x 240 of them fill a window of
 // 1280 x 720), and enlarged on a sheet a hero. Twelve rows take about five seconds. A move is judged first on one bare figure, from every
 // side (tools/pose-strip.mjs); this is how it is met: on a depth's floor, in its light, with whom it is done to, beside whoever stands by.
@@ -11,12 +11,12 @@
 //                                                     (the page from before: git show origin/main:examples/emberdeep.html > before.html)
 //   node tools/move-film.mjs --list                   the names there are, and the specs
 // THE PICTURES. check-output/move-film/<name>.png has every row at real size: judge by that one, a figure of thirty pixels. <name>-x2-<hero>.png has
-//   his four views enlarged: look there for what is wrong. No sheet is over 2560 pixels a side or 3.66 million in all, so whoever
+//   his views enlarged: look there for what is wrong. No sheet is over 2560 pixels a side or 3.66 million in all, so whoever
 //   opens one is shown it dot for dot; what does not fit goes on in a -2. Under a frame: the second it is of, and what begins in it (an action by its
 //   name, a part of one, a blow that lands: hit, a foe that dies: kill). A row's heading says how long what he did took.
 // WHAT IS FILMED
 //   --hero wanderer,codex   whose, all three without it; a new hero by his id
-//   --view iso,topdown      which views; the ground's four without it (the side course has one, its own)
+//   --view iso,topdown      which views; all three without it (the side course has one, its own)
 //   --sides 4               the same with him facing each of so many ways, east first, a row each. A spec's scene turns with him; ledge
 //                           and letgo take the lip on that side
 //   --secs 1.2              from the moment's first frame; without it till what he does is over and --hold (.2) more, 2.6 at most
@@ -58,7 +58,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 
 import { cpus } from 'node:os';
 import { basename, dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { GROUND_VIEWS, HEROES, launch, planned, root, stageNames, visit } from './ed-page.mjs';
+import { GAME_VIEWS, HEROES, launch, planned, root, stageNames, visit } from './ed-page.mjs';
 
 const VALUED = ['hero', 'heroes', 'view', 'views', 'sides', 'secs', 'hold', 'frames', 'every', 'depth', 'way', 'query', 'page', 'seed', 'size', 'scale', 'wide', 'zoom', 'out', 'compare', 'do', 'only', 'jobs'], FLAGS = ['still', 'measure', 'expect-same', 'list', 'selftest', 'help'];
 const FILMS = join(root, 'tools/films'), AT = { pant: 1, knock: 1, carry: 1, throw: 1, teeter: 3, ledge: 3, letgo: 3, rope: 3, cable: 13, roll: 13, swim: 14 };   // (AT: where those of 24-moves.js show; one it has not is looked for)
@@ -73,7 +73,7 @@ function options(args) {
   const number = (n, lo, hi) => { const v = opt(n); if (v === undefined) return undefined; if (v === '' || !(+v >= lo && +v <= hi)) slip(`--${n} is a number from ${lo} to ${hi}`); return +v; }, list = (...ns) => { const v = opt(...ns); return v === undefined ? undefined : v.split(',').map(s => s.trim()).filter(Boolean); };
   const words = args.filter((a, i) => !a.startsWith('--') && !(i && args[i - 1].startsWith('--') && VALUED.includes(args[i - 1].slice(2)))); if (words.length > 1) slip(`one moment at a time (${words.join(', ')}): quote an address, put a value after its option`);
   const pages = ['page', 'compare'].map(n => { const f = opt(n); if (f !== undefined && !existsSync(resolve(f))) slip(`--${n}: ${f} is not there`); return f === undefined ? undefined : resolve(f); }), way = opt('way');
-  return { what: words[0], hero: list('hero', 'heroes'), view: opt('view', 'views') === 'all' ? GROUND_VIEWS : list('view', 'views'), sides: number('sides', 1, 16), secs: number('secs', .02, 20), hold: number('hold', 0, 5), frames: number('frames', 1, 60), every: number('every', 1, 60), depth: number('depth', 1, 999), way: way === undefined ? undefined : way.includes(',') ? way.split(',').map(Number) : +way,
+  return { what: words[0], hero: list('hero', 'heroes'), view: opt('view', 'views') === 'all' ? GAME_VIEWS : list('view', 'views'), sides: number('sides', 1, 16), secs: number('secs', .02, 20), hold: number('hold', 0, 5), frames: number('frames', 1, 60), every: number('every', 1, 60), depth: number('depth', 1, 999), way: way === undefined ? undefined : way.includes(',') ? way.split(',').map(Number) : +way,
     query: opt('query'), page: pages[0] || join(root, 'examples/emberdeep.html'), compare: pages[1], seed: number('seed', 0, 1e9) ?? 1, size: opt('size'), scale: number('scale', 0, 8) ?? 2, wide: number('wide', 0, 30000) ?? 2560, zoom: number('zoom', .5, 4), out: opt('out'), do: opt('do'), only: list('only'),
     jobs: number('jobs', 1, 16) || Math.max(2, Math.min(4, Math.floor(cpus().length / 5))), still: args.includes('--still') || undefined, measure: args.includes('--measure'), same: args.includes('--expect-same') };
 }
@@ -174,8 +174,8 @@ async function lay([rows, O]) {
 
 /** one spec filmed: its rows run side by side, its sheets written. -> { name, rows, sheets: [{ file, w, h }], differ, errors } */
 async function shoot(browser, S, o, write = true) {
-  const heroes = o.hero || [].concat(S.hero || HEROES), side = /^playground\/side/.test(S.at), views = side ? ['side'] : o.view || [].concat(S.view || GROUND_VIEWS), sides = o.sides || S.sides || 0, size = String(o.size || S.size || '120x100').split('x').map(Number), errors = [];
-  if (!(size.length === 2 && size.every(v => v >= 16 && v <= 420))) slip('--size is wide x high in the game\'s pixels: 120x100'); for (const v of views) if (!side && !GROUND_VIEWS.includes(v)) slip(`--view: no view "${v}" (there are ${GROUND_VIEWS.join(', ')}, or all)`);
+  const heroes = o.hero || [].concat(S.hero || HEROES), side = /^playground\/side/.test(S.at), views = side ? ['side'] : o.view || [].concat(S.view || GAME_VIEWS), sides = o.sides || S.sides || 0, size = String(o.size || S.size || '120x100').split('x').map(Number), errors = [];
+  if (!(size.length === 2 && size.every(v => v >= 16 && v <= 420))) slip('--size is wide x high in the game\'s pixels: 120x100'); for (const v of views) if (!side && !GAME_VIEWS.includes(v)) slip(`--view: no view "${v}" (there are ${GAME_VIEWS.join(', ')}, or all)`);
   const O = { i: S.code ? S.i : null, stage: S.stage || null, way: S.way ?? null, foes: S.foes || null, room: S.room, do: o.do || null, secs: o.secs || S.secs || 0, hold: o.hold ?? S.hold ?? .2, frames: Math.round(o.frames || S.frames || 16), every: Math.round(o.every || S.every || 0), size, still: o.still || S.still || false, zoom: o.zoom || S.zoom || 0, measure: o.measure };
   const rows = heroes.flatMap(hero => Array.from({ length: sides || 1 }, (_, k) => k).flatMap(k => views.map(view => ({ hero, view, a: sides ? k / sides * Math.PI * 2 : null })))), left = rows.slice();
   const run = async (r, page, more) => {
@@ -200,7 +200,7 @@ function told(S, R, o, secs) {
     const q = r.now; if (!q.url) continue; const d = r.before && r.before.url ? R.differ[k++] : null, text = `${q.did}${q.full ? ' (it went on: --secs for more)' : ''}${d ? `, ${d.filter(Boolean).length || 'none'} of ${d.length} frames differ from the build before` : r.before ? ', the build before: ' + r.before.note : ''}${o.measure ? '\n              the most: ' + num(q) : ''}`;
     const s = same.find(s => s.hero === r.hero && s.a === r.a && s.text === text); if (s) s.views.push(r.view); else same.push({ hero: r.hero, a: r.a, text, views: [r.view] });
   }
-  for (const s of same) out.push(`  ${s.hero.padEnd(9)} ${s.views.length === 4 ? 'all four views' : s.views.join(', ')}${s.a === null ? '' : `, facing ${Math.round(s.a * 180 / Math.PI)}`}: ${s.text}`);
+  for (const s of same) out.push(`  ${s.hero.padEnd(9)} ${s.views.length === GAME_VIEWS.length ? 'every view' : s.views.join(', ')}${s.a === null ? '' : `, facing ${Math.round(s.a * 180 / Math.PI)}`}: ${s.text}`);
   const cut = R.rows.filter(r => r.now.cut); if (cut.length && !o.still) { const by = Math.max(...cut.map(r => r.now.by)), [w, h] = String(o.size || S.size || '120x100').split('x').map(Number); out.push(`  part of him is outside the picture in ${cut.map(r => `${r.hero}'s ${r.view}${r.a === null ? '' : ' at ' + Math.round(r.a * 180 / Math.PI)} (${r.now.cut} of ${r.now.n})`).join(', ')}: --size ${w + by * 2 + 8}x${h + by * 2 + 8}`); }
   for (const s of R.sheets) out.push(`  ${here(s.file)}  ${s.w} x ${s.h}${s.scale > 1 ? ', ' + s.scale + ' times' : ', real size'}`);
   if (R.errors.length) out.push('  WENT WRONG:\n    ' + R.errors.join('\n    ')); return out.join('\n');
@@ -219,7 +219,7 @@ async function selftest(browser) {
   const C = await one('execution', '--hero', 'wanderer', '--view', 'iso', '--sides', '4', '--frames', '8', '--measure', '--scale', '0'); ok(C.rows.length === 4 && C.rows.every(r => r.now.url && r.now.acts.some(a => a[0] === 'execute') && r.now.says.some(s => /kill/.test(s))) && new Set(C.rows.map(r => r.now.url)).size === 4, 'execution: pressed, he executes, facing each of four ways: ' + JSON.stringify(C.rows.map(r => [r.now.note, r.now.acts, r.now.says])));
   ok(!C.errors.length && C.rows.every(r => r.now.nums.every(l => l.some(s => /^gap /.test(s)))), 'execution: the spec\'s own number under every frame, nothing wrong: ' + C.errors.join(' '));
   // the yard, by an address and a line of what to do
-  const Y = await one('playground/yard/{hero}/new/kerb', '--hero', 'wanderer', '--view', 'brawler', '--do', 'hold("sprint"); go(1, 0); when(h => h.vx > 100, () => press("jump"))', '--secs', '1', '--frames', '5', '--scale', '0', '--still', '--size', '200x90'); ok(Y.rows[0].now.n === 5 && Y.name === 'yard-kerb' && !Y.errors.length, 'an address: ' + JSON.stringify([Y.name, Y.rows[0].now.n, Y.errors]));
+  const Y = await one('playground/yard/{hero}/new/kerb', '--hero', 'wanderer', '--view', 'side', '--do', 'hold("sprint"); go(1, 0); when(h => h.vx > 100, () => press("jump"))', '--secs', '1', '--frames', '5', '--scale', '0', '--still', '--size', '200x90'); ok(Y.rows[0].now.n === 5 && Y.name === 'yard-kerb' && !Y.errors.length, 'an address: ' + JSON.stringify([Y.name, Y.rows[0].now.n, Y.errors]));
   // what goes wrong is said: a name that is none with the right ones, an option that is none, no place for it, an error in the scene
   const said = async (...a) => { try { const R = await one(...a); return R.errors.join(' | '); } catch (e) { return (e instanceof Slip ? 'slip: ' : 'threw: ') + e.message; } };
   const no = [[['legde'], /^slip: .*no moment "legde".*ledge, letgo.*execution/], [['ledge', '--frame', '3'], /^slip: .*no option --frame/], [['ledge', '--depth', '1', '--hero', 'dan', '--view', 'iso'], /has no place for "ledge"/], [['ledge', '--view', 'isometric'], /^slip: .*no view "isometric"/], [['ledge', '--hero', 'conan', '--view', 'iso'], /no hero "conan" \(there are wanderer, codex, dan/], [['depth-1', '--hero', 'dan', '--view', 'iso', '--secs', '.1', '--do', 'foe("hsuk", 20)'], /no monster "hsuk".*husk/], [['depth-1', '--hero', 'dan', '--view', 'iso', '--secs', '.1', '--do', 'E.t("move.none.name")'], /no such line: move\.none\.name/], [['depth-3', '--hero', 'dan', '--view', 'iso', '--secs', '.1', '--do', 'before("pit"); foe("husk", 60)'], /no floor for a husk 60 ahead/]];

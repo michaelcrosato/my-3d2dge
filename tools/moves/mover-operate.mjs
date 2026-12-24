@@ -32,9 +32,9 @@
 //      before; and one across a drop does not take him over its edge; and run past one that is out of his reach to the side,
 //      he is not taken: only his speed toward it counts
 // Usage: node tools/moves/mover-operate.mjs   (needs no build and no browser). Exit code 1 on failure.
-import { load } from '../engine-lib.mjs';
+import { load, ownViews } from '../engine-lib.mjs';
 
-const warns = [], E = load({ modules: [], console: { log() {}, warn: (...a) => warns.push(a.join(' ')), error: (...a) => warns.push(a.join(' ')) } });
+const warns = [], E = ownViews(load({ modules: [], console: { log() {}, warn: (...a) => warns.push(a.join(' ')), error: (...a) => warns.push(a.join(' ')) } }));
 const problems = [], check = (name, ok, detail) => { console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${name}${detail ? ': ' + detail : ''}`); if (!ok) problems.push(name + (detail ? ': ' + detail : '')); };
 const DT = 1 / 120, PI = Math.PI, f1 = v => (+v).toFixed(1), f2 = v => (+v).toFixed(2), f3 = v => (+v).toFixed(3), near = (a, b, e = 1e-9) => Math.abs(a - b) <= e;
 const turnOff = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))), IDS = ['button', 'switch', 'valve', 'crank', 'drawers', 'lock', 'plate'];
@@ -74,7 +74,7 @@ console.log('2. the things');
   check('each begins with its part at 0, not on, and nothing said; the lock is locked, and no other', F.every((f, i) => f.at === 0 && f.to === 0 && f.on === false && !f.worked && !f.changed && !f.refused && f.user === null && f.locked === (IDS[i] === 'lock')));
   check('x and y are where it is worked, within its footprint or just before it, and z its floor', F.every(f => Math.hypot(f.x - f.solid.x, f.y - f.solid.y) < 9 && f.z === 0 && [f.x, f.y].every(Number.isFinite)), F.map(f => f1(Math.hypot(f.x - f.solid.x, f.y - f.solid.y))).join(' '));
   check('a shape the engine does not have is null', map.fixture('noSuchThing', 500, 200) === null);
-  const VIEWS = ['iso', 'threequarter', 'topdown', 'brawler', 'side'], bad = []; let shots = 0;
+  const VIEWS = ['iso', 'steep', 'topdown', 'low', 'side'], bad = []; let shots = 0;
   for (const id of IDS) for (const params of [undefined, { t: .5, a: 15 }, { t: 1, a: 45 }]) {
     const seen = [];
     for (const vid of VIEWS) for (let k = 0; k < 8; k++) {
@@ -84,7 +84,7 @@ console.log('2. the things');
       for (const x of [x0, x1]) for (const y of [y0, y1]) for (const z of [Math.max(0, z0), z1]) { const p = view.p(x * c - y * s, x * s + y * c, z); a = Math.min(a, p[0]); A = Math.max(A, p[0]); b = Math.min(b, p[1]); B = Math.max(B, p[1]); }
       let out = 0; for (let j = 0; j < I.rgba.length / 4; j++) if (I.rgba[j * 4 + 3]) { const px = j % I.w - I.ox + .5, py = Math.floor(j / I.w) - I.oy + .5; if (px < a - 1.5 || px > A + 1.5 || py < b - 1.5 || py > B + 1.5) out++; }
       if (out) bad.push(`${id} draws ${out} pixels outside its bounds in ${vid} ${k}`);
-      if (vid === 'iso' || vid === 'threequarter') I.parts.forEach((n, i) => { seen[i] = (seen[i] || 0) + n; });
+      if (vid === 'iso' || vid === 'steep') I.parts.forEach((n, i) => { seen[i] = (seen[i] || 0) + n; });
     }
     const unseen = seen.map((n, i) => n ? -1 : i).filter(i => i >= 0); if (unseen.length) bad.push(`${id} ${JSON.stringify(params || {})}: primitive ${unseen.join(', ')} is not seen`);
   }

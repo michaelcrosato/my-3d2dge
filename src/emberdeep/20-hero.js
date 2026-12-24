@@ -239,13 +239,19 @@ function heroNearSwings(h) {
 // The aim assist (Controls: a controller's and the keyboard's, CONTROL.aimAssist; on touch the player's Touch assists,
 // input.assist): standing still he turns to the foe nearest ahead, and targeted skills take it. On touch the aim also
 // leans, while he runs, onto the foe nearest the way he runs (E.assist.aim). A mouse aims where it points
+/** from the side the mouse has no depth: over a foe (or a rival) it means him, wherever he stands into the picture or out of it, the one nearest his line first; over nobody the point of the line under it, m */
+function sideAim(h, m) {
+  const v = game.view, I = heroKeys(h); if (!v.isSide || !m || !I) return m; const V0 = SPL.on ? game.viewports[SPL_viewOf(h)] : null, o = V0 ? SPL_offset(V0) : [game.screen.ix, game.screen.iy], p = UI_hud(I.mouse.cx, I.mouse.cy); let best = null, bd = 1e9;
+  for (const f of ED.foes.filter(aimable).concat(rivalsOf(h))) { const q = v.p(f.x, f.y, f.z || 0), s = v.scale, dx = Math.abs(q[0] - p[0] - o[0]), up = q[1] - p[1] - o[1], d = Math.abs(f.y - h.y) + dx; if (dx < (f.r || 6) * s + 5 && up > -6 && up < 34 * s && d < bd && game.r.shows(f.x, f.y, f.z || 0)) { bd = d; best = f; } }
+  return best ? [best.x, best.y] : m;
+}
 function heroAim(h, dt = 1 / 60) {
   const inp = heroInput(h), view = game.view;   // h.bot: the autopilot drives a virtual input (93-autopilot.js); a seat his player's (19-heroes.js)
   const mv = h.picks ? [0, 0] : inp.move(), md = inp.worldMove ? inp.worldMove.slice() : view.screenDirToGround(mv[0], mv[1]), mlen = Math.hypot(md[0], md[1]);   // (picks: he picks on the wheel of feelings by the way he pushes: 89-feelings.js)
   const touch = !h.bot && inp.lastDevice === 'touch', assist = h.bot || (touch ? inp.assist : CONTROL.aimAssist);
   let aimA = null, tgt = null;
   if (inp.aimSource === 'bot' && inp.aimAt) { tgt = inp.aimAt; aimA = Math.atan2(tgt[1] - h.y, tgt[0] - h.x); }
-  else if (inp.aimSource === 'mouse') { const m = SPL.on ? SPL_mouseGround(h) : game.mouseGround(); if (m) { tgt = m; if (Math.hypot(m[0] - h.x, m[1] - h.y) > 3) aimA = Math.atan2(m[1] - h.y, m[0] - h.x); } }
+  else if (inp.aimSource === 'mouse') { const m = sideAim(h, SPL.on ? SPL_mouseGround(h) : game.mouseGround()); if (m) { tgt = m; if (Math.hypot(m[0] - h.x, m[1] - h.y) > 3) aimA = Math.atan2(m[1] - h.y, m[0] - h.x); } }
   else if (inp.aimSource === 'pad' && inp.padAim) { const a = h.bot || heroSeat(h) ? inp.padAim : DS_aim(dt, inp.padAim), d = view.screenDirToGround(a[0], a[1]); aimA = Math.atan2(d[1], d[0]); }
   if (!h.bot && !heroSeat(h) && !h.net && !(inp.aimSource === 'pad' && inp.padAim)) DS_aim(0, null);   // (the gyro's fine-tune starts over with the next push of the stick; it is player 1's alone)
   if (aimA === null && mlen > .1) {

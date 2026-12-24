@@ -57,13 +57,13 @@
           "history": true,
           "title": "Emberwell",
           "made": "in v0.1.0",
-          "what": "The action-RPG arena demo with GPU lighting, in four views: isometric, three-quarter, top-down and brawler."
+          "what": "The action-RPG arena demo with GPU lighting, in four camera views."
         },
         {
           "history": true,
           "title": "Perspective Lab",
           "made": "in v0.1.0",
-          "what": "One room in every camera view (isometric, three-quarter, top-down, brawler, side), with skeleton and lighting toggles."
+          "what": "One room in every camera view, with skeleton and lighting toggles."
         },
         {
           "history": true,
@@ -76,7 +76,7 @@
           "title": "Emberdeep",
           "made": "in v0.6.0",
           "what": "The showcase game. Its own test areas are inside it: the Proving Grounds, the Gallery (every monster, skill and pose) and Settings' Tools (spawn any monster, jump to any depth, make any item).",
-          "links": [["Town", "#town"], ["Depth 7", "#depth-7"], ["Proving Grounds", "#proving"], ["Gallery", "#gallery"], ["Bestiary: husk", "#gallery/bestiary/husk"], ["Three-quarter view", "?view=threequarter"]]
+          "links": [["Town", "#town"], ["Depth 7", "#depth-7"], ["Proving Grounds", "#proving"], ["Gallery", "#gallery"], ["Bestiary: husk", "#gallery/bestiary/husk"], ["Side view", "?view=side"]]
         }
       ]
     },
@@ -128,7 +128,7 @@
           "page": "asset-lab",
           "title": "Asset Lab",
           "what": "Every object, material and sprite a game can use without drawing code: the engine's core library and the asset store's sets (Kenney and KayKit models, ambientCG materials, Kenney pixel packs, all CC0), searchable, in every view and turning beside the hero, each with its text to copy or edit and where it came from.",
-          "links": [["Furniture", "?set=kenney-furniture"], ["Materials", "?kind=materials"], ["Sprites", "?kind=sprites"], ["Three-quarter view", "?view=threequarter"], ["A barrel", "#barrel"]]
+          "links": [["Furniture", "?set=kenney-furniture"], ["Materials", "?kind=materials"], ["Sprites", "?kind=sprites"], ["Side view", "?view=side"], ["A barrel", "#barrel"]]
         }
       ]
     },

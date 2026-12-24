@@ -405,7 +405,7 @@ let PGH = null;   // the hero here, ED.hero while the playground is open: a copy
 /** is a body a person's (E.Humanoid)? The yard's poses, its captured clips and its bow, axe and rod are a person's */
 const person = b => b instanceof E.Humanoid;
 /* ---- the tools to judge motion by (docs/HANDOFF-MOVES.md, B12's first three). In both places: slow motion, and time
- * stopped and gone through a step at a time. In the yard's new version: the sheet, one move in the yard's four views
+ * stopped and gone through a step at a time. In the yard's new version: the sheet, one move in the yard's three views
  * side by side at the game's own size (the engine's split screen with a view to each: game.splitScreen's views). Each
  * has a key (, . and /), a button of the touch bar whose word is what its next press does, and a line under the place's
  * label while it is on; the two that need no second press have a row of the menu too, which is where a pad finds them.
@@ -421,15 +421,15 @@ function toolSlow() { if (TOOLS.held) toolsRun(); else { TOOLS.slow = !TOOLS.slo
 /** the step's key: the first press stops time, each later one lets one step of the game through (1/120 s, whole,
  *  whatever the slow motion: playKeys counts it and stops time again). Held down, the steps come twenty a second */
 function toolStep() { if (TOOLS.held) TOOLS.go = true; else { TOOLS.held = true; TOOLS.go = false; TOOLS.steps = 0; sfx('select'); } toolSpeed(); }
-/** the sheet on or off: the yard's four views side by side, each camera on him (sheetCams). The yard's new version
+/** the sheet on or off: the yard's three views side by side, each camera on him (sheetCams). The yard's new version
  *  alone: the moves to judge are its body's */
 function toolSheet(on = !TOOLS.sheet) {
   if (on && (PS.place !== 'yard' || PS.version !== 'new')) { notify(W('tool.views_note'), '#bfe2ff', 2.5); return; }
-  if (on && TOOLS.ring) toolRing(false);   // (the sheet shows the four at once: the ring gives way)
-  TOOLS.sheet = on; game.splitScreen(on ? 4 : 0, { views: VIEW_IDS, layout: 'grid' }); game.cam.snap = true; if (on) sheetCams(true); sfx('select');
+  if (on && TOOLS.ring) toolRing(false);   // (the sheet shows them all at once: the ring gives way)
+  TOOLS.sheet = on; game.splitScreen(on ? VIEW_IDS.length : 0, { views: VIEW_IDS, layout: 'grid' }); game.cam.snap = true; if (on) sheetCams(true); sfx('select');
 }
 /* ---- the camera ring (docs/HANDOFF-MOVES.md, the bigger playground's second tool): O sends the yard's view round its
- * four (isometric, three-quarter, top-down, the brawler's), one every RING.every seconds of the game's time, and each
+ * three (isometric, top-down, from the side), one every RING.every seconds of the game's time, and each
  * time round it has turned an eighth of a turn; B draws him as a black shape. On the figure eight drawn in the south
  * field, with the ring on and the stick let go, he runs the eight by himself (sprint held, he sprints it; the walk key,
  * he walks it), so the hands are free to judge. A move that reads in one view only is not done. The yard's, in both
@@ -446,7 +446,7 @@ function toolRing(on = !TOOLS.ring) {
   else if (RING.view) { game.setView(RING.view); game.rotateView(RING.yaw - (game.yaw || 0)); RING.view = null; RING.auto = false; }
   TOOLS.ring = on; sfx('select');
 }
-/** a step of the ring: the next view when its time is up, and an eighth of a turn each time the four have been round */
+/** a step of the ring: the next view when its time is up, and an eighth of a turn each time they have been round */
 function ringStep(dt) {
   if (!TOOLS.ring || PS.place !== 'yard' || !(dt > 0)) return;
   if ((RING.t += dt) < RING.every) return;
@@ -538,7 +538,7 @@ function sheetClear(v) {
 /** each view of the sheet looks at him, and he stands in the middle of what is clear of it. Where the yard's one camera
  *  follows six tenths of his height, a view of the sheet follows all of it: a quarter of the screen is too low to
  *  keep a jump off a hill's top in the picture otherwise, and a move judged is a move seen whole. And where the yard's
- *  camera eases after him, a view of the sheet holds him still and lets the yard go by: easing, the four trailed a
+ *  camera eases after him, a view of the sheet holds him still and lets the yard go by: easing, they trailed a
  *  slide down the hill by a third of their height, and time stopped on it showed three of them his head alone */
 function sheetCams(snap) {
   for (const v of game.viewports) {
@@ -769,7 +769,7 @@ function bonesLines() {
   return [W('tool.bones', { percent: Math.round(((R.phase / (Math.PI * 2)) % 1 + 1) % 1 * 100) })].concat(E.Humanoid.LAYERS.filter(l => by[l]).map(l => CAPS(l + ': ' + by[l].join(', '))), fit, MEAS.press ? W('tool.bones_press', { ms: MEAS.press.ms }) : []);
 }
 /** the sheet's views named, each at the top of what is clear of it, the one the moves go by in gold (hud: the yard's,
- *  once over the four) */
+ *  once over them all) */
 function sheetNames(r) {
   r.overlay(g => { const f = HUD_in(g, r), F = UI.frame; try {
     if (UI.hideHud) return;
@@ -1091,18 +1091,18 @@ function playKeys(dt) {
   if (I.pressed('pgShade')) toolShade();
   if (I.pressed('pgAgain')) startAgain();
   if (PS.sub && !UI.isOpen('pause')) PS.sub = null;   // (the menu shut: its next opening is its own rows again)
-  if (TOUCH.el) { touchWord('pgSlow', toolWord('slow')); touchWord('pgStep', toolWord('stop')); touchWord('pgViews', toolWord('views4')); touchWord('pgBones', toolWord('bones')); }   // (a tool's button says what its next press does)
+  if (TOUCH.el) { touchWord('pgSlow', toolWord('slow')); touchWord('pgStep', toolWord('stop')); touchWord('pgViews', toolWord('views3')); touchWord('pgBones', toolWord('bones')); }   // (a tool's button says what its next press does)
   return false;
 }
 /** a tool's word now, for its button, its legend slot and its row: what its next press does ('slow': slow, normal or,
- *  time stopped, run; 'stop': stop or step; 'views4': 4 views or 1 view; 'bones': bones, no lines or no bones) */
-const toolWord = id => id === 'slow' ? (TOOLS.held ? 'run' : TOOLS.slow ? 'normal' : 'slow') : id === 'stop' ? (TOOLS.held ? 'step' : 'stop') : id === 'bones' ? ['bones', 'bones_only', 'bones_off'][TOOLS.bones] : TOOLS.sheet ? 'view1' : 'views4';
+ *  time stopped, run; 'stop': stop or step; 'views3': 3 views or 1 view; 'bones': bones, no lines or no bones) */
+const toolWord = id => id === 'slow' ? (TOOLS.held ? 'run' : TOOLS.slow ? 'normal' : 'slow') : id === 'stop' ? (TOOLS.held ? 'step' : 'stop') : id === 'bones' ? ['bones', 'bones_only', 'bones_off'][TOOLS.bones] : TOOLS.sheet ? 'view1' : 'views3';
 // the keys. Each version's are its own, and the playground's two are in every one: N or R3 the next hero, G or the
 // touchpad's click the other version (a pad with no touchpad has the menu's rows; in the game version R3 is also the
 // portal and the touchpad the map: neither does anything here). They left the d-pad for the quick slots (F2): its right
 // and its down walked the hero on the side course and switched him too. pgReady has no key: it is the touch bar's button
 // that takes the next thing to hand. The tools to judge by have the comma (slow motion), the full stop (stop, then a
-// step a press) and the slash (the four views): three keys in a row that nothing here used, and no button of a pad, which
+// step a press) and the slash (the three views): three keys in a row that nothing here used, and no button of a pad, which
 // has none left (its menu's rows). The bench has the three keys to their right on the row above: the semicolon (the
 // next action), the apostrophe (play it) and the backslash (a moment of it); the brackets beside them are the camera's
 // turn. The skeleton has X, which neither version used. Emberdeep reads its camera, sound and HUD keys in every scene (90-scenes.js), so
@@ -1130,7 +1130,7 @@ function touchSet() {
   const bar = [['pause', TX('controls.button.menu')], ['pgHero', TX('playground.button.hero')]];
   if (PS.place === 'yard') bar.push(['pgVersion', TX('playground.button.' + (PS.version === 'new' ? 'game' : 'new'))], ['camView', TX('playground.button.view')]);
   bar.push(['pgSlow', TX('playground.button.' + toolWord('slow'))], ['pgStep', TX('playground.button.' + toolWord('stop'))], ['pgBones', TX('playground.button.' + toolWord('bones'))]);   // (the tools to judge by: their words change in place, playKeys)
-  if (PS.place === 'yard' && PS.version === 'new') bar.push(['pgViews', TX('playground.button.' + toolWord('views4'))], ['pgAct', TX('playground.button.act')]);   // (and the bench's: play the action chosen, which the menu's row chooses)
+  if (PS.place === 'yard' && PS.version === 'new') bar.push(['pgViews', TX('playground.button.' + toolWord('views3'))], ['pgAct', TX('playground.button.act')]);   // (and the bench's: play the action chosen, which the menu's row chooses)
   const slots = PS.place === 'yard' && PS.version === 'new' && !!PGH && (person(PGH.rig) ? 'things' : 'gestures');   // (the wheels by touch: a ninth button, in the corner, that opens the wheel of a person's things, or that of his gestures for any other)
   const acts = PS.place === 'side' ? [['jump', 'jump'], ['attack', 'grab'], ['dash', hero && hero.dash > 0 ? 'dash' : 'dive'], ['twirl', 'twirl']]   // (the dash button dives, and dashes where the body has a dash of its own: the dash's station)
     : PS.version === 'game' ? null : [['pull', 'block'], ['lock', 'lock'], ['interact', 'use'], ['crouch', 'crouch'], ['dodge', 'roll'], ['sprint', 'sprint'], ['attack', 'sword'], ['jump', 'jump']].concat(slots ? [['pgReady', slots]] : []);
@@ -1158,11 +1158,11 @@ function touchShown(a, on) {
  * (93-playground.lines.json); by touch no legend (the buttons name themselves); H hides it all, as it hides the game's */
 const HINTS = {
   yard: [[['move'], ['jump', 'jump'], ['interact', 'use'], ['attack', 'sword'], ['dodge', 'roll'], ['crouch', 'crouch'], ['sprint', 'sprint']],
-    [['pgHero', 'hero'], ['pgVersion', 'version'], ['camView', 'view'], ['pgSlow', 'slow'], ['pgStep', 'stop'], ['pgViews', 'views4'], ['pgAct', 'act'], ['pgBones', 'bones'], ['pause', 'menu']]],
+    [['pgHero', 'hero'], ['pgVersion', 'version'], ['camView', 'view'], ['pgSlow', 'slow'], ['pgStep', 'stop'], ['pgViews', 'views3'], ['pgAct', 'act'], ['pgBones', 'bones'], ['pause', 'menu']]],
   side: [[['move'], ['jump', 'jump'], ['attack', 'grab'], ['dash', 'dive'], ['down', 'crouch']], [['pgHero', 'hero'], ['pgSlow', 'slow'], ['pgStep', 'stop'], ['pgBones', 'bones'], ['pause', 'menu']]]
 };
 // a slot's words, the widest of which sets its width (so a word that changes moves nothing beside it)
-const HINT_WORDS = { slow: ['slow', 'normal', 'run'], stop: ['stop', 'step'], views4: ['views4', 'view1'], bones: ['bones', 'bones_only', 'bones_off'], jump: ['jump', 'climb', 'let_go'], crouch: ['crouch', 'drop', 'roll'], use: ['use', 'throw', 'reel', 'put_down', 'give', 'take_back', 'get_up', 'get_off', 'close'], sword: ['sword', 'throw', 'hey'], grab: ['grab', 'throw'], sprint: ['sprint', 'cast'], dive: ['dive', 'dash'] };
+const HINT_WORDS = { slow: ['slow', 'normal', 'run'], stop: ['stop', 'step'], views3: ['views3', 'view1'], bones: ['bones', 'bones_only', 'bones_off'], jump: ['jump', 'climb', 'let_go'], crouch: ['crouch', 'drop', 'roll'], use: ['use', 'throw', 'reel', 'put_down', 'give', 'take_back', 'get_up', 'get_off', 'close'], sword: ['sword', 'throw', 'hey'], grab: ['grab', 'throw'], sprint: ['sprint', 'cast'], dive: ['dive', 'dash'] };
 /** a slot's word now: what its button does while a state lasts (hanging, holding a thing, on a rope, a pole or the bars,
  *  fishing), else its own; never for a moment in the air */
 function hintWord(a, id) {
@@ -1378,7 +1378,7 @@ function signs(r, list, at) {
   PS.over = [];   // (the plates left out this frame for being over him: PG.platesOverHim, for a test)
   const onHim = (cx, top, hw) => !!o && cx + hw > o[0] - hx && cx - hw < o[0] + hx && top + 9 > o[1] + low - hy && top - 1 < o[1] + low + 2;
   for (const [x, y, z, id, , off] of list) {
-    if (off || !r.visible(x, y, z, 64, 14, 14)) continue;                      // (a plate is no wider than that, and most of the yard's are out of sight)
+    if (off || !r.visible(x, y, z, 64, 14, 14) || (r.cut !== null && (Math.abs(y - r.cut) > 44 || !r.shows(x, y)))) continue;                      // (a plate is no wider than that, and most of the yard's are out of sight; from the side only those near his line: all of them would hang there together)
     const a = E.clamp(1.25 - Math.hypot(x - at.x, y - at.y) / T / 9, .35, 1), t = W('sign.' + id);
     r.queue(x, y + .3, z + 3, g => { const q = r.w(x, y + .4, z + 2.6), hw = Math.ceil(E.font.width(t, { font: 'tiny' }) / 2) + 3; if (onHim(q[0], q[1] - 3, hw)) PS.over.push(id); else if (!under(q[0], q[1] - 3, hw)) px.blend(g, a, 'normal', () => QTR_plate(r, g, x, y + .4, z + 2.6, t)); }, { bias: .003 });
   }
@@ -1396,7 +1396,7 @@ function pauseRows() {
     [W('row.start_over'), () => go(PS.place)],
     bar ? null : [W('row.' + toolWord('slow')), () => toolSlow()],   // (the tools to judge by that need no second press: what a press does)
     bar ? null : [W('row.' + toolWord('bones')), () => toolBones()],
-    PS.place === 'yard' && PS.version === 'new' && !bar ? [W('row.' + toolWord('views4')), () => toolSheet()] : null,
+    PS.place === 'yard' && PS.version === 'new' && !bar ? [W('row.' + toolWord('views3')), () => toolSheet()] : null,
     PS.place === 'yard' ? [W(TOOLS.ring ? 'row.ring_off' : 'row.ring'), () => { UI.closeAll(); toolRing(); }] : null,   // (the camera ring and the black shape: no button of the bar's, so a phone finds them here)
     [W(TOOLS.shade ? 'row.shade_off' : 'row.shade'), () => { UI.closeAll(); toolShade(); }],
     ...(PS.place === 'yard' && PS.version === 'new' ? [[W('row.act', { name: actName() }), () => actNext()],   // (the bench: the action chosen, and on to the next; played, and a moment of it, each with the menu shut to see it)
@@ -1423,7 +1423,7 @@ const HELP = {
   game: [['playground', [['hero', ['pgHero']], ['version', ['pgVersion']], ['slow', ['pgSlow']], ['step', ['pgStep']], ['bones', ['pgBones']], ['ring', ['pgRing']], ['shade', ['pgShade']], ['menu', ['pause']]]]]
 };
 /** the groups Keys & help shows here: [[title, [[what, keys]]]] (keys: the labels for the device in use, a stick's
- *  name on a pad for moving; a pad has no button for the tools to judge by: the slow motion, the four views, the
+ *  name on a pad for moving; a pad has no button for the tools to judge by: the slow motion, the three views, the
  *  bench and the skeleton are rows of its menu, and the step is left out) */
 function helpGroups() {
   const pad = ctlDevice() === 'gamepad', set = PS.place === 'side' ? HELP.side : PS.version === 'game' ? HELP.game : HELP.yard;
@@ -2027,7 +2027,7 @@ let tufts = [], offCliff = false;   // (offCliff: the last ground he stood on wa
 // that under the sail, to the stone step; along the slide's top, down it and off its lip; and home over the long hill. Nothing keeps him on it, counts
 // it or times it. What shows the way is paint: CIRCUIT's arrows, each a line of points on the ground ([column, row]) with its head past the last, one
 // where he cannot tell from the last where to go next (wayDraw; in the new version alone). The one ashore
-// runs on well past the hill, whose crest hides its first half in the Brawler view: with its head alone past it, it read as the hill arrow's other end. Four things stand in the yard for it alone: the fence, the
+// runs on well past the hill, whose crest hides its first half in a view from low down: with its head alone past it, it read as the hill arrow's other end. Four things stand in the yard for it alone: the fence, the
 // hill at the pond's corner, the rim along the cliff's back (yardRows) and the ladder up the terrace (LADDERS)
 const CIRCUIT = [[[42, 18.7], [39.6, 17.9]], [[33.8, 15.5], [31.3, 14.7]], [[17.9, 11.8], [14.6, 11.2]],   // across the yard, to the fence; up the hill and off it
   [[14.4, 7], [19.4, 7.4]], [[24.4, 8.8], [26.9, 9.2]], [[34.6, 7.2], [34.8, 5]],   // ashore; along to the ladder; from the terrace up
@@ -4146,7 +4146,7 @@ function guestStep(p, dt, still) {
 }
 /* THE PICTURE OF IT  In most views his audience is below the picture while he stands on the stage. So while he performs there, and for as long as they clap after it, the camera leans toward the green, eased (fair.lean, 0 to 1): so far that
  *   their places are in the picture, feet and all, over the band at the foot of the screen, and no further than leaves him in it, head and all; not at all where the screen is tall enough. The yard has no other use for game.cam.offset
- *   (the sheet's four views have cameras of their own) */
+ *   (the sheet's views have cameras of their own) */
 const SEATS = GUESTS.filter(G => !G.stage).map(G => G.seat);
 /** how far that is now, in pixels of the screen: [to the right, up is below 0] */
 function leanTo() {
@@ -5613,7 +5613,7 @@ function yardStage(at) {
 /** the yard's camera bounds: the map's (the engine leaves room for what stands 48 high), with more room above while the
  *  new version's body stands higher than that. The tower's roof, the cliff and the slide's top are 96 and 100 high
  *  against the north wall: in the views that look from the south he was over the top of the screen there */
-const yardBounds = v => { const b = map.bounds(v), z = PS.version === 'new' && mover ? mover.z + 44 : 0; if (z > 48) b.y0 += v.p(0, 0, z)[1] - v.p(0, 0, 48)[1]; return b; };
+const yardBounds = (v, tall) => { const b = map.bounds(v, tall), z = PS.version === 'new' && mover ? mover.z + 44 : 0; if (z > 48) b.y0 += v.p(0, 0, z)[1] - v.p(0, 0, 48)[1]; return b; };
 /** the game version's step: the game's own hero code moves him on the yard (worldStep: his keys, his skills, the dodge,
  *  the potion, swimming); the villager greets him as he does the other, and the new version takes up where he stands */
 function gameStep(dt) {
@@ -5634,8 +5634,8 @@ const yard = {
     map = new E.TileMap({ rows: yardRows(), legend: YARD_LEGEND, types: YARD_TYPES,
       floorTex: (x, y, tag) => (YARD_FLOORS[tag] || E.tex.grass)(x, y),
       friction: GRIP, depth: { deep: POND.deep }, carry: { belt: YBELT.v },
-      chunks: true });   // (chunks: its floor is baked in squares as the camera comes to them, as the engine bakes a big map's by itself. At 84 columns and more the four views' whole floors are 79 MB, over the 64 a map keeps: side by side, each frame would bake one of them anew)
-    { const front = map.isFront.bind(map); map.isFront = (cx, cy, view) => (map.cell(cx, cy) === HOUSE.wall ? !view.isTop && view.pitchDeg <= 75 && indoors(cx, cy, view) : front(cx, cy, view)); }   // (the house stands in the open: indoors says which of its walls are low)
+      chunks: true });   // (chunks: its floor is baked in squares as the camera comes to them, as the engine bakes a big map's by itself. At 84 columns and more the views' whole floors are over the 64 MB a map keeps: side by side, each frame would bake one of them anew)
+    { const front = map.isFront.bind(map); map.isFront = (cx, cy, view) => (map.cell(cx, cy) === HOUSE.wall ? !view.isTop && !view.isSide && view.pitchDeg <= 75 && indoors(cx, cy, view) : front(cx, cy, view)); map.laid = tag => /boards|cobbles|paved|belt/.test(tag); }   // (the house stands in the open: indoors says which of its walls are low)
     for (const [d, ...cols] of POND.shelves) for (const [cx, r0, r1] of cols) for (let cy = r0; cy <= r1; cy++) map.setDepth(cx, cy, d); POND.dives = 0;   // (the pond's bed comes up in two shelves toward its east shore: the plan's E8)
     for (let cy = STREAM.r0; cy <= STREAM.r1; cy++) for (let cx = STREAM.c0; cx <= STREAM.c1; cx++) map.setCarry(cx, cy, STREAM.v); Object.assign(GALE, { t: 0, blowing: false, gusts: 0 });   // (the channel's water runs south, by the cell: the plan's G4)
     tufts = []; map.floorTags.forEach((tag, i) => { if (tag === 'tall') for (let k = 0; k < 3; k++) { const cx = i % map.w, cy = Math.floor(i / map.w); tufts.push([cx * T + 2 + E.hash2(cx * 3 + k, cy) * 12, cy * T + 2 + E.hash2(cx, cy * 3 + k + 9) * 12, 8 + E.hash2(cx + k, cy + 5) * 4]); } });
@@ -5644,7 +5644,7 @@ const yard = {
     blade = new E.Combo(['slash', new E.Attack('backslash', { a1: 2.2, z1: -3 }), new E.Attack('spin', { z0: -12, z1: -12 }), new E.Attack('spin', { z0: -9, z1: -9, reach: 11, wind: .07, active: .36, recover: .3 })], { window: .32 });   // the Wanderer's own three cuts (Emberdeep's), and a fourth that is never chained into: the wound-up spin cut
     raft = map.solid('pgRaft', C(7), C(9), 0); lift = map.solid('pgLift', C(26) - 8, C(4), 0); map.solid('pgPost', RINK.x, RINK.y, 0); map.solid('pgBrazier', BRAZIER.x, BRAZIER.y, 0); COALS.stings = 0; Object.assign(FELT, { n: 0, step: 0, jump: 0, land: 0, splash: 0, hold: 0, release: 0, beat: 0, head: 0, fire: false });
     chest = map.solid('chest', C(15), C(16), 0); chest.shutT = 0; herb = { x: C(19), y: C(17), gone: 0 }; find = null; hp = { n: 3, t: 0 };
-    map.solid('pgLever', C(17.5), C(8), 0); lever = { x: C(17.5), y: C(8), h: 16, on: true, k: 1 }; raftT = 0; raftV = 1;   // (at the foot of the circuit's hill: nearer the pond its crest hid it, whole in the Brawler view)
+    map.solid('pgLever', C(17.5), C(8), 0); lever = { x: C(17.5), y: C(8), h: 16, on: true, k: 1 }; raftT = 0; raftV = 1;   // (at the foot of the circuit's hill: nearer the pond its crest hid it, whole in a view from low down)
     bench = map.solid('pgBenchBack', C(30), C(13) - 1.75, 0); bench.shape = 'pgBench'; bench.o.bias = .0001; bench.seatY = C(13); sitO = [0, 0];   // a bench to sit on (seatY: the middle of its plank; a bias: sorted whole, for its back alone is solid and he sits before it)   // a lever by the pond: it stops the raft and starts it
     tree = Object.assign(map.solid('pgTrunk', TREE.x, TREE.y, 0), { up: true, hits: 0, shake: 0, fall: null, grow: 1, back: 0, h: 34 }); axe = { k: 0, stump: 0 }; rod = { k: 0, lag: null, tip: null, w: 0, pk: 0, fl: null, rings: [], n: 0 };   // a tree to chop (hits: blows taken; fall: on its way over; grow: 0..1 as it comes back) and its axe (k: 0..1 in his hand; stump: 0..1 stuck in the stump, not the trunk)
     vill = { x: C(27), y: C(11), z: 0, h: 26, facing: null, home: null, rig: new E.Humanoid(VRIG), met: false, waveT: 0, line: -1, has: null }; handing = null; if (CLIPS) Mocap.drive(vill.rig, CLIPS);
@@ -6074,7 +6074,7 @@ const yard = {
   draw(r) {
     ED.L.noHud = PS.version === 'new';   // (the new version's HUD is the playground's own parts; the game version keeps the game's)
     if (PS.version === 'new') PGH.drawBias = benchBias(r) || south('bias', r) || 0;
-    if (!r.viewport) yardHud(r);   // (before the world: its overlay is drawn first, so the panels, their dim and the notices go over it. The sheet's four views: once over them all, hud)
+    if (!r.viewport) yardHud(r);   // (before the world: its overlay is drawn first, so the panels, their dim and the notices go over it. The sheet's views: once over them all, hud)
     const hid = PS.version === 'new' && mover && mover.hidden && !(cs && cs.ward && cs.ward.leaf && cs.ward.leaf.at > .05), hi = hid ? ED.heroes.indexOf(PGH) : -1;   // (E2: hidden inside the wardrobe, he is not drawn)
     if (hi >= 0) { ED.heroes.splice(hi, 1); try { worldDraw(r); } finally { ED.heroes.splice(hi, 0, PGH); } } else worldDraw(r);
   },

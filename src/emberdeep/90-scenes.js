@@ -79,6 +79,8 @@ function worldStep(dt, o = {}) {
 /** where the camera of hero h looks: a little ahead of him where he aims, and as high as he has it (camUp); and part of the way to a wall near him that is about to fall, or has just (RMS_eye: 48-rooms.js) */
 function lookFor(h) { const k = 16 * TUNE.camLead, x = h.x + Math.cos(h.aim) * k, y = h.y + Math.sin(h.aim) * k, e = RMS_eye(h); return [e ? lerp(x, e[0], e[2]) : x, e ? lerp(y, e[1], e[2]) : y, 8 + camUp(h)]; }
 function lookAfter(h) { game.focus(...lookFor(h)); }
+/** from the side: the line the world is cut open at (the engine's section 13g): under the hero whose view it is, or whoever of a party on one picture stands nearest the eye; where the camera looks at something else (a talk, a scene), there */
+function sideLine(r) { const own = r.viewport ? SPL_heroAt(r.viewport.i) : null, c = (r.viewport || game).cam.ty; let y = -1e9; for (const h of own ? [own] : ED.heroes.length ? ED.heroes : [ED.hero]) if (h && (h.alive || h === own || ED.heroes.length < 2)) y = Math.max(y, h.y); return Math.abs(y - c) < 60 ? y + 1 : c; }
 /** how far hero h lifts the camera that holds him, whichever that is (one hero's, a party's, a split's, a shared world's): it rises with his leaps and flights, not by all of it, and never sinks under the
  *  floor with him. In a fall into a depth it is a little ahead of him (D.eye: 58-way-down.js) */
 function camUp(h) { const D = h.act && h.act.drop; return Math.max(0, (D && D.eye !== undefined ? D.eye : h.z) || 0) * .7; }
@@ -124,7 +126,7 @@ function worldDraw(r) {
   for (const id of L0.mechs || []) { const M = REG.mechanics[id]; if (M && M.draw) M.draw(L0, r); }
   if (L0.drawOver) L0.drawOver(r);
   BUS.emit('draw', { r, L: L0 });
-  if (!UI.hideHud && !L0.noHud) { drawFoeBars(r); drawHUD(r); }   // (noHud: a world whose own band is its HUD, the playground's new version)
+  if (!UI.hideHud && !L0.noHud) { sideMarks(r); drawFoeBars(r); drawHUD(r); }   // (noHud: a world whose own band is its HUD, the playground's new version)
   if (r.viewport) { devDraw(r); SPL_end(r); } else worldOver(r);   // (a split: once over every view, SPL_hud)
 }
 /** over the world and its HUD, once a frame: the developer's lines, the talk, the panels, the notices and the tooltip */
@@ -137,9 +139,16 @@ function worldOver(r) {
   drawPanels(r);
   if (!under && !UI_bare()) talk.draw(r);
 }
+/** from the side: which way whoever is worth walking to stands from the hero's line, an arrow in the earth under each (r.depthMark: the engine's section 13g): foes, what lies there, people, the ways on */
+function sideMarks(r) {
+  if (r.cut === null || UI_bare()) return; const h = viewHeroes(r)[0] || ED.hero, L0 = ED.L; if (!h) return; const mark = (q, color, far) => { if (Math.abs(q.x - h.x) < far && Math.abs(q.y - r.cut) < far && r.shows(q.x, q.y, q.z || 0)) r.depthMark(q.x, q.y, q.z || 0, color); };
+  for (const m of ED.foes) if (m.alive && !(m.spawnT > 0)) mark(m, m.boss || m.elite ? '#ffb040' : '#ff6a5a', 190);
+  for (const d of ED.drops) if (d.kind === 'item' && labelShown(d, viewKeys(r))) mark(d, RARITY[d.item.rarity].color, 120);
+  for (const n of L0.npcs || []) mark(n, '#ffe08a', 70); for (const q of [L0.exit, L0.waystone, L0.portal]) if (q) mark(q, '#6fd6cc', 160);
+}
 function enterWorld(L0) {
   ED.L = L0; ED.fx.length = 0; ED.drops.length = 0; ED.corpses.length = 0; ED.foes.length = 0; ED.allies.length = 0; ED.boss = null; ED.t = 0;
-  game.cam.bounds = v => L0.map.bounds(v);
+  game.cam.bounds = (v, tall) => L0.map.bounds(v, tall); L0.map.cutAt = sideLine; if (!L0.theme && !L0.inside) L0.map.air = '#2a2440';   // (the dusk over the town; a depth fades into its own dark)
   setupGPU(L0.map);
   L.ambient = L0.theme && L0.theme.ambient !== undefined ? L0.theme.ambient : L0.ambient !== undefined ? L0.ambient : .14;
   game.setZoom(OPT.zoom || 1.25);

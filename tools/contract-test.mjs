@@ -157,7 +157,7 @@ function forTests(E) {
     check("TileMap takes a wall type the game froze, in its material's color; a type the game changes later changes in the map", !!fm.types[1].side && fm.types[1].side !== fm.types[2].side && !FROZEN.side && fm.height(1, 0) === 20, JSON.stringify(fm.types));
   }
   const open = new E.TileMap({ w: 30, h: 30, types: {} }), off = [];
-  for (const view of ['iso', 'threequarter', 'topdown', 'brawler']) for (const [dx, dy] of [[1, 0], [0, 1], [-.6, .8]]) {
+  for (const view of ['iso', 'topdown', 'side']) for (const [dx, dy] of [[1, 0], [0, 1], [-.6, .8]]) {
     const g = new E.Game({ headless: true, view, input: 'THIRDPERSON' }), h = new E.Mover({ x: 240, y: 240 }); g.start({ update(dt) { h.update(dt, open, g.input); }, draw() {} });
     g.input.hold('move', g.view.groundDirToScreen(dx, dy)); g.advance(1); const a = Math.atan2(h.y - 240, h.x - 240), far = Math.hypot(h.x - 240, h.y - 240); g.input.hold('move', false); g.advance(.5); const x = h.x; g.advance(.2);
     if (Math.abs(E.angDiff(a, Math.atan2(dy, dx))) > .01 || far < 40 || h.x !== x) off.push([view, dx, dy, a.toFixed(2), far | 0].join(' '));
@@ -389,10 +389,10 @@ function matrixInput2(E) {
   if (off) off(); hg.advance(.05); hg.go('b', { n: 2 }, { fade: 0 }); hg.advance(1 / 120);
   check('game.hook: \'input\' every step (paused too), \'step\' in play, \'enter\' with the scene\'s name and data; the removal works', !seen.err && paused.input >= 12 && paused.step === 6 && seen.step === 6 && seen.enter.join() === 'a:undefined,b:2', JSON.stringify({ seen, paused }));
   // 3.2 r.ppu (pixels per world unit: the view's scale times the zoom), and a sprite that scales with the world
-  const pg = new E.Game({ headless: true, draw: true, view: 'threequarter' }), spr = E.sprite(['##', '##'], { '#': '#ffffff' }), widths = []; let ppu = null;
+  const pg = new E.Game({ headless: true, draw: true, view: 'topdown' }), spr = E.sprite(['##', '##'], { '#': '#ffffff' }), widths = []; let ppu = null;
   const was = E.px.sprite; E.px.sprite = (g, sp, ...a) => { widths.push(sp.w); return was(g, sp, ...a); };
   try { pg.start({ update() {}, draw(r) { ppu = r.ppu; r.sprite(40, 40, 0, spr); r.sprite(60, 40, 0, spr, { world: true }); } }); pg.advance(.05); } finally { E.px.sprite = was; }
-  check('r.ppu is the view\'s pixels per unit (threequarter 1.5 at zoom 1); r.sprite(..., { world: true }) grows with it', ppu === 1.5 && widths.join() === '2,3', JSON.stringify({ ppu, widths }));
+  check('r.ppu is the view\'s pixels per unit (topdown 1.5 at zoom 1); r.sprite(..., { world: true }) grows with it', ppu === 1.5 && widths.join() === '2,3', JSON.stringify({ ppu, widths }));
   // 3.11 colours: rgb(), rgba(), hsl(), hsla() and the basic names are colours too; px takes [r, g, b]
   const C = c => JSON.stringify(E.hex(c)), g0 = { fillStyle: '', fillRect() {}, _c: null };
   E.px.rect(g0, 0, 0, 1, 1, [255, 128, 0]);
@@ -469,7 +469,7 @@ function matrixRig(E) {
   const tip = rig.tip(), hand = rig.hand('R'), L = Math.hypot(tip[0] - hand[0], tip[1] - hand[1], tip[2] - hand[2]);
   // what play asks a figure for is the body's own, drawn or not, whatever the camera; asked while a frame is drawn, it is where the picture has it
   { const pts = r => [r.hand('R'), r.hand('L'), r.tip(), r.head()], gap = (a, b) => Math.max(...a.map((p, i) => Math.hypot(...p.map((v, k) => v - b[i][k])))), seen = r => [r.J.handR, r.J.handL].map(p => r.worldOffset(p).map((v, k) => v + [r.x, r.y, r.z][k]));
-    const out = ['side', 'iso', 'threequarter', 'topdown'].flatMap(view => [{}, { point: true }, { pose: 'cast' }].map(act => { const mk = () => new EW.Humanoid({ weapon: 'gun', seed: 5 }), a = mk(), b = mk(); let step = 0, draw = 0, turned = 0, n = 0; const s = t => ({ x: 60, y: 60, facing: t * 2.1, vx: 30, ...act }); let t = 0;
+    const out = ['side', 'iso', 'topdown'].flatMap(view => [{}, { point: true }, { pose: 'cast' }].map(act => { const mk = () => new EW.Humanoid({ weapon: 'gun', seed: 5 }), a = mk(), b = mk(); let step = 0, draw = 0, turned = 0, n = 0; const s = t => ({ x: 60, y: 60, facing: t * 2.1, vx: 30, ...act }); let t = 0;
       const g = new EW.Game({ headless: true, draw: true, view }); g.start({ update(dt) { if (n) step = Math.max(step, gap(pts(a), pts(b))); t += dt; a.update(dt, s(t)); b.update(dt, s(t)); step = Math.max(step, gap(pts(a), pts(b))); n++; }, draw(r) { r.actor(60, 60, 0, (c, ox, oy) => { a.draw(c, ox, oy, r.view); draw = Math.max(draw, act.point || act.pose ? 0 : gap(pts(a).slice(0, 2), seen(a))); turned = Math.max(turned, gap(pts(a), pts(b))); }); } }); for (let i = 0; i < 90; i++) g.advance(1 / 60); return { view, step, draw, turned, n }; }));
     check('rig.hand(), tip() and head(): in a step the same for a figure that is drawn and one that never is, in every view; while a frame is drawn, where the picture has them', out.every(o => o.n > 60 && o.step === 0 && o.draw < 1e-9) && out.filter(o => o.view === 'side').every(o => o.turned > 2), out.filter(o => o.step || o.draw > 1e-9).slice(0, 3).map(o => JSON.stringify(o)).join(' ') || `turned to the eye by up to ${Math.max(...out.map(o => o.turned)).toFixed(1)} in the picture`); }
   check('a game\'s own weapon, hat and held pose: drawn (HD and classic), its tip at its length, the pose held, no warning', ['axe hd true', 'axe classic true', 'horns function', 'under true', 'over true'].every(k => drew.includes(k)) && Math.abs(L - 9 * rig.o.size) < 1e-6 && rig.J.handR[2] > 15 && !warned.some(w => /weapon|hat/.test(w)), JSON.stringify({ drew: [...new Set(drew)], L, hz: rig.J.handR[2], warned }));

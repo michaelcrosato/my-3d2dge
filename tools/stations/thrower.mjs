@@ -38,7 +38,7 @@ const [none, stick, roll, jump] = await S.visits([null, 'stick', 'dodge', 'jump'
 check(stick && stick.scr > 10 && stick.far > 8, 'the stick held, he scrambles back on hands and heels', stick); check(roll && none && roll.far > 14 && roll.up < none.up, 'the roll takes him over aside and up', { roll, none }); check(jump && none && jump.up < none.up - .1, 'a jump has him up sooner', { jump, none });
 
 console.log('4. who looks on');
-const seen = await S.visits(['iso', 'threequarter', 'topdown', 'brawler'].map(view => [{ view }, F => { const T = () => F.PG.ground('ring').thrower, V = F.game.view, out = []; F.spot('thrower').tick(4); for (let i = 0; i < 4; i++) { F.put(T().x, T().y, .3 + i); const n = T().n; F.until(() => T().n > n, 5); out.push(Math.cos(T().q) * V.fx + Math.sin(T().q) * V.fy); F.until(() => !F.h.downed && T().ph === 'drawn', 8); } return Math.max(...out); }]));
+const seen = await S.visits(['iso', 'topdown', 'side'].map(view => [{ view }, F => { const T = () => F.PG.ground('ring').thrower, V = F.game.view, out = []; F.spot('thrower').tick(4); for (let i = 0; i < 4; i++) { F.put(T().x, T().y, .3 + i); const n = T().n; F.until(() => T().n > n, 5); out.push(Math.cos(T().q) * V.fx + Math.sin(T().q) * V.fy); F.until(() => !F.h.downed && T().ph === 'drawn', 8); } return Math.max(...out); }]));
 check(seen.every(v => v !== null && v < .1), 'the frame is never on the side of him that is toward the camera, in the four views', seen);
 const by0 = await S.visit({}, F => { const T = F.PG.ground('ring').thrower; F.spot('thrower'); F.put(T.x + 14, T.y + 14, 0); F.tick(200); return { n: F.PG.ground('ring').thrower.n, down: F.h.downed }; }); check(by0 && by0.n === 0 && !by0.down, 'beside the plate nothing happens', by0);
 
