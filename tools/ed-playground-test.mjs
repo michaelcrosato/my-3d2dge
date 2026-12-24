@@ -1031,7 +1031,7 @@ const ladder = await ev(() => { const g = __ed.game, I = g.input, PG = __ed.PG, 
   Object.assign(M(), { x: L[1].x + 20, y: L[1].y, vx: 0, vy: 0 }); run(20); I.hold('left', true); I.hold('sprint', true); R.took = false; R.off = run(300, m => { if (m.onLadder) R.took = true; return m.onGround && m.z < 1; }); rel(); run(120);
   PG.spot('ladders'); run(30); I.hold('left', true); run(300, m => !!m.onLadder && m.z > 30); rel(); I.hold('crouch', true); run(3); I.hold('crouch', false); run(2); R.let = !M().onLadder; run(120); rel(); PG.spot('ladders'); run(10); return R; });
 const WL = { on: await word('now.on_ladder'), slide: await word('now.ladder_slide'), kick: await word('say.kick_off') };
-check(ladder.n === 4 && Math.abs(ladder.gap - 56) < .01 && ladder.on >= 0 && ladder.faces && ladder.top > 0 && ladder.walked > 8 && ladder.said.includes(WL.on), `E4, the ladders: walking into one he takes hold of it, facing it (${ladder.on} steps from the station's reset point), climbs, goes over its top and walks on (${ladder.top} steps more to the top, ${ladder.walked.toFixed(0)} units on), and its word rises (${ladder.said.join(', ')})`);
+check(ladder.n === 5 && Math.abs(ladder.gap - 56) < .01 && ladder.on >= 0 && ladder.faces && ladder.top > 0 && ladder.walked > 8 && ladder.said.includes(WL.on), `E4, the ladders: walking into one he takes hold of it, facing it (${ladder.on} steps from the station's reset point), climbs, goes over its top and walks on (${ladder.top} steps more to the top, ${ladder.walked.toFixed(0)} units on), and its word rises (${ladder.said.join(', ')})`);
 check(ladder.back >= 0 && ladder.backZ > 30 && ladder.foot > 0 && ladder.hp === 3, `back out over its head he turns and steps down onto it (from the top, ${ladder.backZ.toFixed(0)} up), and climbs down to its foot, unhurt (${ladder.foot} steps)`);
 check(ladder.slide > 0 && ladder.slide < ladder.down * .6 && ladder.said.includes(WL.slide), `with sprint held on the way down he slides, his word with it: from 40 up, ${ladder.slide} steps where the climb down took ${ladder.down}`);
 check(ladder.caught > 0 && ladder.caughtZ > 20 && ladder.said.includes(WL.kick), `a jump on the ladder leaps off backwards and he catches the ladder across the way (from ${ladder.from.toFixed(0)} up: its top at ${ladder.peak.toFixed(0)}, caught at ${ladder.caughtZ.toFixed(0)} after ${ladder.caught} steps), the body saying KICK OFF`);
@@ -1052,7 +1052,7 @@ const wall = await ev(() => { const g = __ed.game, I = g.input, PG = __ed.PG, M 
   for (let c = 0; c < map.w; c += 2) { const x = (c + 1) * 16, h = map.heightAt(x, face - 8); if (h > 0 && h < 100 && map.heightAt(x, face + 8) === 0 && map.heightAt(x, face - 24) === 0) R.parts.push({ h, walk: go(x, face + 30, false, 240).up, jump: go(x, face + 59, true, 420) }); }
   PG.spot('measure'); for (let i = 0; i < 12; i++) g.advance(1 / 120); g.setView('threequarter'); return R; });
 const WP = Object.fromEntries(wall.parts.map(p => [p.h, p]));
-check(wall.rows === 103 && wall.parts.map(p => p.h).join(' ') === '3 16 40 68 84', `the measured wall stands in the south field (the yard is ${wall.rows} rows now), five heights side by side: ${wall.parts.map(p => p.h).join(', ')}`);
+check(wall.rows === 125 && wall.parts.map(p => p.h).join(' ') === '3 16 40 68 84', `the measured wall stands in the south field (the yard is ${wall.rows} rows now), five heights side by side: ${wall.parts.map(p => p.h).join(', ')}`);
 check(WP[3] && WP[3].walk >= 0 && WP[16].walk < 0, `he walks up the 3 (${WP[3] && WP[3].walk} steps), and not up the 16`);
 check(WP[16] && WP[16].jump.up >= 0 && !WP[16].jump.seen.length, `a jump at a run lands on the 16, with no hold of it (${WP[16] && WP[16].jump.up} steps)`);
 check(WP[40] && WP[40].jump.up >= 0 && WP[40].jump.seen.includes('climbUp') && !WP[40].jump.seen.includes('hang'), `at the 40 the jump catches its top and he pulls up, with no hang (${WP[40] && WP[40].jump.seen.join(', ')})`);
@@ -1199,12 +1199,13 @@ const bm = await ev(() => { const g = __ed.game, I = g.input, PG = __ed.PG, M = 
   const run = n => { for (let i = 0; i < n; i++) g.advance(1 / 120); }, sp = () => Math.hypot(M().vx, M().vy), put = x => { Object.assign(M(), { x, y: B.at.y, z: 0, vx: 0, vy: 0, vz: 0, facing: 0, crouch: false }); run(12); };
   g.setView('topdown');
   // a walk east down the lane from the reset point: what he is under each beam, his pace, and where it ends
-  const W = R.walk = { duck: 0, vDuck: 1e9, h: [99, 99, 99], crouched: false, crawl: false, up: null }; I.hold('right', true);
+  const W = R.walk = { duck: 0, vDuck: 1e9, h: [99, 99, 99], crouched: false, crawl: false, up: null, belly: 0, low: 99 }; I.hold('right', true);
   for (let i = 0; i < 1300; i++) { g.advance(1 / 120); const m = M();
     if (Math.abs(m.x - L[0][0]) < 2) W.h[0] = Math.min(W.h[0], m.h);
     if (Math.abs(m.x - L[1][0]) < 8) { W.duck = Math.max(W.duck, m.ducking); W.vDuck = Math.min(W.vDuck, sp()); W.h[1] = Math.min(W.h[1], m.h); W.crouched = W.crouched || !!m.crouch; }
     if (Math.abs(m.x - L[2][0]) < 2) { W.h[2] = Math.min(W.h[2], m.h); W.crawl = W.crawl || (!!m.crawling && !!m.crouch); }
-    if (m.x > L[2][0] + 6 && W.up === null && m.h === 32 && !m.crouch) W.up = m.x - L[2][0]; }
+    if (m.x > L[2][0] + 6 && W.up === null && m.h === 32 && !m.crouch) W.up = m.x - L[2][0];
+    if (m.prone) W.belly++; if (Math.abs(m.x - L[3][0]) < 2) W.low = Math.min(W.low, m.h); }
   I.hold('right', false); W.end = M().x - L[3][0]; W.v = sp(); run(30);
   // a jump under the first: how high, what his head is told, whether it moves him; and the same jump in the open
   put(L[0][0]); const b0 = PG.beams.bumps, x0 = M().x, J = R.jump = { top: 0, hit: 0, dx: 0, n: 0, said: '', rig: 0 }; I.tap('jump');
@@ -1221,7 +1222,7 @@ const HB = await word('say.head_bump'), b2 = v => (+v).toFixed(2);
 check(bm.on && bm.list === '40,26,16,8' && bm.walk.h[0] === 32, `D6: the yard's body minds what is over its head; under the first beam, 40 up, he walks at his full height (beams at ${bm.list}; ${bm.walk.h[0]} high under it)`);
 check(bm.walk.h[1] === 26 && Math.abs(bm.walk.duck - .5) < .05 && !bm.walk.crouched && bm.walk.vDuck > 80, `the second, 26 up, he ducks under by half without crouching or slowing (${bm.walk.h[1]} high, ${Math.round(bm.walk.vDuck)} a second at his slowest)`);
 check(bm.walk.crawl && bm.walk.h[2] === 12 && bm.walk.up !== null && bm.walk.up < 24, `the third, 16 up, puts him on hands and knees, and he is up again by himself ${bm.walk.up === null ? 'never' : Math.round(bm.walk.up) + ' units'} past it`);
-check(Math.abs(bm.walk.end + 7) < 1.5 && bm.walk.v < 1, `the fourth, 8 up, is a wall to him: he stops ${b2(-bm.walk.end)} short of its middle`);
+check(bm.walk.end > 12 && bm.walk.belly > 60 && bm.walk.low <= 8, `the fourth, 8 up, he goes under flat on his belly (${bm.walk.low} high; ${b2(bm.walk.end)} past its middle at the end): the plan's A9`);
 check(Math.abs(bm.jump.top - 8) < .05 && bm.jump.hit === 1 && bm.jump.rig > .5 && bm.jump.dx < .01 && bm.jump.bumps === 1 && bm.jump.said === HB && bm.open > 25, `a jump under the first stops with his head at it, ${b2(bm.jump.top)} up where the open gives him ${b2(bm.open)}; he drops straight down, his figure is told, and the yard says ${HB}`);
 check(bm.low.h0 === 12 && bm.low.h1 === 26 && !bm.low.crouch && bm.low.bumps === 1 && bm.low.h2 === 26 && bm.low.h3 === 32 && !bm.low.c3, `a crouch let go under the second stays as low as the beam, with a bump, and he stands once he is out (${bm.low.h0}, ${bm.low.h1}, a second on ${bm.low.h2}, out ${bm.low.h3})`);
 check(bm.shot && await ev(() => __ed.PG.tools.held), 'under the third on hands and knees and time stopped: the picture is of the four beams, him under the third');

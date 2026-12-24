@@ -308,7 +308,7 @@ function MKB_eyes(r) {
     if (m.arch.body === 'wisp') { r.queue(m.x, m.y, m.z, g => { const [sx, sy] = r.w(m.x, m.y, m.z); px.glow(g, 1); r.glowDisc(g, sx, sy, 4 * (v.zoom || 1), EL(m.el === 'phys' ? 'void' : m.el).color, .3 * a); px.dot(g, sx, sy, '#ffffff'); }, { emissive: true, bias: .08 }); continue; }
     const face = m.blob ? Math.atan2(v.fy, v.fx) : m.facing, fx = Math.cos(face), fy = Math.sin(face);
     if (fx * v.fx + fy * v.fy < -.3 || (!wind && Math.sin(t * 1.3 + m.ph * 5) > .985)) continue;   // facing away, or a blink
-    const sc = m.scale || 1, hd = m.rig ? m.rig.head() : [m.x, m.y, (m.z || 0) + (m.blob ? 6.8 * sc : (m.head || 20) * .75 * sc)];
+    const sc = m.scale || 1, hd = m.rig ? m.rig.head() : m.body && m.body.head ? m.body.head() : [m.x, m.y, (m.z || 0) + (m.blob ? 6.8 * sc : (m.head || 20) * .75 * sc)];
     const col = wind ? '#fff4e0' : m.pal && m.pal.eyeGlow || (m.rig && m.rig.o.eyeGlow) || '#ff4a2a', halo = wind ? '#ff2a1a' : col, sx = -fy, sy = fx, fw = m.blob ? 5 * sc : 2.6 * sc, sp = (m.blob ? 2.2 : 1.7) * sc;
     r.queue(hd[0], hd[1], hd[2], g => {   // two short slits, a hair apart: a pair of eyes, never a single blob
       const zm = v.zoom || 1, [ax, ay] = r.w(hd[0] + fx * fw + sx * sp, hd[1] + fy * fw + sy * sp, hd[2] + .4), [bx, by] = r.w(hd[0] + fx * fw - sx * sp, hd[1] + fy * fw - sy * sp, hd[2] + .4);

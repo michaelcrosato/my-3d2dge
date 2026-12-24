@@ -168,7 +168,7 @@ function HNB_jolt(B, s, e, w) {
 function HNB_snap(B, s, by) {
   if (B.st) return; MOV.applied = true; B.st = 1; B.t = 0; B.s0 = clamp(s, 0, B.S.len); B.f = [B.s0, B.s0]; B.by = by || null; const n = B.on.filter(u => u.team === 'foe').length;
   for (const u of B.on) if (u.team === 'foe' && by) u.flungBy = by;
-  HNB_snapped(B, B.s0); handsEvent('broke', { what: 'bridge', of: 'rope', by: by || undefined, thing: B }); if (n >= 3 || B.on.some(u => u.team === 'hero')) slowMo(.45, .3, 'finisher');
+  HNB_snapped(B, B.s0); handsEvent('broke', { what: 'bridge', of: 'rope', by: by || undefined, thing: B }); if (n >= 3 || B.on.some(u => u.team === 'hero' && u.kind !== 'hound')) slowMo(.45, .3, 'finisher');
 }
 function HNB_snapped(B, s) {
   const [x, y] = HNB_point(B.S, s, 0); B.awake = 9; for (const p of B.planks) p.vz += 60 * Math.exp(-Math.abs(p.s - s) / 26);
@@ -178,7 +178,7 @@ function HNB_snapped(B, s) {
 function HNB_onIt(B) {
   const W = ED.L.map.w, S = B.S, R2 = (S.len / 2 + 40) ** 2, on = B.on; on.length = 0; let load = 0;
   const look = u => { if (!u.alive || (u.z || 0) > 2.2 || (u.z || 0) < 0 || d2(u.x, u.y, B.x, B.y) > R2) return false; const i = Math.floor(u.y / T16) * W + Math.floor(u.x / T16); if (!B.cells.has(i) || ED.L.map.floorTags[i] !== 'span') return false; on.push(u); return true; };
-  const near = ED.heroes.some(h => h.alive && !h.dead && d2(h.x, h.y, B.x, B.y) < R2 + 19600); for (const m of ED.foes) if (!m.canFly && !(m.spawnT > 0) && look(m) && near && m.ai && m.ai.aware) load += Math.min(3, m.mass || 1); for (const h of PTY.all || ED.heroes) look(h); return load;   // (a pack asleep on it, or far from every hero, is no weight: it goes under those who come after him)
+  const near = ED.heroes.some(h => h.alive && !h.dead && d2(h.x, h.y, B.x, B.y) < R2 + 19600); for (const m of ED.foes) if (!m.canFly && !(m.spawnT > 0) && look(m) && near && m.ai && m.ai.aware) load += Math.min(3, m.mass || 1); for (const h of PTY.all || ED.heroes) look(h); for (const a of ED.allies) if (a.kind === 'hound') look(a); return load;   // (a pack asleep on it, or far from every hero, is no weight: it goes under those who come after him)
 }
 /** a step of it where its rule runs */
 function HNB_bridgeStep(B, dt, L0) {

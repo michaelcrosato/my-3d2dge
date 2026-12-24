@@ -141,6 +141,7 @@ function dealDamage(tgt, hit) {
   if (crit && tgt.team === 'foe') P.impact(tgt.x, tgt.y, (tgt.z || 0) + (tgt.head || 20) * .55, 9, '#ffd23a');
   BUS.emit('hit', { src, tgt, hit, dmg: amt });
   if (rival) tgt.hp = Math.max(tgt.hp, hp0 - tgt.maxHp * TUNE.vsCap);   // (what a listener adds to the blow, a mastery's share, is in the cap too)
+  if (hit.leaves && tgt.alive) tgt.hp = Math.max(tgt.hp, hit.leaves);   // (nor may that share kill where the blow may not)
   if (tgt.hp <= 0 && tgt.alive) killUnit(tgt, hit);
   return amt;
 }
