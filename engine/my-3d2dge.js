@@ -23846,7 +23846,7 @@ ACTIONS.seat = { beats: [['on', .2]], stay: true, rank: 'move', fade: .14, out: 
  *      figures, where not their rig), lump (section 26), reach (seize: how far off it takes: hug 18, pin 36, blades 28, behind 22 and how thick they are), force: true (seize: a roll does not save him), bonds, at, foot: -1 (his left), floor (no map: how high).
  *      read: kind, by, held, left, wrench, time, faint, phase ('grab', 'held', 'out', 'over'), over, action (the E.Action that plays, or null); for one step: struck (the grab closes; the slam lands), struggled, brokeFree, covered. Of a Mover: seized (the
  *      hold that has it), seizing (the one it has), brokeFree, struggled; heldBy while it has no step of its own, so nothing else picks it up. One who is no Mover, held by one that is, says what he asks for by h.ctl, each step (a rider by r.ctl)
- *    FROM BEHIND  hero.seize(guard, 'behind'): he walks with it before him. h.covers(from): does a blow from there meet it instead? (a Mover's knock asks by itself: covered, and the guard has the blow.) h.lulling = true puts it to sleep, lull (1.6) s: faint
+ *    FROM BEHIND  hero.seize(guard, 'behind'): he walks with it before him, as near as the two bodies let it by their sizes (2.5 units between two of a size, 5 before one of 1.32): its head under his chin or beside his head, its face free over his arm. h.covers(from): does a blow from there meet it instead? (a Mover's knock asks by itself: covered, and the guard has the blow.) h.lulling = true puts it to sleep, lull (1.6) s: faint
  *      goes 0 to 1, its arms fall, its tugs with them; then it is let down without a sound and sleeps (over: 'asleep'; a Mover by section 28's, sleep: seconds). Let go of before, it comes to. h.end('cutDown'), h.end('takedown') from there
  *    BLADE ON BLADE  hero.seize(foe, 'blades', { press: 0, heldPress: .15 }): left is by's share of it, .5 even. A press of either takes tug, the stick held against the other .22 a second, press and heldPress what one with nobody at his buttons leans on it
  *      by itself. The two go to and fro over ground (16); whoever has it all, or the more after time (2.4), throws the other open (overpower: over 'won' for by, 'lost'). Two Movers: each by its own update's buttons; else update(dt, ctl, byCtl)
@@ -23959,9 +23959,9 @@ const CLAWS = { ...STAND, h: [-.08, 0, .84], t: [.52, 0, 0], n: [.5, 0], y: [0, 
 const GROPES = arms([-.02, .3, .93], { ...STAND, h: [-.04, 0, .84], t: [.3, 0, 0], n: [.6, 0], y: [0, .1], r: [.2, .34, 0], l: [-.24, .34, 0], b: [-.2, .4, .9] });
 const ATBOOT = [.5, .06, .3], OVERUP = [-.08, .16, .97];   // (a hand at his boot on its chest, a hand up behind its head for him)
 /* ---- by the neck, from behind ---- */
-const CHOKED = arms([.44, -.2, .04], { ...STAND, h: [.14, 0, 1.03], t: [-.34, 0, 0], n: [-.62, .1], y: [0, .6], r: [.34, .16, .02], l: [.12, .18, .05], b: [.1, .6, -.8] });
+const CHOKED = arms([.44, -.2, .04], { ...STAND, h: [.14, 0, 1.03], t: [-.34, 0, 0], n: [-.5, -.2], y: [0, .5], r: [.34, .16, .02], l: [.12, .18, .05], b: [.1, .6, -.8] });
 const PRIESOFF = arms([.62, -.08, .2], { ...CHOKED, h: [.18, 0, .9], t: [.16, .1, 0], n: [.32, -.12], y: [0, .1], r: [.42, .24, 0], l: [-.06, .26, .02], b: [.3, .7, -.6] }), GIVESWAY = { h: [-.22, .05, .76], t: [-.36, .14, -.35], n: [.3, .35], R: [.5, .5, -.3], r: [-.52, .28, 0], l: [.24, .28, 0] };   // (the arm prised off his throat; and who has him, his weight thrown back on it)
-const CHOKES = { ...STAND, h: [-.1, .05, .86], t: [-.14, .1, -.2], n: [.05, .3], y: [-.2, 0], L: [.86, -.5, .06], R: [.62, .2, -.12], r: [-.36, .24, 0], l: [.26, .24, 0], b: [.95, -.1, .28] };
+const CHOKES = { ...STAND, h: [-.1, .05, .86], t: [-.14, .16, -.2], n: [.05, .52], y: [-.2, 0], L: [.86, -.5, .06], R: [.62, .2, -.12], r: [-.36, .24, 0], l: [.26, .24, 0], b: [.95, -.1, .28] };
 /* ---- in jaws ---- */
 const BITTEN = { ...STAND, h: [0, 0, 0], t: [-1.95, 0, 0], g: [0], n: [-2.3, 0], y: [0, .2], q: [-1.7, 0], f: [-1.6], R: [.1, .8, .5], L: [.1, .8, .5], r: [.62, .16, -.42], l: [.56, .2, -.5], b: [-.3, .5, -.8], k: [.4, .2, 1], o: [0] };
 const PRIES = arms([.3, .3, .92], { t: [-.62, 0, 0], n: [-.05, 0], q: [-.2, 0], f: [-.8], r: [.55, .3, -.3], l: [.4, .34, -.62], h: [0, 0, .06] });   // (sat up in them, both hands under the upper one)
@@ -24140,8 +24140,8 @@ const HOW = {
     return [H, { seized: 'pin', down: 1, lie: 'back', ...HURTS }, by && { x: H.x + Math.cos(H.facing) * h, y: H.y + Math.sin(H.facing) * h, z: H.z, facing: H.facing + PI }, by && { seizing: 'pin', crouch: true, ...E.contact('handR', p(-1)), ...E.contact('handL', p(1)) }];
   },
   behind({ by, me, it, f, c, n, v, o, rh, put: P }) {
-    const d = nearBehind(me, it), at = { x: by.x + c * d, y: (by.y || 0) + n * d, z: by.z || 0, facing: f }, w = share(o.faint, 0) > 0 ? { faint: share(o.faint, 0) } : null, off = sm((.55 - v) / .5) * (1 - share(o.faint, 0));   // (off: how far that arm is prised from his throat)
-    return [at, { seized: 'behind', ...HURTS, ...w }, P(by), { seizing: 'behind', ...w, ...E.contact(me.o.lefty ? 'handR' : 'handL', ribs(at, it, 1.06, .55 + .75 * off, me.o.lefty ? -1.2 : 1.2, rh)) }];
+    const d = nearBehind(me, it), at = { x: by.x + c * d, y: (by.y || 0) + n * d, z: by.z || 0, facing: f }, w = share(o.faint, 0) > 0 ? { faint: share(o.faint, 0) } : null, off = sm((.55 - v) / .5) * (1 - share(o.faint, 0)), s = me.o.lefty ? -1 : 1, up = throatOf(me, it), lock = sm(share(o.faint, 0) * 3), near = s > 0 ? 'handL' : 'handR', far = s > 0 ? 'handR' : 'handL';   // (off: how far that arm is prised from his throat; lock: his other hand on that wrist, as he puts him to sleep)
+    return [at, { seized: 'behind', ...HURTS, ...w, ...(share(o.faint, 0) > .6 ? { expr: 'calm' } : null) }, P(by), { seizing: 'behind', ...w, ...E.contact(near, ribs(at, it, up, .55 + .75 * off, 1.2 * s, rh)), ...E.contact(far, ribs(at, it, up - .16, 1.1, -.5 * s, rh), lock) }];
   },
   // by the foot: in a trap (o.at: where), or in the hand of one who lies before him; foot: -1 his left
   foot({ by, held, me, it, o, put: P }) {
@@ -24153,7 +24153,13 @@ const HOW = {
   bound({ by, held, o, put: P }) { return [P(held), { seized: 'bound', ...(o.bonds ? { bonds: String(o.bonds) } : null), ...HURTS }, by && P(by), by && {}]; },
   jaws({ by, held, o, put: P }) { const S = toldAt(o.at, held) || { ...P(held), pitch: 0, bank: 0 }, A = S.facing + PI / 2; return [{ x: S.x, y: S.y, z: S.z, facing: A }, { seized: 'jaws', air: true, flail: 1, ...HURTS, ...(S.pitch || S.bank ? { backPitch: -S.bank, backBank: S.pitch } : null) }, by && P(by), by && {}]; }
 };
-const nearBehind = (me, it) => { const J = put({}, me.o, CHOKES), K = put({}, it.o, CHOKED); return (V3.lerp(J.hipC, J.shC, .5)[0] + me.o.torsoW * .5) * me.k - (V3.lerp(K.hipC, K.shC, .4)[0] - it.o.torsoW * .5) * it.k; };
+// how far before one who has him by the neck he stands: as near as his back and his head are before its chest, under its chin or beside its head, and not in them (as they are drawn: trunks as thick lines, heads as balls), whatever the sizes and builds of the two
+const nearBehind = (me, it) => {
+  const J = put({}, me.o, CHOKES), K = put({}, it.o, CHOKED), side = (q, p) => [p[0] * q.k, p[1] * (q.o.lefty ? -q.k : q.k), p[2] * q.k], M = p => side(me, p), I = p => side(it, p), a = M(J.hipC), b = M(J.shC), c = M(J.head), ab = V3.sub(b, a), l = V3.dot(ab, ab), half = me.o.torsoW * .5 * me.k, back = it.o.torsoW * .5 * it.k, S = [[I(V3.lerp(K.hipC, K.shC, .4)), back], [I(K.shC), back], [I(K.head), it.o.headR * .8 * it.k]];
+  const room = d => Math.min(...S.map(([p, r]) => { const q = [p[0] + d, p[1], p[2]], u = clamp(V3.dot(V3.sub(q, a), ab) / l, 0, 1); return Math.min(V3.len(V3.sub(q, V3.lerp(a, b, u))) - half, V3.len(V3.sub(q, c)) - me.o.headR * .8 * me.k) - r; })), most = 12 * Math.max(me.k, it.k); let d = 0; while (d < most && room(d) < 0) d += .25; return d;
+};
+// how far up his spine the arm lies that has him by the neck: over his collar, and one as thick as a big one's lower, so that it is under his chin and not across his face
+const throatOf = (me, it) => 1.06 - .7 * Math.max(0, me.o.limbW * me.k - it.o.limbW * it.k) / (it.o.torso * it.k);
 // on a back: his seat, or his hands, where that is; his left hand on its crown (a neck), in what grows there before him (a back); and his right one too when he needs both
 const rides = (kind, by, held, me, S, o, P) => {
   const m = me.k, cling = kind === 'back', legs = UPTO[kind] * me.o.hipZ * m, f1 = S.facing, cp = Math.cos(S.pitch), sp = Math.sin(S.pitch), cb = Math.cos(S.bank), sb = Math.sin(S.bank), pt = (x, y, z) => { const X = x * cp - z * sp, Z = x * sp + z * cp, Y = y * cb + Z * sb, U = Z * cb - y * sb; return [S.x + X * Math.cos(f1) - Y * Math.sin(f1), S.y + X * Math.sin(f1) + Y * Math.cos(f1), S.z + U]; };
@@ -24241,7 +24247,8 @@ pair('tackle', { stays: true, beats: [['coil', .16], ['leap', .2], ['strike', .2
 });
 
 /* ---- by the neck, from behind ---- */
-const BYTHENECK = (a, b) => [['handL', a, b, A => (A.me.o.lefty ? null : spot(A, 'throat', 1))], ['handR', a, b, A => (A.me.o.lefty ? spot(A, 'throat', -1) : null)]];   // (his free hand: a left-handed one has his blade in the other)
+const atThroat = (A, s) => (A.c < 1.4 ? spot(A, 'throat', s) : ribs(A.other, A.it, throatOf(A.me, A.it), .55, 1.2 * s, A.o.otherRig));   // (as it comes there; and once it has it, where the hold goes on from: as low on it as that arm is thick)
+const BYTHENECK = (a, b) => [['handL', a, b, A => (A.me.o.lefty ? null : atThroat(A, 1))], ['handR', a, b, A => (A.me.o.lefty ? atThroat(A, -1) : null)]];   // (his free hand: a left-handed one has his blade in the other)
 const CREEPS = { h: [-.02, .08, .78], t: [.28, .16, .25], g: [.15], n: [.3, .15], y: [0, 0], R: [.1, .6, -.35], L: [.62, .3, .2], r: [-.36, .18, 0], l: [.38, .18, 0], b: [.8, .45, .2] };
 const GRIPPED = { ...CHOKED, h: [.2, 0, 1.04], t: [-.5, .1, 0], n: [-.85, -.1], R: [.2, .6, .45], L: [.35, .3, .5], r: [.3, .2, .16], l: [.02, .2, .02], o: [0] };
 /** his arm round its neck from behind: seizing: 'behind' and seized: 'behind' go on from it (section 31). other */

@@ -5,6 +5,10 @@
 //   4. the stick turns the line; the use button leaves the ball, and so does the stick pushed on his way to it
 //   5. a ball over the wall comes back to where it was struck from, a stroke lost
 //   6. any other blow moves it too, a little way: Codex and Dan
+//   7. played as a person does, with the wind in it and let go a little off the flag, stroke after stroke: each press has him at his ball in good time, wherever it has come to lie, and never treading on the spot
+//   8. a ball where he cannot stand to it (against the south wall, by the pins' frame, between the bushes, shut in behind the old wall): from wherever he is he comes to a stance, round what is in the way, or it is given back to him where he can, no stroke lost
+//   9. on the green it is the putter, and let go at the flag the ball is in the cup
+//  10. the clubs gone, they are to be had again at the ball
 // Usage: node tools/build.mjs, then node tools/stations/hole.mjs   (or node tools/stations-test.mjs hole). A picture: check-output/stations/hole-struck.png
 import { station, check, every, done } from './lib.mjs';
 
@@ -27,4 +31,17 @@ check(V && V.off < 12 && V.strokes === 2 && V.said, 'it lies where it was struck
 console.log('6. with whatever he has');
 const C = await S.visits(['codex', 'dan'].map(hero => [{ hero }, F => { const G = () => F.PG.ground('green').hole, b = G().ball, x = b.x; F.walk([b.x - 34, b.y], () => Math.hypot(F.h.x - b.x + 34, F.h.y - b.y) < 5, 5); F.walk([b.x - 15, b.y], () => F.h.x > b.x - 19, 2); F.tick(6); F.press('attack'); F.tick(30); F.until(() => G().ball.st === 'lies', 6); return { went: G().ball.x - x, strokes: G().strokes }; }]));
 every(C, r => r && r.went > 20 && r.strokes === 1, 'Codex and Dan send it on the way they hit it');
-done();
+console.log('7. a round, as it is played');
+const U = await S.visits([1, 2, 3].map(seed => [{}, run(`let s = A.seed * 7919; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647; const r = { seed: A.seed, strokes: 0, holed: 0, slow: [], given: 0 }; for (let k = 0; k < 11; k++) { const from = [F.h.x, F.h.y], b = G().ball, d = Math.hypot(b.x - from[0], b.y - from[1]); F.press('attack'); let still = 0, x = F.h.x, y = F.h.y; const w = F.until(() => { still = G().ph === 'go' && Math.hypot(F.h.x - x, F.h.y - y) < .2 ? still + 1 : 0; x = F.h.x; y = F.h.y; return G().ph === 'stand' || still > 100; }, 12); if (G().ph !== 'stand') { r.slow.push([Math.round(b.x), Math.round(b.y), Math.round(F.h.x), Math.round(F.h.y), G().ph]); F.go(1, -1); F.tick(30); F.go(); continue; } F.tick(4); F.hold('attack'); F.until(() => G().ph === 'wind', 1); const need = Math.min(.98, Math.max(.04, G().need + (rnd() - .5) * .16)); F.until(() => G().k >= need, 3); F.hold('attack', false); F.until(() => G().ph === 'watch', 2); r.strokes++; F.until(() => /lies|in/.test(G().ball.st), 12); if (G().ball.st === 'in') { r.holed++; F.until(() => G().ball.st === 'lies', 8); } F.until(() => G().ph === 'off', 4); } r.given = G().given || 0; return r;`), { seed }]));
+every(U, r => r && !r.slow.length && r.strokes === 11 && r.holed > 0, 'eleven strokes with the wind on, three rounds of it: he comes to his ball each time');
+console.log('8. awkward lies');
+const LIES8 = [[300, 2254, 300, 2180], [520, 2256, 560, 2150], [152, 2255, 80, 2140], [566, 2098, 460, 2060], [600, 2140, 420, 2160], [104, 2050, 300, 2080], [60, 2036, 420, 2200]];
+const J8 = await S.visits([[1, 0], [1, 1], [.5, 0], [2, 1]].map(([size, hole]) => [{ size }, run(`const out = []; for (const [bx, by, sx, sy] of A.lies) { L.hole = A.hole; F.put(sx, sy, 0); F.tick(2); Object.assign(L.ball, { x: bx, y: by, z: 0, vx: 0, vy: 0, vz: 0, st: 'roll' }); F.until(() => G().ball.st === 'lies', 4); const n = G().strokes; F.press('attack'); const w = F.until(() => G().ph === 'stand', 12); out.push({ size: A.size, hole: A.hole, lie: [bx, by], ball: [Math.round(G().ball.x), Math.round(G().ball.y)], w, ph: G().ph, more: G().strokes - n }); F.press('interact'); F.tick(4); if (F.PG.inYard.ready !== 'clubs') { F.PG.ready('clubs', true); F.tick(20); } } return out;`), { size, hole, lies: LIES8 }]));
+every(J8.flatMap(r => r || [null]), r => r && r.w >= 0 && r.w < 9 && r.more === 0, 'he comes to a stance at each of them, out and home, at three sizes');
+console.log('9. a putt');
+const PT = await S.visits([0, 1].map(hole => [{}, run(`L.hole = A.hole; const c = G().holes[A.hole].cup; F.put(c[0] + 34, c[1] + 8, 0); Object.assign(L.ball, { x: c[0] + 26, y: c[1] + 3, z: 0, vx: 0, vy: 0, vz: 0, st: 'roll' }); F.until(() => G().ball.st === 'lies', 3); const bad = stroke(); if (bad) return { bad }; const r = { act: F.act, club: G().club, held: F.rig._held.map(q => q.id).join() }; F.shot('putt' + A.hole, { w: 160, h: 100 }); r.in = F.until(() => G().ball.st === 'in', 6); return r;`), { hole }]));
+every(PT, r => r && r.act === 'putter' && r.in >= 0, 'the putter in his hands, and the ball in the cup');
+console.log('10. the clubs again');
+const CL = await S.visit({}, run(`Object.assign(L.ball, { x: 330, y: 2160, z: 0, vx: 0, vy: 0, vz: 0, st: 'roll' }); F.until(() => G().ball.st === 'lies', 3); F.PG.ready('away'); F.put(280, 2150, 0); F.tick(20); const b = G().ball, bag = Math.hypot(b.x - h[0], b.y - h[1]), p = F.walk([b.x, b.y], () => F.prompt === 'clubs', 4); F.press('interact'); const has = F.until(() => F.PG.inYard.ready === 'clubs', 2); F.tick(20); F.press('attack'); return { bag, p, has, stands: F.until(() => G().ph === 'stand', 6) };`));
+check(CL && CL.bag > 150 && CL.p >= 0 && CL.has >= 0 && CL.stands >= 0, 'walked up to, the ball has them for him, and he plays on', CL);
+S.shows(); done();

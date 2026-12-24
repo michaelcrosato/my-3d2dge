@@ -22,6 +22,8 @@
 //                         still pushes after the press); heroes (['wanderer']), views (['iso']), secs (4: to get there). -> a row a walk: { hero, view, size, from,
 //                         prompt: seconds until it showed, -1 for never, gap: how far off he was, ...what fn gave }; a side with no floor to come from is an error:
 //                         name another
+//   shows(more)           what tools/yard-names.mjs says is to be seen at this station, held to what was really played near him in all the pages this suite has opened of it so far (visit, visits, walkUps): a name written there and seen in none of them fails.
+//                         more: a list of names ('a jig') seen some other way, each with a reason beside it in the suite. Say it last, once the cases have run
 //   The pictures fn takes (F.shot, F.strip) are check-output/stations/<id>-<name>.png, each named as it is written
 // check(ok, what, detail)   a line of the report; a false one fails the file, its detail printed.  every(rows, test, what)   one check over all the rows, the ones that
 //   fail it printed.  note(text)   a line that checks nothing.  secs(v)   .35 s, or never.  HEROES   the three.  done()
@@ -29,6 +31,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { cpus } from 'node:os';
 import { join } from 'node:path';
 import { HEROES, launch, root, visit as open } from '../ed-page.mjs';
+import { KIND, YARD, plays } from '../yard-names.mjs';
 
 export { HEROES };
 const at = process.argv.indexOf('--file'), FILE = at >= 0 ? process.argv[at + 1] : 'examples/emberdeep.html', OUT = join(root, 'check-output/stations'), AT_ONCE = Math.max(2, Math.min(4, cpus().length - 1));
@@ -43,13 +46,14 @@ export function done() { if (told.length) check(false, 'nothing went wrong in th
 export const close = async () => { if (browser) await (await browser).close(); browser = null; };
 
 export function station(id, { side = false } = {}) {
+  const played = new Set();
   /** a page at the station; what fn gives there. An error in it is the case's: printed, and null */
   async function visit(o = {}, fn = () => null, arg) {
     const { hero = 'wanderer', size = 1, version = 'new', view = 'iso', query = '', into = 1.5 } = o, addr = side ? `playground/side/${hero}/${id}` : `playground/yard/${hero}/${version}/${id}`; let V = null;
     try {
-      V = await open(await (browser || (browser = launch())), { at: addr, hero, view, query, into, page: FILE }); const there = await V.run((F, [id, size]) => { if (!F.PG.spots[id]) return Object.keys(F.PG.spots); if (size !== 1) F.size(size).spot(id).tick(12); F.zero(); return null; }, [id, size]);
+      V = await open(await (browser || (browser = launch())), { at: addr, hero, view, query, into, page: FILE, early: plays }); const there = await V.run((F, [id, size]) => { if (!F.PG.spots[id]) return Object.keys(F.PG.spots); if (size !== 1) F.size(size).spot(id).tick(12); F.zero(); return null; }, [id, size]);
       if (there) throw new Error(`no station "${id}" ${side ? 'on the side course' : 'in the yard'} (there are ${there.join(', ')})`);
-      const out = await V.run(fn, arg), shots = await V.run(F => F.shots); for (const name in shots) { const file = join(OUT, `${id}-${name}.png`); mkdirSync(OUT, { recursive: true }); writeFileSync(file, Buffer.from(shots[name].split(',')[1], 'base64')); note('picture: ' + file.slice(root.length + 1).replace(/\\/g, '/')); }
+      const out = await V.run(fn, arg), shots = await V.run(F => F.shots); for (const n of await V.run(() => [...window.__played])) played.add(n); for (const name in shots) { const file = join(OUT, `${id}-${name}.png`); mkdirSync(OUT, { recursive: true }); writeFileSync(file, Buffer.from(shots[name].split(',')[1], 'base64')); note('picture: ' + file.slice(root.length + 1).replace(/\\/g, '/')); }
       return out;
     } catch (e) { told.push(`${addr}: ${e.message}`); return null; } finally { if (V) { for (const p of V.problems()) told.push(`${addr}: ${p}`); await V.close(); } }
   }
@@ -80,5 +84,10 @@ export function station(id, { side = false } = {}) {
     }, { id, hero, view, size, to: to && String(to), fn: fn ? String(fn) : null, from, prompt: [].concat(prompt), press, far, held, secs }]))));
     return rows.flatMap(r => r || []);
   }
-  return { id, visit, visits, stands, walkUps };
+  /** its row of tools/yard-names.mjs, against what was played */
+  function shows(more = []) {
+    const row = Object.entries(YARD[id] || {}).flatMap(([k, list]) => list.split(' ').map(n => [k, n])), none = row.filter(([k, n]) => !played.has(`${k} ${n}`) && !more.includes(`${k} ${n}`)); if (process.argv.includes('--played')) note(`${id}, played: ${[...played].sort().join(', ')}`);
+    return check(row.length > 0 && !none.length, `${id}: each of the ${row.length} names the closing check has here was played (tools/yard-names.mjs)`, none.map(([k, n]) => `${KIND[k]} ${n}`).join(', ') || 'it has no row there');
+  }
+  return { id, visit, visits, stands, walkUps, shows };
 }

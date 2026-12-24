@@ -9,7 +9,8 @@
 //                     'playground/yard/wanderer/new/vault', 'playground/side/dan'), hero ('wanderer', 'codex', 'dan' or a new one's id),
 //                     view ('iso', 'threequarter', 'topdown', 'brawler'; the side course has its own), query ('mechs=launch&moves=off'),
 //                     seed (1), page (examples/emberdeep.html), into (seconds of the way in; without it until he has landed in a depth or in
-//                     town and stands up straight, 1.5 anywhere else), width and height (1280 x 720: a buffer of 427 x 240, three screen pixels to one of the game's)
+//                     town and stands up straight, 1.5 anywhere else), width and height (1280 x 720: a buffer of 427 x 240, three screen pixels to one of the game's),
+//                     early (a function run in the page before its scripts; window.__engineIn = E => { ... }, set there, is called as the engine is there and before the game's parts are: tools/yard-names.mjs, plays)
 //   -> run(fn, arg)     fn(F, arg) in the page, sent as its text: it knows F, arg and the page, nothing of the file it is written in
 //      problems()       what went wrong so far: page errors, what the game caught, warnings of the engine and the game, and every
 //                       line asked for that is none (its id is what a player would read): [] is well
@@ -54,7 +55,7 @@ export const root = join(dirname(fileURLToPath(import.meta.url)), '..'), GROUND_
 /** before the page's own scripts (page.addInitScript, or in tools/page.mjs's window): the engine's E.lang.t watched from the moment the engine is there, so what the parts ask for as they load counts too */
 export function noLine() {
   let E0; const no = window.__noLine = new Set();
-  Object.defineProperty(window, 'My3D2dge', { configurable: true, enumerable: true, get: () => E0, set(E) { E0 = E; const L = E && E.lang, t = L && L.t; if (t) L.t = function (id, values, other) { if (other === undefined && !this.has(id)) no.add(String(id)); return t.call(this, id, values, other); }; } });
+  Object.defineProperty(window, 'My3D2dge', { configurable: true, enumerable: true, get: () => E0, set(E) { E0 = E; const L = E && E.lang, t = L && L.t; if (t) L.t = function (id, values, other) { if (other === undefined && !this.has(id)) no.add(String(id)); return t.call(this, id, values, other); }; if (window.__engineIn) window.__engineIn(E); } });
 }
 /** in the page, or on a stand-in page's __ed: the last depth of the plan */
 export function planned(X = window.__ed) { let d = 1; while (d < 400 && !X.recipe(d + 1).combo) d++; return d; }
@@ -142,7 +143,7 @@ function hand() {
 export const launch = async () => (await import('./browser.mjs')).chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
 
 /** a page of its own, the hero there and on his feet (the header) */
-export async function visit(browser, { at = 'depth-1', hero = 'wanderer', view = 'iso', query = '', seed = 1, page = 'examples/emberdeep.html', into = null, width = 1280, height = 720 } = {}) {
+export async function visit(browser, { at = 'depth-1', hero = 'wanderer', view = 'iso', query = '', seed = 1, page = 'examples/emberdeep.html', into = null, width = 1280, height = 720, early = null } = {}) {
   const file = resolve(root, page), side = /^playground\/side/.test(at), addr = at.replace(/\{hero\}/g, hero); if (!existsSync(file)) throw new Error(`${page} is not there: node tools/build.mjs builds the page`);
   const ctx = await browser.newContext({ viewport: { width, height } }), p = await ctx.newPage(), told = [];
   p.on('pageerror', e => told.push('page error: ' + e.message)); p.on('console', m => { const t = m.text(); if (m.type() === 'error' || (m.type() === 'warning' && /^(my-3D2dge|EMBERDEEP):/.test(t) && !/sound is off|GPU lighting unavailable/.test(t))) told.push(m.type() + ': ' + t.slice(0, 300)); });
@@ -153,7 +154,7 @@ export async function visit(browser, { at = 'depth-1', hero = 'wanderer', view =
     },
     load: code => p.evaluate(async src => { window.__F.spec = (await import('data:text/javascript;charset=utf-8,' + encodeURIComponent(src))).default; }, code) };
   try {
-    const { repeatable } = await import('./filmstrip.mjs'); await p.addInitScript(repeatable, [seed, 60]); await p.addInitScript(noLine);
+    const { repeatable } = await import('./filmstrip.mjs'); await p.addInitScript(repeatable, [seed, 60]); await p.addInitScript(noLine); if (early) await p.addInitScript(early);
     await p.goto(`${pathToFileURL(file).href}?${[side ? '' : 'view=' + view, 'character=' + hero, query].filter(Boolean).join('&')}#${addr}`); await p.waitForFunction(() => window.My3D2dge && My3D2dge.current && window.__ed, null, { timeout: 60000, polling: 20 });
     const all = await p.evaluate(hand); if (!all.includes(hero)) throw new Error(`no hero "${hero}" (there are ${all.join(', ')})`);
     await V.run((F, into) => { if (into === null && /^(level|town|proving)$/.test(F.ED.mode)) { F.until(() => F.h && !F.h.act && !F.h.z, 8); F.tick(48); } else F.tick(Math.round((into === null ? 1.5 : into) * 60)); if (F.place === 'yard' || F.place === 'side') F.until(() => F.h, 4); F.zero(); }, into);
