@@ -1,11 +1,19 @@
 // Behavioral regression checks: real keyboard/mouse/touch events and Gamepad API polling.
 // Run after npm run build. Screenshots and a JSON result are saved under check-output/controls.
+// Usage: node tools/ed-controls-test.mjs [--only desk,phone,finger,hub,pair]
+//   Its parts, each on a page of its own (tools/test-run.mjs runs them side by side): desk, the keyboard, the mouse and a pad
+//   in one game, with Settings' Controls and Tools; phone, the same held upright and on its side; finger, whose tap is whose;
+//   hub, the DualSense inside 52in1; pair, two players at one keyboard.
 import assert from "node:assert/strict";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { chromium } from './browser.mjs';
+import { asked, options } from './asked.mjs';
+import { windows, settled } from './ed-windows.mjs';
 
+options(["only"]);
+const PARTS = ["desk", "phone", "finger", "hub", "pair"], ONLY = asked("only", PARTS);
 const out = resolve("check-output/controls");
 mkdirSync(out, { recursive: true });
 const url = pathToFileURL(resolve("examples/emberdeep.html")).href;
@@ -27,7 +35,7 @@ function track(page) {
 		if (m.type() === "error") errors.push(m.text());
 	});
 }
-const page = await context.newPage();
+const page = await context.newPage(), W = windows(page);
 track(page);
 async function ready(p, hash = "town") {
 	await p.goto(url + (hash ? "#" + hash : ""));
@@ -36,12 +44,12 @@ async function ready(p, hash = "town") {
 }
 async function key(p, code) {
 	await p.keyboard.down(code);
-	await p.waitForTimeout(80);
+	await settled(p, 80);
 	await p.keyboard.up(code);
-	await p.waitForTimeout(80);
+	await settled(p, 80);
 }
 async function canvasButton(p, label, touch = false) {
-	await p.waitForTimeout(100);   // (the screen as a person sees it: as a window over the title closes, its rows are drawn where they are now a frame later)
+	await settled(p, 100);   // (the screen as a person sees it: as a window over the title closes, its rows are drawn where they are now a frame later)
 	await p.waitForFunction(
 		(label) => window.__ed.UI.hot.some((h) => h.label === label),
 		label,
@@ -60,15 +68,12 @@ async function canvasButton(p, label, touch = false) {
 	}, label);
 	if (touch) await p.touchscreen.tap(x, y);
 	else await p.mouse.click(x, y);
-	await p.waitForTimeout(130);
+	await settled(p, 130);
 }
-/* a page of the Settings window, opened from the pause menu (or the title) */
+/* a page of the Settings window, opened from the pause menu (or the title), by the mouse or a finger */
 async function settingsPage(p, tab, touch = false) {
 	await canvasButton(p, "SETTINGS", touch);
-	const t = p.getByRole("tab", { name: tab, exact: true });
-	if (touch) await t.tap();
-	else await t.click();
-	await p.waitForTimeout(100);
+	await canvasButton(p, tab, touch);
 }
 const save = (p) =>
 	p.evaluate(() => JSON.stringify(My3D2dge.store.get("ed:save")));
@@ -95,7 +100,8 @@ const phoneLayout = (p) =>
 			mapBottom: py(F.t + under + 58),
 		};
 	});
-async function check(name, fn) {
+async function check(part, name, fn) {
+	if (!ONLY.includes(part)) return;
 	await fn();
 	checks.push(name);
 	console.log("ok", name);
@@ -104,39 +110,32 @@ async function padButton(i) {
 	await page.evaluate((i) => {
 		window.testPads[2].buttons[i].pressed = true;
 	}, i);
-	await page.waitForTimeout(100);
+	await settled(page, 100);
 	await page.evaluate((i) => {
 		window.testPads[2].buttons[i].pressed = false;
 	}, i);
-	await page.waitForTimeout(100);
+	await settled(page, 100);
 }
 try {
-	await ready(page);
+	if (ONLY.includes("desk")) await ready(page);
 	await check(
+		"desk",
 		"Menu access, keyboard rebinding, conflicts, reset and persistence",
 		async () => {
 			await key(page, "Escape");
 			await settingsPage(page, "Controls");
-			await page
-				.getByRole("button", {
-					name: "Move right keyboard / mouse",
-					exact: true,
-				})
-				.click();
+			await W.press("Keyboard & mouse");
+			await W.row("Move right");
 			await key(page, "KeyR");
 			assert.deepEqual(await page.evaluate(() => __ed.CONTROL.bindings.right), [
 				"KeyR",
 			]); // (the d-pad no longer moves: the left stick does, the d-pad holds the map, labels, portal and use)
-			await page
-				.getByRole("button", { name: "Move up keyboard / mouse", exact: true })
-				.click();
+			await W.row("Move up");
 			await key(page, "KeyR");
-			assert.match(
-				await page.locator("[data-status]").innerText(),
-				/used by Move right/,
-			);
-			await key(page, "Escape");
-			assert.equal(await page.locator("dialog").count(), 1);
+			assert.match(await W.say(), /used by Move right/);
+			await key(page, "Escape");   // (it cancels the choice, and leaves the window)
+			assert.deepEqual([await page.evaluate(() => __ed.UI.top().id), await W.page()], ["settings", "controls/keys"]);
+			assert.match(await W.say(), /cancelled/);
 			await key(page, "Escape");
 			await key(page, "Escape");
 			await page.waitForFunction(() => !__ed.ED.hero.act); // (the hero's drop-in done: it would eat the hold)
@@ -158,16 +157,15 @@ try {
 			);
 			await key(page, "Escape");
 			await settingsPage(page, "Controls");
-			await page
-				.getByRole("button", { name: "Skill 1 keyboard / mouse", exact: true })
-				.click();
+			await W.row("Skill 1");
 			await page.mouse.click(640, 220, { button: "middle" });
 			assert.ok(
 				await page.evaluate(() => __ed.game.input.map.s0.includes("Mouse1")),
 			);
-			await page
-				.getByRole("button", { name: "Reset all controls", exact: true })
-				.click();
+			// the second action on a row leaves the action without a key; then all of them are the game's again
+			await W.clear("Potion");
+			assert.equal(await W.value("Potion"), "");
+			await W.row("Reset all controls");
 			assert.ok(
 				await page.evaluate(
 					() =>
@@ -176,11 +174,11 @@ try {
 				),
 			);
 			await page.screenshot({ path: out + "/desktop-controls.png" });
-			await key(page, "Escape");
-			await key(page, "Escape");
+			await W.shut();
 		},
 	);
 	await check(
+		"desk",
 		"Gamepad in slot 2: movement, aim, actions, menus and disconnect cleanup",
 		async () => {
 			await page.evaluate(() => {
@@ -263,23 +261,24 @@ try {
 			await padButton(9);
 			await key(page, "Escape");
 			await settingsPage(page, "Controls");
-			await page.getByRole("tab", { name: "Controller", exact: true }).click(); // (the pad's bindings are on the Controller page)
-			await page
-				.getByRole("button", { name: "Clear Interact pad", exact: true })
-				.click();
-			await page
-				.getByRole("button", { name: "Skill 1 gamepad", exact: true })
-				.click();
+			await W.press("Controller"); // (the pad's bindings are on the Controller tab)
+			await W.clear("Interact");
+			assert.equal(await W.value("Interact"), "");
+			await W.row("Skill 1");
 			await padButton(10);
 			assert.ok(
 				await page.evaluate(() => __ed.CONTROL.bindings.s0.includes("Pad10")),
 			);
-			await page
-				.getByRole("button", { name: "Reset all controls", exact: true })
-				.click();
-			await page
-				.getByRole("checkbox", { name: "Invert right-stick Y", exact: true })
-				.check();
+			// a choice that waits takes every button but the menu's (Options), which cancels it: ○ is a button like another, and backs out of nothing
+			await W.row("Potion");
+			await padButton(1);
+			assert.match(await W.say(), /used by/);
+			assert.equal(await page.evaluate(() => __ed.UI.top().id), "settings");
+			await padButton(9);
+			assert.match(await W.say(), /cancelled/);
+			assert.equal(await page.evaluate(() => __ed.UI.top().id), "settings");
+			await W.row("Reset all controls");
+			await W.flip("Aim up and down the other way");
 			await page.evaluate(() => {
 				window.testPads[2].axes[3] = -0.8;
 			});
@@ -288,11 +287,27 @@ try {
 			await page.evaluate(() => {
 				window.testPads[2].axes[3] = 0;
 			});
-			await page
-				.getByRole("checkbox", { name: "Invert right-stick Y", exact: true })
-				.uncheck();
+			await W.flip("Aim up and down the other way", false);
+			// the window by the pad alone: R1 the next page, the stick into its rows, a bar turned, □ its default again, ○ back to the list, ○ out
+			await W.open("graphics");
+			await padButton(5);
+			assert.equal(await W.page(), "sound");
+			const stick = async (i, v) => { await page.evaluate(([i, v]) => { window.testPads[2].axes[i] = v; }, [i, v]); await page.waitForTimeout(110); await page.evaluate((i) => { window.testPads[2].axes[i] = 0; }, i); await page.waitForTimeout(110); };
+			assert.equal(await W.focus(), "Master volume");
+			await stick(1, 0.9);
+			assert.equal(await W.focus(), "Music");
+			await stick(0, 0.9);
+			assert.ok(await page.evaluate(() => __ed.OPT.music > 0.5), "the stick turns the bar in focus");
+			await padButton(2);
+			assert.equal(await page.evaluate(() => __ed.OPT.music), 0.5, "□ puts its default back");
+			await W.open("tools/cheats");
+			await padButton(7);
+			assert.equal(await W.page(), "tools/travel", "R2 turns the tabs");
 			await padButton(1);
-			await padButton(9);
+			assert.deepEqual(await page.evaluate(() => [__ed.UI.isOpen("settings"), __ed.UI.panels.settings.api.MENU.nav]), [true, true], "○ goes back to the list of pages");
+			await padButton(1);
+			assert.equal(await page.evaluate(() => __ed.UI.isOpen("settings")), false, "and ○ there closes the window");
+			await W.shut();
 			await page.evaluate(() => {
 				window.testPads[2].axes = [0.8, 0.7, -0.8, 0.2];
 				window.testPads[2].buttons[2].pressed = true;
@@ -312,7 +327,7 @@ try {
 			);
 		},
 	);
-	await check("Focus loss clears holds and pauses the game", async () => {
+	await check("desk", "Focus loss clears holds and pauses the game", async () => {
 		await page.keyboard.down("KeyD");
 		await page.waitForTimeout(100);
 		await page.evaluate(() => dispatchEvent(new Event("blur")));
@@ -322,50 +337,33 @@ try {
 		await key(page, "Escape");
 	});
 	await check(
+		"desk",
 		"Tools act on the hero you play: switches, stepping, spawning, travel, and the save keeps it",
 		async () => {
 			await page.evaluate(() => __ed.saveGame());
 			const gold = await page.evaluate(() => __ed.ED.hero.gold);
 			await key(page, "Escape");
 			await canvasButton(page, "TOOLS");
-			await page.getByRole("tab", { name: "Tools", exact: true }).waitFor();
-			assert.equal(
-				await page.getByRole("tab", { name: "Tools", exact: true }).getAttribute("aria-selected"),
-				"true",
-			);
-			await page
-				.getByRole("checkbox", { name: "Invulnerable", exact: true })
-				.check();
+			assert.match(await W.page(), /^tools\//);
+			await W.press("Cheats");
+			await W.flip("Invulnerable");
 			assert.equal(
 				await page.evaluate(() =>
 					__ed.dealDamage(__ed.ED.hero, { amount: 999, el: "fire", var: 0 }),
 				),
 				0,
 			);
-			await page
-				.getByRole("checkbox", {
-					name: "Unlimited ember, potions & dodges",
-					exact: true,
-				})
-				.check();
-			await page
-				.getByRole("checkbox", { name: "No skill cooldowns", exact: true })
-				.check();
-			await page
-				.getByRole("button", { name: "Grant 10,000 gold", exact: true })
-				.click();
-			await page
-				.getByRole("button", {
-					name: "Grant 10 skill & passive points",
-					exact: true,
-				})
-				.click();
-			await page
-				.getByRole("button", { name: "Unlock all skills", exact: true })
-				.click();
-			await page
-				.getByRole("button", { name: "Create item in bag", exact: true })
-				.click();
+			await W.flip("Unlimited ember, potions & dodges");
+			await W.flip("No skill cooldowns");
+			await W.press("Hero");
+			await W.row("+10,000 gold");
+			await W.row("+10 points");
+			await W.row("Unlock all skills");
+			await W.row("Learn every art");
+			await W.pick("Rarity", "Rare");
+			await W.type("Item level", 9);
+			await W.row("Make one");
+			assert.deepEqual(await page.evaluate(() => { const it = __ed.ED.hero.bag.at(-1); return [it.rarity, it.ilvl]; }), [2, 9]);
 			assert.ok(
 				await page.evaluate(
 					() =>
@@ -375,21 +373,16 @@ try {
 							Object.keys(__ed.REG.skills).length,
 				),
 			);
-			await page
-				.getByRole("checkbox", { name: "Pause simulation", exact: true })
-				.check();
+			await W.press("Cheats");
+			assert.match(await W.off("One step on"), /Stop the world first/);
+			await W.flip("Stop the world");
 			const t = await page.evaluate(() => __ed.ED.t);
 			await page.evaluate(() => {
 				const h = __ed.ED.hero;
 				h.ember = h.potions = h.dodges = 0;
 				h.cds = { ember: 20 };
 			});
-			await page
-				.getByRole("button", {
-					name: "Step 1 frame (while paused)",
-					exact: true,
-				})
-				.click();
+			await W.row("One step on");
 			assert.ok(
 				Math.abs((await page.evaluate(() => __ed.ED.t)) - t - 1 / 60) < 1e-8,
 			);
@@ -408,61 +401,38 @@ try {
 			assert.ok(
 				Math.abs((await page.evaluate(() => __ed.ED.t)) - t - 1 / 60) < 1e-8,
 			);
-			await page
-				.getByRole("button", { name: "Spawn monsters", exact: true })
-				.click();
-			await page
-				.getByRole("button", { name: "Spawn boss", exact: true })
-				.click();
+			await W.press("Spawn");
+			await W.pick("Monster", "Skeleton");
+			await W.row("Spawn them");
+			assert.equal(await page.evaluate(() => __ed.ED.foes.at(-1).kind), "skeleton");
+			await W.row("Spawn it");
 			assert.ok(
 				await page.evaluate(() => __ed.ED.foes.length >= 2 && __ed.ED.boss),
 			);
-			await page
-				.getByRole("checkbox", { name: "Freeze enemy AI", exact: true })
-				.check();
+			await W.press("Cheats");
+			await W.flip("Monsters stand still");
 			const foeState = () =>
 				page.evaluate(() =>
 					__ed.ED.foes.map((m) => [m.x, m.y, m.spawnT, m.stunT]),
 				);
 			const frozen = await foeState();
-			await page
-				.getByRole("button", {
-					name: "Step 1 frame (while paused)",
-					exact: true,
-				})
-				.click();
+			await W.row("One step on");
 			assert.deepEqual(await foeState(), frozen);
-			await page
-				.getByRole("checkbox", { name: "Freeze enemy AI", exact: true })
-				.uncheck();
-			await page
-				.getByRole("button", {
-					name: "Step 1 frame (while paused)",
-					exact: true,
-				})
-				.click();
+			await W.flip("Monsters stand still", false);
+			await W.row("One step on");
 			assert.notDeepEqual(await foeState(), frozen);
-			await page
-				.getByRole("button", { name: "Reveal map", exact: true })
-				.click();
+			await W.press("Spawn");
+			await W.row("Reveal the map");
 			assert.ok(
 				await page.evaluate(() => __ed.ED.L.seen.every((v) => v === 1)),
 			);
-			await page
-				.getByRole("button", {
-					name: "Clear enemies & projectiles",
-					exact: true,
-				})
-				.click();
+			await W.row("Clear the monsters");
 			assert.equal(await page.evaluate(() => __ed.ED.foes.length), 0);
-			// the overlays and the full lighting are Graphics settings now, kept with the options
-			await page.getByRole("tab", { name: "Graphics", exact: true }).click();
-			await page
-				.getByRole("checkbox", { name: "Full lighting", exact: true })
-				.check();
-			await page
-				.getByRole("checkbox", { name: "Collision circles", exact: true })
-				.check();
+			// the full lighting is Graphics', the collision circles Tools', both kept with the options
+			await W.press("Cheats");
+			await W.flip("Collision circles");
+			await W.press("Graphics");
+			await W.flip("Full lighting");
 			await page.waitForTimeout(100);
 			assert.equal(await page.evaluate(() => __ed.game.lights.enabled), false);
 			assert.ok(
@@ -471,23 +441,14 @@ try {
 					return o.fullLight === true && o.hitboxes === true;
 				}),
 			);
-			await page
-				.getByRole("checkbox", { name: "Full lighting", exact: true })
-				.uncheck();
-			await page
-				.getByRole("checkbox", { name: "Collision circles", exact: true })
-				.uncheck();
-			await page.getByRole("tab", { name: "Tools", exact: true }).click();
-			await page
-				.getByRole("combobox", { name: "Simulation speed", exact: true })
-				.selectOption("2");
+			await W.flip("Full lighting", false);
+			await W.open("tools/cheats");
+			await W.flip("Collision circles", false);
+			await W.pick("Game speed", "2×");
 			assert.equal(await page.evaluate(() => __ed.SLOW.base), 2);
-			await page
-				.getByRole("spinbutton", { name: "Depth (1–500)", exact: true })
-				.fill("7");
-			await page
-				.getByRole("button", { name: "Travel to depth", exact: true })
-				.click();
+			await W.press("Travel");
+			await W.type("Depth", 7);
+			await W.row("Go to depth 7");
 			await page.waitForFunction(() => __ed.ED.depth === 7);
 			await page.evaluate(() => __ed.saveGame());
 			assert.equal(
@@ -498,41 +459,34 @@ try {
 			await key(page, "Escape");
 			await canvasButton(page, "TOOLS");
 			await page.screenshot({ path: out + "/tools.png" });
-			await page
-				.getByRole("button", { name: "Start autopilot", exact: true })
-				.click();
+			await W.press("Autopilot");
+			await W.flip("Autopilot");
 			assert.ok(await page.evaluate(() => __ed.ED.hero.bot));
-			await page
-				.getByRole("button", { name: "Stop autopilot", exact: true })
-				.click();
+			await W.flip("Autopilot", false);
 			assert.ok(await page.evaluate(() => !__ed.ED.hero.bot));
 			// difficulty: a page of its own, kept as soon as it changes
-			await page.getByRole("tab", { name: "Difficulty", exact: true }).click();
-			await page.getByRole("slider", { name: "Hero damage", exact: true }).focus();
+			await W.press("Difficulty");
+			await W.show("Hero damage");
 			await page.keyboard.press("ArrowRight");
+			await page.waitForTimeout(100);
 			assert.ok(await page.evaluate(() => __ed.DIFF.heroDmg > 1));
 			assert.ok(
 				await page.evaluate(() => My3D2dge.store.get("ed:diff").heroDmg > 1),
 			);
-			await page
-				.getByRole("button", { name: "Reset difficulty", exact: true })
-				.click();
+			await W.row("Reset difficulty");
 			assert.equal(await page.evaluate(() => __ed.DIFF.heroDmg), 1);
 			// the switches off again, and home
-			await page.getByRole("tab", { name: "Tools", exact: true }).click();
+			await W.open("tools/cheats");
 			for (const name of [
 				"Invulnerable",
 				"Unlimited ember, potions & dodges",
 				"No skill cooldowns",
-				"Pause simulation",
+				"Stop the world",
 			])
-				await page.getByRole("checkbox", { name, exact: true }).uncheck();
-			await page
-				.getByRole("combobox", { name: "Simulation speed", exact: true })
-				.selectOption("1");
-			await page
-				.getByRole("button", { name: "Return to town", exact: true })
-				.click();
+				await W.flip(name, false);
+			await W.pick("Game speed", "1×");
+			await W.press("Travel");
+			await W.row("Emberhold");
 			await page.waitForFunction(() => __ed.ED.mode === "town");
 			assert.equal(await page.evaluate(() => __ed.SLOW.base), 1);
 			assert.ok(
@@ -543,6 +497,7 @@ try {
 		},
 	);
 	await check(
+		"desk",
 		"Town conversations can pause and do not leak across travel",
 		async () => {
 			await page.evaluate(() => {
@@ -560,9 +515,8 @@ try {
 			await key(page, "Escape");
 			assert.equal(await page.evaluate(() => __ed.UI.top().id), "pause");
 			await canvasButton(page, "TOOLS");
-			await page
-				.getByRole("button", { name: "Return to town", exact: true })
-				.click();
+			await W.press("Travel");
+			await W.row("Emberhold");
 			await page.waitForTimeout(700);
 			// the world's clock moves on after the travel: given up to 5 s, so a machine busy with other work (a full test
 			// run beside another job) doesn't read a slow frame as a held world, while a held one still fails
@@ -574,6 +528,7 @@ try {
 		},
 	);
 	await check(
+		"phone",
 		"Mobile portrait / landscape menus, two-finger play, cancellation and handedness",
 		async () => {
 			const mobile = await browser.newContext({
@@ -585,18 +540,21 @@ try {
 			const p = await mobile.newPage();
 			track(p);
 			await ready(p, "");
-			// held upright, the title fills the phone, and a touch screen that can go full screen offers it
+			// held upright, the title fills the phone
 			assert.ok((await phoneLayout(p)).fills);
-			assert.ok(await p.evaluate(() => __ed.UI.hot.some((h) => h.label === "FULL SCREEN")));
 			await settingsPage(p, "Controls", true);
 			// any tap on the title menu takes a phone full screen (a browser only allows it from a tap)
 			assert.ok(await p.evaluate(() => !!document.fullscreenElement));
-			assert.equal(await p.locator("dialog").count(), 1);
-			assert.ok(
-				await p
-					.locator("dialog")
-					.evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
-			);
+			// (and Settings, Graphics turns that off and on again)
+			const T = windows(p, { touch: true });
+			await T.press("Graphics");
+			assert.equal(await T.value("Full screen"), true);
+			await T.press("Controls");
+			await T.press("Touch");
+			// every place that acts in the window is inside the screen, and a finger's size or more (44 CSS px; a pixel's rounding aside)
+			const small = await p.evaluate(() => { const sc = __ed.game.screen, k = sc.S / sc.dpr; return __ed.UI.hot.filter((h) => h.click && h.label && !/ (before|after|value)$/.test(h.label)).map((h) => [h.label, Math.round(h.w * k), Math.round(h.h * k), h.x >= 0 && h.y >= 0 && h.x + h.w <= __ed.game.W && h.y + h.h <= __ed.game.H]).filter(([, w, h, in_]) => !in_ || w < 42 || h < 42); });
+			assert.deepEqual(small, [], "every place to press is on the screen, a finger's size");
+			await p.screenshot({ path: out + "/mobile-settings.png" });
 			await p.getByRole("button", { name: "Back", exact: true }).tap();
 			await canvasButton(p, "GALLERY", true);
 			await p.waitForFunction(() => __ed.ED.mode === "gallery");
@@ -616,7 +574,7 @@ try {
 			await p.getByRole("button", { name: "Back", exact: true }).tap();
 			await p.waitForFunction(() => __ed.ED.mode === "title");
 			assert.deepEqual(await p.evaluate(() => __ed.game.errors), []);
-			await canvasButton(p, "NEW GAME", true);
+			await T.begin("Wanderer");
 			await p.waitForFunction(() => __ed.ED.mode === "level" && __ed.ED.hero.z === 0 && __ed.ED.hero.act?.name !== "dropin"); // (a new hero falls straight into depth 1; the town is his first homecoming)
 			assert.equal(await p.evaluate(() => __ed.ED.depth), 1);
 			await p.evaluate(() => __ed.goTown());
@@ -676,9 +634,8 @@ try {
 			await p.waitForFunction(() => !document.fullscreenElement);
 			assert.equal(await p.evaluate(() => My3D2dge.store.get("ed:opt").fullscreen), false);
 			await settingsPage(p, "Controls", true);
-			await p
-				.getByRole("combobox", { name: "Action buttons on", exact: true })
-				.selectOption("left");
+			await T.press("Touch");
+			await T.pick("Buttons on the", "Left");
 			await p.getByRole("button", { name: "Back", exact: true }).tap();
 			await canvasButton(p, "RESUME", true);
 			assert.equal(await p.evaluate(() => __ed.game.input.stickSide), "right");
@@ -706,6 +663,7 @@ try {
 		},
 	);
 	await check(
+		"finger",
 		"A finger's tap follows its own finger: the first after a mouse or a pad, another finger landing or lifting meanwhile, a hit-stop, the focus lost under it, the waystone with the touch buttons hidden (a drag that scrolls it is no tap)",
 		async () => {
 			// a hot rect's middle in page pixels; what the top panel shows; touch points by CDP ([id, x, y]: a touchEnd that
@@ -849,6 +807,7 @@ try {
 		},
 	);
 	await check(
+		"hub",
 		"inside 52in1 the DualSense comes through the hub's channel (AIHubSettings), each extra only while its Settings allow it, never WebHID",
 		async () => {
 			const hubCtx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
@@ -1077,6 +1036,7 @@ try {
 		},
 	);
 	await check(
+		"pair",
 		"Two at one keyboard: player 1's keys to read, a page for player 2, his binding refused, kept and reset",
 		async () => {
 			const p = await (await browser.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
@@ -1092,19 +1052,17 @@ try {
 			await p.waitForTimeout(900);
 			await key(p, "Escape");
 			await settingsPage(p, "Controls");
-			// player 1's page: his half as it is, nothing to press
-			const right = p.getByRole("button", { name: "Skills keyboard / mouse", exact: true });
-			assert.equal(await right.textContent(), "X");
-			assert.equal(await right.isDisabled(), true);
-			assert.match(await p.locator(".ed-dev-intro").textContent(), /share this keyboard/);
+			// player 1's tab: his half as it is, nothing to press
+			const V = windows(p);
+			assert.equal(await V.value("Skills"), "X");
+			assert.match(await V.off("Skills"), /share this keyboard/);
 			await p.screenshot({ path: out + "/halves-player-1.png" });
 			// player 2's
-			await p.getByRole("tab", { name: "Player 2", exact: true }).click();
-			const potion = p.getByRole("button", { name: "Potion keyboard / mouse", exact: true });
-			const status = () => p.locator("[data-status]").textContent();
-			assert.equal(await potion.textContent(), "K / Num 7");
+			await V.press("Player 2");
+			const status = () => V.say();
+			assert.equal(await V.value("Potion"), "K Num 7");
 			await p.screenshot({ path: out + "/halves-player-2.png" });
-			await potion.click();
+			await V.row("Potion");
 			await key(p, "KeyE");
 			assert.match(await status(), /on player 1's half/);
 			await key(p, "Comma");
@@ -1113,7 +1071,7 @@ try {
 			assert.match(await status(), /reserved/);
 			await key(p, "KeyN");
 			assert.match(await status(), /Saved N/);
-			assert.equal(await potion.textContent(), "N");
+			assert.equal(await V.value("Potion"), "N");
 			assert.deepEqual(await p.evaluate(() => [__ed.game.players[1].map.potion.includes("KeyN"), __ed.game.players[1].map.potion.includes("KeyK"), __ed.game.input.map.potion.includes("KeyQ")]), [true, false, true]);
 			// kept for the next time, in this seat and in a new depth
 			await p.evaluate(() => { __ed.UI.closeAll(); __ed.descend(1); });
@@ -1131,16 +1089,16 @@ try {
 			await p.waitForTimeout(900);
 			await key(p, "Escape");
 			await settingsPage(p, "Controls");
-			await p.getByRole("tab", { name: "Player 2", exact: true }).click();
-			await p.getByRole("button", { name: "Reset this player's controls", exact: true }).click();
-			assert.equal(await potion.textContent(), "K / Num 7");
+			await V.press("Player 2");
+			await V.row("Reset this player's controls");
+			assert.equal(await V.value("Potion"), "K Num 7");
 			await p.context().close();
 		},
 	);
-	assert.deepEqual(await page.evaluate(() => __ed.game.errors), []);
+	if (ONLY.includes("desk")) assert.deepEqual(await page.evaluate(() => __ed.game.errors), []);
 	assert.deepEqual(errors, []);
 	writeFileSync(
-		out + "/results.json",
+		out + "/results" + (ONLY.length < PARTS.length ? "-" + ONLY.join("-") : "") + ".json",
 		JSON.stringify({ checks, errors }, null, 2),
 	);
 	console.log("All", checks.length, "control / tools scenarios passed.");

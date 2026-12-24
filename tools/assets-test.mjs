@@ -1,6 +1,6 @@
 // The assets suite: shapes and materials (docs/ASSETS.md) do what the card says, in headless Chromium.
 //   1. every core shape draws in every view and 8 facings: not empty, inside its projected bounds, every part seen in the
-//      isometric or the three-quarter view from some facing; two runs give the same pixels; a generator's params change its pixels
+//      isometric or the top-down view from some facing; two runs give the same pixels; a generator's params change its pixels
 //   2. every material draws on every kind of surface (a wall face, a wall top, a floor, a platform tile, a shape) with no
 //      warning, and the engine's own wall faces, tops and tile styles are entries of the registry; the overlays draw in
 //      their own tones where they belong
@@ -44,7 +44,7 @@ await page.addScriptTag({ content: ENGINE });
 console.log('1. the core shapes in every view');
 {
   const r = await page.evaluate(() => {
-    const E = My3D2dge, bad = [], hashes = {}, VIEWS = ['iso', 'threequarter', 'topdown', 'brawler', 'side'];
+    const E = My3D2dge, bad = [], hashes = {}, VIEWS = ['iso', 'topdown', 'side'];
     const hash = a => { let h = 2166136261; for (let i = 0; i < a.length; i += 3) h = Math.imul(h ^ a[i], 16777619); return h >>> 0; };
     for (const id of Object.keys(E.SHAPES)) {
       for (const vid of VIEWS) for (let k = 0; k < 8; k++) {
@@ -55,11 +55,11 @@ console.log('1. the core shapes in every view');
         for (const x of [x0, x1]) for (const y of [y0, y1]) for (const z of [Math.max(0, z0), z1]) { const X = x * c - y * s, Y = x * s + y * c, p = view.p(X, Y, z); a = Math.min(a, p[0]); A = Math.max(A, p[0]); b = Math.min(b, p[1]); B = Math.max(B, p[1]); }
         let out = 0; for (let j = 0; j < I.rgba.length / 4; j++) if (I.rgba[j * 4 + 3]) { const px = j % I.w - I.ox + .5, py = Math.floor(j / I.w) - I.oy + .5; if (px < a - 1.5 || px > A + 1.5 || py < b - 1.5 || py > B + 1.5) out++; }
         if (out) bad.push(id + ' draws ' + out + ' pixels outside its bounds in ' + vid + ' facing ' + k + '/8');
-        if (vid === 'iso' || vid === 'threequarter') { const H = hashes[id] = hashes[id] || { seen: I.parts.map(() => 0) }; I.parts.forEach((n, i) => { H.seen[i] += n; }); if (vid === 'iso' && !k) H.h = hash(I.rgba); }
+        if (vid === 'iso' || vid === 'topdown') { const H = hashes[id] = hashes[id] || { seen: I.parts.map(() => 0) }; I.parts.forEach((n, i) => { H.seen[i] += n; }); if (vid === 'iso' && !k) H.h = hash(I.rgba); }
       }
-      // every part shows from some facing of the isometric or the three-quarter view (one behind another in a facing is fine)
+      // every part shows from some facing of the isometric or the top-down view, as games draw it (one behind another in a facing is fine)
       const H = hashes[id]; const unseen = H.seen.map((n, i) => n ? -1 : i).filter(i => i >= 0);
-      if (unseen.length) bad.push(id + ': primitive ' + unseen.join(', ') + ' is not seen in the isometric or three-quarter view from any facing (under a pixel, or hidden)');
+      if (unseen.length) bad.push(id + ': primitive ' + unseen.join(', ') + ' is not seen in the isometric or the top-down view from any facing (under a pixel, or hidden)');
       // the same pixels again
       if (hash(E.shapeInfo(id, { view: E.VIEWS.iso, facing: 0 }).rgba) !== H.h) bad.push(id + ' draws different pixels the second time');
     }
@@ -164,10 +164,10 @@ console.log('3. solid shapes: collision and sorting');
       return inter / (uni || 1);
     };
     for (const [id, o] of [['crate', { facing: .7 }], ['table', { facing: 2.1, scale: 1.5 }], ['bed', { facing: -.4, flip: true }], ['chest', { facing: 1, flip: true, scale: .8 }]]) { const v = iou(id, o); if (v < .8) bad.push('the solid box of ' + id + ' ' + JSON.stringify(o) + ' matches its top-down picture at IoU ' + v.toFixed(2) + ' (want .8)'); }
-    // sorting: a hero round a table, in the three-quarter view: in front of it on its near side, behind it on its far side
+    // sorting: a hero round a table, in the top-down view: in front of it on its near side, behind it on its far side
     // (a magenta stand-in for the hero: on the near side it shows whole, on the far side the table hides part of it)
     const cv = document.createElement('canvas'); document.body.appendChild(cv); let hx = 0, hy = 0, withTable = true;
-    const game = new E.Game({ canvas: cv, menu: false, corner: false, res: [200, 150], view: 'threequarter', bg: '#000000' });
+    const game = new E.Game({ canvas: cv, menu: false, corner: false, res: [200, 150], view: 'topdown', bg: '#000000' });
     game.start({ update() {}, draw(r) { if (withTable) r.shape('table', 0, 0, 0, { facing: 0, shadow: false }); r.actor(hx, hy, 0, (g, ox, oy) => { g.fillStyle = '#ff00ff'; g.fillRect(ox - 4, oy - 30, 8, 30); }, { outline: false, rim: false }); } });
     const magenta = () => { game.focus(0, 0, 0); game.advance(1 / 120, { draw: true }); const b = game.screen.buf, d = b.getContext('2d').getImageData(0, 0, b.width, b.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] > 240 && d[i + 1] < 16 && d[i + 2] > 240) n++; return n; };
     for (const [x, y, want] of [[0, 9, 'front'], [0, -9, 'behind'], [10, 9, 'front'], [-10, -9, 'behind'], [14, 0, 'front?'], [-14, 0, 'front?']]) {
@@ -348,7 +348,7 @@ console.log('7. edge cases: broken parts, loops, edits, the floor, scale, sortin
   // sorting on top: a jar on a table's back half draws whole over it; the outline in the renderer's color; 300 shapes in view
   const r = await page.evaluate(() => {
     const E = My3D2dge, bad = [], cv = document.createElement('canvas'); document.body.appendChild(cv);
-    const game = new E.Game({ canvas: cv, menu: false, corner: false, res: [480, 270], view: 'threequarter', bg: '#000000' });
+    const game = new E.Game({ canvas: cv, menu: false, corner: false, res: [480, 270], view: 'topdown', bg: '#000000' });
     let scene = 'jar', table = true, map = new E.TileMap({ w: 30, h: 30 }); map.solid('table', 240, 240, 0, { facing: 0 });
     const ids = Object.keys(E.SHAPES).filter(k => !k.startsWith('__') && !k.includes(':')), room = [];
     for (let i = 0; i < 300; i++) room.push([ids[i % ids.length], 32 + (i % 20) * 22, 32 + Math.floor(i / 20) * 26, { facing: (i * 2.4) % 6.28 }]);
@@ -372,10 +372,11 @@ console.log('7. edge cases: broken parts, loops, edits, the floor, scale, sortin
     if (!(lit > 400 && lit > dull * 2)) bad.push('in the dark a crystal is as dim as a crate (brightest ' + lit + ' against ' + dull + '): its glow is lit like the rest');
     // a long solid in slabs is the same picture as drawn whole (a bias of nothing to speak of: one given a bias is sorted whole), on the floor and on a height, with its glow and in the lighting's pass
     E.SHAPES.longLamp = { parts: [['box', 'oak', [0, 0, 0], [70, 4, 9]], ['ball', 'crystal', [-28, 0, 12], 3], ['ball', 'crystal', [28, 0, 12], 3]], about: 'a long thing that glows' }; const same = (a, b) => { for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false; return true; }; let long = 0, cut = 0;
-    for (const vid of ['iso', 'threequarter', 'topdown', 'brawler', 'side']) { game.setView(vid); game.focus(240, 240, 0); for (const id of ['fence', 'door', 'cart', 'bench', 'bed', 'longLamp']) for (const z of [0, 20]) for (let k = 0; k < 8; k++) {
+    map.cutAt = 470;   // (from the side: the line the world is cut open at, before all of them)
+    for (const vid of ['iso', 'topdown', 'side']) { game.setView(vid); game.focus(240, 240, 0); for (const id of ['fence', 'door', 'cart', 'bench', 'bed', 'longLamp']) for (const z of [0, 20]) for (let k = 0; k < 8; k++) {
       const o = { facing: k * Math.PI / 8 }, take = bias => { scene = { id, z, map: new E.TileMap({ w: 30, h: 30 }), info: true, o: Object.assign({}, o, bias ? { bias } : null) }; const pic = shot(); return { pic: pic.slice(), got: scene.got, n: scene.n }; }, a = take(0), b = take(1e-9); long++; if (a.n > b.n) cut++;
       if (!same(a.pic, b.pic)) bad.push(id + ' in slabs is another picture than whole (' + vid + ', facing ' + k + ', ' + z + ' high)'); if (!same(a.got, b.got)) bad.push(id + ' in slabs is lit another way than whole (' + vid + ', facing ' + k + ')');
-    } } delete E.SHAPES.longLamp; if (!(cut > 200 && long > cut)) bad.push('of ' + long + ' long shapes ' + cut + ' were drawn in slabs'); game.setView('threequarter'); game.focus(240, 240, 0);
+    } } delete E.SHAPES.longLamp; if (!(cut > 120 && long > cut)) bad.push('of ' + long + ' long shapes ' + cut + ' were drawn in slabs'); game.setView('topdown'); game.focus(240, 240, 0);
     // 300 shapes in view: the first frame (every picture made), the steady frames, the cache
     scene = 'room'; game.focus(240, 220, 0); game.setZoom && game.setZoom(.5);
     let t = performance.now(); shot(); const first = performance.now() - t;

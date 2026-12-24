@@ -1,9 +1,9 @@
-// A smaller animation set from bigger ones: the clips a game adopts (for example a hero's), with the records of the
-// libraries they came from (their proportions and origins) and the mannequin's look. No source files needed: it reads
-// and writes readable set files. The first set's first library gives the proportions every clip is rebuilt on.
-// Usage: node tools/anim-set.mjs src/mocap/sets/quaternius.js [src/mocap/sets/mesh2motion.js ...] --clips Death01,Land_Three_Point,...
-//          --name HERO --out src/mocap/sets/hero.js [--credit "..."] [--title Hero]
-// A clip name found in more than one of the sets is picked as SET:Clip (QUATERNIUS:Interact).
+// A smaller animation set from a bigger one, or from several: the clips a game plays, with the records of the libraries
+// they came from (their proportions and origins). No source files needed: it reads and writes readable set files. The first
+// set's first library gives the proportions every clip is rebuilt on.
+// Usage: node tools/anim-set.mjs src/mocap/sets/yard.js [other.js ...] --clips Victory,Sitting_Enter,...
+//          --name MINE --out mine.js [--credit "..."] [--title Mine]
+// A clip name found in more than one of the sets is picked as SET:Clip (YARD:Interact).
 import { resolve } from 'node:path';
 import { readSet, writeSet } from './mocap-lib.mjs';
 
@@ -25,10 +25,10 @@ for (const want of opt('clips').split(',')) {
 const sources = {}, first = srcs[0], lead = Object.keys(first.sources)[0];
 sources[lead] = first.sources[lead];
 for (const S of srcs) for (const [id, rec] of Object.entries(S.sources)) if (used.has(S.set + '/' + id)) {
-  if (sources[id] && JSON.stringify(sources[id]) !== JSON.stringify(rec)) { console.error('two sets name a library ' + id + ' with different records: rename one'); process.exit(1); }   // (the same record in two sets is one library: HERO's clips came from QUATERNIUS)
+  if (sources[id] && JSON.stringify(sources[id]) !== JSON.stringify(rec)) { console.error('two sets name a library ' + id + ' with different records: rename one'); process.exit(1); }   // (the same record in two sets is one library: two cuts of one set)
   sources[id] = rec;
 }
 const out = Object.assign({ set: opt('name') }, opt('title') ? { title: opt('title') } : {}, { format: first.format, credit: opt('credit') || first.credit,
-  from: from.length === 1 ? from[0] : from, fps: first.fps, sources, body: first.body, fit, clips });
+  from: from.length === 1 ? from[0] : from, fps: first.fps, sources, fit, clips });
 const w = writeSet(out, resolve(opt('out')));
 console.log(`wrote ${opt('out')}: ${w.clips} clips from ${from.join(' and ')}, ${w.keys} key poses, ${w.kb.toFixed(0)} KB`);

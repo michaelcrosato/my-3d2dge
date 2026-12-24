@@ -20,9 +20,9 @@
 //  11. random input and random hits on a map with water, banks, walls and heights: no error, no number that isn't
 //      one, afloat only on water, never the hazard; the same seed gives the same run
 // Usage: node tools/moves/mover-swim.mjs   (needs no build and no browser). Exit code 1 on failure.
-import { load } from '../engine-lib.mjs';
+import { load, ownViews } from '../engine-lib.mjs';
 
-const warns = [], E = load({ modules: [], console: { log() {}, warn: (...a) => warns.push(a.join(' ')), error: (...a) => warns.push(a.join(' ')) } });
+const warns = [], E = ownViews(load({ modules: [], console: { log() {}, warn: (...a) => warns.push(a.join(' ')), error: (...a) => warns.push(a.join(' ')) } }));
 const problems = [], check = (name, ok, detail) => { console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${name}${detail ? ': ' + detail : ''}`); if (!ok) problems.push(name + (detail ? ': ' + detail : '')); };
 const DT = 1 / 120, f1 = v => (+v).toFixed(1), f2 = v => (+v).toFixed(2), near = (a, b, e = .01) => Math.abs(a - b) <= e;
 const TYPES = { 1: { h: 48 }, 2: { h: 12 }, 3: { h: 24 }, 4: { h: 100 }, 5: { h: 36 }, 6: { h: 220 } };
@@ -232,7 +232,7 @@ console.log('\nMover swimming (engine/my-3d2dge.js, section 17i)\n');
   const Tn = sim({ rows: CLIFF, go: i => i < 560 ? east : west, steps: 760, each: (i, h, rs, R) => { (R.t = R.t || []); track(i, h, rs, R); } }), tn = Tn.t.filter(q => q.i >= 560);
   check('turning at the wall to swim away, neither end of it goes into the wall', tn.every(q => q.sw) && Math.max(...tn.map(q => Math.max(q.head, q.feet))) <= 160.5 && tn[tn.length - 1].x < 120, `head and feet reach ${f1(Math.max(...tn.map(q => Math.max(q.head, q.feet))))} at most over the turn`);
   // drawn: a swimmer in mid-stroke, in every view
-  const VIEWS = ['iso', 'threequarter', 'topdown', 'brawler', 'side', 'overhead'], res = {};
+  const VIEWS = ['iso', 'steep', 'topdown', 'low', 'side', 'overhead'], res = {};
   const W = sim({ go: (i, h, R) => { if (h.x >= 150) R.t = R.t === undefined ? i : R.t; return R.t === undefined ? east : { move: [Math.cos((i - R.t) / 50), Math.sin((i - R.t) / 50)] }; }, steps: 640 }), D = sim({ o: { swim: false, x: 8 }, go: () => east, steps: 60 });
   let err = null, dbl = 0, late = 0, faint = 0, ringPx = 0, left = 0, dryFaint = 0;
   const RING = '#dceeff';
@@ -256,7 +256,7 @@ console.log('\nMover swimming (engine/my-3d2dge.js, section 17i)\n');
   const gi = pen({ _info: true, _mat: '#010203' }); W.rig.draw(gi, 100, 100, E.VIEWS.iso);
   check('in the lighting\'s info pass it is drawn whole: no alpha, no rings', gi.calls.length > 50 && gi.calls.every(c => c.a === 1));
   E.style.trans = 'dither';
-  const gd = pen(); W.rig.draw(gd, 100, 100, E.VIEWS.threequarter); E.style.trans = 'alpha';
+  const gd = pen(); W.rig.draw(gd, 100, 100, E.VIEWS.steep); E.style.trans = 'alpha';
   check('in the \'dither\' style nothing is translucent: every other pixel under the surface instead', gd.calls.length > 50 && gd.calls.every(c => c.a === 1));
   // a classic-style rig swims too (its own draw)
   const cl = new E.Humanoid({ style: 'classic', seed: 3 }); let cerr = null;

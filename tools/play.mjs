@@ -6,8 +6,8 @@
 // that page over the root: the same page the repository's own file is, as files load it, but read from this one.
 //   the pages: each lab the list names (examples/<id>.html), and each kit's page (dist/kits/my-3d2dge-<id>.html), by its
 //     name: shooter, 3d-action, 3d-shooter. The editions every slice was in (2d and 3d) retired with the kits D274 took:
-//     their addresses open the kit their #<slice> names (EDITIONS). The Mocap Lab's CMU library (examples/cmu-lib, 68 MB)
-//     stays out. Emberdeep's page is here twice: `emberdeep`, without its playground, and `playground`, whole (THE PLAYGROUND APART, below).
+//     their addresses open the kit their #<slice> names (EDITIONS). Emberdeep's page is here twice: `emberdeep`,
+//     without its playground, and `playground`, whole (THE PLAYGROUND APART, below).
 //   each page's links to the others become routes (labs.html is the home, '?'; a page's own way home is '?#<its id>',
 //     so the home can bring the player back to its place: D127, Emberdeep's quarter since D139), and its module scripts
 //     are written inert: document.write never runs a module, so the bootstrap runs them, in their order, once the page
@@ -139,7 +139,7 @@ let twice = null; function told(html) {
   const game = all.find(b => from(b) === 'src/emberdeep'), engine = all.find(b => from(b) === 'engine/my-3d2dge.js'); got.set(game, apart(game.trim(), playgroundIn(game.trim())));
   for (const b of all) if (b !== game && b !== engine) got.set(b, { home: '\n' + slim(b.trim(), 3, true).replaceAll('</script', '<\\/script') + '\n' });
   got.set(engine, apart(engine.trim(), shed(engine.trim(), [...got.values()].map(g => g.home)).cuts));
-  // (the playground's lines are its own but for those another part asks for, by the id or by how it begins: the Gallery's 'playground.place.' + the place)
+  // (the playground's lines are its own but for those another part asks for, by the id or by how it begins)
   const said = [...new Set(got.get(game).home.match(/(?<=["'`])playground\.[\w.]*/g))], mine = id => id.startsWith('playground.') && !said.some(s => id.startsWith(s));
   return (twice = { html, got, mine });
 }
@@ -169,8 +169,8 @@ function boot(ESC, MARK, HOLE, LINES, LISTS, HOME, EDITIONS) {
   const q = new URLSearchParams(location.search), hash = () => { try { return decodeURIComponent(location.hash.slice(1)); } catch (e) { return location.hash.slice(1); } };
   const round = HOME === 'emberdeep' && !!(window.AIHub && window.AIHub.active);   // (52in1 opened it for a round)
   // a page that became a place of Emberdeep's (D259): its old address opens Emberdeep there, the rest of its query kept
-  // (the Moves playground's ?play=moves, #yard and #side: the playground, under the Gallery; and the name of the page that has it now)
-  const PLAYGROUND = /^playground(\/|$)/, MOVED = new Map([['moves', h => /^yard/.test(h) ? 'playground/yard' : /^side/.test(h) ? 'playground/side' : 'gallery/playground'], ['playground', h => PLAYGROUND.test(h) ? h : 'playground' + (h && '/' + h)]]), was = q.get('play');
+  // (the Moves playground's ?play=moves, and the name of the page that has the playground now; its side course and the Gallery's reel for it went, and their addresses open the yard)
+  const PLAYGROUND = /^(gallery\/)?playground(\/|$)/, MOVED = new Map([['moves', () => 'playground'], ['playground', h => PLAYGROUND.test(h) ? h : 'playground' + (h && '/' + h)]]), was = q.get('play');
   if (!round && MOVED.has(was)) { if (HOME === 'emberdeep') q.delete('play'); else q.set('play', 'emberdeep'); const rest = q.toString(); location.replace(location.pathname + (rest ? '?' + rest : '') + '#' + MOVED.get(was)(hash())); return; }
   // an edition's old address (D274: ?play=2d, ?play=3d, the pages of every slice): the kit its #<slice> names (the
   // edition's first without one), the rest of the address kept: ?play=2d#shooter/horizontal is ?play=shooter#shooter/horizontal
@@ -181,11 +181,11 @@ function boot(ESC, MARK, HOLE, LINES, LISTS, HOME, EDITIONS) {
   const taped = (() => { try { return !!window.__my3d2dgeReplay || /[?&]record=1\b/.test(location.search) || localStorage.getItem('my3d2dge:record') === '1'; } catch (e) { return false; } })();
   // which of Emberdeep's two pages: ours, it is one of them; there, the address names the playground; splash, the root's own shows while the file is read. (there and id change once at the most: turn)
   const ours = asked === 'emberdeep'; let there = !round && PLAYGROUND.test(hash()), id = ours && !round && (there || taped) ? 'playground' : asked; const splash = home || id === 'playground';
-  /** the list, for good: at the section the address names (a note's, a road's, a lab's), the home's game gone */
+  /** the list, for good: at the section the address names (a road's, a kit's, a lab's), the home's game gone */
   const toList = why => {
     const P = window.__play; if (P.failed) return; P.failed = true;
     if (round) { console.warn('my-3D2dge: the play file could not play the round: ' + why); window.AIHub.fail('my-3D2dge: ' + why); return; }
-    const h = hash(), m = /^(?:at\/)?([\w-]+)(?:\/|$)/.exec(h), sec = /^board(\/|$)/.test(h) ? 'check' : h === 'gate' ? 'line' : m && LISTS.includes(m[1]) ? m[1] : null;
+    const h = hash(), m = /^(?:at\/)?([\w-]+)(?:\/|$)/.exec(h), sec = h === 'gate' ? 'line' : m && LISTS.includes(m[1]) ? m[1] : null;
     console.warn('my-3D2dge: the play file\'s home fell back to the list: ' + why);
     location.replace('?list' + (sec ? '#' + sec : ''));
   };
@@ -269,11 +269,11 @@ function boot(ESC, MARK, HOLE, LINES, LISTS, HOME, EDITIONS) {
     }
     if (home) watch();
   };
-  /** from the way to the playground back to the Gallery, at the place he was going to: the home came in before it, so it opens with no more asked for. He thinks better of it, or the file ends before the playground is in (lost: the line
+  /** from the way to the playground back to the title: the home came in before it, so it opens with no more asked for. He thinks better of it, or the file ends before the playground is in (lost: the line
    *  is gone, and he is told so) */
   const turn = lost => {
-    if (opened) return; const side = /^playground\/side/.test(hash()); there = false; id = 'emberdeep'; ran = read = window.__play.game = null;   // (what has run or been read of the other page is not this one's)
-    try { history.replaceState(Object.assign({}, history.state, { door: 'gallery', lost }), '', location.pathname + location.search + '#gallery/playground/' + (side ? 'side' : 'yard')); } catch (e) { /* no history */ }   // (as the door writes it, which reads it there: 93-door.js)
+    if (opened) return; there = false; id = 'emberdeep'; ran = read = window.__play.game = null;   // (what has run or been read of the other page is not this one's)
+    try { history.replaceState(Object.assign({}, history.state, { door: 'title', lost }), '', location.pathname + location.search); } catch (e) { /* no history */ }   // (as the door writes it, which reads it there: 93-door.js)
     open();
   };
   window.__play.come = which => {
@@ -285,19 +285,22 @@ function boot(ESC, MARK, HOLE, LINES, LISTS, HOME, EDITIONS) {
    *  screen, one a frame, as long as they take (game.booted: up to 30 s of the page's visible time; a step that fails,
    *  game.bootError, at once), then a step of its game within 3 s. Visible time: a tick counts only when the page was
    *  visible at both its ends, never more than 250 ms (a hidden tab steps nothing and its timers slow, so the first tick
-   *  once shown can span minutes; a long step of the boot blocks the ticks, so it counts at most a tick) */
+   *  once shown can span minutes; a long step of the boot blocks the ticks, so it counts at most a tick), and was given
+   *  a frame in it: a window that is covered, or a pane that is put away, may say that it is visible and get none, and
+   *  then no game steps, nor is it broken */
   function watch() {
     const S = window.My3D2dge && window.My3D2dge.session;
     if (S && (S.recording || S.replaying)) return;
     if (!window.__ed || !window.__ed.game) return toList('Emberdeep did not start');
     if (round) return;   // (Emberdeep tells the hub of a boot that fails: 99-start.js)
     const g = window.__ed.game, vis = () => document.visibilityState === 'visible';
-    let booted = false, t0 = g.time, seen = 0, t = performance.now(), was = vis();
+    let booted = false, t0 = g.time, seen = 0, t = performance.now(), was = vis(), frames = 0, had = 0, over = false;
+    const look = () => { frames++; if (!over) requestAnimationFrame(look); }, end = () => { over = true; clearInterval(iv); }; requestAnimationFrame(look);
     Promise.resolve(g.booted).then(() => { if (g.bootError) return toList('Emberdeep\'s boot failed: ' + g.bootError); booted = true; t0 = g.time; seen = 0; });
     const iv = setInterval(() => {
-      const now = performance.now(), v = vis(); if (v && was) seen += Math.min(now - t, 250); was = v; t = now;
-      if (window.__play.failed || (booted && g.time > t0)) { clearInterval(iv); return; }
-      if (seen >= (booted ? 3000 : 30000)) { clearInterval(iv); toList(booted ? 'Emberdeep stepped no frame in 3 s' : 'Emberdeep\'s boot did not end in 30 s'); }
+      const now = performance.now(), v = vis(); if (v && was && frames > had) seen += Math.min(now - t, 250); had = frames; was = v; t = now;
+      if (window.__play.failed || (booted && g.time > t0)) { end(); return; }
+      if (seen >= (booted ? 3000 : 30000)) { end(); toList(booted ? 'Emberdeep stepped no frame in 3 s' : 'Emberdeep\'s boot did not end in 30 s'); }
     }, 100);
   }
 }

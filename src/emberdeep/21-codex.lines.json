@@ -8,8 +8,7 @@
     "character.codex.kit.chest": "Archive Bindings",
     "character.codex.kit.cloak": "Unwritten Pages",
     "character.codex.menu_notes_1": "Manuscript: land three {quillshot} hits to illuminate your next Codex spell. Orbiting pages and three gold pips show the charge. Hovering is visual: walls, hazards and chasms still matter.",
-    "character.codex.menu_notes_2": "Starts with all six signature spells. Upgrade their ranks and choose runes in Skills; all shared skills, gear, crafting and passives remain available.",
-    "codex.menu.skill": "{skill} — {desc}"
+    "character.codex.menu_notes_2": "Starts with all six signature spells. Upgrade their ranks and choose runes in Skills; all shared skills, gear, crafting and passives remain available."
   },
   "notes": {
     "character.codex.name": "A playable character's name (on the names list): a lost archive, a book that wrote itself a soul. Shown with its title (Codex · The Unwritten), and in capitals on the title screen.",
@@ -20,8 +19,7 @@
     "character.codex.kit.chest": "The name of Codex's starting body armour: the bindings (the covers and stitching) of an archive's books.",
     "character.codex.kit.cloak": "The name of Codex's starting cloak: blank pages that trail behind it.",
     "character.codex.menu_notes_1": "A paragraph of the character menu on how Codex plays. {quillshot} is the name of its basic spell (skill.cx_quill.name). The manuscript is its charge: three pages, after which its next spell is Illuminated (codex_skills.illuminated), stronger. Hovering: Codex floats over the floor, but only to the eye.",
-    "character.codex.menu_notes_2": "A paragraph of the character menu. Skills is the name of the skill panel; a rank is a skill's level, and a rune a variant of it the player picks; passives are the passive tree's bonuses.",
-    "codex.menu.skill": "An item of the list of Codex's spells in the character menu: {skill} is a spell's name, {desc} its description."
+    "character.codex.menu_notes_2": "A paragraph of the character menu. Skills is the name of the skill panel; a rank is a skill's level, and a rune a variant of it the player picks; passives are the passive tree's bonuses."
   },
   "brief": "Codex is an it: a lost archive, a book that wrote itself a soul, so its words are a writer's and a bookbinder's (quill, folio, margin, binding, postscript, the last word). Its spells are lines with ids starting skill.cx_, each with a name, a description and two runes (variants the player picks from a spell's second rank), each rune with a name and a description. Its charge is the manuscript: each hit of Quillshot inscribes a page, and at three pages its next spell is Illuminated (stronger, shown in gold). Its dodge is the foldstep. Ember is the resource the hero spends on skills."
 }

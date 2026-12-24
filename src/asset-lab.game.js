@@ -5,7 +5,7 @@
  *     floor picked; a material on a box and a slab; a sprite as it is), with its id, its size in tokens and its fit.
  *   The stage: the entry picked, drawn by the engine (r.shape in a small room, the hero beside it, its contact shadow and
  *     outline), in every view and turning; its text, to edit and Apply (drawn again at once) or Copy; where it came from.
- * Deep links: #barrel or #kenney-furniture:chair picks an entry; ?set=kenney-furniture, ?view=threequarter, ?kind=sprites,
+ * Deep links: #barrel or #kenney-furniture:chair picks an entry; ?set=kenney-furniture, ?view=side, ?kind=sprites,
  * ?q=table filter the grid. window.__assets: { S, sets, entries, shown(), select(id), apply(text) } for tests.
  * ============================================================================= */
 (() => {
@@ -30,7 +30,7 @@ for (const S of SETS) {
 const SPRITES = {}; for (const S of SETS) if (Object.keys(S.sprites || {}).length) Object.assign(SPRITES, E.addAssets({ set: S.set + '~lab', materials: S.materials, sprites: S.sprites }).sprites);
 
 /* ---------- state, from the address ---------- */
-const VIEWS = [['iso', 'Iso'], ['threequarter', '3/4'], ['topdown', 'Top'], ['brawler', 'Brawler'], ['side', 'Side']];
+const VIEWS = [['iso', 'Iso'], ['topdown', 'Top'], ['side', 'Side']];
 const FLOORS = { stone: ['Stone', 'flagstone'], wood: ['Wood', 'planks'], grass: ['Grass', 'grass'], dark: ['Dark', '#3a3234 stones size=8'] };
 const S = { kind: 'shapes', set: 'all', view: 'iso', turn: 0, floor: 'stone', q: '', sel: null };   // (sel: the entry picked)
 const q = new URLSearchParams(location.search); for (const k of ['kind', 'set', 'view', 'floor', 'q']) if (q.has(k)) S[k] = q.get(k);

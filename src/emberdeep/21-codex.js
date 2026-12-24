@@ -1338,14 +1338,5 @@ def("characters", "codex", {
 	},
 	titleZoom: [0.85, 1.4],
 	dollHeight: 43,
-	menuNotes(el, C) {
-		const Q = REG.skills.cx_quill;
-		formElement("p", TX("character.codex.menu_notes_1", { quillshot: Q ? Q.name : "" }), el);
-		formElement("p", TX("character.codex.menu_notes_2"), el);
-		const list = formElement("ul", "", el);
-		for (const skill of C.skills) {
-			const S = REG.skills[skill];
-			if (S) formElement("li", TX("codex.menu.skill", { skill: S.name, desc: S.desc() }), list);
-		}
-	},
+	menuNotes() { const Q = REG.skills.cx_quill; return [TX("character.codex.menu_notes_1", { quillshot: Q ? Q.name : "" }), TX("character.codex.menu_notes_2")]; },
 });

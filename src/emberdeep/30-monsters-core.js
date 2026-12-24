@@ -520,7 +520,7 @@ function drawFoeBars(r) {
     const names = [];
     for (const m of ED.foes) {
       if (!m.alive || m.spawnT > 0 || m.boss || (!m.elite && m.hp >= m.maxHp) || (m.act && m.act.name === 'sinks')) continue;
-      if (!r.visible(m.x, m.y, m.z, 20, 20, 40)) continue;
+      if (!r.visible(m.x, m.y, m.z, 20, 20, 40) || !r.shows(m.x, m.y, m.z)) continue;
       const [x, y] = r.w(m.x, m.y, foeCrown(m, r.view) + 4), w = m.elite ? 26 : 16;
       px.rect(g, x - w / 2 - 1, y - 1, w + 2, 4, '#0c0818'); px.rect(g, x - w / 2, y, w, 2, '#3a1a26'); px.rect(g, x - w / 2, y, Math.max(0, Math.round(w * m.hp / m.maxHp)), 2, m.elite === 2 ? '#ffb040' : m.elite ? '#6a9aff' : '#e0463c');
       if (m.elite === 2 && !(!MOV.off && m.act && (HLD_whom(m) || m.act.name === 'reeling' || HLD_open(m)))) names.push({ m, x, y: y - 9 });   // rares only (a champion pack reads by its blue bars; its names crowded the fight), and not where the use button's key hangs over it, or his hold on it who is up there: it lay across them

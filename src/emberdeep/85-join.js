@@ -3,7 +3,7 @@
  * The engine's section 10j has the players (game.players, each an input of its own) and the way in (game.allowJoin: Options
  * on a pad no one holds, 2 on the keyboard); 19-heroes.js the list of heroes and the keyboard's halves; 86-party.js the
  * party's rules. Here is how a player gets a hero and how he goes:
- *   the lobby   PLAY TOGETHER on the title: a card for each player, who turns his heroes with left and right and says he is
+ *   the lobby   MULTIPLAYER on the title: a card for each player, who turns his heroes with left and right and says he is
  *               ready; player 1 starts (a panel of the title's, join). Its rows of choices (JOIN_CHOICES: how to play,
  *               how to see it) show once one has two options
  *   the door    JOIN.at: 'lobby' lets in pads and the keyboard's right half; 'play', from START to the title, pads alone
@@ -280,7 +280,7 @@ UI.def('join-pick', { get title() { return CAPS(TX('join.pick', { name: JOIN.ask
   draw(g, x, y, w, h) { const q = JOIN.asked, S = q && JOIN.picks.get(q); if (S) JOIN_card(g, x + 6, y + 20, w - 12, h - 26, q.player - 1, S, q, null); }
 });
 
-/* ---------- Settings, Controls: a page for each player beside player 1 (controlsPage, 61-controls.js) ---------- */
+/* ---------- Settings, Controls: a page for each player beside player 1 (controlsRows, 61-controls.js) ---------- */
 /** their pages: [its id, its name, his input] */
 const JOIN_pages = () => JOIN.at === 'play' ? game.players.slice(1).map(q => ['p' + q.player, TX('join.controls.player', { n: NUM(q.player) }), q]) : [];
 /** the keys of the keyboard's right half's player: those a menu, the browser or player 1's hand needs are never offered */
@@ -304,21 +304,16 @@ const JOIN_rebind = (q, a, codes) => JOIN_keep(q, Object.assign({}, q.bindings, 
  *  on player 1's half */
 function JOIN_bind(c, code) {
   const { a, q } = c, pad = q.device === 'gamepad', name = k => CONTROL_ACTIONS.find(x => x[0] === k)[1];
-  if (!JOIN_can[pad ? 'pad' : 'keys'](code)) return formStatus(TX('controls.bind.reserved', { keys: cancelKeys() }));
-  if (!pad && Object.values(game.input.map).some(l => l.includes(code))) return formStatus(TX('join.controls.taken', { input: codeLabel(code) }));
-  const other = CONTROL_ACTIONS.find(([b]) => b !== a && q.map[b].includes(code)); if (other) return formStatus(TX('controls.bind.conflict', { input: q.codeLabel(code), action: other[1] }));
-  const had = JOIN_codes(q, a).filter(k => k !== 'Pad17'); if (code === 'Pad17' && !had.length) return formStatus(TX('controls.bind.touchpad', { action: name(a) }));
-  FORM.capture = null; JOIN_rebind(q, a, code === 'Pad17' ? had.concat(code) : [code]); menuRender(); formStatus(TX('controls.bind.saved', { input: q.codeLabel(code) }));
+  if (!JOIN_can[pad ? 'pad' : 'keys'](code)) return menuSay(TX('controls.bind.reserved', { keys: cancelKeys() }));
+  if (!pad && Object.values(game.input.map).some(l => l.includes(code))) return menuSay(TX('join.controls.taken', { input: codeLabel(code) }));
+  const other = CONTROL_ACTIONS.find(([b]) => b !== a && q.map[b].includes(code)); if (other) return menuSay(TX('controls.bind.conflict', { input: q.codeLabel(code), action: other[1] }));
+  const had = JOIN_codes(q, a).filter(k => k !== 'Pad17'); if (code === 'Pad17' && !had.length) return menuSay(TX('controls.bind.touchpad', { action: name(a) }));
+  FORM.capture = null; JOIN_rebind(q, a, code === 'Pad17' ? had.concat(code) : [code]); menuRender(); menuSay(TX('controls.bind.saved', { input: q.codeLabel(code) }));
 }
-function JOIN_controls(el, q) {
-  const pad = q.device === 'gamepad'; formElement('p', (pad ? TX('join.controls.pad') : TX('join.controls.keys')) + ' ' + TX('controls.intro.rebind'), el, { class: 'ed-dev-intro' });
-  const table = formElement('div', '', el, { class: 'ed-bindings' });
-  for (const [a, label] of CONTROL_ACTIONS) {
-    const codes = JOIN_codes(q, a); if (pad && MOVE_ACTS.includes(a) && !codes.length) continue;   // (the stick moves)
-    const row = formElement('div', '', table, { class: 'ed-binding' }); formElement('strong', label, row);
-    const group = formElement('div', '', row), b = formButton(group, codes.map(c => q.codeLabel(c)).join(' / ') || TX('controls.unbound'), () => beginBinding(a, pad ? 'pad' : 'key', q));
-    b.setAttribute('aria-label', pad ? TX('controls.bind.aria_pad', { action: label }) : TX('controls.bind.aria_keys', { action: label })); b.dataset.bind = a + ':' + q.name;
-    const clear = formButton(group, TX('controls.clear'), () => { JOIN_rebind(q, a, []); menuRender(); }); clear.setAttribute('aria-label', pad ? TX('controls.clear.aria_pad', { action: label }) : TX('controls.clear.aria_key', { action: label }));
-  }
-  formButton(el, TX('join.controls.reset'), () => { JOIN_keep(q, {}); menuRender(); });
+/** his tab's rows: his actions with their keys as they stand, and all of them as the game has them again */
+function JOIN_controlsRows(q) {
+  const pad = q.device === 'gamepad', kind = pad ? 'pad' : 'key';
+  return [{ kind: 'note', id: 'whose', text: pad ? TX('join.controls.pad') : TX('join.controls.keys') }, { kind: 'head', id: 'actions', label: TX('controls.actions') }]
+    .concat(CONTROL_ACTIONS.filter(([a]) => !(pad && MOVE_ACTS.includes(a) && !JOIN_codes(q, a).length)).map(([a, label]) => controlRow(a, label, kind, () => JOIN_codes(q, a), c => q.codeLabel(c), () => beginBinding(a, kind, q), () => JOIN_rebind(q, a, []), undefined, q)),   // (a pad's stick moves)
+      [{ kind: 'go', id: 'controls:reset', label: TX('join.controls.reset'), go: () => { JOIN_keep(q, {}); menuSay(TX('controls.reset.done')); } }]);
 }

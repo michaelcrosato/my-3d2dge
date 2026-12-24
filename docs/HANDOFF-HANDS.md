@@ -51,17 +51,21 @@ No release before at least these are in:
 
 **A frame** costs a tenth to a third more than in v0.185.0, a slowed phone 20 to 40 %; `wave-bodies` wins back a third to three quarters of that by posing foes nobody sees an eighth as often.
 
-**Decided by the owner since** (2026-12-23, in a session of its own, branches `claude/cleanup-*`): the playground's side course goes, and so do the three-quarter and the brawler view everywhere, the Mocap Lab and To check; iso and top-down stay and
-a side view of the ground world comes; the main menu, Settings and the character select are drawn anew. That session has the title, `62` to `64`, the UI kit's windows, the engine's views and `93-door.js`. What its views ask of the branches above, once they are on main:
+**Decided by the owner since, and on main with #558** (2026-12-23): the playground's side course is gone, and so are the three-quarter and the brawler view everywhere, the Mocap Lab and To check; a side view of the
+ground world is the third beside iso and top-down; the main menu, Settings and the character select are drawn on the canvas, with one kit of rows (`60a-rows.js`). What that asks of the branches above:
 - Tests that loop over views use `['iso', 'topdown', 'side']` (`GAME_VIEWS` of `tools/ed-page.mjs`, in place of `GROUND_VIEWS`); an engine suite that wants a tilted view takes `ownViews(E)` of `tools/engine-lib.mjs` (`steep`, `low`).
 - What is drawn by `r.queue` as scenery says `{ gives: true }`, so that it does not hide him from the side; `r.shape`, `r.prop` and walls do so by themselves. A name or a bar over a thing asks `r.shows(x, y, z)` first.
 - From the side `view.toGround` is null (`screenDirToGround` works), and a check that wants something lower on the picture does not hold: all stand on one line there.
+- The playground is one yard, so it has no place to ask for: `PG.state()` has no `place`, `PG.onSide` and the scene `playside` are gone, `HOWTO` is one table (`HOWTO[id]`), `station(id)` in `tools/stations/lib.mjs` has no `side`, and the Gallery has no reel for it.
+- Its lines' notes begin "The Playground (on the main menu): a walled yard where ..." now, all 1,400 of them. So before `claude/hands-yard-works` and `claude/hands-green` take main in, let their file say it too, or every line they add beside another is a conflict:
+  `sed -i 's/The Playground (Gallery > Playground): a walled yard and a side-on course where the player/The Playground (on the main menu): a walled yard where the player/' src/emberdeep/93-playground.lines.json`
+- The fair has charades now: a hat by the stage's ramp, and the boards for whoever acts (`CARDS`, `card` in `93-playground.js`; the show knows it as `cards`).
 
 ### Next, in this order
 
 1. **The critics' mends**: the five `wave-` branches to the end, together one request or two. They merge cleanly with main as it was at #552.
 2. **A release** with the cleanup session's work (0.186.0; nothing of it is written yet). Say in its notes that a new game no longer opens in the town: it falls straight into depth 1. Then **ask the owner** about 52in1.
-3. **The yard**: Y78, then A12y with its closing check. With them the first half of the goal is done. `E.ACTIONS.goIn` (in at a doorway) loses its only station with the side course: give it a doorway, or its reason in `tools/yard-names-test.mjs`.
+3. **The yard**: Y78, then A12y with its closing check. With them the first half of the goal is done. `E.ACTIONS.goIn` (in at a doorway) has lost its only station with the side course: give it a doorway, or its reason in `tools/yard-names-test.mjs`.
 4. **Rooms, bosses, packs at rest**: each reviewed, mended, merged, in that order.
 5. **Beasts by hand and the arts** to the end, the same way.
 6. **What is not begun**: the hook (A9g), Emberhold inside (B6), what is heavy (B4c), the lost delvers (A10g), builds (B8), the show (B10, last). Their specs are [at the end](#specs-of-what-is-begun-and-of-what-is-not).
@@ -303,7 +307,7 @@ All three heroes, each its own way (Codex is carried on its line like a kite; Da
 ### B6. Emberhold, inside and by hand
 
 Worktree ~/dev/my-3d2dge-b6, branch claude/hands-town, cut from the whole first wave (the town's life is in it: 56b-town-life.js: read its header whole). Reports: maps/ed-town.md (2, 4, 6.9, 6.10, 8, 9.6, 9.11, 9.12), gaps-life.md. A house one walks into: `INSIDE` in 57-quarter.js.
-Another session is taking the Notice Board out of the square, "To check" out of the Workshop and the Mocap Lab out of everything, and redoes the title, the menus, Settings and the character screen: 57-quarter.js, 60-ui-core.js's windows, 62, 63 and 64 are its files. Yours is a part of its own (`57b-tavern.js`, prefix TVN_, its lines beside it) and small hooks in 56-town.js.
+The Notice Board is out of the square, "To check" out of the Workshop and the Mocap Lab out of everything, and the title, the menus, Settings and the character select are new (#558). Yours is a part of its own (`57b-tavern.js`, prefix TVN_, its lines beside it) and small hooks in 56-town.js.
 
 What it is for: the town is where he is somebody. Every one of these must be worth doing the fifth time, take no longer than he wants, and stand in nobody's way who only runs from the stone to the smith and back.
 

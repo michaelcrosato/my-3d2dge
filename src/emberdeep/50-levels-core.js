@@ -419,7 +419,7 @@ function buildLevel(rec) {
  *  so the solid rock between rooms never hides the hero in the tilted views */
 function deepCutaway(map, reach = 4) {
   map.isFront = function (cx, cy, view) {
-    if (!this.cutaway || view.isTop || view.pitchDeg > 75) return false;
+    if (!this.cutaway || view.isTop || view.isSide || view.pitchDeg > 75) return false;   // (from the side the world is cut open before him: the engine's section 13g)
     const t = this.types[this.cell(cx, cy)]; if (!t || !t.cut) return false;
     const bx = -Math.round(view.fx), by = -Math.round(view.fy);
     for (let k = 1; k <= reach; k++) if ((bx && this.cell(cx + bx * k, cy) === 0) || (by && this.cell(cx, cy + by * k) === 0) || (bx && by && this.cell(cx + bx * k, cy + by * k) === 0)) return true;
@@ -476,7 +476,7 @@ function drawTorches(L0, r) {
   let heats = 0;
   for (const b of L0.torches) {
     if (viewFirst(r)) b.t += 1 / 60;
-    if (b.kind === 'brazier') { if (r.visible(b.x, b.y, 0)) { r.queue(b.x, b.y, 0, g => drawBrazierBase(g, r, b)); r.queue(b.x, b.y, 11, g => drawBrazierFlame(g, r, b), { emissive: true, bias: .002 }); if (heats++ < 6) L.heat(b.x, b.y, 17, 7, 1.1); } }
+    if (b.kind === 'brazier') { if (r.visible(b.x, b.y, 0)) { r.queue(b.x, b.y, 0, g => drawBrazierBase(g, r, b), { gives: true, top: 12 }); r.queue(b.x, b.y, 11, g => drawBrazierFlame(g, r, b), { emissive: true, bias: .002, gives: true }); if (heats++ < 6) L.heat(b.x, b.y, 17, 7, 1.1); } }
     else r.prop(b.kind, b.x, b.y, 0, { size: b.size || 1.2, halo: true });
     if (r.visible(b.x, b.y, 0, 200, 200, 200)) L.add(b.x, b.y, 16, b.radius || 124, (b.i || 1.25) * flicker(b.t), { color: b.color, shadow: true });
     L.caster(b.x, b.y, 4.5, 11);

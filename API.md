@@ -28,7 +28,7 @@ For a game in one file, paste both scripts into the page, with a backslash befor
 ```js quickstart
 (() => {
 const E = My3D2dge;
-const game = new E.Game({ canvas: 'screen', res: 'ps1', expand: true, view: 'iso', views: ['iso', 'threequarter', 'brawler'], input: 'THIRDPERSON' });
+const game = new E.Game({ canvas: 'screen', res: 'ps1', expand: true, view: 'iso', views: ['iso', 'topdown', 'side'], input: 'THIRDPERSON' });
 const map = new E.TileMap({
   rows: ['####################',
          '#@...t....#....t...#',
@@ -115,7 +115,7 @@ game.start({ scene: 'title', scenes: { title, play, end } });
 ```js sidescroller
 (() => {
 const E = My3D2dge;
-const game = new E.Game({ canvas: 'screen', res: 'ps1', expand: true, view: 'side', views: ['side', 'brawler'], input: 'PLATFORMER' });
+const game = new E.Game({ canvas: 'screen', res: 'ps1', expand: true, view: 'side', views: ['side'], input: 'PLATFORMER' });
 const level = new E.PlatformMap({
   rows: ['                                            ',
          '                ???              o o        ',
@@ -193,10 +193,8 @@ game.start({ scene: 'play', scenes: { play } });
 | View | Looks like | Screen | Levels | Bodies |
 |---|---|---|---|---|
 | `'iso'` | Diablo, Landstalker | x down-right, y down-left, so up is (-x, -y) | `E.TileMap` | `E.Mover`, `E.Body` |
-| `'threequarter'` | Zelda LttP, Stardew | x right, y down | `E.TileMap` | `E.Mover`, `E.Body` |
-| `'topdown'` | GTA 1, Hotline Miami | x right, y down | `E.TileMap` | `E.Mover`, `E.Body` |
-| `'brawler'` | Final Fight, 2.5D | x right, y into the screen | either | either |
-| `'side'` | Mario, Mega Man | x right, z up; y is depth, normally 0 | `E.PlatformMap` | `E.Platformer` |
+| `'topdown'` | Zelda LttP, GTA 1, Hotline Miami | x right, y down | `E.TileMap` | `E.Mover`, `E.Body` |
+| `'side'` | Mario, Mega Man | x right, z up; y is depth, 0 in a level of its own | `E.PlatformMap`; an `E.TileMap` cut open (13g) | `E.Platformer`; `E.Mover` |
 | `'overhead'` | 1942, Pac-Man | world x, y = screen pixels, once you `game.focus(W / 2, H / 2)` | none, or a TileMap | your own x, y |
 
 Your own: `new E.View(id, label, yaw, pitch, scale, zBoost)`, in degrees. In a ground view `game.view.screenDirToGround(mx, my)` turns a push of the stick into a
@@ -323,6 +321,8 @@ floorTex  (x, y, floorTag) => [r, g, b]: E.tex.grass, dirt, water, planks, plain
 read      find(tag), findAll(tag) -> { x, y, cx, cy }; cell(cx, cy), toCell(x, y), center(cx, cy), height(cx, cy), heightAt(x, y), floorAt(x, y), bounds(view), walkable(cx, cy)
 change    set(cx, cy, 0) opens a door; block(cx, cy, on); setFloor(cx, cy, tag, block); fill(cx, cy, w, h, id). Walls, sight and paths follow
 ```
+- **From the side** (13g): any TileMap in the `side` view is a side-scroller: cut open where the player stands, nothing before him, the earth under him, the distance (`map.air`) behind; up walks into the picture.
+  `r.depthMark(x, y, z)` draws which way somebody stands from his line, `r.shows(x, y, z)` says whether a wall is before a thing, `game.mouseGround()` is on the line.
 - **Heights**, one rule for collision, standing, sight and paths: a cell's top is `map.height(cx, cy)`; a body stands on the highest top within 2 over its feet; eyes are at `z + 30` and see a chest at `z + 22`
   (`E.HEIGHTS`; a body's own `eye`, `chest`). `map.sight(a, b)`, `ray(a, b)`, `standable(x, y, z, r, step, h)` (h: how tall it is, so no solid shape is in its way); ahead of a body `ledge(from, dir)`, `landing(from, dir)`, `drop(from, dir)`, `wall(from, dir)`; `arcClear(a, b, apex)`.
 - **Slopes** (13c): `{ h: 24, slope: 'e' }` rises from 0 to 24 toward the east; `{ h: 48, h0: 24, slope: 'e' }` is the next cell of the hill. `map.slopeAt(x, y)`, `topAt(cx, cy, x, y)`.
@@ -552,16 +552,16 @@ Aim above SNES, level with the best PS1 and N64 2D games (Symphony of the Night,
 | Genre (examples) | View | Build it with |
 |---|---|---|
 | Platformer, run-and-gun (Mario, Mega Man, Metroid, Contra) | `side` | PlatformMap, Platformer, Backdrop, Bullets `'side'` |
-| Action adventure (Zelda, Mana) | `threequarter`, `topdown` | TileMap, `cam.room`, Mover, Attack, Dialog, hearts |
+| Action adventure (Zelda, Mana) | `topdown` | TileMap, `cam.room`, Mover, Attack, Dialog, hearts |
 | Action RPG, dungeon (Diablo) | `iso` | TileMap, FlowField, Mover, Combo, lights; worked example: Emberdeep (`src/emberdeep/`) |
-| 3D platformer or adventure remade in 2D (Mario 64, Ocarina) | `iso`, `brawler` | TileMap of heights, Mover with `acrobatics`, `ledge`, `analog`, `swim` |
+| 3D platformer or adventure remade in 2D (Mario 64, Ocarina) | `iso` | TileMap of heights, Mover with `acrobatics`, `ledge`, `analog`, `swim` |
 | Stealth, rooftops (Assassin's Creed, Arkham) | `iso` | Mover with `climbAny`, `glide`; `E.sees`, `E.Suspicion`, takedowns, E.Shell |
-| Beat-'em-up (Final Fight) | `brawler` | a street TileMap, Humanoid with `weapon: null`, Combo, waves that lock the screen, `game.allowJoin` |
+| Beat-'em-up (Final Fight) | one of your own, tilted 25 | a street TileMap, Humanoid with `weapon: null`, Combo, waves that lock the screen, `game.allowJoin` |
 | Fighting (Street Fighter II) | `side` | two Humanoids on Platformer bodies, Attacks with your frame data |
 | Shoot-'em-up (1942, Gradius) | `overhead` | sprites, Bullets, patterns, a timeline of waves, the arcade module |
 | Twin-stick (Smash TV) | `topdown` | Body or Mover, Bullets, `weapon: 'gun'`, `point: true`, `game.aimAngle` |
-| JRPG (Final Fantasy, EarthBound) | `threequarter`, `brawler` battles | TileMap towns, Dialog with choices, Menu, saves in `E.store` |
-| Roguelike, tactics, strategy, sims | `iso`, `threequarter` | rows made from `E.rng(seed)`, FlowField, `map.height`, `game.mouseGround()`, the minimap of E.Shell |
+| JRPG (Final Fantasy, EarthBound) | `topdown`, `side` battles | TileMap towns, Dialog with choices, Menu, saves in `E.store` |
+| Roguelike, tactics, strategy, sims | `iso`, `topdown` | rows made from `E.rng(seed)`, FlowField, `map.height`, `game.mouseGround()`, the minimap of E.Shell |
 | Survival horror, flight, first person | real 3D | the 3D engine |
 
 `AI_GUIDE.md` has a recipe for each, and for Bomberman, Sokoban, Breakout, Asteroids, Sonic, Prince of Persia, light guns and more.
@@ -587,8 +587,8 @@ console.log(game.debug.snapshot(), game.errors);             // game.debug = { s
 
 ## More: animation and examples outside this card
 In the repository (any file at `https://raw.githubusercontent.com/michaelcrosato/my-3d2dge/main/<path>`); its files are large, so search them and take what the game needs.
-- **Motion clips**: 329 clips of captured movement (a cheer, sitting down, a dance) that play on any Humanoid: `Mocap.drive(rig, MOCAP.MINE)`, then `rig.clips.play('Sitting_Enter', { hold: true })`. `node tools/anim-find.mjs "sit down"` finds
-  one, `tools/anim-set.mjs` cuts a small set (`docs/CLIPS.md`).
+- **Motion clips**: 36 clips of captured movement (a cheer, sitting down, a dance, somebody acting a bear) that play on any Humanoid: `Mocap.drive(rig, MOCAP.MINE)`, then `rig.clips.play('Sitting_Enter', { hold: true })`.
+  `docs/CLIPS.md` lists them; `tools/anim-set.mjs` cuts a small set.
 - **Objects and materials**: `r.shape('barrel', x, y, 0, { facing })` draws a still object from any side; `E.MATERIALS` dresses floors (`floorMat`), walls (`face`, `roof`) and tiles (`mat`). `docs/ASSETS.md` is the card.
 - **Worked examples**: Emberdeep (`src/emberdeep/`), a whole game: 29 monster, boss and dummy bodies, 3 heroes, 30 skills, each registered with `def(kind, id, spec)`. `docs/CHARACTERS.md` is the recipe for a body that is no person.
   Three smaller complete games: `src/starter/30-shooter.js` (a shoot-'em-up), `src/starter3d/10-action.js` and `src/starter3d/30-shooter.js` (real 3D).

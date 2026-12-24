@@ -4,19 +4,19 @@
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { join } from 'node:path';
-import { root, CORE } from '../engine-lib.mjs';
+import { root, CORE, ownViews } from '../engine-lib.mjs';
 
 const bad = [], said = [], check = (name, ok, saw = '') => { console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${name}${saw !== '' ? ': ' + saw : ''}`); if (!ok) bad.push(name); };
 // (the probe: where its joints are drawn, read where they are projected, and nothing painted)
 const SRC = readFileSync(join(root, CORE), 'utf8'), HUB = readFileSync(join(root, 'engine/modules/hub.js'), 'utf8'), CALL = 'if (HOOKS.hold) HOOKS.hold.call(this, dt, s, hung);', EYE = 'const dC = (Q.hipC[2] + Q.shC[2]) * .5, u = sc', word = (...a) => said.push(a.join(' '));
-const load = src => { const ctx = { console: { log() {}, warn: word, error: word } }; ctx.window = ctx; vm.createContext(ctx); vm.runInContext(src.replace(EYE, 'if (this._probe) { this._seenQ = Q; return; } ' + EYE), ctx); vm.runInContext(HUB, ctx); return ctx.My3D2dge; };
+const load = src => { const ctx = { console: { log() {}, warn: word, error: word } }; ctx.window = ctx; vm.createContext(ctx); vm.runInContext(src.replace(EYE, 'if (this._probe) { this._seenQ = Q; return; } ' + EYE), ctx); vm.runInContext(HUB, ctx); return ownViews(ctx.My3D2dge); };
 console.log('\nContacts (engine section 11j)\n');
 check('the figure asks section 11j, and its drawing can be read (the twin below is this engine without the first)', SRC.includes(CALL) && SRC.includes(EYE));
 const E = load(SRC), N = load(SRC.replace(CALL, '')), DT = 1 / 120, PI = Math.PI, hyp = Math.hypot, fx = (v, d = 2) => (+v).toFixed(d), BUILDS = ['heroic', 'chibi', 'bulky'], gap = (a, b) => hyp(a[0] - b[0], a[1] - b[1], a[2] - b[2]), most = (...L) => Math.max(0, ...L.flat());
 const ENDS = ['hipC', 'shC', 'head', 'shL', 'shR', 'handL', 'handR', 'footL', 'footR'], BONES = [['shL', 'elbowL', 'armUpper'], ['elbowL', 'handL', 'armLower'], ['shR', 'elbowR', 'armUpper'], ['elbowR', 'handR', 'armLower'], ['hipL', 'kneeL', 'legUpper'], ['kneeL', 'footL', 'legLower'], ['hipR', 'kneeR', 'legUpper'], ['kneeR', 'footR', 'legLower']];
 // a joint in the world, as it is (no turn to the eye)
 const W = (r, k) => { const p = r.J[k], a = r.facing + r.spin, c = Math.cos(a), n = Math.sin(a), m = (1 - r.sq * .4) * r.o.size; return [r.x + (p[0] * c - p[1] * n) * m, r.y + (p[0] * n + p[1] * c) * m, r.z + p[2] * (1 + r.sq) * r.o.size]; };
-const VIEWS = ['side', 'iso', 'threequarter', 'brawler', 'topdown'].map(v => E.VIEWS[v]);
+const VIEWS = ['side', 'iso', 'steep', 'low', 'topdown'].map(v => E.VIEWS[v]);
 // how far on the screen a limb is from its point, in pixels, the worst view (figures and shapes are drawn as tall in a view from above as the engine's characters are, E.charView; what he hangs by is the map's, and that is not)
 const onScreen = (r, k, p, V = VIEWS) => most(V.map(v => { const cheat = r._cheat, ho = r._ho && r._ho.turn; r._probe = true; r.draw(null, 0, 0, v); r._probe = false; r._cheat = cheat; if (r._ho) r._ho.turn = ho; const o = v.p(r.x, r.y, r.z), q = r._seenQ[k], g = v.p(...p), cv = E.charView(v), tall = r._ho && r._ho.lip ? 1 - r._ho.lip : 1; return hyp(o[0] + q[0] - g[0], o[1] + q[1] - g[1] - tall * (cv.bz - v.bz) * (p[2] - r.z)); }));
 const field = X => new X.TileMap({ rows: Array.from({ length: 30 }, () => '.'.repeat(60)) }), wall = X => new X.TileMap({ rows: Array.from({ length: 24 }, () => '.'.repeat(12) + '####' + '.'.repeat(24)), legend: { '#': 1 }, types: { 1: { h: 48 } } });

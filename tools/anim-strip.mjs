@@ -2,11 +2,11 @@
 // engine's Humanoid as a game shows it (the engine's own draw and the clip player, src/mocap/mocap.js, on a canvas in
 // plain JavaScript, tools/soft-canvas.mjs), and each frame in words (where the body, the hands and the feet are), for
 // choosing a clip, checking one that was cut or edited, and finding the moment to hang a cue on (a hit, a footstep).
-// Usage: node tools/anim-strip.mjs src/mocap/sets/hero.js [more sets] [--clips Victory,"Head Nod",SET:Clip] [--frames 8]
+// Usage: node tools/anim-strip.mjs src/mocap/sets/yard.js [more sets] [--clips Victory,"Head Nod",SET:Clip] [--frames 8]
 //          [--view side] [--facing 0] [--rig '{"build":"heroic","weapon":null}'] [--out check-output/anim-strips]
 //          [--rows 6] [--scale 2] [--no-png]
 // --clips: the clips to draw (all of the sets' clips without it); a name in two of the sets is picked as SET:Clip
-// --view: side (the default), iso, threequarter, topdown, brawler; --facing: the way the figure faces, in degrees
+// --view: side (the default), iso, topdown; --facing: the way the figure faces, in degrees
 // --rig: the Humanoid's options as JSON (the game's own figure: its build, weapon, cape), the engine's defaults without
 // --no-png: the words alone (no picture is written)
 // Prints, a clip: its length, whether it loops and travels, its tags and description, a line a frame, the moments
@@ -26,7 +26,7 @@ const USAGE = 'Usage: node tools/anim-strip.mjs set.js [more sets] [--clips A,B,
 const stop = (msg, code = 1) => { console.error(msg); process.exit(code); };
 const unknown = args.filter(a => a.startsWith('--') && !VALUED.includes(a.slice(2)) && !FLAGS.includes(a.slice(2)));
 if (unknown.length) stop('anim-strip: no option ' + unknown.join(', ') + '. Options: ' + [...VALUED, ...FLAGS].map(o => '--' + o).join(', ') + '\n' + USAGE, 2);
-if (!files.length) stop(USAGE + '\nThe sets: ' + ['hero', 'quaternius', 'mesh2motion', 'cmu'].map(s => 'src/mocap/sets/' + s + '.js').join(', ') + ' (node tools/anim-find.mjs "words" searches them)', 2);
+if (!files.length) stop(USAGE + '\nThe repository\'s set: src/mocap/sets/yard.js (docs/CLIPS.md lists its clips)', 2);
 
 /* the engine, the clip code and the sets, as a page's scripts would load them (the repository's sources) */
 const engineFile = join(root, 'engine/my-3d2dge.js');

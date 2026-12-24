@@ -30,7 +30,7 @@
 //   along a wall, round a bar, on a rope, a rail, a board, skates, a sledge, its belly, and a hook (35): ways (the figure, the actions), mover-ways (the body's rules)
 //   what the player carries (5, 10l, 21): slots (the quick slots and the wheel); the use button (21): use
 //   where the player aims (10): aim (the right stick through the view, else the mouse)
-//   one scene in several views at once (10, 10j): views (a split screen with a view to each viewport)
+//   one scene in several views at once (10, 10j): views (a split screen with a view to each viewport); a tile map from the side (13g): from-side (the line it is cut at, what gives way, the earth, marks on the ground)
 //   who is drawn before a long shape and who behind it (21e, 21g): long-shapes (a door's leaf, a fence, a cart, a counter)
 // This runs them in turn in one process (they once were 22 suites of the runner, each a process of its own): each loads
 // the engine as it does alone (tools/engine-lib.mjs: a context of its own, its own console for the engine's warnings), its

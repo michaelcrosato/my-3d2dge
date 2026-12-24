@@ -239,13 +239,19 @@ function heroNearSwings(h) {
 // The aim assist (Controls: a controller's and the keyboard's, CONTROL.aimAssist; on touch the player's Touch assists,
 // input.assist): standing still he turns to the foe nearest ahead, and targeted skills take it. On touch the aim also
 // leans, while he runs, onto the foe nearest the way he runs (E.assist.aim). A mouse aims where it points
+/** from the side the mouse has no depth: over a foe (or a rival) it means him, wherever he stands into the picture or out of it, the one nearest his line first; over nobody the point of the line under it, m */
+function sideAim(h, m) {
+  const v = game.view, I = heroKeys(h); if (!v.isSide || !m || !I) return m; const V0 = SPL.on ? game.viewports[SPL_viewOf(h)] : null, o = V0 ? SPL_offset(V0) : [game.screen.ix, game.screen.iy], p = UI_hud(I.mouse.cx, I.mouse.cy); let best = null, bd = 1e9;
+  for (const f of ED.foes.filter(aimable).concat(rivalsOf(h))) { const q = v.p(f.x, f.y, f.z || 0), s = v.scale, dx = Math.abs(q[0] - p[0] - o[0]), up = q[1] - p[1] - o[1], d = Math.abs(f.y - h.y) + dx; if (dx < (f.r || 6) * s + 9 && up > -6 && up < 34 * s && d < bd && game.r.shows(f.x, f.y, f.z || 0, 16, V0 ? V0.cut : undefined)) { bd = d; best = f; } }   // (V0.cut: his own half's line on a split screen; the renderer's is the last one drawn)
+  return best ? [best.x, best.y] : m;
+}
 function heroAim(h, dt = 1 / 60) {
   const inp = heroInput(h), view = game.view;   // h.bot: the autopilot drives a virtual input (93-autopilot.js); a seat his player's (19-heroes.js)
   const mv = h.picks ? [0, 0] : inp.move(), md = inp.worldMove ? inp.worldMove.slice() : view.screenDirToGround(mv[0], mv[1]), mlen = Math.hypot(md[0], md[1]);   // (picks: he picks on the wheel of feelings by the way he pushes: 89-feelings.js)
   const touch = !h.bot && inp.lastDevice === 'touch', assist = h.bot || (touch ? inp.assist : CONTROL.aimAssist);
   let aimA = null, tgt = null;
   if (inp.aimSource === 'bot' && inp.aimAt) { tgt = inp.aimAt; aimA = Math.atan2(tgt[1] - h.y, tgt[0] - h.x); }
-  else if (inp.aimSource === 'mouse') { const m = SPL.on ? SPL_mouseGround(h) : game.mouseGround(); if (m) { tgt = m; if (Math.hypot(m[0] - h.x, m[1] - h.y) > 3) aimA = Math.atan2(m[1] - h.y, m[0] - h.x); } }
+  else if (inp.aimSource === 'mouse') { const m = sideAim(h, SPL.on ? SPL_mouseGround(h) : game.mouseGround()); if (m) { tgt = m; if (Math.hypot(m[0] - h.x, m[1] - h.y) > 3) aimA = Math.atan2(m[1] - h.y, m[0] - h.x); } }
   else if (inp.aimSource === 'pad' && inp.padAim) { const a = h.bot || heroSeat(h) ? inp.padAim : DS_aim(dt, inp.padAim), d = view.screenDirToGround(a[0], a[1]); aimA = Math.atan2(d[1], d[0]); }
   if (!h.bot && !heroSeat(h) && !h.net && !(inp.aimSource === 'pad' && inp.padAim)) DS_aim(0, null);   // (the gyro's fine-tune starts over with the next push of the stick; it is player 1's alone)
   if (aimA === null && mlen > .1) {
@@ -507,6 +513,7 @@ function drawHero(h, r) {
   h.rig.drawSmear(r, (h.act && h.act.smear) || h.smear);
   if (h.act && h.act.draw) h.act.draw(r);
   // his own light: h.lightR / h.lightI let mechanics (the dark) and gear change it
+  if (view.isSide && L.ambient > .8) return;   // (by day, from the side, it would be a disc on the sky behind him; only his light comes after this)
   if (r.gpu) { L.add(h.x, h.y, 18, h.lightR || 84, h.lightI === undefined ? .6 : h.lightI * .7, { color: '#c9c2ec' }); if (!flat && !(W && W.bare)) L.caster(h.x, h.y, 3.2, 24); } else L.add(h.x, h.y, 10, h.lightR || 92, h.lightI === undefined ? .85 : h.lightI, { color: '#fff0d8' });
   // high up (a leap, a flip, an arc) his pixels lie over floor or a wall's top that his light at his feet does not reach (lights are measured on the ground under each pixel): a small one goes with him (on the way down that has one of its own: DWN_lit)
   if (h.z > 12 && seen && !r.gpu && !W) { const p = view.p(h.x, h.y, h.z + 13), q = view.inv ? view.toGround(p[0], p[1]) : [h.x, h.y]; L.add(q[0], q[1], 0, 58, .55 * clamp((h.z - 12) / 14, 0, 1) * (h.lightI === undefined ? 1 : Math.min(1, h.lightI)), { color: '#fff0d8' }); }

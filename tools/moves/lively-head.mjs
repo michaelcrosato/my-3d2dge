@@ -17,9 +17,9 @@
 //   8. it moves nothing: the same random input with the head and without gives the same run and the same joints
 //   9. random input: every number is one, the head never past the neck's limits, never whipped round
 // Usage: node tools/moves/lively-head.mjs   (needs no build and no browser). Exit code 1 on failure.
-import { load } from '../engine-lib.mjs';
+import { load, ownViews } from '../engine-lib.mjs';
 
-const warns = [], E = load({ modules: [], console: { log() {}, warn: (...a) => warns.push(a.join(' ')), error: (...a) => warns.push(a.join(' ')) } });
+const warns = [], E = ownViews(load({ modules: [], console: { log() {}, warn: (...a) => warns.push(a.join(' ')), error: (...a) => warns.push(a.join(' ')) } }));
 const problems = [], check = (name, ok, detail) => { console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${name}${detail ? ': ' + detail : ''}`); if (!ok) problems.push(name + (detail ? ': ' + detail : '')); };
 const DT = 1 / 120, SEC = 120, T = 16, YAW = 1.25, UP = .7, DOWN = .6;   // (the neck's limits: section 11b)
 const f2 = v => (+v).toFixed(2), deg = r => Math.round(r * 180 / Math.PI) + ' deg', near = (a, b, e = .02) => Math.abs(a - b) <= e;
@@ -178,7 +178,7 @@ console.log('5. the Mover\'s own');
 console.log('6. left alone');
 {
   const VIEWS = Object.keys(E.VIEWS);
-  for (const [name, run, turned, seenIn] of [['a Platformer', (o = {}) => pf(Object.assign({ steps: 38 * SEC }, o)), { facing: -1 }, 'side'], ['a Mover', (o = {}) => mv(Object.assign({ steps: 38 * SEC }, o)), { facing: Math.PI }, 'brawler']]) {
+  for (const [name, run, turned, seenIn] of [['a Platformer', (o = {}) => pf(Object.assign({ steps: 38 * SEC }, o)), { facing: -1 }, 'side'], ['a Mover', (o = {}) => mv(Object.assign({ steps: 38 * SEC }, o)), { facing: Math.PI }, 'low']]) {
     const A = run(), B = run(), first = A.filter(l => l.idle > 0 && l.idle <= 1.7), wander = A.filter(l => l.idle > 1.7 && !l.fid);
     check(`${name} left alone looks ahead for its first 1.7 seconds`, first.length > 190 && noKey(first) && still(first), `${first.length} steps`);
     const looks = new Set(wander.filter(l => l.L).map(l => show(l.L))), left = wander.findIndex(l => l.yaw !== 0 || l.pitch !== 0), back = wander.findIndex((l, k) => k > left && l.yaw === 0 && l.pitch === 0);
@@ -199,7 +199,7 @@ console.log('6. left alone');
     const t = Object.fromEntries(VIEWS.map(v => [v, drawnTap(v)])), said = VIEWS.map(v => `${v} ${deg(t[v].yaw)} ${deg(t[v].pitch)}`).join(', ');
     check('drawn side on, it turns its face to the player, level', Math.abs(t.side.yaw) > .9 && Math.sign(t.side.yaw) === t.side.cam && near(t.side.pitch, 0, .01), said);
     check('seen from right above, it tips its head back as far as it goes and does not turn', near(t.overhead.yaw, 0, .01) && near(t.overhead.pitch, UP, .01));
-    check('in the views between, it turns to the camera\'s side and looks up at it', ['iso', 'threequarter', 'topdown', 'brawler'].every(v => t[v].pitch > .3 && Math.abs(t[v].yaw) <= YAW + 1e-9 && (Math.abs(t[v].yaw) < .05 || Math.sign(t[v].yaw) === t[v].cam)));
+    check('in the views between, it turns to the camera\'s side and looks up at it', ['iso', 'steep', 'topdown', 'low'].every(v => t[v].pitch > .3 && Math.abs(t[v].yaw) <= YAW + 1e-9 && (Math.abs(t[v].yaw) < .05 || Math.sign(t[v].yaw) === t[v].cam)));
     const sit = A.filter(l => l.fid === 'sit'), dz = A.filter(l => l.fid === 'doze');
     check('sitting it still looks about; dozing, its head is left alone', sit.length > 1000 && sit.some(l => l.L) && sit.some(l => Math.abs(l.yaw) > .2) && dz.length > 400 && noKey(dz) && still(dz.slice(90)), `${sit.length} steps sitting, ${dz.length} dozing`);
     const woke = run({ steps: 20 * SEC, go: i => i === 16 * SEC ? (name === 'a Mover' ? { move: [1, 0] } : { x: 1 }) : {} });

@@ -233,7 +233,7 @@ function foldMirrors(parts) {
   return out;
 }
 // the views a fit is measured in: [view, facing offset] (topdown as the engine draws steep views: from the characters' angle)
-const VIEWS = () => [['iso', 0], ['threequarter', 0], ['topdown', 0], ['brawler', 0], ['side', 0], ['iso', 1.6], ['iso', 3.2], ['iso', 4.7]].map(([v, f]) => [v === 'topdown' ? E.charView(E.VIEWS.topdown) : E.VIEWS[v], Math.PI / 2 + .45 + f]);
+const VIEWS = () => [['iso', 0], ['topdown', 0], ['side', 0], ['iso', 1.6], ['iso', 3.2], ['iso', 4.7]].map(([v, f]) => [v === 'topdown' ? E.charView(E.VIEWS.topdown) : E.VIEWS[v], Math.PI / 2 + .45 + f]);
 /** the source's silhouette in a view, as the engine's pixels would be (pixel X covered when its centre is in a triangle) */
 function silhouette(tris, view, facing) {
   const c = Math.cos(facing - Math.PI / 2), s = Math.sin(facing - Math.PI / 2), px = new Set();

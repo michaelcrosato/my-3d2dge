@@ -16,7 +16,7 @@ const one = h => [g.view.p(h.x, h.y, h.z || 0)[1] - g.cam.y, bar];
 // ---- one hero ----
 { const bad = []; let worst = -999; for (const t of THEMES) for (const at of [null, .02, .1, .2, .35, .5]) { const r = await fall(G, t, at, [0], one); worst = Math.max(worst, r.low); if (r.low > 0) bad.push([t, at, Math.round(r.low)]); }
   check(!bad.length, `in every theme he lands over the skill bar, left alone or pressed at any moment of the fall (his feet ${Math.round(-worst)} pixels over it at the least, of ${g.H})`, bad.slice(0, 8)); await G.step(40); check(near(g.cam.smooth, X.TUNE.camSmooth), 'and the camera is its own again', g.cam.smooth);
-  const other = []; for (const v of ['threequarter', 'brawler', 'topdown']) { g.setView(v); for (const t of ['crypt', 'frost', 'cavern']) for (const at of [.02, .35]) { const r = await fall(G, t, at, [0], one); if (r.low > 0) other.push([v, t, at, Math.round(r.low)]); } } g.setView('iso'); check(!other.length, 'in the other views too', other); }
+  const other = []; for (const v of ['topdown', 'side']) { g.setView(v); for (const t of ['crypt', 'frost', 'cavern']) for (const at of [.02, .35]) { const r = await fall(G, t, at, [0], one); if (r.low > 0) other.push([v, t, at, Math.round(r.low)]); } } g.setView('iso'); check(!other.length, 'in the other views too', other); }
 
 // ---- with a friend: on one screen, and in a split ----
 { const P = await game({ depth: 1, draw: 0, size: [1280, 720], heroes: 2 }), Y = P.X, q = Y.game; q.advance(0, { draw: true }); const b = Y.UI.barTop, same = h => [q.view.p(h.x, h.y, h.z || 0)[1] - q.cam.y, b], bad = []; let most = 0;

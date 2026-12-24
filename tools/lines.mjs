@@ -74,7 +74,7 @@ export function gameLines(parts, o = {}) {
  *  run of anything but a-z and 0-9 an underscore, trimmed of underscores */
 export const slug = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
 /** the Labs list's prose as lines (src/labs.json; Emberdeep's quarter reads them with E.t(id, null, the English), D126, D140):
- *  labs.section.<id>.{title,short,about,empty}, labs.<section>.<slug>.{title,what,look,question,deviates,made} and
+ *  labs.section.<id>.{title,short,about,empty}, labs.<section>.<slug>.{title,what,question,deviates,made} and
  *  labs.<section>.<slug>.link.<label's slug>. Throws on a duplicate id, a brace (E.t would read it as a placeholder), an
  *  id not of the form a.b_c, or empty text */
 export function labsLines(labs) {
@@ -91,7 +91,7 @@ export function labsLines(labs) {
     for (const L of S.entries) {
       const at = 'labs.' + S.id + '.' + slug(L.key || L.title), who = S.id + ': ' + (L.key || L.title);
       if (at + '.title' in out) throw new Error('labsLines: two entries of ' + S.id + ' make the key ' + at.slice(5) + ': give one of them a key in src/labs.json');
-      for (const k of ['title', 'what', 'look', 'question', 'deviates', 'made']) put(at + '.' + k, L[k], who + "'s " + k);
+      for (const k of ['title', 'what', 'question', 'deviates', 'made']) put(at + '.' + k, L[k], who + "'s " + k);
       for (const [label] of L.links || []) put(at + '.link.' + slug(label), label, who + "'s link " + label);
     }
   }

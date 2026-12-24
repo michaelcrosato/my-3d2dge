@@ -74,20 +74,20 @@ const errors = game.errors.filter(e => e.where !== 'my power'), calls = n, check
 // everything at once, for what no line of the card draws: twelve figures in every build, outfit, hat and weapon, through every move and
 // pose; blobs, both kinds of level with their tile styles, textures, bullets, particles, panels and letters, in every view
 {
-  const game = new E.Game({ headless: true, draw: true, res: 'ps1', view: 'threequarter' });
+  const game = new E.Game({ headless: true, draw: true, res: 'ps1', view: 'topdown' });
   const map = new E.TileMap({ rows: ['##########', '#@..1..~~#', '#.2...s..#', '#..s.....#', '##########'], legend: { '#': 1, '1': 2, '2': 3, '@': 'hero', s: 'slime', '~': { floor: 'lava', block: true } },
     types: { 1: { h: 30, top: '#57506a', side: '#3d3750', cut: true }, 2: { h: 8, top: '#7a6a50', side: '#5a4a30', face: 'none', roof: 'plain' }, 3: { h: 16, top: '#4a7a3a', side: '#3a5a2a' } },
     floorTex: (x, y, tag) => tag === 'lava' ? E.tex.dirt(x, y, { base: '#e05020' }) : x < 48 ? E.tex.planks(x, y) : x < 96 ? E.tex.checker(x, y) : y < 40 ? E.tex.water(x, y) : E.tex.plain(x, y) });
   const level = new E.PlatformMap({ rows: ['        L     ', '  ==  ?L  BB  ', ' /#\\  L ~~ ^^ ', '##############'], legend: { '#': 1, '=': 2, '?': 3, '^': 4, L: 5, '/': 6, '\\': 7, '~': 8, B: 9, '@': 'hero' },
     types: { 1: { style: 'brick', side: '#8a5a32' }, 2: { kind: 'oneway' }, 3: { style: 'bonus', side: '#e8a830', glyph: '!' }, 4: { kind: 'hazard' }, 5: { kind: 'ladder' }, 6: { kind: 'slope', dir: 1 }, 7: { kind: 'slope', dir: -1 }, 8: { style: 'liquid', kind: 'hazard', side: '#3060c0' }, 9: { kind: 'back', style: 'plain' } } });
-  const builds = ['chibi', 'heroic', 'bulky'], weapons = ['sword', 'gun', 'staff', null], outfits = ['shirt', 'tunic', 'robe', 'coat'], hats = ['cap', 'pointed', 'helmet', 'crown', 'band', null], views = ['iso', 'threequarter', 'topdown', 'brawler', 'side', 'overhead'];
+  const builds = ['chibi', 'heroic', 'bulky'], weapons = ['sword', 'gun', 'staff', null], outfits = ['shirt', 'tunic', 'robe', 'coat'], hats = ['cap', 'pointed', 'helmet', 'crown', 'band', null], views = ['iso', 'topdown', 'side', 'overhead'];
   const rigs = Array.from({ length: 17 }, (_, i) => new E.Humanoid({ style: i < 12 ? 'hd' : 'classic', build: builds[i % 3], weapon: weapons[i % 4], outfit: outfits[i % 4], hat: hats[i % 6], hair: i % 3 ? 'short' : 'bald', cape: i % 2 ? { len: 5 } : null, hood: i === 5, eyeGlow: i === 7 ? '#ff4030' : null, sleeves: ['short', 'long', 'none'][i % 3], face: { eyes: i % 2 ? 'big' : 'normal' }, size: 1 + (i % 3) * .2 }));
   const blobs = [new E.Blob({ wings: true, mouth: 'fangs' }), new E.Blob({ ears: 'rabbit', feet: true }), new E.Blob({ ears: 'cat', tail: true, horns: true, face: 'front', mouth: true })];
   const moves = Object.keys(E.MOVES), poses = ['cheer', 'cast', 'guard', 'kneel', 'crouch', 'wave', 'hips', 'block', 'die', 'down', null], phases = ['wind', 'active', 'recover'], sounds = ['jump', 'coin', 'hit', 'explode', 'powerup', 'laser'], songs = ['title', 'adventure', 'dungeon', 'boss', 'victory', null];
   const shots = new E.Bullets(game), side = new E.Bullets(game, { plane: 'side' }), flow = new E.FlowField(map), runner = new E.Platformer({ x: 24, z: 16, airJumps: 1, wallJump: true, dash: 220 }), lift = { x: 120, z: 40, w: 32, h: 6, vx: 20, vz: 0 };
   const combo = new E.Combo(['jab', 'cross', 'roundhouse']), slash = new E.Attack('thrust', { reach: 10 }), ORB = E.sprite('.o.\nooo\n.o.', { o: '#80e0ff' }, 2), talk = new E.Dialog(game), menu = new E.Menu(game, ['ONE', { label: 'TWO', disabled: true }, 'THREE'], { title: 'MENU', x: 8, y: 8 });
   talk.say(['A long first page that has to wrap across the dialog box more than once to test the wrapping.', 'Pick one.'], { name: 'TEST', choices: ['A', 'B'], portrait: (g, x, y, s) => px.rect(g, x, y, s, s, '#406080') });
-  const sideOn = v => v.isSide || v.id === 'brawler'; let t = 0, vi = -1, drawn = 0;
+  const sideOn = v => v.isSide; let t = 0, vi = -1, drawn = 0;
   game.start({
     update(dt) {
       t += dt; const v = Math.floor(t * 1.5) % views.length; if (v !== vi) { vi = v; game.setView(views[v]); game.audio.sfx(sounds[v]); game.audio.music(songs[v]); }

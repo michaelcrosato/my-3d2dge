@@ -158,7 +158,7 @@ if (!SKIP.has('4')) {
   await page.keyboard.press('KeyX'); await tick(page, .6);
   await page.evaluate(() => window.__ed.UI.open('characters')); await tick(page, 15);
   const d = await state(page);
-  check(d.mode === 'title' && !d.staged, 'with CHARACTER open nothing starts after 15 s', JSON.stringify(d));
+  check(d.mode === 'title' && !d.staged, 'with the character select open nothing starts after 15 s', JSON.stringify(d));
   check(!page.errors.length, 'no errors idling', page.errors.slice(0, 3).join(' | '));
   await close(page);
 }

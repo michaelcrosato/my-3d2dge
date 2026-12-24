@@ -1,4 +1,4 @@
-/* Saved bindings, native settings dialogs, and multi-touch controls. Every key or button a player reads comes from
+/* Saved bindings, the Controls page of Settings, and multi-touch controls. Every key or button a player reads comes from
    the engine's input.label (keyLabel, keyText below), on the device used last: PlayStation glyphs for a controller by
    default (Settings, Controls, Controller: Button symbols shows Xbox's), keys and mouse buttons for the keyboard.
    Its words are lines (61-controls.lines.json; DESIGN.md, Words): an action's name is action.<action> (the engine reads
@@ -176,8 +176,11 @@ function applyControls(save = true) {
 	syncTouchControls(true);
 }
 
-/* Native dialogs remain legible on portrait phones and support browser focus/scrolling. */
-const FORM = { el: null, capture: null, message: "" };
+/* ---------- choosing a new key ----------
+   A row of the Controls page waits for a key, a mouse button or a controller's button (FORM.capture: { a: the action, kind:
+   'key' or 'pad', q: the player beside player 1 whose it is }), and the window lets everything else go by meanwhile */
+const FORM = { capture: null };
+/** what builds the touch buttons: an element of the page, with its words and attributes */
 function formElement(tag, text, parent, attrs = {}) {
 	const el = document.createElement(tag);
 	if (text) el.textContent = text;
@@ -185,117 +188,16 @@ function formElement(tag, text, parent, attrs = {}) {
 	if (parent) parent.appendChild(el);
 	return el;
 }
-function formButton(parent, text, fn) {
-	const el = formElement("button", text, parent, { type: "button" });
-	el.onclick = fn;
-	return el;
-}
-function formField(parent, label, type, value, change, extra = {}) {
-	const row = formElement("label", "", parent, { class: "ed-field" });
-	formElement("span", label, row);
-	const el = formElement(
-		type === "select" ? "select" : "input",
-		"",
-		row,
-		type === "select" ? {} : { type, ...extra },
-	);
-	if (type === "select")
-		for (const [v, t] of extra.options)
-			formElement("option", t, el, { value: v });
-	if (type === "checkbox") el.checked = value;
-	else el.value = value;
-	el.onchange = () =>
-		change(
-			type === "checkbox"
-				? el.checked
-				: type === "select"
-					? el.value
-					: Number(el.value),
-		);
-	return el;
-}
-/** true when the player's language is written in Latin, Greek or Cyrillic letters, the scripts whose letters may be
- *  spaced apart: a heading's letter-spacing pulls apart the built letters of Hindi or Thai (AI Hub Languages, Letter
- *  spacing), so a window gets .ed-spaced, which spaces its headings, only in these */
-const formSpaced = () => { try { return /^(Latn|Grek|Cyrl)$/.test(new Intl.Locale(E.lang.code).maximize().script); } catch (e) { return true; } };
-function openForm(title, build) {
-	closeForm();
-	const el = formElement("dialog", "", document.body, {
-		class: "ed-dialog",
-		"aria-labelledby": "ed-dialog-title",
-	});
-	FORM.el = el;
-	el.dir = E.lang.dir;   // (a right-to-left language's window reads from the right: its lines are set as text, never HTML)
-	if (formSpaced()) el.classList.add("ed-spaced");
-	const head = formElement("header", "", el);
-	formElement("h2", title, head, { id: "ed-dialog-title" });
-	formButton(head, TX("controls.back"), () => UI.close());
-	el.addEventListener("cancel", (e) => {
-		e.preventDefault();
-		if (FORM.capture) cancelBinding();
-		else UI.close();
-	});
-	el.addEventListener("keydown", (e) => e.stopPropagation());
-	el.addEventListener("contextmenu", (e) => e.preventDefault());
-	// the mouse's hover moves the one focus a pad and the keys move (one highlight, and keys go on from it)
-	el.addEventListener("pointerover", (e) => {
-		if (e.pointerType !== "mouse") return;
-		const t = e.target.closest && e.target.closest("button, select, input[type=checkbox], input[type=range]");
-		if (t && !t.disabled && document.activeElement !== t) t.focus({ preventScroll: true });
-	});
-	// a flick sideways on a touch screen takes the window away (a binding being chosen is cancelled first); the page
-	// list and the sliders scroll and slide sideways, so a flick that starts on them is theirs
-	let flickFrom = null;
-	el.addEventListener("pointerdown", (e) => (flickFrom = e.target), true);
-	game.input.swipeOn(el, (dir) => {
-		if (dir !== "left" && dir !== "right") return;
-		if (flickFrom && flickFrom.closest && flickFrom.closest("input[type=range], .ed-menu-nav, .ed-seg-wrap")) return;
-		if (FORM.capture) cancelBinding();
-		else UI.close();
-	});
-	// the tap that opened this window lifts over it: a click whose press was not on the window (a pointer's click,
-	// detail > 0, with no press here since it opened) is the finger leaving the canvas, not a press of what lies under
-	// it now (it hit PLAY AS on the character window). Keys and a pad click with detail 0
-	let downAt = -1;
-	el.addEventListener("pointerdown", () => (downAt = performance.now()), true);
-	el.addEventListener(
-		"click",
-		(e) => {
-			if (e.detail && (downAt < 0 || performance.now() - downAt > 5000)) {
-				e.preventDefault();
-				e.stopImmediatePropagation();
-			}
-		},
-		true,
-	);
-	build(el);
-	el.showModal();
-	el.querySelector("button").focus();
-}
-function closeForm() {
-	FORM.capture = null;
-	if (FORM.el) {
-		FORM.el.close();
-		FORM.el.remove();
-		FORM.el = null;
-	}
-	game.input.clear();
-}
-function formStatus(message) {
-	FORM.message = message;
-	const el = FORM.el && FORM.el.querySelector("[data-status]");
-	if (el) el.textContent = message;
-}
 function cancelBinding() {
 	FORM.capture = null;
-	formStatus(TX("controls.bind.cancelled"));
+	menuSay(TX("controls.bind.cancelled"));
 	game.input.clear();
 }
 /** wait for action a's new key or button. q: the player beside player 1 whose it is (JOIN_controls, 85-join.js) */
 function beginBinding(a, kind, q) {
 	FORM.capture = { a, kind, q, prev: (q || game.input).padPrev.slice() };
 	const action = CONTROL_ACTIONS.find((x) => x[0] === a)[1];
-	formStatus((kind === "pad" ? TX("controls.bind.press_pad", { action }) : TX("controls.bind.press_key", { action })) + " " + TX("controls.bind.cancel", { keys: cancelKeys() }));
+	menuSay((kind === "pad" ? TX("controls.bind.press_pad", { action }) : TX("controls.bind.press_key", { action })) + " " + TX("controls.bind.cancel", { keys: cancelKeys() }));
 }
 /** what cancels a binding being chosen: Esc, and the menu button on a pad (Options) */
 const cancelKeys = () => E.lang.list([game.input.codeLabel("Escape"), keyLabel("pause", false, "gamepad")].filter(Boolean), { type: "disjunction" });
@@ -304,21 +206,21 @@ function setBinding(code) {
 	if (!c) return;
 	if (c.q) return JOIN_bind(c, code);
 	if (!bindingCode(code) || RESERVED_KEYS.has(code)) {
-		formStatus(TX("controls.bind.reserved", { keys: cancelKeys() }));
+		menuSay(TX("controls.bind.reserved", { keys: cancelKeys() }));
 		return;
 	}
 	const conflict = CONTROL_ACTIONS.find(
 		([a]) => a !== c.a && actionCodes(a).includes(code),
 	);
 	if (conflict) {
-		formStatus(TX("controls.bind.conflict", { input: codeLabel(code), action: conflict[1] }));
+		menuSay(TX("controls.bind.conflict", { input: codeLabel(code), action: conflict[1] }));
 		return;
 	}
 	// the touchpad is never an action's only button (a controller without one plays the whole game): it joins the pad
 	// buttons the action has
 	const pads = actionCodes(c.a).filter((k) => k.startsWith("Pad") && k !== "Pad17");
 	if (code === "Pad17" && !pads.length) {
-		formStatus(TX("controls.bind.touchpad", { action: CONTROL_ACTIONS.find((x) => x[0] === c.a)[1] }));
+		menuSay(TX("controls.bind.touchpad", { action: CONTROL_ACTIONS.find((x) => x[0] === c.a)[1] }));
 		return;
 	}
 	CONTROL.bindings[c.a] = code === "Pad17"
@@ -328,8 +230,9 @@ function setBinding(code) {
 			.concat(code);
 	FORM.capture = null;
 	applyControls();
+	game.input.clear();   // (the key just chosen is no press of the window's)
 	menuRender();
-	formStatus(TX("controls.bind.saved", { input: codeLabel(code) }));
+	menuSay(TX("controls.bind.saved", { input: codeLabel(code) }));
 }
 addEventListener(
 	"keydown",
@@ -357,195 +260,71 @@ addEventListener(
 	},
 	true,
 );
-function updateForm() {
-	const inp = game.input,
-		el = FORM.el;
-	if (!el) return;
-	const meter = el.querySelector("[data-pad]");
-	if (meter)
-		meter.textContent = inp.padId
-			? TX("controls.pad.meter", {
-				pad: inp.padId,
-				sticks: E.lang.list(inp.padAxes.map((v) => UI_dec(v, 2)), { type: "unit", style: "short" }),
-				buttons: E.lang.list(inp.padPrev.map((v, i) => (v ? NUM(i) : null)).filter((v) => v !== null), { type: "unit", style: "short" }),
-			})
-			: TX("controls.pad.none");
-	if (FORM.capture) {
-		const c = FORM.capture, pad = (c.q || inp).padPrev;
-		const i = pad.findIndex((v, i) => v && !c.prev[i] && i !== 16);   // (PS is the hub's)
-		c.prev = pad.slice();
-		if (i === 9) cancelBinding();
-		else if (i >= 0 && c.kind === "pad") setBinding("Pad" + i);
-		return;
-	}
-	if (inp.pressed("pause") || inp.pressed("cancel")) {
-		UI.close();
-		return;
-	}
-	el.classList.toggle("ed-pad", inp.lastDevice === "gamepad");   // (a controller: each row's help shows only on the focused row)
-	// the search box is the keyboard's: a controller walks past it (a text field is a dead stop on a TV)
-	const all = [...el.querySelectorAll("button, input, select")].filter(
-			(e) => !e.disabled && e.offsetParent !== null && !(inp.lastDevice === "gamepad" && e.type === "search"),
-		),
-		cur = document.activeElement;
-	let ix = Math.max(0, all.indexOf(cur));
-	const focus = (d) => {
-		ix = (ix + d + all.length) % all.length;
-		all[ix].focus();
-		all[ix].scrollIntoView({ block: "nearest" });
-	};
-	if (inp.repeat("menuUp")) focus(-1);
-	else if (inp.repeat("menuDown")) focus(1);
-	const dir = inp.repeat("menuLeft") ? -1 : inp.repeat("menuRight") ? 1 : 0;
-	if (dir) {
-		if (cur && cur.tagName === "SELECT") {
-			cur.selectedIndex =
-				(cur.selectedIndex + dir + cur.options.length) % cur.options.length;
-			cur.dispatchEvent(new Event("change"));
-		} else if (cur && ["range", "number"].includes(cur.type)) {
-			dir > 0 ? cur.stepUp() : cur.stepDown();
-			cur.dispatchEvent(new Event("change"));
-		} else focus(dir);
-	}
-	if (inp.pressed("confirm") && all[ix]) {
-		inp.consumeAll();
-		if (all[ix].type === "checkbox" || all[ix].tagName === "BUTTON") all[ix].click();
-		else if (all[ix].tagName === "SELECT") {   // ✕ on a choice steps it on, as the sides do
-			all[ix].selectedIndex = (all[ix].selectedIndex + 1) % all[ix].options.length;
-			all[ix].dispatchEvent(new Event("change"));
-		}
-	}
+/** a step while a key is being chosen: the controller's buttons are looked at as they are (Options cancels; PS is the
+ *  hub's), and a pad whose player is waiting for a keyboard's key backs out with ○. Nothing else of the window moves */
+function captureStep() {
+	const c = FORM.capture, pad = (c.q || game.input).padPrev,
+		i = pad.findIndex((v, i) => v && !c.prev[i] && i !== 16);
+	c.prev = pad.slice();
+	if (i === 9 || (i === 1 && c.kind === "key")) cancelBinding();
+	else if (i >= 0 && c.kind === "pad") setBinding("Pad" + i);
 }
-/** Settings > Controls, a page for each way to play, the one in use first: Keyboard & mouse (each action's keys),
- *  Controller (each action's buttons, Button symbols, the sticks, vibration, the aim assist, the DualSense's extras) and
- *  Touch (the buttons, their side and size, Touch assists). A binding is changed by choosing it and pressing the new key
- *  or button; changes save at once. While others play beside player 1 each has a page of his own (JOIN_pages), and while one
- *  of them has the keyboard's right half the first page shows player 1's left one, to read */
+/** Settings > Controls, a tab for each way to play, the one in use first as it opens: Keyboard & mouse (each action's
+ *  keys), Controller (each action's buttons, Button symbols, the sticks, vibration, the aim assist, the DualSense's
+ *  extras) and Touch (the buttons, their side and size, Touch assists). A binding is changed by choosing it and pressing
+ *  the new key or button; changes save at once. While others play beside player 1 each has a tab of his own (JOIN_pages),
+ *  and while one of them has the keyboard's right half the first tab shows player 1's left one, to read */
 const CTL_PAGES = [
 	["keys", TX("controls.page.keys")],
 	["pad", TX("controls.page.pad")],
 	["touch", TX("controls.page.touch")],
 ];
-function controlsPage(el) {
-	const I = game.input,
-		pages = CTL_PAGES.concat(JOIN_pages());
-	if (!pages.some((p) => p[0] === FORM.ctl))
-		FORM.ctl = I.lastDevice === "gamepad" ? "pad" : I.lastDevice === "touch" ? "touch" : "keys";
-	const tabs = formElement("div", "", el, { class: "ed-seg ed-seg-wrap ed-ctl-tabs", role: "tablist", "aria-label": TX("controls.pages") });
-	for (const [id, name] of pages) {
-		const b = formButton(tabs, name, () => {
-			FORM.ctl = id;
-			menuRender();
-			const f = FORM.el && FORM.el.querySelector(".ed-ctl-tabs [aria-selected=true]");
-			if (f) f.focus();
-		});
-		b.setAttribute("role", "tab");
-		b.setAttribute("aria-selected", String(FORM.ctl === id));
-	}
-	const other = pages.find((p) => p[0] === FORM.ctl)[2];
-	if (other) return JOIN_controls(el, other);
-	const page = FORM.ctl,
-		pad = page === "pad",
-		shared = page === "keys" && !!PTY.half;
-	const L = (a) => keyLabel(a, false, pad ? "gamepad" : "mouse") || "—";
-	if (page !== "touch") {
-		const keys = { confirm: L("confirm"), cancel: L("cancel"), alt: L("alt"), page_prev: L("pagePrev"), page_next: L("pageNext"), panel_prev: L("panelPrev"), panel_next: L("panelNext"), pause: L("pause"), shift: codeLabel("ShiftLeft") };   // (the keys of this page's device, whichever is in use)
-		formElement(
-			"p",
-			pad
-				? TX("controls.intro.pad", keys) + " " + TX("controls.intro.pad_menu", keys)
-				: TX("controls.intro.mouse") + " " + TX("controls.intro.keys", keys) + " " + (shared ? TX("join.controls.shared") : TX("controls.intro.rebind")),
-			el,
-			{ class: "ed-dev-intro" },
-		);
-		if (pad) formElement("p", "", el, { "data-pad": "", class: "ed-meter" });
-		const table = formElement("div", "", el, { class: "ed-bindings" });
-		const kind = pad ? "pad" : "key";
-		if (pad) formElement("p", TX("controls.pad.about"), table, { class: "ed-about" });
-		for (const [a, label] of CONTROL_ACTIONS) {
-			if (pad && MOVE_ACTS.includes(a) && !actionCodes(a).some((c) => c.startsWith("Pad"))) continue;   // (the stick moves: no rows of Unbound)
-			const row = formElement("div", "", table, { class: "ed-binding" });
-			formElement("strong", label, row);
-			const group = formElement("div", "", row);
-			const codes = (shared ? I.map[a].filter((c) => !c.startsWith("Act:")) : actionCodes(a)).filter((c) => c.startsWith("Pad") === pad);
-			const b = formButton(group, codes.map(codeLabel).join(" / ") || TX("controls.unbound"), () => beginBinding(a, kind));
-			b.setAttribute("aria-label", pad ? TX("controls.bind.aria_pad", { action: label }) : TX("controls.bind.aria_keys", { action: label }));
-			b.dataset.bind = a + ":" + kind;
-			const clear = formButton(group, TX("controls.clear"), () => {
-				CONTROL.bindings[a] = actionCodes(a).filter((c) => c.startsWith("Pad") !== pad);
-				applyControls();
-				menuRender();
-			});
-			clear.setAttribute("aria-label", pad ? TX("controls.clear.aria_pad", { action: label }) : TX("controls.clear.aria_key", { action: label }));
-			b.disabled = clear.disabled = shared;
-			if (shared) group.style.opacity = ".55";
-		}
-	}
-	if (pad) {
-		formElement("h3", TX("controls.page.pad"), el);
-		settingField(el, "glyphs");
-		formField(el, TX("controls.deadzone"), "range", CONTROL.deadzone, (v) => {
-			CONTROL.deadzone = v;
-			applyControls();
-		}, { min: 0.05, max: 0.5, step: 0.01 });
-		formField(el, TX("controls.invert_y"), "checkbox", CONTROL.invertAimY, (v) => {
-			CONTROL.invertAimY = v;
-			applyControls();
-		});
-		formField(
-			el,
-			TX("controls.vibration"),
-			"range",
-			game.settings.rumble,
-			(v) => game.settings.set("rumble", v),   // the engine's setting (saved with the player's other choices): 0 turns it off
-			{ min: 0, max: 1, step: 0.05 },
-		);
-		formField(el, TX("controls.aim_assist"), "checkbox", CONTROL.aimAssist, (v) => {
-			CONTROL.aimAssist = v;
-			applyControls();
-		});
-		const ds = ["padLight", "padTriggers", "gyro", "padSpeaker"].filter((k) => game.settings.spec(k));
-		if (ds.length) {
-			formElement("h3", TX("controls.dualsense_title"), el);
-			formElement(
-				"p",
-				TX("controls.dualsense"),
-				el,
-				{ class: "ed-about" },
-			);
-			for (const k of ds) settingField(el, k);
-		}
-	}
-	if (page === "touch") {
-		formField(el, TX("controls.touch"), "select", CONTROL.touch, (v) => {
-			CONTROL.touch = v;
-			applyControls();
-		}, { options: [["auto", TX("controls.touch.auto")], ["on", TX("controls.touch.on")], ["off", TX("controls.touch.off")]] });
-		formField(el, TX("controls.side"), "select", CONTROL.handed, (v) => {
-			CONTROL.handed = v;
-			applyControls();
-		}, { options: [["right", TX("controls.side.right")], ["left", TX("controls.side.left")]] });
-		formField(el, TX("controls.size"), "range", CONTROL.size, (v) => {
-			CONTROL.size = v;
-			applyControls();
-		}, { min: 44, max: 72, step: 2 });
-		formField(el, TX("controls.opacity"), "range", CONTROL.opacity, (v) => {
-			CONTROL.opacity = v;
-			applyControls();
-		}, { min: 0.3, max: 1, step: 0.05 });
-		settingField(el, "assists");
-		formElement(
-			"p",
-			TX("controls.touch.about", { assists: settingText("assists", "label") }),   // (the engine's setting, by its own name: its line)
-			el,
-			{ class: "ed-about" },
-		);
-	}
-	formButton(el, TX("controls.reset"), () => {
+/** an action's row: its keys (or buttons) as they stand, a press to choose another, the second action to leave it without */
+const controlRow = (a, label, kind, codes, name, go, clear, off, q) => ({ kind: "bind", id: "bind:" + a + ":" + kind, key: a, label, help: TX(kind === "pad" ? "controls.bind.help_pad" : "controls.bind.help_key"), caps: () => codes().map(name), waits: () => !!FORM.capture && FORM.capture.a === a && FORM.capture.q === q, go, clear, off });
+function controlsRows(tab) {
+	const I = game.input, other = JOIN_pages().find((p) => p[0] === tab);
+	if (other) return JOIN_controlsRows(other[2]);
+	const pad = tab === "pad", shared = tab === "keys" && !!PTY.half,
+		L = (a) => keyLabel(a, false, pad ? "gamepad" : "mouse") || "—",
+		about = (id, text) => ({ kind: "note", id, text }), head = (id, label) => ({ kind: "head", id, label });
+	const again = { kind: "go", id: "controls:reset", label: TX("controls.reset"), help: TX("controls.reset.about"), go: () => {
 		Object.assign(CONTROL, CONTROL_DEFAULT, { bindings: {} });
 		applyControls();
-		menuRender();
-	});
+		menuSay(TX("controls.reset.done"));
+	} };
+	const own = (key, kind, label, o) => Object.assign({ kind, id: "control:" + key, label, def: CONTROL_DEFAULT[key], at: () => CONTROL[key], set: (v) => { CONTROL[key] = v; applyControls(); } }, o);
+	if (tab === "touch") return [
+		own("touch", "pick", TX("controls.touch"), { help: TX("controls.touch.which"), options: [["auto", TX("controls.touch.auto")], ["on", TX("controls.touch.on")], ["off", TX("controls.touch.off")]] }),
+		own("handed", "pick", TX("controls.side"), { help: TX("controls.side.about"), options: [["left", TX("controls.side.left")], ["right", TX("controls.side.right")]] }),
+		own("size", "slide", TX("controls.size"), { help: TX("controls.size.about"), min: 44, max: 72, step: 2 }),
+		own("opacity", "slide", TX("controls.opacity"), { help: TX("controls.opacity.about"), min: 0.3, max: 1, step: 0.05, say: menuPct }),
+		menuEngine("assists", { help: TX("controls.touch.about", { assists: settingText("assists", "label") }) }),   // (the engine's setting, by its own name: its line)
+		again,
+	];
+	const keys = { confirm: L("confirm"), cancel: L("cancel"), alt: L("alt"), page_prev: L("pagePrev"), page_next: L("pageNext"), panel_prev: L("panelPrev"), panel_next: L("panelNext"), pause: L("pause"), shift: codeLabel("ShiftLeft") };   // (the keys of this tab's device, whichever is in use)
+	const kind = pad ? "pad" : "key", out = [head("actions", TX("controls.actions"))];
+	if (shared) out.push(about("shared", TX("join.controls.shared")));
+	for (const [a, label] of CONTROL_ACTIONS) {
+		if (pad && MOVE_ACTS.includes(a) && !actionCodes(a).some((c) => c.startsWith("Pad"))) continue;   // (the stick moves: no rows of nothing)
+		out.push(controlRow(a, label, kind, () => (shared ? I.map[a].filter((c) => !c.startsWith("Act:")) : actionCodes(a)).filter((c) => c.startsWith("Pad") === pad), codeLabel, () => beginBinding(a, kind), () => {
+			CONTROL.bindings[a] = actionCodes(a).filter((c) => c.startsWith("Pad") !== pad);
+			applyControls();
+		}, shared ? () => TX("join.controls.shared") : undefined));
+	}
+	if (pad) {
+		out.push(about("sticks", TX("controls.pad.about")), head("pad", TX("controls.page.pad")),
+			{ kind: "info", id: "meter", label: TX("controls.pad.now"), text: () => I.padId ? TX("controls.pad.meter", { sticks: I.padAxes.slice(0, 4).map((v) => UI_dec(v, 1)).join(" "), buttons: I.padPrev.map((v, i) => (v ? codeLabel("Pad" + i) : null)).filter(Boolean).join(" ") || "—" }) : TX("controls.pad.none") },
+			menuEngine("glyphs"),
+			own("deadzone", "slide", TX("controls.deadzone"), { help: TX("controls.deadzone.about"), min: 0.05, max: 0.5, step: 0.01, say: menuPct }),
+			own("invertAimY", "flip", TX("controls.invert_y"), { help: TX("controls.invert_y.about") }),
+			menuEngine("invertMoveX"), menuEngine("invertMoveY"),
+			menuEngine("rumble", { label: TX("controls.vibration"), help: TX("controls.vibration.about") }),
+			own("aimAssist", "flip", TX("controls.aim_assist"), { help: TX("controls.aim_assist.about") }));
+		const ds = ["padLight", "padTriggers", "gyro", "padSpeaker"].map((k) => menuEngine(k)).filter(Boolean);
+		if (ds.length) out.push(head("dualsense", TX("controls.dualsense_title")), about("dualsense:about", TX("controls.dualsense")), ...ds);
+	}
+	out.push(head("menus", TX("controls.in_menus")), about("menus:about", pad ? TX("controls.intro.pad", keys) + " " + TX("controls.intro.pad_menu", keys) : TX("controls.intro.mouse") + " " + TX("controls.intro.keys", keys)), again);
+	return out;
 }
 /** an engine setting's words in the player's language, as the engine's own Settings sheet shows them: its label (part
  *  'label'), its help ('help') or an option's (the option's value), the engine's line engine.setting.<key>[.<part>]
@@ -557,32 +336,6 @@ function settingText(key, part, en) {
 	if (en === undefined) en = part === "label" ? sp.label : part === "help" ? sp.help : "";
 	return E.lang.has(id) ? E.t(id) : en || "";
 }
-/** one of the engine's settings (game.settings: Button symbols, Touch assists, the DualSense's rows) as a field: a switch
- *  or a choice, in the engine's words (settingText). A row the player can't change yet (the DualSense not allowed in
- *  52in1) shows disabled, with why (the engine's line too) */
-function settingField(el, key) {
-	const S = game.settings,
-		sp = S.spec(key);
-	if (!sp) return null;
-	const lock = typeof sp.locked === "function" ? sp.locked(game) : null,
-		label = settingText(key, "label");
-	const f =
-		sp.type === "toggle"
-			? formField(el, label, "checkbox", !!S[key], (v) => {
-					S.set(key, v);
-					menuRender();
-				})
-			: formField(el, label, "select", S[key], (v) => {
-					S.set(key, v);
-					menuRender();
-				}, { options: (sp.options || []).map((o) => (Array.isArray(o) ? o : [o, String(o)])).map((o) => [o[0], settingText(key, o[0], o[1])]) });
-	if (lock) {
-		f.disabled = true;
-		formElement("p", lock, el, { class: "ed-about ed-locked" });
-	} else if (sp.help) formElement("p", settingText(key, "help"), el, { class: "ed-about" });
-	return f;
-}
-
 /* Touch taps hit the same canvas widgets as a mouse. Only open world space starts a stick. */
 game.input.touchFilter = (e) => {
 	const sc = game.screen,
@@ -627,8 +380,8 @@ document.addEventListener("visibilitychange", () => {
 	if (document.hidden) pauseOnFocusLoss();
 });
 /* Full screen: the game fills the phone without the browser's bars. On a touch screen, a tap on the title menu asks for
-   it (a browser only goes full screen from a tap or a click); FULL SCREEN on the title and in the pause menu turn it
-   on and off, and leaving it there is remembered. An iPhone has no full screen for a web page:
+   it (a browser only goes full screen from a tap or a click); Full screen in Settings (Graphics) and in the pause menu turns
+   it on and off, and leaving it there is remembered. An iPhone has no full screen for a web page:
    there, Add to Home Screen opens Emberdeep as an app, with no browser bars (the page's web-app tags). */
 const FS = {   // the engine's game.fullscreen (new E.Game({ fullscreen: 'button' }): the title's tap decides here, not the engine)
 	can: () => game.fullscreen.supported,
@@ -655,8 +408,7 @@ function syncTouchControls(force = false) {
 	const show =
 		!UI_bare() &&   // (?noui in a scene: only the picture)
 		!hubCardHeld() &&   // (a 52in1 round's own card, and its hold before it: its buttons are on the canvas, 98-hub-card.js)
-		!UI.top()?.dom &&
-		(CONTROL.touch === "on" ||
+				(CONTROL.touch === "on" ||
 			(CONTROL.touch === "auto" &&
 				(TOUCH_any || (TOUCH_any = matchMedia("(any-pointer: coarse)"))).matches));   // (the query kept: this is asked every step)
 	const panel = UI.modal || ED.mode === "title" || ED.mode === "gallery";
@@ -665,7 +417,6 @@ function syncTouchControls(force = false) {
 		show,
 		panel,
 		pg ? pg.key : "",
-		ED.mode === "gallery" && GAL.reels[GAL.reel] === "playground",   // (the Gallery's PLAYGROUND reel: PLAY in place of REPLAY)
 		UI_bare(),   // (bareness comes and goes with the scenes during the page's life)
 		ED.mode,
 		CONTROL.size,
@@ -707,13 +458,13 @@ function syncTouchControls(force = false) {
 		TOUCH.look = {};
 	}
 	const bar = formElement("div", "", root, { class: "ed-touch-bar" });
-	if (!(ED.mode === "title" && !UI.modal))   // the title's menu is all on the canvas (FULL SCREEN too)
+	if (!(ED.mode === "title" && !UI.modal))   // (the title's menu needs no buttons)
 		for (const [a, label] of ED.mode === "gallery" && !UI.modal
 		? [
 				["menuLeft", TX("controls.button.previous")],
 				["menuRight", TX("controls.button.next")],
 				["menuDown", TX("controls.button.reel")],
-				["confirm", TX(GAL.reels[GAL.reel] === "playground" ? "controls.button.play" : "controls.button.replay")],
+				["confirm", TX("controls.button.replay")],
 				["labels", TX("controls.button.slow")],
 				["pause", TX("controls.button.back")],
 			]

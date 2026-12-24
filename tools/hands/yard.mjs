@@ -115,7 +115,7 @@ const K = P.make, told = async () => { const R = Y().rig, up = R.update; let st 
   const log = [], q = PL[4], got = {}; K.plate(5, 'a_plate', { on: () => log.push('on'), off: () => log.push('off') });
   const from = async (way, go, n = 20) => { P.version('new'); P.hero('wanderer'); at(q.x, q.y - 40); await G.step(20); log.length = 0; at(q.x, q.y); await G.step(20); for (const f of go) { f(); await G.step(n); } got[way] = log.join(' '); };
   await from('on his feet', [() => at(q.x, q.y + 40)]); await from('put far off', [() => P.spot('gestures')]); await from('another hero', [() => P.hero('codex')]); await from('the game\'s, and back', [() => P.version('game'), () => P.version('new')]);
-  await from('out of the yard', [P.pauseRows().find(r => r && r[0] === T('row.gallery').toUpperCase())[1]], 240);
+  await from('out of the yard', [P.pauseRows().at(-1)[1]], 240);
   check(got['on his feet'] === 'on off' && got['put far off'] === 'on off' && got['another hero'] === 'on off on' && got['the game\'s, and back'] === 'on off on off on' && got['out of the yard'] === 'on off' && G.ED.mode !== 'playground', 'a plate is told however he goes from it, and of whoever stands there in his place', got);
 }
 done();

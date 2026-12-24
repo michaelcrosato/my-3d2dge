@@ -194,7 +194,7 @@ seven tenths of its reach, so turning round, a run round a bend, or a turn that 
 The keys' eight ways and a d-pad, gone round as quickly, make it too. A game still gives the twirl a key where it has
 one to spare, and says the turn in its how-to: the Controls screen can neither list nor rebind a gesture. On a side
 view the turn passes down and up on its way, so a game whose down ducks or pounds, or whose up takes hold of
-something, turns it on knowing that. The playground's yard and side course have it on.
+something, turns it on knowing that. The playground's yard has it on.
 
 ## Touch: sprint at the stick's rim
 
@@ -218,7 +218,7 @@ the kit.
 
 ## Two to four players on one machine (Emberdeep)
 
-PLAY TOGETHER on Emberdeep's title: a controller each (all of the pad row above, each its own prompts and vibration), or two
+MULTIPLAYER on Emberdeep's title: a controller each (all of the pad row above, each its own prompts and vibration), or two
 at one keyboard, a half each; on one screen, or split (the lobby's VIEW), each with a view, a HUD and a large map (his own map
 key) of his own. Split, player 1's mouse aims from his own view, over the others' too, and presses nothing there; the zoom is
 his, for all. Options on a controller joins, in the lobby or at any time in play; 2 on the keyboard joins
