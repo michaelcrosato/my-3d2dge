@@ -195,7 +195,7 @@ function heroDie(hit, st) {
 const heroDodges = (h, fresh = .1) => h.dodgeT > fresh || (!!h.act && h.act.dodges > fresh);
 /** evasion: a chance to sidestep a hit entirely */
 function heroBeforeHit(hit, amt) {
-  const a = this.act; if (a && a.takes && !((amt = a.takes(hit, amt)) > 0)) return 0;
+  const a = this.act; if (a && a.takes && !((amt = a.takes(hit, amt)) > 0)) return 0; if (this.SHD_on && !((amt = SHD_stops(this, hit, amt)) > 0)) return 0;   // (what he does, then a Bulwark's shield on his arm: 31a-taken-shield.js)
   const ev = (this.stats.dodge || 0) / 100;
   if (ev > 0 && Math.random() < Math.min(.6, ev)) { P.text(this.x, this.y, 30, CAPS(TX('hero.evade')), '#bff6ff'); return 0; }
   return amt;
@@ -247,7 +247,7 @@ function sideAim(h, m) {
 }
 function heroAim(h, dt = 1 / 60) {
   const inp = heroInput(h), view = game.view;   // h.bot: the autopilot drives a virtual input (93-autopilot.js); a seat his player's (19-heroes.js)
-  const mv = h.picks ? [0, 0] : inp.move(), md = inp.worldMove ? inp.worldMove.slice() : view.screenDirToGround(mv[0], mv[1]), mlen = Math.hypot(md[0], md[1]);   // (picks: he picks on the wheel of feelings by the way he pushes: 89-feelings.js)
+  const mv = h.picks ? [0, 0] : inp.move(), md = inp.worldMove ? inp.worldMove.slice() : view.screenDirToGround(mv[0], mv[1]), soft = RST_softly(h); if (soft < 1) { md[0] *= soft; md[1] *= soft; } const mlen = Math.hypot(md[0], md[1]);   // (picks: he picks on the wheel of feelings by the way he pushes: 89-feelings.js. soft: he creeps, by a key: 33a-at-rest.js)
   const touch = !h.bot && inp.lastDevice === 'touch', assist = h.bot || (touch ? inp.assist : CONTROL.aimAssist);
   let aimA = null, tgt = null;
   if (inp.aimSource === 'bot' && inp.aimAt) { tgt = inp.aimAt; aimA = Math.atan2(tgt[1] - h.y, tgt[0] - h.x); }
@@ -277,7 +277,7 @@ function heroAutoBasic(h, md, mlen) {
   const m = nearestEnemy('hero', h.x, h.y, reach + 30); if (!m || (m.team !== 'foe' && !PTY.vs) || Math.hypot(m.x - h.x, m.y - h.y) - (m.r || 0) > reach) return;
   if (mlen > .1 && md[0] * (m.x - h.x) + md[1] * (m.y - h.y) <= 0) return;
   if (h.act && !h.act.free && h.act.skill !== id) return;
-  const k = m.arch ? exeKind(h, m) : null; if ((m.arch && m.arch.takedown && !m.alarmed) || (k && Math.hypot(m.x - h.x, m.y - h.y) <= EXE.range[k] + (m.r || 0))) return;   // (one unaware of him, or reeling within USE's reach: a takedown or an execution is the player's)
+  const k = m.arch ? exeKind(h, m) : null; if ((m.arch && m.arch.takedown && !m.alarmed) || RST_still(m) || (k && Math.hypot(m.x - h.x, m.y - h.y) <= EXE.range[k] + (m.r || 0))) return;   // (one unaware of him, or reeling within USE's reach: a takedown or an execution is the player's)
   h.aim = angTo(h, m); useSlot(h, i, true);
 }
 function updateHero(h, dt, o = {}) {
@@ -326,7 +326,7 @@ function updateHero(h, dt, o = {}) {
   // a one-deep queue (the newest press wins) and goes off the moment the action is free, for up to half a second
   if (!town || o.canAct) {
     const fresh = [];
-    for (let i = 0; i < 6; i++) if (inp.buffered(SLOT_ACTS[i], .16)) { fresh[i] = true; if (useSlot(h, i)) { inp.consume(SLOT_ACTS[i]); h.slotQ = null; } else if (h.act) { inp.consume(SLOT_ACTS[i]); h.slotQ = { i, t: .5, at: game.time }; } }
+    for (let i = 0; i < 6; i++) if (inp.buffered(SLOT_ACTS[i], .16)) { fresh[i] = true; if (h.exeCur && BRD_strikes(h, i)) { inp.consume(SLOT_ACTS[i]); break; } if (useSlot(h, i)) { inp.consume(SLOT_ACTS[i]); h.slotQ = null; } else if (h.act) { inp.consume(SLOT_ACTS[i]); h.slotQ = { i, t: .5, at: game.time }; } }
     // (it waits out a locked action, a leap in the air, like the dodge's queue, for up to 1.2 s; and it runs before the
     // held keys: a held attack must not starve a tapped skill. Down on the floor or in a fall it is a blow of its own: STB_press, 24b)
     if (h.slotQ && STB_press(h)) h.slotQ = null;
@@ -383,6 +383,7 @@ function updateHero(h, dt, o = {}) {
   // wounded: he hunches and leans as life runs low; idle in a level, he checks his blade now and then
   h.rig.o.hunch = low * .3; h.rig.o.lean = low * .12;
   if (!act && !town && h.idleT > 5 && h.idleT % 9 < 1.4 && !rs.pose) { rs.pose = 'block'; rs.expr = null; }
+  RST_creeps(h, rs);   // (near a pack at rest that has not heard him he goes low: 33a-at-rest.js)
   heroManner(h, rs, dt, !!act || h.dodgeT > 0);   // (a nod, a fist for a level, loot put away: 96-hero-manners.js)
   MOV_lively(h, rs, dt, town, mlen, !!act || h.dodgeT > 0 || !!h.MAN);   // idles, an edge, a beam, out of breath: keys for his body only (24-moves.js; none while an action or a roll has him)
   heroAils(h, rs, dt, md, mlen);   // (what ails him, and what the place does to him: 24e-hero-ails.js)
@@ -509,7 +510,7 @@ function drawHero(h, r) {
   const V = W ? W.view : view, dz = MOV_drawZ(h, view), fl = h.flash > 0 ? ['#ffe6d8', .3] : W && W.mix > 0 ? [W.color, W.mix] : heroCharred(h) || (ailIce(h) > 0 ? null : statusTint(h));
   const lay = foeAslant(h, V, heroDowned(h) && !flat); if (h.dead && h.lies && !(h.z > 1) && !flat && h.lies.t > .3) foeLiesShadow(h, r, 1, lay);   // (one who lies, turned a little where his head would point straight up the screen: 30-foe-falls.js)
   if (!(W && W.alpha === 0) && !HLD_joined(h, r)) r.actor(h.x, h.y, dz, (g, ox, oy) => { ailThrough(h, () => { if (!CHG_two(h, g, ox, oy, lay)) h.rig.draw(g, ox, oy, lay); }); if (W && W.cut) W.cut(g, ox, oy, dz); drawFlask(h, g, ox, oy, lay); if (h.drawExtra) h.drawExtra(g, ox, oy, lay); if (h.dead && h.lies && h.lies.ice) FAL_iced(g, ox, oy, Math.ceil(26 * (view.scale || 1.5)), h.lies); },
-    { xray: h.act && h.act.clear ? HERO_XLINE : HERO_XRAY, alpha: (h.dead ? 1 : h.fade !== undefined ? h.fade : MOV_alpha(h)) * (W ? W.alpha : 1), bias: h.drawBias || 0, flash: fl && fl[0], flashMix: fl && fl[1], outlineColor: h.flash > 0 ? '#fff4e6' : undefined, ghost: seen ? actGhost(h, ghost) : null });   // (gone into it he is not drawn at all: his outline would show through a wall before him)
+    { xray: h.act && h.act.clear ? HERO_XLINE : HERO_XRAY, alpha: (h.dead ? 1 : h.fade !== undefined ? h.fade : MOV_alpha(h)) * (W ? W.alpha : 1), bias: (h.act && h.act.over) || h.drawBias || 0, flash: fl && fl[0], flashMix: fl && fl[1], outlineColor: h.flash > 0 ? '#fff4e6' : undefined, ghost: seen ? actGhost(h, ghost) : null });   // (gone into it he is not drawn at all: his outline would show through a wall before him)
   h.rig.drawSmear(r, (h.act && h.act.smear) || h.smear);
   if (h.act && h.act.draw) h.act.draw(r);
   // his own light: h.lightR / h.lightI let mechanics (the dark) and gear change it

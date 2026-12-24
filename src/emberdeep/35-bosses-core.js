@@ -22,7 +22,7 @@ function spawnBoss(id, x, y, o = {}) {
   const sc = Math.min(3, BOSS_SCARS[m.level] || 0); if (sc && !o.noScars) { m.maxHp = m.hp = Math.round(m.maxHp * (1 - .15 * sc)); m.dmg *= 1 - .05 * sc; m.bossScars = sc; }
   m.r = (arch.r || 5) * m.scale * .8; m.head = (arch.head || 28) * m.scale;
   m.arch = Object.assign(Object.create(arch), { ai: 'boss', stagger: false });
-  if (B.intro) B.intro(m);
+  if (B.intro) B.intro(m); BRD_made(m);   // (its balance, and its back: 35a-boss-rides.js)
   ED.boss = m; m.introT = 2.2;
   if (o.dormant) { m.dormant = true; m.introT = 0; m.ai.aware = false; return m; }   // it wakes (name, music) when the hero comes: see wakeBoss
   wakeBoss(m, true);
@@ -41,8 +41,9 @@ function bossMusic(m) { if (m.woke) return; m.woke = true; A.music((m.bossDef &&
 /** boss m's next phase, once its life is down to it: a roar, a flash, new patterns, and whatever has hold of its body lets go. True as it comes. Its mind asks each step, and updateFoes while an
  *  act has the mind (30-foe-acts.js) */
 function bossPhase(m) {
-  const B = m.bossDef || {}, next = B.phases && B.phases[m.phase + 1]; if (!next || m.hp / m.maxHp > next.at) return false;
-  endFoeAct(m, 'phase'); m.phase++; m.pat = null; m.patT = 1; m.introT = 1.2; game.flash('#ff8a5a', .2, .6); sfx('boom'); shake(5); P.ring(m.x, m.y, 6, 60, '#ff8a5a', .5); if (B.onPhase) B.onPhase(m, m.phase); notify(CAPS(TX('bosses.enraged', { boss: m.name })), '#ff8a5a', 2); return true;
+  const B = m.bossDef || {}, next = B.phases && B.phases[m.phase + 1]; if (!next || m.hp / m.maxHp > next.at || BRD_first(m)) return false;   // (it is spent first, and may be climbed: 35a-boss-rides.js)
+  endFoeAct(m, 'phase'); m.phase++; m.pat = null; m.patT = 1; m.introT = 1.2; game.flash('#ff8a5a', .2, .6); sfx('boom'); shake(5); P.ring(m.x, m.y, 6, 60, '#ff8a5a', .5); for (;;) { if (B.onPhase) B.onPhase(m, m.phase); const q = B.phases[m.phase + 1]; if (!q || !BRD_leaps(m) || m.hp / m.maxHp > q.at) break; m.phase++; }   // (brought down, it may have lost the life of two: one roar)
+  notify(CAPS(TX('bosses.enraged', { boss: m.name })), '#ff8a5a', 2); return true;
 }
 def('ai', 'boss', { update(m, dt) {
   const B = m.bossDef, h = AI.target(m); if (!h || m.dormant) { if (m.dormant) { AI.move(m, [0, 0], dt); m.rigState = m.pat && m.pat.rig || m.rigState; } return; }   // asleep on its throne until the hero comes
@@ -50,7 +51,7 @@ def('ai', 'boss', { update(m, dt) {
   if (m.introT > 0) { m.introT -= dt; AI.face(m, angTo(m, h), dt, 3); m.rigState = { pose: m.introT > .8 ? 'cheer' : null, expr: 'shout' }; if (m.introT > 1 && Math.random() < .2) shake(1); return; }
   // phases at health thresholds: a roar, a flash, new patterns
   const phases = B.phases || [{ at: 1, patterns: m.patterns || ['slam', 'charge'] }];
-  if (bossPhase(m)) return;
+  if (bossPhase(m) || (m.act && m.act.noMind)) return;
   const ph = phases[m.phase];
   if (B.update) B.update(m, dt);
   if (m.pat) { const keep = m.pat.update(dt * statusSpeed(m) * TUNE.bossTempo); if (!m.pat) return; m.rigState = m.pat.rig || null; if (!keep) { m.pat = null; m.patT = (ph.gap || 1.1) * (.8 + Math.random() * .4) / TUNE.bossTempo; m.rigState = null; } return; }   // (none any more: it has begun an act of its body in it: a hero in his arms, 34a-holds.js)
@@ -58,7 +59,7 @@ def('ai', 'boss', { update(m, dt) {
   m.patT -= dt; const d = Math.hypot(h.x - m.x, h.y - m.y);
   AI.face(m, angTo(m, h), dt, 4); AI.move(m, d > 40 ? AI.steer(m, h.x, h.y) : [0, 0], dt, .8);
   if (m.patT <= 0) {
-    const ids = (m.patterns && m.phase === 0 ? m.patterns : ph.patterns || m.patterns || ['slam']).filter(id => REG.patterns[id]);
+    const ids = (m.patterns && m.phase === 0 ? m.patterns : ph.patterns || m.patterns || ['slam']).filter(id => REG.patterns[id] && BRD_can(m, id) && !(REG.patterns[id].may && !REG.patterns[id].may(m)));   // (may(b): a pattern that has to ask first: a hold)
     const fit = ids.filter(id => { const rg = REG.patterns[id].range || [0, 999]; return d >= rg[0] && d <= rg[1]; });
     // never the same verb twice running when it has another: when the only one that suits the distance is the last one (a
     // hero hugging a boss whose leaps want room), it reaches for another anyway rather than repeat itself all fight
@@ -75,8 +76,9 @@ BUS.on('kill', e => {
   const m = e.tgt; if (!m.boss) return;
   if (m.level) delete BOSS_SCARS[m.level];
   if (ED.boss === m) ED.boss = null;
-  game.flash('#fff4d0', .3); shake(8); slowMo(.3, 2, 'bossdown');
-  P.explosion(m.x, m.y, 10, 2, { flash: false }); sfx('boom');
+  const own = !!m.BRD && !!m.BRD.own;   // (its own end, by his hand: that is what there is to see, and no flash lies over it: 35b-giants.js)
+  if (own) game.flash('#fff4d0', .1, .4); else game.flash('#fff4d0', .3); shake(8); slowMo(.3, 2, 'bossdown');
+  if (!own) P.explosion(m.x, m.y, 10, 2, { flash: false }); sfx('boom');
   if (m.bossDef.onDie) m.bossDef.onDie(m);
   BUS.emit('bossDown', { m });
   A.music('victory');
@@ -108,7 +110,7 @@ def('patterns', 'charge', { name: TX('pattern.charge.name'), role: 'close', rang
     if (this.t < .8) { this.rig = { pose: 'crouch', expr: 'angry' }; b.vx = b.vy = 0; return true; }
     if (this.t < .8 + len / 320) { b.vx = Math.cos(ang) * 320; b.vy = Math.sin(ang) * 320; this.rig = { dash: true, expr: 'shout' }; if (Math.random() < .5) P.dust(b.x, b.y, 0, 2);
       AI.strike(q => Math.hypot(q.x - b.x, q.y - b.y) < b.r + q.r + 6, q => dealDamage(q, { src: b, amount: b.dmg * 1.4, el: b.el, kb: 260, ang, knockdown: true }), this.hit);   // (each hero in the lane once)
-      if (ED.L.map.solidAt(b.x + Math.cos(ang) * (b.r + 4), b.y + Math.sin(ang) * (b.r + 4))) { this.crash = this.t; b.vx = b.vy = 0; this.rig = { pose: 'kneel', expr: 'wince', bst: { hurt: 1, crouch: .6 } }; shake(5); sfx('boom'); P.dust(b.x, b.y, 10, 10); MON_tell(b, 'dazed', CAPS(TX('beast.dazed')), '#fff2c4', 1, 40); }
+      if (ED.L.map.solidAt(b.x + Math.cos(ang) * (b.r + 4), b.y + Math.sin(ang) * (b.r + 4))) { this.crash = this.t; b.vx = b.vy = 0; this.rig = { pose: 'kneel', expr: 'wince', bst: { hurt: 1, crouch: .6 } }; shake(5); sfx('boom'); P.dust(b.x, b.y, 10, 10); if (BRD_walled(b)) return false; MON_tell(b, 'dazed', CAPS(TX('beast.dazed')), '#fff2c4', 1, 40); }
       return true; }
     b.vx *= .8; b.vy *= .8; this.rig = {}; return this.t < 1.3 + len / 320;
   } };

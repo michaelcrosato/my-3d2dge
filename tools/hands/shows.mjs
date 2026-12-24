@@ -40,6 +40,7 @@ const versus = await plays({ search: '?show' }, async G => { G.X.party.versus.st
 // a shared world: three autopilots, each on a copy of its own
 const R = await pageRound({ file: F, n: 3, hz: 60, seed: 9, search: '&hubtest=bot,show&hubgoal=99', scenario: 'standard' }); await R.start(); const X3 = R.cells.map(c => c.copy.ed()), net = () => X3.map(got), whole = () => net().every(g => Object.values(g).filter(Boolean).length >= 3); let t = 0;
 for (; t < 45 && !whole(); t += 1) { for (const h of X3[0].ED.heroes) h.hp = h.maxHp; await R.C.advance(1000); }
+await R.until(() => new Set(net().map(g => JSON.stringify(g))).size === 1, 3000);   // (what one of them has just done is a third of a second on its way to the others)
 const N = net(), errs = R.cells.flatMap(c => R.errors(c)); note(`a shared world: ${N.map(g => Object.values(g).filter(Boolean).length).join(', ')} of 4 on each copy in ${t} s, ${X3.map(X => X.hands.show.did.use || 0).join(', ')} uses`);
 check(N.every(g => JSON.stringify(g) === JSON.stringify(N[0])) && Object.values(N[0]).filter(Boolean).length >= 2 && X3.slice(1).some(X => X.hands.show.did.use > 0), 'in a shared world the players of other devices play it too, and every copy has the same', N);
 const left = () => X3.map(X => X.hands.uses().map(u => u.n).sort((a, b) => a - b).join()), alike = await R.until(() => new Set(left()).size === 1, 3000); check(alike, 'and the same uses left: what one has spent is offered on no other', left()); check(!errs.length, 'no copy has an error', errs.slice(0, 3));

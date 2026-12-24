@@ -9,7 +9,7 @@ const draw = G => vm.runInContext('Math.random()', G.page.window);   // (the pag
 const say = v => JSON.stringify(v), thing = (kind, x, y) => ({ kind, x, y, r: 5, solid: false, hittable: false, update() {}, draw() {} });
 /** the page with these placers in it, in the depth it opens at (o: lib.mjs game's); told: what each was called with */
 const page = async (placers, o = {}) => {
-  const G = Object.assign(await game(Object.assign({ depth: 1, keep: true }, o)), { told: [] }), { X, ED } = G;
+  const G = Object.assign(await game(Object.assign({ depth: 1, keep: true }, o)), { told: [] }), { X, ED } = G; X.TUNE.restShare = 0;   // (the packs at rest are laid last of all and round whatever stands there by then, these samples too: rest-places.mjs)
   for (const [id, S] of Object.entries(placers)) X.hands.def('placers', id, Object.assign({}, S, {
     place(L, R) { G.told.push([id, 'place', !!L._scn, L.t || 0]); if (S.place) S.place(L, R, G); }, start(L, back) { G.told.push([id, 'start', back]); if (S.start) S.start(L, back, G); } }));
   return Object.assign(G, { async to(d) { const was = ED.L; X.descend(d); await G.until(() => ED.L !== was, 300); return G; } });

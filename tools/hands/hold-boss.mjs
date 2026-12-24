@@ -3,7 +3,8 @@
 // one with him, his dress on. And the two whose bodies are no person's: the Brood Mother climbed, by a row of three words that says where her back is, and her rider drawn there; the Wyrm's jaws, a hold that begins with no grab.
 import { game, check, done } from './lib.mjs';
 
-const G = await game({ depth: 5, draw: 1 }), { X, ED, h } = G, H = G.page.window.__edHold, [x, y] = G.open(7), act = q => (q.act && q.act.name) || null, pair = () => [...H.HLD.pairs][0], free = () => act(h) !== 'HLD_held' && act(h) !== 'HLD_rides' && H.HLD.pairs.size === 0;
+const G = await game({ depth: 5, draw: 1 }), { X, ED, h } = G, H = G.page.window.__edHold; X.TUNE.bossSpent = 0;   // (a row alone, as any boss may have one: what each of ours does with his is boss-ride.mjs')
+const [x, y] = G.open(7), act = q => (q.act && q.act.name) || null, pair = () => [...H.HLD.pairs][0], free = () => act(h) !== 'HLD_held' && act(h) !== 'HLD_rides' && H.HLD.pairs.size === 0;
 H.REG.holds.t_crush = Object.assign({}, H.REG.holds.hug, { id: 't_crush', reach: 40 }); H.REG.mounts.cinderking = Object.assign({}, H.REG.mounts.brute, { id: 'cinderking', open: b => !!b.t_open, reach: 46, onto: 'neck' });
 const king = async (d = 26) => { if (h.act) { const a = h.act; h.act = null; if (a.end) a.end(false); } G.clear(); H.HLD.pairs.clear(); ED.boss = null; h.hp = h.maxHp; h.inv = 0; h.st = {}; h.dodges = 2; h.slotQ = null; G.push(h, 0, 0); G.put(h, x, y, 0); const b = X.spawnBoss('cinderking', x + d, y, { level: 3 }); b.x = x + d; b.y = y; b.vx = b.vy = 0; b.dormant = false; b.introT = 0; b.patT = 99; b.ai.aware = true; b.facing = Math.PI; b.maxHp = b.hp = 1e5; b.dmg = 12; ED.boss = b; await G.step(4); b.introT = 0; b.patT = 99; b.x = x + d; b.y = y; return b; };
 

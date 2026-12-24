@@ -5,7 +5,7 @@
 import { game, tap, check, note, done } from './lib.mjs';
 
 const G = await game({ depth: 4 }), { X, ED } = G, h = G.h, W = G.page.window, R = W.__edRooms, T = 16, heard = []; for (const ev of ['broke', 'opened']) X.BUS.on(ev, e => { if (e.what === 'wall') heard.push([ev, e.how || e.of, e.by === ED.hero]); }, 'global');
-X.REG.layouts.galleries = X.REG.layouts.halls;   // (depth 4 as plain halls: its own shape is a wind that takes whoever walks there along)
+X.TUNE.madeRooms = 0; X.REG.layouts.galleries = X.REG.layouts.halls;   // (depth 4 as plain halls: its own shape is a wind that takes whoever walks there along)
 X.rows.def('rooms', 'test_room', { rows: [' cu ', '.X..', 'b..k', ' M  '], put: { X: (L, x, y) => { const t = { kind: 'test_x', x, y, r: 5, solid: true, hittable: true, hits: 0, onHit() { this.hits++; }, update() {}, draw() {} }; L.things.push(t); X.hands.addUse(L, { thing: t, r: 14, text: () => 'Take it', press: () => { t.taken = true; return true; } }); return [t]; } } });
 /** every place of the level such a room fits at, on that side */
 const spots = side => { const L = G.L, out = []; for (let cy = 1; cy < L.h - 1; cy++) for (let cx = 1; cx < L.w - 1; cx++) if (R.fits(L, 'test_room', { cx, cy, side })) out.push({ cx, cy, side }); return out; };
@@ -16,7 +16,7 @@ const X0 = q => q.made.find(t => t.kind === 'test_x'), walk = (q, c) => X.botWal
 { const N = R.cells('test_room', { cx: 20, cy: 10 }), V = R.cells('test_room', { cx: 20, cy: 10, side: 'W' }), at = (C, ch) => C.filter(c => c.ch === ch).map(c => [c.cx, c.cy]);
   check(JSON.stringify(at(N, 'M')) === '[[20,10]]' && JSON.stringify(at(N, 'X')) === '[[20,8]]' && JSON.stringify(at(N, 'k')) === '[[22,9]]' && N.length === 11, 'its rows lie as they are written behind a wall to the north, the mouth at the foot', N); check(JSON.stringify(at(V, 'X')) === '[[18,10]]' && JSON.stringify(at(V, 'k')) === '[[19,12]]', 'and turned behind one to the west', V); }
 for (const side of ['N', 'W']) { const S = spots(side); check(S.length > 2, `a depth has places for one to the ${side === 'N' ? 'north' : 'west'}: ${S.length}`, S.length); }
-{ const L = G.L, [x, y] = G.open(3); check(R.cut(L, 'test_room', { cx: Math.floor(x / T), cy: Math.floor(y / T) }) === null && !(L.rooms.extra || []).length, 'none is cut where there is no rock for it', L.rooms.extra); }
+{ const L = G.L, [x, y] = G.open(3), n = (L.rooms.extra || []).length; check(R.cut(L, 'test_room', { cx: Math.floor(x / T), cy: Math.floor(y / T) }) === null && (L.rooms.extra || []).length === n, 'none is cut where there is no rock for it', n); }
 
 // ---------- shut: rock, and nothing in it ----------
 for (const side of ['N', 'W']) {

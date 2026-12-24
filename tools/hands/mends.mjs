@@ -42,11 +42,13 @@ for (const id of ['slime', 'husk']) { G.clear(); h.act = null; G.put(h, x - 30, 
 G.clear(); h.act = null; h.z = 0;
 
 /* ---------- a charge into a wall ---------- */
+// (as it was before a boss could be brought down, and is with that off: with it on, the wall has it spent, on its knee and open to be climbed: boss-ride.mjs)
 {
+  const spent = X.TUNE.bossSpent; X.TUNE.bossSpent = 0;
   const M = G.L.map, w = G.find((wx, wy) => [0, -16, -32, -48, -64].every(d => [-16, 0, 16].every(e => X.botWalkable(G.L, wx + d, wy + e))) && M.solidAt(wx + 24, wy) && M.solidAt(wx + 40, wy)), id = Object.keys(X.REG.bosses).find(k => { const B = X.REG.bosses[k]; return X.REG.archetypes[B.arch || 'knight'].body === undefined || X.REG.archetypes[B.arch || 'knight'].body === 'humanoid'; });
   const b = X.spawnBoss(id, w[0] - 60, w[1], { noScars: true }); G.put(h, w[0], w[1], Math.PI); await G.step(420, () => { h.hp = h.maxHp; h.inv = 1; G.put(b, w[0] - 60, w[1], 0); }); G.put(h, w[0] + 6, w[1], Math.PI); b.pat = X.REG.patterns.charge.start(b, {}); G.put(h, x, y, 0); const P = b.pat; let t0 = -1, dazed = 0, moved = 0, pose = null, hurt = 0;
   await G.step(480, i => { h.hp = h.maxHp; h.inv = 1; if (P.crash === undefined) return; if (t0 < 0) { t0 = i; return; } if (b.pat !== P) return false; dazed++; moved = Math.max(moved, Math.hypot(b.vx, b.vy)); pose = b.rigState && b.rigState.pose; if (G.page.window.__edFoe.foeWears(b).hurt) hurt++; });
-  check(t0 >= 0, 'a boss charges into a wall', [b.x - w[0], P.t]); const T = dazed / 120 * X.TUNE.bossTempo; check(near(T, 1.4, .08) && moved === 0 && pose === 'kneel' && hurt >= dazed - 1, 'and is dazed there, down on a knee, for 1.4 s', [T, moved, pose, hurt, dazed]); await G.step(300, () => { h.inv = 1; }); check(b.alive && b.pat !== P, 'then it fights on', b.lastPat);
+  check(t0 >= 0, 'a boss charges into a wall', [b.x - w[0], P.t]); const T = dazed / 120 * X.TUNE.bossTempo; check(near(T, 1.4, .08) && moved === 0 && pose === 'kneel' && hurt >= dazed - 1, 'and is dazed there, down on a knee, for 1.4 s', [T, moved, pose, hurt, dazed]); await G.step(300, () => { h.inv = 1; }); check(b.alive && b.pat !== P, 'then it fights on', b.lastPat); X.TUNE.bossSpent = spent;
 }
 
 /* ---------- launched over the void ---------- */

@@ -1,6 +1,7 @@
 {
   "lines": {
     "treasure.prompt.open": "Kick it open",
+    "treasure.prompt.quiet": "Kick it open. Hold to lift its lid unheard",
     "treasure.prompt.cursed": "Kick it open: something waits below",
     "treasure.prompt.barred": "Barred with iron: break it",
     "treasure.verb.open": "Open",
@@ -12,6 +13,7 @@
   },
   "notes": {
     "treasure.prompt.open": "A prompt over the screen's bottom, after the key's name ([E] Kick it open): the hero stands at a treasure chest that is ajar.",
+    "treasure.prompt.quiet": "The same at a chest beside monsters that sleep or sit by a fire ([E] Kick it open. Hold to lift its lid unheard): a press kicks it, and the noise wakes them; the key held down lifts the lid slowly, without a sound.",
     "treasure.prompt.cursed": "The same at a cursed chest, with violet light in its seam: opened, a pack of monsters comes up out of the floor.",
     "treasure.prompt.barred": "A line at the screen's bottom, with no key before it: this chest has iron bars across it, and only blows open it.",
     "treasure.verb.open": "The one word on the touch screen's Use button at a chest: an order.",

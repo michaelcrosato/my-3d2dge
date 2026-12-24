@@ -193,7 +193,7 @@ function PTY_flow(L0) {
 const PTY_RIGHT = {
   up: ['ArrowUp'], down: ['ArrowDown'], left: ['ArrowLeft'], right: ['ArrowRight'], menuUp: ['ArrowUp'], menuDown: ['ArrowDown'], menuLeft: ['ArrowLeft'], menuRight: ['ArrowRight'],
   s0: ['Period', 'Numpad1'], s1: ['Slash', 'Numpad2'], s2: ['Comma', 'Numpad3'], s3: ['KeyL', 'Numpad4'], s4: ['Semicolon', 'Numpad5'], s5: ['Quote', 'Numpad6'],
-  dodge: ['ShiftRight', 'Numpad0'], potion: ['KeyK', 'Numpad7'], interact: ['Enter', 'NumpadEnter'], portal: ['KeyJ', 'Numpad8'],
+  dodge: ['ShiftRight', 'Numpad0'], potion: ['KeyK', 'Numpad7'], interact: ['Enter', 'NumpadEnter'], portal: ['KeyJ', 'Numpad8'], walk: ['KeyN'],
   bag: ['KeyP', 'Numpad9'], skills: ['KeyO'], tree: ['KeyI'], map: ['KeyU', 'NumpadDecimal'], labels: ['KeyM'],
   start: ['Enter', 'NumpadEnter'], pause: ['Backspace'], confirm: ['Enter', 'NumpadEnter', 'Period'], cancel: ['Backspace', 'Slash'],
   alt: ['Delete', 'Comma'], pagePrev: ['BracketLeft'], pageNext: ['BracketRight'], panelPrev: [], panelNext: [], totals: ['KeyU'],
@@ -203,7 +203,7 @@ const PTY_RIGHT = {
 /** the left half's keys beside player 1's own: an action's when he has no key left for it (a mouse button is none: two at
  *  one keyboard may have no mouse), and the menus' F and G in any case; where that one is taken, the game's own key for the
  *  action, then the spare keys in turn */
-const PTY_LEFT = { s0: 'KeyF', s1: 'KeyG', skills: 'KeyX', tree: 'KeyY', alt: 'KeyV', start: 'Space', confirm: 'KeyF', cancel: 'KeyG' }, PTY_SPARE = ['KeyF', 'KeyG', 'KeyX', 'KeyY', 'KeyN', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9'];
+const PTY_LEFT = { s0: 'KeyF', s1: 'KeyG', skills: 'KeyX', tree: 'KeyY', alt: 'KeyV', start: 'Space', confirm: 'KeyF', cancel: 'KeyG' }, PTY_SPARE = ['KeyF', 'KeyG', 'KeyX', 'KeyY', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9'];
 /** the halves of player 1's map: map.halves (applyControls, 61-controls.js) */
 function PTY_halves(map) {
   const right = new Set(Object.values(PTY_RIGHT).flat()), left = {}, play = CONTROL_ACTIONS.map(a => a[0]);

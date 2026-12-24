@@ -81,6 +81,7 @@ function WLD_ownFloor(L0, x, y, tag, fn) {
   const P0 = L0.plan; if (!P0) return undefined;
   if (!tag || tag === 'pit') { const q = P0.eddy; if (!q) return undefined; const dx = x - q.at[0] * T16, dy = y - q.at[1] * T16, d = Math.hypot(dx, dy); return d > (q.r + 1.5) * T16 || (tag && d < (q.r + .1) * T16) ? undefined : WLD_kerb(L0, q, dx, dy, d); }   // (it lies over the corners of the pit's own cells too: a well is round)
   if (tag === 'runner') return WLD_runner(L0, x, y, (a, b) => fn(L0, a, b, null)); if (tag === 'rail' && L0._wrj) return WLD_rail(L0, x, y, (a, b) => fn(L0, a, b, null));
+  if (tag === 'slabs') return RMB_paves(L0, x, y, (a, b) => fn(L0, a, b, null));   // (a room made by hand: 48c-room-book.js)
   if (tag === 'boards') return WLD_boards(L0, x, y); if (tag === 'ice' && P0.heart) return WLD_sunk(L0, x, y, standardFloor(L0, x, y, tag, null));
   return undefined;
 }
