@@ -20,7 +20,8 @@ slowly, no errand.
 
 ## Where you work
 
-- A branch of your own from today's main, a pull request a package. Several agents at once: a worktree each, and files of their own. Requests stacked on one another conflict after every squash: land what belongs together as one.
+- A branch of your own from today's main, a pull request a package. Several agents at once: a worktree each, and files of their own (a worktree whose `node_modules` is a link to another's never runs `npm ci`: it empties
+  that one). Requests stacked on one another conflict after every squash: land what belongs together as one.
 - `node tools/build.mjs` (8 s) writes every page. Never commit what it writes (`git checkout HEAD -- dist examples index.html API-INDEX.md` before you commit). **Never rebuild a page while a suite reads it:** copy
   `examples/emberdeep.html` somewhere under `check-output/` and give the suites `--file <that copy>`.
 - Add files by name. Scratch files, pictures and logs go under `check-output/` (git-ignored).
@@ -84,6 +85,9 @@ slowly, no errand.
   subject. A new test must fail without your change: try it.
 - A suite that pins what you changed on purpose is updated, with the reason in the commit. A failure you did not cause: check it on main's page, under a few seeds (`game({ seed })`), before you call it luck. A number that is wrong by the
   same factor everywhere is no luck.
+- **A failure that comes twice at one place is no flake.** Run that one check on the very page it failed on before you explain it. A test on the virtual clock has to wait for whatever goes by the browser's own
+  (`waitForFunction(..., { polling: 50 })`); a test of a prompt walks up from several sides and presses on the first frame it shows. What only installs the browser and fails is GitHub's machine: `gh api -X POST
+  repos/michaelcrosato/my-3d2dge/actions/runs/<run>/rerun-failed-jobs`, once the run has ended.
 - **What a review has found every time:** a body that rubs out or tints its own picture without `own: true` spoils the floor when outlines are off; signs drawn for one player that show in the other's view; a hold or a ride that ends over a
   drop; a thing that comes only when a foe lives long enough; a rule that counts a foe before it knows that the blow was taken; a noise made where a quiet way was offered.
 
