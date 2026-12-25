@@ -677,8 +677,8 @@ function HNA_wheelAt(L0, cells, way, over) {
   for (const i of cells) for (const [dx, dy] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) {   // (dx, dy: from the water to the bank)
     const cx = i % W + dx, cy = ((i / W) | 0) + dy, face = dx + dy > 0, [fx, fy] = face ? [dx, dy] : [Math.abs(dy), Math.abs(dx)]; if (set.has(cy * W + cx)) continue; let ok = true;
     for (let k = -1; k < 2 && ok; k++) for (let q = 0; q < (face ? 3 : 2) && ok; q++) ok = free(cx + dx * q + dy * k, cy + dy * q + dx * k); if (!ok || (!face && !free(cx + 2 * fx, cy + 2 * fy))) continue;
-    const [x0, y0] = mid(cy * W + cx), x = x0 - dx * (face ? 5.5 : 1.5), y = y0 - dy * (face ? 5.5 : 1.5), off = way.length ? Math.min(...way.map(p => Math.hypot(p[0] - x, p[1] - y))) : 99, d = off + (face ? 0 : 20); if (d >= bs || off < HNA_S.off || over(x, y) || Math.hypot(x - L0.start.x, y - L0.start.y) < 44 || (L0.exit && Math.hypot(x - L0.exit.x, y - L0.exit.y) < 48)) continue;
-    if (L0.things.some(t => !t.dead && !t.mark && Math.hypot(t.x - x, t.y - y) < Math.min(t.r || 5, 34) + 15) || L0.torches.some(b => Math.hypot(b.x - x, b.y - y) < 18) || L0.props.some(q => !((q.z || 0) > 0) && !q.hidden && Math.hypot(q.x - x, q.y - y) < 14)) continue; bs = d; best = [x, y, Math.atan2(fy, fx), x0 - dx * 9, y0 - dy * 9, Math.atan2(-dy, -dx), off];
+    const [x0, y0] = mid(cy * W + cx), x = x0 - dx * (face ? 5.5 : 1.5), y = y0 - dy * (face ? 5.5 : 1.5), off = way.length ? HND_nearest(way, x, y) : 99, d = off + (face ? 0 : 20); if (d >= bs || off < HNA_S.off || over(x, y) || Math.hypot(x - L0.start.x, y - L0.start.y) < 44 || (L0.exit && Math.hypot(x - L0.exit.x, y - L0.exit.y) < 48)) continue;
+    if (L0.things.some(t => HND_within(t.x - x, t.y - y, Math.min(t.r || 5, 34) + 15) && !t.dead && !t.mark) || L0.torches.some(b => HND_within(b.x - x, b.y - y, 18)) || L0.props.some(q => HND_within(q.x - x, q.y - y, 14) && !((q.z || 0) > 0) && !q.hidden)) continue; bs = d; best = [x, y, Math.atan2(fy, fx), x0 - dx * 9, y0 - dy * 9, Math.atan2(-dy, -dx), off];
   }
   return best;
 }
@@ -718,9 +718,9 @@ function HNA_sweeps(L0, s, i) {
 function HNA_bedLoot(L0, s) {
   if (s.paid || ED.net === 'client') return; s.paid = true; const [x, y] = s.bed, d = L0.depth || ED.depth || 1; for (const h of lootHeroes()) { const gf = (h && h.stats.goldFind) || 0, mf = (h && h.stats.magicFind) || 0; for (let i = 0; i < 3; i++) dropLoot('gold', x, y, { n: Math.max(1, Math.round((4 + rnd() * 6) * SCALE.gold(d) * (1 + gf / 100) * DIFF.loot)) }, h); dropLoot('item', x, y, { item: makeItem({ ilvl: d + 1, rarity: rollRarity(d + 1, rnd, mf, .3) }) }, h); }
 }
-/** the look of a canal's water, cell by cell, before it is ever let out: what the tide's hand draws of it then (47-mechanics-b.js MKB_tideAtlas) */
+/** the look of a canal's water, cell by cell, before it is ever let out: what the tide's hand draws of it then (47-mechanics-b.js MKB_tideTile) */
 function HNA_waterTiles(L0, s) {
-  const S = L0.MKB_fl, tex = L0.map.floorTex; if (!S.atlas) S.atlas = { cv: null, at: new Map() }; if (!tex || S.atlas.at.has(s.all[0])) return; const n = s.all.length, cols = Math.ceil(Math.sqrt(n)), cv = E.mkCanvas(cols * 16, Math.ceil(n / cols) * 16), g = E.ctx2d(cv), img = g.createImageData(cv.width, cv.height), d = img.data;
+  const S = L0.MKB_fl, tex = L0.map.floorTex; if (!S.atlas) S.atlas = { at: new Map() }; if (!tex || S.atlas.at.has(s.all[0])) return; const n = s.all.length, cols = Math.ceil(Math.sqrt(n)), cv = E.mkCanvas(cols * 16, Math.ceil(n / cols) * 16), g = E.ctx2d(cv), img = g.createImageData(cv.width, cv.height), d = img.data;
   s.all.forEach((i, k) => { const tx = (k % cols) * 16, ty = ((k / cols) | 0) * 16, x0 = (i % L0.w) * T16, y0 = ((i / L0.w) | 0) * T16, tag = s.deep.has(i) ? 'deep' : 'water'; for (let b = 0; b < 16; b++) for (let a = 0; a < 16; a++) { const c = tex(x0 + a + .5, y0 + b + .5, tag) || [20, 40, 74], o = ((ty + b) * cv.width + tx + a) * 4; for (let q = 0; q < 3; q++) d[o + q] = clamp(c[q], 0, 255); d[o + 3] = 255; } S.atlas.at.set(i, [tx, ty, cv]); }); g.putImageData(img, 0, 0);
 }
 /** a drained canal's floor (47-mechanics-b.js MKB_floodTex asks): its kerb, the wall down from it, and the mud and puddles of its bed. e: how far the point is from the bank */

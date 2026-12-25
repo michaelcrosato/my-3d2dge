@@ -725,14 +725,17 @@ function MOV_canals(L0) {
     const id = size.length, q = [s]; lab[s] = id; size.push(0); best.push(null);
     for (let k = 0; k < q.length; k++) { const c = q[k], cx = c % W; size[id]++; for (const j of [cx > 0 ? c - 1 : -1, cx < W - 1 ? c + 1 : -1, c - W, c + W]) if (j >= 0 && j < W * H && !lab[j] && deep(j)) { lab[j] = id; q.push(j); } }
   }
-  const F = size.length > 1 ? new E.FlowField(m) : null;
-  if (F) for (let cy = 0; cy < H; cy++) for (let cx = 0; cx < W; cx++) {
-    if (!m.walkable(cx, cy)) continue;
-    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+  const some = size.length > 1, open = new Uint8Array(W * H), D = new Int32Array(W * H), Q = new Int32Array(W * H); if (some) for (let i = 0; i < W * H; i++) open[i] = m.walkable(i % W, (i / W) | 0) ? 1 : 0;
+  const walk = (a, b) => {   // (from cell a to cell b on foot, in steps, or -1. A search of its own, for a level of many canals asks for a hundred of them at once: it stops where it has arrived)
+    D.fill(-1); D[a] = 0; Q[0] = a; for (let k = 0, n = 1; k < n; k++) { const c = Q[k], x = c % W, d = D[c] + 1; if (c === b) return d - 1; if (x + 1 < W && open[c + 1] && D[c + 1] < 0) { D[c + 1] = d; Q[n++] = c + 1; } if (x > 0 && open[c - 1] && D[c - 1] < 0) { D[c - 1] = d; Q[n++] = c - 1; } if (c + W < W * H && open[c + W] && D[c + W] < 0) { D[c + W] = d; Q[n++] = c + W; } if (c >= W && open[c - W] && D[c - W] < 0) { D[c - W] = d; Q[n++] = c - W; } } return -1;
+  };
+  if (some) for (let cy = 0; cy < H; cy++) for (let cx = 0; cx < W; cx++) {
+    if (!open[cy * W + cx]) continue;
+    for (const [dx, dy] of [[1, 0], [0, 1]]) {   // (from its west bank, or its north one: the way back is as long)
       let n = 0; const at = k => (cy + dy * k) * W + cx + dx * k, inside = k => cx + dx * k >= 0 && cx + dx * k < W && cy + dy * k >= 0 && cy + dy * k < H;
       while (inside(n + 1) && deep(at(n + 1))) n++;
       if (!n || n > 12 || !inside(n + 1) || !m.walkable(cx + dx * (n + 1), cy + dy * (n + 1))) continue;
-      const a = at(0), b = at(n + 1), id = lab[at(1)]; F.update(...mid(a)); const d = F.d[b], gain = d >= 1e9 ? 999 : d - n - 1, was = best[id - 1];
+      const a = at(0), b = at(n + 1), id = lab[at(1)], d = walk(a, b), gain = d < 0 ? 999 : d - n - 1, was = best[id - 1];
       if (gain > 0 && (!was || gain > was.gain || (gain === was.gain && n < was.cells))) best[id - 1] = { near: mid(a), far: mid(b), water: mid(at(1)), cells: n, gain, n: size[id], id };
     }
   }

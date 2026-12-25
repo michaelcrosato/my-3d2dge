@@ -24,6 +24,8 @@
  *     moves off (?moves=off) or MOV.noPlace (?place=off: tests); not in a race's round, whose depths were measured as they are; not in a clip or a
  *     moment, unless the scene's spec asks for it by name (hands: ['chests'], or hands: true); in a shared world all of it stands
  *     A level whose recipe says rec.only, a list of such names, has those and no other (the opening's two, 59-opening.js: laid out beat by beat, so what a new part places stays out of them till it is named there)
+ *   All of it runs in the one frame that goes into the depth, with the screen black, and a slow phone takes five times as long over it. So a search asks what costs little first (is there floor?) and what stands about last, by
+ *   HND_within(dx, dy, r) and HND_nearest(points, x, y), which answer as Math.hypot does, to the last bit, at a fraction of its price. What each placer takes: node tools/hands/levels.mjs --time
  *
  * 2. A USE: something the use button works
  *   const u = addUse(L0, { ... }), in a depth, the Proving Grounds or the town; u.dead = true takes it away (in a shared world where the host's press or its part says so,
@@ -126,6 +128,13 @@ function mayPlace(id) {
   if (REG.placers[id] && REG.placers[id].anywhere) return true;
   if (ED.staged) { const w = ED.staged.S && ED.staged.S.hands; return w === true || (Array.isArray(w) && w.includes(id)); }
   return !ED.round || !!ED.net;
+}
+/** is (dx, dy) shorter than r: Math.hypot(dx, dy) < r, asked only of what lies in the square about it (some hundred things, a thousand places, and Math.hypot is slow) */
+const HND_within = (dx, dy, r) => dx < r && -dx < r && dy < r && -dy < r && Math.hypot(dx, dy) < r;
+/** how far (x, y) is from the nearest of points [[x, y], ...], 1e9 where there are none: the least Math.hypot of them all, found by their squares and taken of that one (and of any as near) */
+function HND_nearest(points, x, y) {
+  let least = Infinity, d = 1e9; for (const p of points) { const dx = p[0] - x, dy = p[1] - y, q = dx * dx + dy * dy; if (q < least) least = q; }
+  for (const p of points) { const dx = p[0] - x, dy = p[1] - y; if (dx * dx + dy * dy <= least * 1.000001) d = Math.min(d, Math.hypot(dx, dy)); } return d;
 }
 /** the placers of a place just built, one lot of them: dressed false before the scenes lay out their props (51-themes.js), true after (90-scenes.js) */
 function HND_place(L0, dressed) {

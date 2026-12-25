@@ -798,22 +798,21 @@ function MKB_floodPlace(L0, R) {
   const orig = m.MKB_tex0 || (m.MKB_tex0 = m.floorTex);
   m.floorTex = (x, y, tag) => MKB_floodTex(L0, orig, x, y, tag);
   m.floors = {}; if (L0.flow) L0.flow.tx = -1;
-  MKB_tideAtlas(L0);
+  S.atlas = orig && S.band.length ? { at: new Map() } : null;   // (at: a cell's [x, y, the picture] there: MKB_tideTile)
 }
-/** the theme's own water, painted once into a 16 x 16 tile per tide-band cell: the live tide is drawn from these, so
- *  the water that floods in is the same water the pools were baked with (not a flat tint over the stones) */
-function MKB_tideAtlas(L0) {
-  const S = L0.MKB_fl, orig = L0.map.MKB_tex0, w = L0.w, n = S.band.length; S.atlas = null; if (!orig || !n) return;
-  const cols = Math.ceil(Math.sqrt(n)), cv = E.mkCanvas(cols * 16, Math.ceil(n / cols) * 16), g = E.ctx2d(cv), img = g.createImageData(cv.width, cv.height), d = img.data, at = new Map();
-  S.band.forEach((i, k) => {
-    const tx = (k % cols) * 16, ty = ((k / cols) | 0) * 16, x0 = (i % w) * T16, y0 = ((i / w) | 0) * T16; at.set(i, [tx, ty]);
+/** the theme's own water in cell i of the tide's band, a 16 x 16 tile: the live tide is drawn from these, so the water that floods in is the same water the pools were baked with (not a flat tint over the stones).
+ *  They are painted when one is first seen, with the others of its square of four by four cells: all of a depth's at once took 70 ms of the frame that goes into it. -> [x, y, the picture it is in] */
+function MKB_tideTile(L0, i) {
+  const S = L0.MKB_fl, orig = L0.map.MKB_tex0, w = L0.w, bx = (i % w) & ~3, by = ((i / w) | 0) & ~3, at = S.atlas.at, cv = E.mkCanvas(64, 64), g = E.ctx2d(cv), img = g.createImageData(64, 64), d = img.data;
+  for (let k = 0; k < 16; k++) {
+    const cx = bx + (k & 3), cy = by + (k >> 2), j = cy * w + cx, tx = (k & 3) * 16, ty = (k >> 2) * 16; if (cx >= w || cy >= L0.h || at.has(j) || (j !== i && !(S.own[j] === 1 && S.v[j] >= MKB_FL.low))) continue; at.set(j, [tx, ty, cv]);
     for (let py = 0; py < 16; py++) for (let qx = 0; qx < 16; qx++) {
-      let c = null; try { c = orig(x0 + qx + .5, y0 + py + .5, 'water'); } catch (e) { c = null; }
+      let c = null; try { c = orig(cx * T16 + qx + .5, cy * T16 + py + .5, 'water'); } catch (e) { c = null; }
       if (!c) c = [42, 92, 140];
-      const o = ((ty + py) * cv.width + tx + qx) * 4; d[o] = clamp(c[0], 0, 255); d[o + 1] = clamp(c[1], 0, 255); d[o + 2] = clamp(c[2], 0, 255); d[o + 3] = 255;
+      const o = ((ty + py) * 64 + tx + qx) * 4; d[o] = clamp(c[0], 0, 255); d[o + 1] = clamp(c[1], 0, 255); d[o + 2] = clamp(c[2], 0, 255); d[o + 3] = 255;
     }
-  });
-  g.putImageData(img, 0, 0); S.atlas = { cv, at };
+  }
+  g.putImageData(img, 0, 0); return at.get(i);
 }
 function MKB_edge(L0, cx, cy, lx, ly, other) {   // how far a point in cell (cx, cy) is from the nearest side that borders `other`
   const w = L0.w, i = cy * w + cx; let e = 99;
@@ -954,7 +953,7 @@ function MKB_drawTide(L0, r) {
     if (alpha && (cv.width !== bw || cv.height !== bh)) { cv.width = bw; cv.height = bh; cg._c = null; }
     // a band cell's water tile, laid on the floor by an affine map (exact for these orthographic views), a hair
     // oversized so neighbours overlap instead of leaving seams (they overlap on the scratch canvas, never in alpha)
-    const tile = i => { const t = A && A.at.get(i); if (!t) { px.poly(cg, quad(i), MKB_FL.water); return; } const x0 = (i % w) * T16 - .5, y0 = ((i / w) | 0) * T16 - .5, p0 = r.w(x0, y0), p1 = r.w(x0 + 17, y0), p3 = r.w(x0, y0 + 17); cg.save(); cg.imageSmoothingEnabled = false; cg.transform((p1[0] - p0[0]) / 16, (p1[1] - p0[1]) / 16, (p3[0] - p0[0]) / 16, (p3[1] - p0[1]) / 16, p0[0], p0[1]); cg.drawImage(t[2] || A.cv, t[0], t[1], 16, 16, 0, 0, 16, 16); cg.restore(); };
+    const tile = i => { const t = A && (A.at.get(i) || MKB_tideTile(L0, i)); if (!t) { px.poly(cg, quad(i), MKB_FL.water); return; } const x0 = (i % w) * T16 - .5, y0 = ((i / w) | 0) * T16 - .5, p0 = r.w(x0, y0), p1 = r.w(x0 + 17, y0), p3 = r.w(x0, y0 + 17); cg.save(); cg.imageSmoothingEnabled = false; cg.transform((p1[0] - p0[0]) / 16, (p1[1] - p0[1]) / 16, (p3[0] - p0[0]) / 16, (p3[1] - p0[1]) / 16, p0[0], p0[1]); cg.drawImage(t[2], t[0], t[1], 16, 16, 0, 0, 16, 16); cg.restore(); };
     for (let k = 1; k < 16; k++) {
       const list = groups[k]; if (!list.length || k === 8) continue;
       const water = k < 8, col = water ? MKB_FL.water : MKB_FL.wet, a = water ? (A ? k / 7 * .96 : k / 7 * .72) : (k - 8) / 7 * .34;

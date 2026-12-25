@@ -332,9 +332,10 @@ const TRS_TRUNKS = new Set(['emberdeep:trunk-large-c', 'emberdeep:trunk-small-c'
 /** how far out of the way each cell of a level is: { off(x, y): the steps a detour there adds to the straight way from the landing to the waystone (-1: nobody gets there), at(x, y): the steps from the landing,
  *  calm(x, y): 1, or next to nothing where a boss is fought and in a passage less than five cells wide (only where there is no other place), and nothing in the lanes: the cells the ways go by from each room to the landing and to the waystone,
  *  for whoever runs, hunts or flees there must not run into a chest, seen(x, y): does whoever goes that straight way see what stands there: a line to it from one of its cells, near enough for both to be on the picture,
- *  along(x, y): how far along the way he leaves it for that place, 0 at the landing, 1 at the waystone } */
+ *  along(x, y): how far along the way he leaves it for that place, 0 at the landing, 1 at the waystone }. Every placer asks for it: the last answer is kept until the map or its rooms are others */
 const TRS_SEEN = 130;   // (how near one of its cells must be)
-function TRS_way(L0) {
+function TRS_way(L0) { const v = [L0.map.version, L0.rooms.length, (L0.rooms.extra || []).length].join(), had = L0.TRS_ways; return had && had.v === v ? had.W : (L0.TRS_ways = { v, W: TRS_reckons(L0) }).W; }
+function TRS_reckons(L0) {
   const w = L0.w, a = MKB_bfs(L0, L0.start.x, L0.start.y), b = MKB_bfs(L0, L0.exit.x, L0.exit.y), i = (x, y) => Math.floor(y / T16) * w + Math.floor(x / T16), whole = a[i(L0.exit.x, L0.exit.y)], lane = new Uint8Array(w * L0.h), S = [1, -1, w, -w], path = [];
   const walk = (k, D, step) => { let way = 0; for (let n = 0; n < 999 && D[k] > 0; n++) { step(k); const q = D[k + way] === D[k] - 1 && way ? way : S.find(d => D[k + d] === D[k] - 1); if (!q) break; way = q; k += q; } };   // (from cell k to where D is 0, straight on for as long as that brings him nearer)
   for (const r of L0.rooms.concat(L0.rooms.extra || [])) for (const D of [a, b]) walk(i((r.cx === undefined ? r.x + r.w / 2 : r.cx) * T16 + 8, (r.cy === undefined ? r.y + r.h / 2 : r.cy) * T16 + 8), D, k => { lane[k] = 1; });
@@ -346,11 +347,11 @@ function TRS_way(L0) {
 /** may something of ours, r wide, stand at (x, y): true, or a word that says why not. Open floor under it and on five sides of it at the least, nothing but walls on the others (no drop and no water: whoever
  *  is caught at a lip must find room to come up), off the circles, clear of what is there (but the prop it takes the place of) and of the others' things; what only dresses the floor may lie under it */
 function TRS_room(L0, x, y, r, but = null) {
-  const m = L0.map, cx = Math.floor(x / T16), cy = Math.floor(y / T16), near = (q, d) => Math.hypot(q.x - x, q.y - y) < d;
+  const m = L0.map, cx = Math.floor(x / T16), cy = Math.floor(y / T16), near = (q, d) => HND_within(q.x - x, q.y - y, d);
   let open = 0; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if (m.walkable(cx + i, cy + j)) open++; else if (!(m.cell(cx + i, cy + j) > 0)) return 'lip'; if (!m.walkable(cx, cy) || open < 6) return 'edge';
   if (m.floorTags[cy * L0.w + cx]) return 'floor'; if (near(L0.start, 36 + r) || near(L0.exit, 40 + r) || L0.runes.some(q => near(q, q.r + 3 + r))) return 'circle';
-  if (L0.props.some(p => p !== but && !p.hidden && !(p.z > 0) && near(p, r + 6))) return 'prop'; if (L0.torches.some(b => near(b, r + 9))) return 'light';
-  return L0.things.some(t => !t.dead && !(t.kind === 'TRS_break' && t.p === but) && !(t.kind === 'deco' && !t.solid && !(t.r > 6)) && near(t, r + (t.MKB_big ? 8 : Math.min(t.r || 5, 30)) + 3)) ? 'thing' : true;
+  if (L0.props.some(p => near(p, r + 6) && p !== but && !p.hidden && !(p.z > 0))) return 'prop'; if (L0.torches.some(b => near(b, r + 9))) return 'light';
+  return L0.things.some(t => near(t, r + (t.MKB_big ? 8 : Math.min(t.r || 5, 30)) + 3) && !t.dead && !(t.kind === 'TRS_break' && t.p === but) && !(t.kind === 'deco' && !t.solid && !(t.r > 6))) ? 'thing' : true;
 }
 const TRS_free = (L0, x, y, r, but) => TRS_room(L0, x, y, r, but) === true;
 /** how much of a front that faces f whoever looks at it sees, in the ground view that sees the least of it (iso looks from the south-east, the others from the south): 1 all of it, 0 a side, under 0 a back. Lids,
@@ -373,13 +374,13 @@ function TRS_titled(L0, x, y) { const dx = x - L0.start.x, dy = y - L0.start.y; 
 /** what a place at (x, y) is worth to whoever goes by: whole where he sees it (seen: TRS_way's), a third where he does not or where the title is over it as he lands, next to nothing where it stands behind something */
 const TRS_shows = (L0, x, y, seen) => (seen(x, y) ? 1 : .35) * (TRS_titled(L0, x, y) ? .35 : 1) * (TRS_behind(L0, x, y) ? .06 : 1);
 /** a place for one of ours with its back to a wall, or out on the floor, its front to the eye, where a depth has no wall for it: [x, y, facing], the likeliest of `tries` by score(x, y) and by how it shows;
- *  null where there is none */
-function TRS_nook(L0, R, r, score, seen, tries = 260) {
+ *  null where there is none. must(x, y): what has to hold there besides, asked of no more places than it takes. (What costs most is asked last, of a place that would be the best of them) */
+function TRS_nook(L0, R, r, score, seen, tries = 260, must = null) {
   let best = null, bs = 0; const m = L0.map;
   for (let k = 0; k < tries; k++) {
     const cx = R.int(2, L0.w - 3), cy = R.int(2, L0.h - 3), side = R.int(0, 3), turn = R(), [nx, ny] = [[0, -1], [-1, 0], [1, 0], [0, 1]][side]; if (!m.walkable(cx, cy) || !m.walkable(cx - nx, cy - ny)) continue;
     const wall = m.cell(cx + nx, cy + ny) > 0, x = (cx + .5) * T16 + (wall ? nx * 1.5 : 0), y = (cy + .5) * T16 + (wall ? ny * 1.5 : 0), f = !wall ? 1.05 + (turn - .5) * .8 : ny ? Math.atan2(-ny, 0) + (turn - .5) * .5 : nx < 0 ? turn * .5 : Math.PI - turn * .5;   // (by a wall to the east or the west it is turned a little toward the south)
-    let s = score(x, y) * (!wall ? .14 : ny < 0 || nx < 0 ? 1 : nx > 0 ? .3 : .12); if (s <= bs) continue; s *= TRS_shows(L0, x, y, seen); if (s <= bs || !TRS_ahead(L0, x, y, f) || !TRS_free(L0, x, y, r)) continue; bs = s; best = [x, y, f];
+    let s = score(x, y) * (!wall ? .14 : ny < 0 || nx < 0 ? 1 : nx > 0 ? .3 : .12); if (s <= bs || (must && !must(x, y)) || s * (seen(x, y) ? 1 : .35) * (TRS_titled(L0, x, y) ? .35 : 1) <= bs * .999) continue; s *= TRS_shows(L0, x, y, seen); if (s <= bs || !TRS_ahead(L0, x, y, f) || !TRS_free(L0, x, y, r)) continue; bs = s; best = [x, y, f];
   }
   return best;
 }
@@ -407,7 +408,7 @@ def('placers', 'chests', { dressed: true, place(L0, R) {
   const shown = (x, y) => W.seen(x, y) && !TRS_behind(L0, x, y) && !TRS_titled(L0, x, y), drawn = must => trunks.map(([s, p]) => [s * like(p.x, p.y), p]).sort((a, b) => b[0] - a[0]).some(([s, p]) => {
     if (s <= .3 || p.hidden || !far(p.x, p.y) || (must && !shown(p.x, p.y))) return false; const f = TRS_front(L0, p, true), [x, y] = TRS_clear(L0, p.x, p.y, f);
     return TRS_eye(f) > -.45 && TRS_free(L0, x, y, 6, p) && TRS_solidAt(L0, x, y) && !!add(x, y, f, 1, p);
-  }), ours = must => { const at = TRS_nook(L0, R, 7, (x, y) => (far(x, y) && !(must && !shown(x, y)) ? like(x, y) * W.calm(x, y) : 0), W.seen, 600); if (at && TRS_solidAt(L0, at[0], at[1])) add(at[0], at[1], at[2], 1); };
+  }), ours = must => { const at = TRS_nook(L0, R, 7, (x, y) => (far(x, y) ? like(x, y) * W.calm(x, y) : 0), W.seen, 600, must ? shown : null); if (at && TRS_solidAt(L0, at[0], at[1])) add(at[0], at[1], at[2], 1); };
   for (let k = 0; put.length < n && k < 7; k++) { const must = k < 3 && !put.some(q => shown(q[0], q[1])); if (!drawn(must)) ours(must); }   // (must: one at the least of a depth's can be seen by whoever goes straight through it, so that something calls him off his way)
   S.all = S.chests.length;
 } });

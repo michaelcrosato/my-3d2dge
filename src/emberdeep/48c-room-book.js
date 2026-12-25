@@ -52,12 +52,14 @@ E.addAssets({ set: 'rmb', format: 1, shapes: {
 } });
 
 /* ---------- how a room is dug and dressed ---------- */
-/** the paving of a room made by hand, in the colours of the place: slabs laid in rows, their joints, a border along its walls. base(x, y): the theme's own floor there */
+/** the paving of a room made by hand, in the colours of the place: slabs laid in rows, their joints, a border along its walls. base(x, y): the theme's own floor there. A slab has the colour of that under its middle, asked for once a slab (kept
+ *  till the map changes): this is painted a pixel at a time */
 function RMB_paves(L0, x, y, base) {
-  const W = L0.w, tg = L0.map.floorTags, cx = Math.floor(x / 16), cy = Math.floor(y / 16), i = cy * W + cx, on = j => tg[j] === 'slabs' || tg[j] === 'runner' || tg[j] === 'bridge' || tg[j] === 'pit', lx = x - cx * 16, ly = y - cy * 16;
-  const e = Math.min(on(i - 1) ? 99 : lx, on(i + 1) ? 99 : 16 - lx, on(i - W) ? 99 : ly, on(i + W) ? 99 : 16 - ly), s = cy & 1 ? 8 : 0, k0 = Math.floor((x + s) / 16), u = x + s - k0 * 16, k = E.hash2(k0, cy), c = base(k0 * 16 + 8 - s, cy * 16 + 8) || [84, 78, 92], b = base(x, y) || c;
+  const W = L0.w, m = L0.map, tg = m.floorTags, cx = Math.floor(x / 16), cy = Math.floor(y / 16), i = cy * W + cx, on = j => tg[j] === 'slabs' || tg[j] === 'runner' || tg[j] === 'bridge' || tg[j] === 'pit', lx = x - cx * 16, ly = y - cy * 16;
+  const e = Math.min(on(i - 1) ? 99 : lx, on(i + 1) ? 99 : 16 - lx, on(i - W) ? 99 : ly, on(i + W) ? 99 : 16 - ly), s = cy & 1 ? 8 : 0, k0 = Math.floor((x + s) / 16), u = x + s - k0 * 16, k = E.hash2(k0, cy), S = L0.RMB_slabs && L0.RMB_slabs.v === m.version ? L0.RMB_slabs : (L0.RMB_slabs = { v: m.version, at: new Map() }), id = k0 + 4096 * cy;
+  let c = S.at.get(id); if (!c) S.at.set(id, c = (base(k0 * 16 + 8 - s, cy * 16 + 8) || [84, 78, 92]).slice()); const b = base(x, y) || c;
   let q = .8 + .26 * k; if (e < 3) q *= .74; else if (e < 4) q *= .5; else if (u < .9 || ly < .9) q *= .56; else if (u < 1.9 || ly < 1.9) q *= 1.14; else if (u > 15 || ly > 15) q *= .84;
-  return [0, 1, 2].map(n => (c[n] * .62 + b[n] * .38) * q).concat(b.length > 3 ? [b[3]] : []);
+  const to = [(c[0] * .62 + b[0] * .38) * q, (c[1] * .62 + b[1] * .38) * q, (c[2] * .62 + b[2] * .38) * q]; if (b.length > 3) to.push(b[3]); return to;
 }
 const RMB_light = (L0, k = 1) => ({ kind: L0.theme.torch || 'brazier' /* not words */, color: L0.theme.light || '#ff9a4a', radius: (L0.theme.lightR || 124) * .8 * k, i: (L0.theme.lightI || 1.25) * .9 });
 Object.assign(RMS_LETTERS, {

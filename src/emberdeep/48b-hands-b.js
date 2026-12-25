@@ -506,13 +506,17 @@ def('moves', 'skid_down', { word: 'hnbSkid', state: { hnbSkid: .3 }, secs: .25, 
  *  brake: how it is slowed there; away: how far it has to have been for that; push: how far it runs on what he gives it, and spent: how it slows then; step: how far off it he steps down */
 const HNB_CT = { hop: .3, acc: 260, turn: 135, drag: 26, stop: 6, long: 9, wide: 5.4, low: 3.5, high: 12, seat: 2.6, feet: 5, gap: .3, reach: 30, fling: 190, heavy: 2.6, thrown: 60, leap: 62, clear: 13, flat: .2, sits: 1, run: 5, rest: .6, cool: 3, brake: 420, away: 160, push: 2800, spent: 120, step: 34 };
 const HNB_DIR = [[1, 0], [0, 1], [-1, 0], [0, -1]], HNB_ang = d => d * Math.PI / 2 - (d === 3 ? TAU : 0);
-/** the cell a cart in cell i comes to in direction d (0 +x, 1 +y, 2 -x, 3 -y), or -1: no rail goes on there, or something solid stands on it */
-function HNB_railOn(L0, i, d) {
+/** does nothing solid stand on the rail of cell j. things, props: whoever asks for many hands it those that can */
+function HNB_railFree(L0, j, things = L0.things, props = L0.props) {
+  const [x, y] = HNB_mid(L0.map.w, j); return !(things.some(t => t.solid && !t.dead && !t.rider && t.kind !== 'HNB_cart' && Math.abs(t.x - x) < 8 + (t.r || 5) * .7 && Math.abs(t.y - y) < 8 + (t.r || 5) * .7) || props.some(p => p.r > 2 && !(p.z > 0) && HND_within(p.x - x, p.y - y, p.r + 4)));
+}
+/** the cell a cart in cell i comes to in direction d (0 +x, 1 +y, 2 -x, 3 -y), or -1: no rail goes on there, or something solid stands on it. free: HNB_railFree, or whoever keeps its answers (HNB_carts asks for every rail of a depth) */
+function HNB_railOn(L0, i, d, free = HNB_railFree) {
   const W = L0.map.w, w = L0._wrd, j = i + HNB_DIR[d][0] + HNB_DIR[d][1] * W, ax = d & 1 ? 2 : 1; if (!w || !(w[i] & ax) || !(w[j] & ax) || L0.map.floorTags[j] !== 'rail' || !L0.map.walkable(j % W, (j / W) | 0)) return -1;
-  const [x, y] = HNB_mid(W, j); return L0.things.some(t => t.solid && !t.dead && !t.rider && t.kind !== 'HNB_cart' && Math.abs(t.x - x) < 8 + (t.r || 5) * .7 && Math.abs(t.y - y) < 8 + (t.r || 5) * .7) || L0.props.some(p => p.r > 2 && !(p.z > 0) && Math.hypot(p.x - x, p.y - y) < p.r + 4) ? -1 : j;
+  return free(L0, j) ? j : -1;
 }
 /** how many cells it goes on for, straight ahead */
-function HNB_railRun(L0, i, d) { let n = 0; for (let j = HNB_railOn(L0, i, d); j >= 0 && n < 99; j = HNB_railOn(L0, j, d)) n++; return n; }
+function HNB_railRun(L0, i, d, free) { let n = 0; for (let j = HNB_railOn(L0, i, d, free); j >= 0 && n < 99; j = HNB_railOn(L0, j, d, free)) n++; return n; }
 /** the ways a cart at cell i can start, the one hero h means first: where he pushes, else the longer run */
 function HNB_railWays(L0, i, h) {
   const s = h ? MOV_stick(h) : [0, 0], l = Math.hypot(s[0], s[1]), D = [0, 1, 2, 3].filter(d => HNB_railOn(L0, i, d) >= 0).map(d => [d, l > .3 ? (s[0] * HNB_DIR[d][0] + s[1] * HNB_DIR[d][1]) / l * 99 : HNB_railRun(L0, i, d)]); return D.sort((a, b) => b[1] - a[1]).map(q => q[0]);
@@ -675,9 +679,10 @@ const HNB_away = t => { t.hidden = true; t.solid = false; };
 /** set out: each of the mine's carts on its own rails where the ride from it is a long one, one of them as near the way as can be; and what stands at the end of a line that ends in the open */
 function HNB_carts(L0, R) {
   const m = L0.map, W = m.w; if (!L0._wrd) return; const old = L0.things.filter(t => t.kind === 'deco' && t.deco === 'cart' && !t.dead && !t.hidden), rails = [], K = HNB_CT; for (const t of old) HNB_away(t);
-  for (let i = 0; i < L0._wrd.length; i++) if (L0._wrd[i]) { if (L0._wrr && L0._wrr[i]) continue; const n = Math.max(...[0, 1, 2, 3].map(d => HNB_railRun(L0, i, d))); if (n >= K.run) rails.push([i, n]); } if (!rails.length) return;   // (a ring is kept clear for whoever rides it round)
-  const way = [...HNB_way(L0)].map(i => HNB_mid(W, i)), far = i => { const [x, y] = HNB_mid(W, i); return way.reduce((a, q) => Math.min(a, Math.hypot(q[0] - x, q[1] - y)), 1e9); }, taken = [], n = clamp(old.length, 1, 5);
-  const free = i => { const [x, y] = HNB_mid(W, i); return !taken.some(q => Math.hypot(q[0] - x, q[1] - y) < 90) && Math.hypot(x - L0.start.x, y - L0.start.y) > 44 && !L0.things.some(t => !t.dead && !t.hidden && t.kind !== 'mapmark' && Math.hypot(t.x - x, t.y - y) < 13 + (t.r || 0)) && HNB_DIR.some(([a, b]) => [1, -1].every(k => m.walkable((i % W) + (b ? k : 0), ((i / W) | 0) + (a ? k : 0)))); };
+  const kept = new Int8Array(L0._wrd.length), solid = L0.things.filter(t => t.solid), wide = L0.props.filter(p => p.r > 2), stands = (L1, j) => (kept[j] || (kept[j] = HNB_railFree(L1, j, solid, wide) ? 1 : -1)) > 0;   // (nothing that is put here stands on a rail but carts, which do not count)
+  for (let i = 0; i < L0._wrd.length; i++) if (L0._wrd[i]) { if (L0._wrr && L0._wrr[i]) continue; const n = Math.max(...[0, 1, 2, 3].map(d => HNB_railRun(L0, i, d, stands))); if (n >= K.run) rails.push([i, n]); } if (!rails.length) return;   // (a ring is kept clear for whoever rides it round)
+  const way = [...HNB_way(L0)].map(i => HNB_mid(W, i)), far = i => { const [x, y] = HNB_mid(W, i); return HND_nearest(way, x, y); }, taken = [], n = clamp(old.length, 1, 5);
+  const free = i => { const [x, y] = HNB_mid(W, i); return !taken.some(q => HND_within(q[0] - x, q[1] - y, 90)) && Math.hypot(x - L0.start.x, y - L0.start.y) > 44 && !L0.things.some(t => HND_within(t.x - x, t.y - y, 13 + (t.r || 0)) && !t.dead && !t.hidden && t.kind !== 'mapmark') && HNB_DIR.some(([a, b]) => [1, -1].every(k => m.walkable((i % W) + (b ? k : 0), ((i / W) | 0) + (a ? k : 0)))); };
   const at = L0.plan && L0.plan.station, own = at ? Math.floor(at[1]) * W + Math.floor(at[0]) : -1;   // (a line with a station has a cart standing at it: 52-layouts.js)
   for (let k = 0; k < n; k++) {
     let best = !k && own >= 0 && L0._wrd[own] && free(own) ? own : null, bs = -1e9; if (best === null) for (const [i, run] of rails) { if (!free(i)) continue; const s = Math.min(run, 16) * (k ? 1 : .8) - (k ? 0 : far(i) / 9) + R() * 3; if (s > bs) { bs = s; best = i; } } if (best === null) break; const [x, y] = HNB_mid(W, best); taken.push([x, y]);
@@ -818,9 +823,10 @@ def('foeActs', 'caged', { rank: 3, noMind: true, noPush: true, placed: true, upd
 /** set out: of the chains that hang about a level (crypt, forge, clockworks, ossuary; a hoist's in the mine) some come down to where he can reach them, over open floor, and some of the cages hang from a ring he can strike; one of either near the way */
 function HNB_hangs(L0, R) {
   const m = L0.map, W = m.w, old = L0.things.filter(t => t.kind === 'deco' && t.deco === 'chain' && !t.dead && !t.hidden), hoist = L0.rec.theme === 'mine'; if (!old.length && !hoist) return; const caged = old.filter(t => t.cage).length, plain = old.length - caged;
-  const way = [...HNB_way(L0)].map(i => HNB_mid(W, i)), far = (x, y) => way.reduce((a, q) => Math.min(a, Math.hypot(q[0] - x, q[1] - y)), 1e9), put = [];
-  const clear = (x, y, r1, r2) => { for (let d = 8; d <= r1; d += 9) for (let k = 0; k < 12; k++) { const X = x + Math.cos(k * TAU / 12) * d, Y = y + Math.sin(k * TAU / 12) * d, i = Math.floor(Y / T16) * W + Math.floor(X / T16); if (!m.walkable(Math.floor(X / T16), Math.floor(Y / T16)) || (m.floorTags[i] && m.floorTags[i] !== 'rune')) return false; }
-    return !L0.things.some(t => !t.dead && !t.hidden && t.kind !== 'mapmark' && !(t.kind === 'deco' && !t.solid) && Math.hypot(t.x - x, t.y - y) < r2 + (t.r || 0)) && !L0.props.some(p => p.r > 0 && Math.hypot(p.x - x, p.y - y) < r2 + p.r) && !(L0.torches || []).some(p => Math.hypot(p.x - x, p.y - y) < r2 + 4) && !put.some(p => Math.hypot(p[0] - x, p[1] - y) < 80) && Math.hypot(x - L0.start.x, y - L0.start.y) > 70 && (!L0.exit || Math.hypot(x - L0.exit.x, y - L0.exit.y) > 60); };
+  const way = [...HNB_way(L0)].map(i => HNB_mid(W, i)), far = (x, y) => HND_nearest(way, x, y), put = [], bare = new Uint8Array(W * m.h), rings = {}; for (let i = 0; i < bare.length; i++) bare[i] = m.walkable(i % W, (i / W) | 0) && (!m.floorTags[i] || m.floorTags[i] === 'rune') ? 1 : 0;
+  const ring = r1 => { const o = []; for (let d = 8; d <= r1; d += 9) for (let k = 0; k < 12; k++) o.unshift(Math.cos(k * TAU / 12) * d, Math.sin(k * TAU / 12) * d); return (rings[r1] = o); };   // (where the floor is asked about a place, x and y by turns: every 9 out to r1, the furthest first, for that is where most of them end)
+  const clear = (x, y, r1, r2) => { const o = rings[r1] || ring(r1); for (let k = 0; k < o.length; k += 2) { const cx = Math.floor((x + o[k]) / T16), cy = Math.floor((y + o[k + 1]) / T16); if (cx < 0 || cy < 0 || cx >= W || cy >= m.h || !bare[cy * W + cx]) return false; }
+    return Math.hypot(x - L0.start.x, y - L0.start.y) > 70 && (!L0.exit || Math.hypot(x - L0.exit.x, y - L0.exit.y) > 60) && !put.some(p => HND_within(p[0] - x, p[1] - y, 80)) && !(L0.torches || []).some(p => HND_within(p.x - x, p.y - y, r2 + 4)) && !L0.props.some(p => p.r > 0 && HND_within(p.x - x, p.y - y, r2 + p.r)) && !L0.things.some(t => HND_within(t.x - x, t.y - y, r2 + (t.r || 0)) && !t.dead && !t.hidden && t.kind !== 'mapmark' && !(t.kind === 'deco' && !t.solid)); };
   const spots = []; for (let cy = 2; cy < m.h - 2; cy++) for (let cx = 2; cx < W - 2; cx++) if (m.walkable(cx, cy) && (cx + cy) % 2 === 0) spots.push([(cx + .5) * T16, (cy + .5) * T16]); R.shuffle(spots); for (const p of spots) p.push(far(p[0], p[1]));
   const next = (near, r1, r2) => { let best = null, n = 0; const L1 = near ? spots.slice().sort((a, b) => a[2] - b[2]) : spots; for (const p of L1) { if (!clear(p[0], p[1], r1, r2)) continue; if (!near) return p; if (!best || Math.abs(p[2] - 40) < Math.abs(best[2] - 40)) best = p; if (++n > 40) break; } return best; };
   const tint = t => (t && t.color) || '#5a5866';

@@ -388,17 +388,21 @@ function RST_groups() {
   const flown = new Set(((ED.L && ED.L.BAN) || []).map(t => t.pack)), M = new Map(); for (const m of ED.foes) if (m.pack && m.alive && !m.boss && !flown.has(m.pack)) (M.get(m.pack) || M.set(m.pack, []).get(m.pack)).push(m); const all = [...M.values()].filter(a => a.length > 2 && a.every(m => !m.act && m.elite < 2 && !m.arch.noPack && !m.arch.takedown && (m.build === 'rig' || m.build === 'blob' || m.build === 'crawler')) && !led(a));
   for (const g of all) { const [x, y] = RST_mid(g); g.cage = cages.find(q => Math.hypot(q.x - x, q.y - y) < 60) || null; } return all;
 }
-/** what stands on the floor of a depth, by squares of 64 (o.of), so that a place is asked for what is near it alone: some thousand places are looked at for a depth's packs. Taken anew for each camp: the one before has put down its own */
+/** what stands on the floor of a depth, by squares of 64 (o.of), so that a place is asked for what is near it alone: some thousand places are looked at for a depth's packs. Taken anew for each camp: the one before has put down its own.
+ *  floor: of each cell, 0 nobody can be there (botWalkable), 1 he can, 2 it is bare as well: read once for all of them, or when the map has changed; crowd: every foe that lives, where it was put and its pack */
 function RST_obstacles(L0) {
   const of = new Map(), put = (x, y, r) => { const k = Math.floor(x / 64) + 1000 * Math.floor(y / 64); (of.get(k) || of.set(k, []).get(k)).push([x, y, r]); };
   for (const p of L0.props) if (!p.hidden && !p.rst && !(p.z > 0)) put(p.x, p.y, 6); for (const b of L0.torches) put(b.x, b.y, 8); for (const t of L0.things) if (!t.dead && t.kind !== 'TRS_break' && t.kind !== 'HNB_cage' && !(t.kind === 'deco' && !t.solid)) put(t.x, t.y, Math.min(t.r || 5, 30) + 2);
-  RST_of(L0).of = of; L0.RST.risks = L0.things.filter(t => !t.dead && Object.hasOwn(RST_RISKS, t.kind)); L0.RST.kegs = L0.things.filter(t => t.kind === 'keg' && !t.dead); L0.RST.hoard = L0.TRS ? L0.TRS.chests.filter(t => !t.st) : [];
+  const m = L0.map, S = RST_of(L0); if (S.floorV !== m.version) { const F = S.floor = new Uint8Array(m.w * m.h); S.floorV = m.version; for (let i = 0; i < F.length; i++) F[i] = !botWalkable(L0, (i % m.w + .5) * T16, (((i / m.w) | 0) + .5) * T16) ? 0 : m.floorTags[i] ? 1 : 2; }
+  L0.RST.of = of; L0.RST.crowd = ED.foes.filter(u => u.alive).map(u => [...RST_from(u), u.pack]); L0.RST.risks = L0.things.filter(t => !t.dead && Object.hasOwn(RST_RISKS, t.kind)); L0.RST.kegs = L0.things.filter(t => t.kind === 'keg' && !t.dead); L0.RST.hoard = L0.TRS ? L0.TRS.chests.filter(t => !t.st) : [];
 }
+/** what RST_obstacles' floor says of (x, y): 0 to 2 */
+const RST_floor = (L0, x, y) => { const m = L0.map, cx = Math.floor(x / T16), cy = Math.floor(y / T16); return cx < 0 || cy < 0 || cx >= m.w || cy >= m.h ? 0 : L0.RST.floor[cy * m.w + cx]; };
 /** may a body of ours be at (x, y), r wide: floor under it, and nothing on that */
 function RST_free(L0, x, y, r) {
-  if (L0.map.floorTags[Math.floor(y / T16) * L0.w + Math.floor(x / T16)]) return false; const of = L0.RST.of, a = Math.floor((x - 40) / 64), b = Math.floor((x + 40) / 64), c = Math.floor((y - 40) / 64), d = Math.floor((y + 40) / 64);
+  if (RST_floor(L0, x, y) < 2 || !RST_floor(L0, x + r, y) || !RST_floor(L0, x - r, y) || !RST_floor(L0, x, y + r) || !RST_floor(L0, x, y - r)) return false; const of = L0.RST.of, a = Math.floor((x - 40) / 64), b = Math.floor((x + 40) / 64), c = Math.floor((y - 40) / 64), d = Math.floor((y + 40) / 64);
   for (let j = c; j <= d; j++) for (let i = a; i <= b; i++) { const l = of.get(i + 1000 * j); if (l) for (const q of l) { const dx = q[0] - x, dy = q[1] - y, R0 = r + q[2]; if (dx * dx + dy * dy < R0 * R0) return false; } }
-  return botWalkable(L0, x, y) && botWalkable(L0, x + r, y) && botWalkable(L0, x - r, y) && botWalkable(L0, x, y + r) && botWalkable(L0, x, y - r);
+  return true;
 }
 /** where one of pack P may be, as near as can be to so far (d) from its middle at angle a: on open floor, nobody else of the pack there, nothing that throws, burns or draws whoever stands on it; [x, y], or null */
 function RST_near(L0, P, a, d, r = 5) {
@@ -412,15 +416,15 @@ function RST_open(L0, x, y, R0 = 31) { let n = 0, no = 0; for (const [d, k] of [
 const RST_from = m => m.MON_from || [m.x, m.y], RST_mid = g => { let x = 0, y = 0; for (const m of g) { const [a, b] = RST_from(m); x += a; y += b; } return [x / g.length, y / g.length]; };
 /** what (x, y) is worth to pack g for its rest, 0 for nothing: near the way and seen from it, off his landing and the exit, nobody else's, in nobody's shadow. least: what it must be worth to be asked for further (the dear questions come last) */
 function RST_worth(L0, g, W, x, y, least = 0) {
-  if (!botWalkable(L0, x, y) || Math.hypot(x - L0.start.x, y - L0.start.y) < RST.off || Math.hypot(x - L0.exit.x, y - L0.exit.y) < 84) return 0; const off = W.off(x, y); if (off < 0 || L0.RST.packs.some(P => Math.hypot(P.x - x, P.y - y) < 110)) return 0;
-  const rich = L0.RST.hoard.some(t => { const d = Math.hypot(t.x - x, t.y - y); return d > 34 && d < 96; }) ? 1.4 : 1;   // (a chest beside them: something to be quiet for)
-  let s = rich * 1.2 * (off < 3 ? .35 : off < 11 ? 1 : .6); if (s <= least) return 0; let near = 140 * 140; for (const m of ED.foes) if (m.alive && m.pack !== g[0].pack) { const [a, b] = RST_from(m), d = (a - x) * (a - x) + (b - y) * (b - y); if (d < near) near = d; }
+  if (!RST_floor(L0, x, y) || HND_within(x - L0.start.x, y - L0.start.y, RST.off) || HND_within(x - L0.exit.x, y - L0.exit.y, 84)) return 0; const off = W.off(x, y); if (off < 0 || L0.RST.packs.some(P => HND_within(P.x - x, P.y - y, 110))) return 0;
+  const rich = L0.RST.hoard.some(t => HND_within(t.x - x, t.y - y, 96) && Math.hypot(t.x - x, t.y - y) > 34) ? 1.4 : 1;   // (a chest beside them: something to be quiet for)
+  let s = rich * 1.2 * (off < 3 ? .35 : off < 11 ? 1 : .6); if (s <= least) return 0; let near = 140 * 140; for (const q of L0.RST.crowd) if (q[2] !== g[0].pack) { const d = (q[0] - x) * (q[0] - x) + (q[1] - y) * (q[1] - y); if (d < near) near = d; }
   s = s / 1.2 * clamp(Math.sqrt(near) / 90, .15, 1.2); if (s <= least) return 0; s *= RST_shown(W, x, y); if (s <= least) return 0; if (!W.seen(x, y)) s *= .3; if (s <= least) return 0; return TRS_behind(L0, x, y) ? s * .15 : s;
 }
 /** how well one who runs in along the way gets to see a camp at (x, y), .3 to 1: the depth's title stands over what is ahead of him for his first six seconds, the map in the corner (the eye is to the south-east of him in one view,
  *  to the south in the others: TRS_titled, 54-treasure.js, for one who stands in his landing) */
 function RST_shown(W, x, y) {
-  let n = 0, t = 0; for (let i = 0; i < Math.min(32, W.path.length); i++) { const dx = x - W.path[i][0], dy = y - W.path[i][1], d = Math.hypot(dx, dy); if (d < 70 || d > 190) continue; n++; if ((dx + dy > -190 && dx + dy < -32 && Math.abs(dx - dy) < 150) || (dy > -100 && dy < -16 && Math.abs(dx) < 90)) t++; } return n ? 1 - .7 * t / n : 1;
+  let n = 0, t = 0; for (let i = 0; i < Math.min(32, W.path.length); i++) { const dx = x - W.path[i][0], dy = y - W.path[i][1], d = dx * dx + dy * dy; if (d < 70 * 70 || d > 190 * 190) continue; n++; if ((dx + dy > -190 && dx + dy < -32 && Math.abs(dx - dy) < 150) || (dy > -100 && dy < -16 && Math.abs(dx) < 90)) t++; } return n ? 1 - .7 * t / n : 1;
 }
 /** is (x, y) where he who goes straight to the waystone has it well on his picture: a line to it from a cell of his way within 105 (a desktop's half picture is some 120 wide) */
 const RST_met = (L0, W, x, y) => W.off(x, y) < 11 && W.path.some(([a, b]) => Math.hypot(a - x, b - y) < 105 && L0.map.los(a, b, x, y));
@@ -528,7 +532,7 @@ def('camps', 'roost', { share: 9, may: g => g.every(m => m.kind === 'bat'), lay(
   g.forEach((m, i) => RST_put(P, m, 'hangs', w.x + w.dx * 10 * i, w.y + w.dy * 10 * i, w.f, Math.min(w.h - 7, 30) - (i % 2) * 4)); return true;
 } });
 /** pack g is laid to rest: the kind of camp by weight among those it may have, the next where there is no place for one */
-function RST_lays(L0, R, g, W, only) { RST_obstacles(L0); if (g.cage) only = 'fire' /* not words */; const all = Object.entries(REG.camps).filter(([id, C]) => (!only || id === only) && C.may(g)); let done = false; while (all.length && !done) { let q = R() * all.reduce((s, [, C]) => s + C.share, 0), i = 0; while (i < all.length - 1 && (q -= all[i][1].share) > 0) i++; done = !!all[i][1].lay(L0, R, g, W); all.splice(i, 1); } L0.RST.of = L0.RST.risks = L0.RST.kegs = L0.RST.hoard = null; if (done) RST_stills(L0.RST.packs[L0.RST.packs.length - 1]); return done; }
+function RST_lays(L0, R, g, W, only) { RST_obstacles(L0); if (g.cage) only = 'fire' /* not words */; const all = Object.entries(REG.camps).filter(([id, C]) => (!only || id === only) && C.may(g)); let done = false; while (all.length && !done) { let q = R() * all.reduce((s, [, C]) => s + C.share, 0), i = 0; while (i < all.length - 1 && (q -= all[i][1].share) > 0) i++; done = !!all[i][1].lay(L0, R, g, W); all.splice(i, 1); } L0.RST.of = L0.RST.crowd = L0.RST.risks = L0.RST.kegs = L0.RST.hoard = null; if (done) RST_stills(L0.RST.packs[L0.RST.packs.length - 1]); return done; }
 def('placers', 'rest', { dressed: true, last: true, place(L0, R) {
   if (!L0.exit || !(TUNE.restShare > 0)) return; const W = TRS_way(L0), all = RST_groups(), depth = L0.depth || 1, told = L0.rec && L0.rec.rest; let n = Math.floor(new Set(ED.foes.map(m => m.pack).filter(Boolean)).size * TUNE.restShare + R()); if (depth < 3) n = Math.max(1, n); if (told !== undefined) n = told;
   const early = g => { const [x, y] = RST_mid(g), o = W.off(x, y); return o < 0 ? 9 : W.along(x, y) + (o > 16 ? 1 : o * .01) + .35 * (1 - RST_shown(W, x, y)); };

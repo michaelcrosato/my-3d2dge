@@ -75,12 +75,12 @@ function MKA_prepPits(L0, some) {   // (some: a few cells changed in play, 17-ha
   if (n === (L0.mkaPit || 0) && sig === (L0._mkaSig || 0)) return;
   const was = L0.mkaPit; L0.mkaPit = n; L0._mkaSig = sig; L0.mkaPitVer = (L0.mkaPitVer || 0) + 1; if (some && was && n) { L0.mkaGlows = L0.mkaGlows.filter(q => MKA_pitAt(L0, q.x, q.y)); return; }
   L0.mkaOwnVoid = n ? MKA_ownVoid(L0) : false;
-  // embers glow far below the widest parts of the dark
-  L0.mkaGlows = [];
+  // embers glow far below the widest parts of the dark, one to a square of seven cells (lit: those round one that glows already)
+  L0.mkaGlows = []; const lit = new Uint8Array(T.length);
   for (let i = 0; i < T.length; i++) {
-    const x = i % W, y = (i / W) | 0; if (!MKA_pit(L0, x, y) || !MKA_D4.every(([dx, dy]) => MKA_pit(L0, x + dx, y + dy))) continue;
-    const X = MKA_cc(x), Y = MKA_cc(y); if (L0.mkaGlows.some(q => Math.abs(q.x - X) < 56 && Math.abs(q.y - Y) < 56)) continue;
-    L0.mkaGlows.push({ x: X, y: Y, ph: E.hash2(x, y) * 9 });
+    const x = i % W, y = (i / W) | 0; if (lit[i] || !MKA_pit(L0, x, y) || !MKA_D4.every(([dx, dy]) => MKA_pit(L0, x + dx, y + dy))) continue;
+    for (let b = Math.max(0, y - 3); b <= y + 3; b++) lit.fill(1, Math.min(T.length, b * W + Math.max(0, x - 3)), Math.min(T.length, b * W + Math.min(W - 1, x + 3) + 1));
+    L0.mkaGlows.push({ x: MKA_cc(x), y: MKA_cc(y), ph: E.hash2(x, y) * 9 });
   }
   // the map draws the abyss first, then its floor over it (the floor's pit cells are empty)
   if (n && !m._mkaAbyss) { m._mkaAbyss = true; const base = m.drawFloor; m.drawFloor = function (r) { if (MKA_under(L0)) MKA_abyss(L0, r); return base.call(this, r); }; }

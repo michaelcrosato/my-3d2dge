@@ -7,6 +7,8 @@
 // they did, it is the same.
 //   node tools/hands/levels.mjs --write   writes levels.txt anew (after a change that means to move a level, or adds a
 //                                         placer: look at the difference git shows, and say in the report what moved)
+//   node tools/hands/levels.mjs --time    what each placer takes to find its places, depth by depth, in ms (the best of four visits, the machine warm: a first
+//                                         visit in a browser takes some twice as long). For whoever changes a search; nothing is checked, a time is the machine's
 import vm from 'node:vm';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -28,6 +30,12 @@ function read(L) {
 /** the first visit of depth d, as it is entered: with nothing placed, or as it is played (the page's Math.random begins anew for each: a few bats of depth 14 stand where it says) */
 const seeds = d => vm.runInContext(`{ let s = ${d} * 7919 >>> 0; Math.random = () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }`, G.page.window);
 const visit = async (d, bare) => { seeds(d); X.MOV.noPlace = bare; H.HND.keep = !bare; ED.hero.visits = {}; got = null; X.game.go('level', { depth: d }, { fade: 0 }); await G.until(() => got, 30); return got; };
+if (process.argv.includes('--time')) {
+  const T = {}, ids = Object.keys(X.REG.placers), rows = []; for (const id of ids) { const S = X.REG.placers[id], place = S.place; if (place) S.place = function (...a) { const t = performance.now(); try { return place.apply(this, a); } finally { T[id] = (T[id] || 0) + performance.now() - t; } }; }
+  for (let k = 0; k < 5; k++) for (let d = 1; d <= 15; d++) { for (const id of ids) T[id] = 0; await visit(d, false); if (k) for (const id of ids) { const r = rows[d] || (rows[d] = {}); r[id] = Math.min(r[id] === undefined ? 1e9 : r[id], T[id]); } }
+  const dear = ids.filter(id => rows.some(r => r && r[id] >= 1)), cell = v => (v >= .05 ? v.toFixed(1) : '.').padStart(9); note('depth' + 'all'.padStart(9) + dear.map(id => id.padStart(9)).join(''));
+  for (let d = 1; d <= 15; d++) note(String(d).padEnd(5) + cell(ids.reduce((n, id) => n + rows[d][id], 0)) + dear.map(id => cell(rows[d][id])).join('')); done();
+}
 const mix = q => `${q.rec.theme} ${q.rec.layout} ${q.rec.mechs.join('+')} ${q.rec.boss || '-'} seed ${q.rec.seed}`;
 
 const lines = [HEAD], moved = [];
