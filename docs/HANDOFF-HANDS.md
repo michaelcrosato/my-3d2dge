@@ -33,7 +33,8 @@ carried, the blade driven into a rune, the sluice, every ailment seen on the bod
 **What it costs** (`tools/bench.mjs`, this against 0.186.0, one run on a desktop, 2026-12-24): the middle frame in the town 3.2 to 3.4 ms, depth 1 3.9 to 4.6, depth 5 the same, depths 9 and 14 5.3 to 5.6 and 5.0 to 5.6, the Proving Grounds and a crowd of 150 the same. The longest frame on the way
 into a depth grew most in depth 8 (86 to 157 ms) and 12 (93 to 126): the placers of the rooms and of the packs at rest are where to look. The title is there some 40 ms later.
 
-**What six critics found** in the first wave: all ten that had to be mended before a release are, and 16 more. The sixteen still open are told in full, with where and how, in [`docs/hands/open-finds.md`](hands/open-finds.md).
+**What six critics found** in the first wave is mended, all forty-two: the last sixteen on 2026-12-25 (they are told in full in git: `git show 4676dfe:docs/hands/open-finds.md`). Two of their measures are worth taking again after whatever touches a fight: of a player's presses at a foe
+on its knees, a third of a second after its key shows, fewer than one in ten meets nothing (it was four in ten); and in more than half of his fights with a Brute its back is offered.
 
 ### Next, in this order
 
@@ -45,9 +46,9 @@ into a depth grew most in depth 8 (86 to 157 ms) and 12 (93 to 126): the placers
 6. **The lost delvers** ([A10g](#a10g-the-lost-delvers-and-friends)), who come home to B6's tavern.
 7. **New verbs in a build** ([B8](#b8-new-verbs-in-a-build)).
 8. **The show** ([B10](#b10-the-show-last)), last of the packages.
-9. **The critics once more**, over the whole: a newcomer, a veteran, two players, by touch, by eye, from the engine room. What they find that had to be mended is, and so are the open finds that still hold.
+9. **The critics once more**, over the whole: a newcomer, a veteran, two players, by touch, by eye, from the engine room. What they find that has to be mended is.
 
-An open find goes best with whatever of these touches the same part. Two packages that share no file can be built side by side: one at a time on a foe's body, one on the hero's, a few on the levels, the yard and the town. When all of it is done, `docs/hands/` goes, this file says so in its status, and the release and the hand-in are the owner's to say.
+Two packages that share no file can be built side by side: one at a time on a foe's body, one on the hero's, a few on the levels, the yard and the town. When all of it is done, `docs/hands/` goes, this file says so in its status, and the release and the hand-in are the owner's to say.
 
 ### How to go on, in a cloud session
 

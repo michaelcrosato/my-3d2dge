@@ -26,11 +26,13 @@
  *                  slays most of them, as his blade would in the time. It throws him to the other side: he leans the way the blow goes, where an arrow says so, and it costs him half a notch of the three over his head; let be, one and more: the
  *                  third throws him, and nobody stays up there for more than six. It throws him the way it lurched, or the nearest way to that which ends on floor (HLD_flings): never into the fire, wherever there is some.
  *    HE            any skill's button stabs (TUNE.rideStab). The one that finds it at the life that has a foe on its knees is the end of it: an execution (BUS 'execute', how 'ride'), and it goes down like a tree.
- *    OFF IT        his roll or the use button (not a press that is one of a run which began on the floor: HLD_used): a leap, the way he pushes, to where there is floor (HNB_down), into a roll; and it runs on without him (S.bolt), a blow it was at
+ *    OFF IT        his roll or, once he sits (HLD_K.sits), the use button (not a press that is one of a run which began on the floor: HLD_used): a leap, the way he pushes, to where there is floor (HNB_down), into a roll; and it runs on without him (S.bolt), a blow it was at
  *                  goes on to its end. Into a wall: hurt, and dazed again. Over an edge it is gone, to his name: down into the dark, or under in deep water or fire by and by (the act 'sinks'), its hand the last of it, and what it leaves flies out onto
  *                  the bank. With him on it, it teeters there for S.brink first, a red arrow pointing back: he turns it, leaps, or goes over with it and has the lip. A keg it runs into is lit. A wall shakes him half a notch.
  *
- * 3. DAZED (the foe act 'dazed'; HLD_dazed(m, secs)): on its feet, its head going round, stars about it: a Brute that has charged into a wall, one torn free of, one whose rider has leapt before it met a wall.
+ * 3. DAZED (the foe act 'dazed'; HLD_dazed(m, secs)): on its feet, its head going round, stars about it: a Brute that has charged into a wall, one torn free of, one whose rider has leapt before it met a wall; and each of them once, at half its life
+ *    (HLD_halves), where a hand plays: the blow that would take it lower stops there, it stands dazed for HLD_K.reels, and as it comes to it reaches for him first. A grown hero has a Brute down two seconds after his first blow, so whoever had been taught to
+ *    climb one in depth 2 never saw a back again, nor its arms. One at a time in a level, and then none for HLD_K.rest.
  *
  * 4. A FOE OF YOUR OWN (a boss: B1b) is a row in each registry, and a word where its mind decides. What a row leaves out is the Brute's (HLD_row; its two are at the end of this file), so it says only what is its own:
  *      def('holds', 'crush', { reach: 40 })             a hug, as the Brute's. Another kind of the engine's (section 31) says for itself what it begins with (grab), what it ends in (then: left out, it lets him fall), and where it has him:
@@ -63,8 +65,8 @@ const HLD_COLOR = ['#ff5ad0', '#ffd0f4'], HLD_RIDE = '#a8f070';
 /** pairs: who is in whose arms, or up on whom, now; had: when somebody in this level was last let go of, or tore himself out (the world's own clock, ED.t), or null */
 const HLD = { pairs: new Set(), had: null };
 /** near: how near and in how clear a line a foe has to be that reaches for him; first: how long the depth a game begins in lets nobody be taken hold of; rest: how long after a hold nobody in the level reaches for anybody; hear: how long past the end
- *  of a hold the host waits for a player of another device to say how it went; again: a press of the use button up there that comes so soon after the last is one of a run that began on the floor; slow: how long after he has begun to spring a key let go of is a tap still; thrown: how far it throws him */
-const HLD_K = { near: 90, first: 60, rest: 6, hear: .6, again: .45, slow: .1, thrown: 45 };
+ *  of a hold the host waits for a player of another device to say how it went; again: a press of the use button up there that comes so soon after the last is one of a run that began on the floor; sits: and so is any, for so long after he has got up there; slow: how long after he has begun to spring a key let go of is a tap still; thrown: how far it throws him; reels: how long a Brute struck down to half its life stands dazed */
+const HLD_K = { near: 90, first: 60, rest: 6, hear: .6, again: .45, sits: 1.2, slow: .1, thrown: 45, reels: 3 };
 
 /* ---------- 1. the pair ---------- */
 /** the row of that id in R (REG.holds, REG.mounts), whole: what it leaves out is the Brute's, whose row is the first (a hold of another kind says for itself what it begins with, where it has him and what it ends in). Undefined: there is none */
@@ -117,8 +119,9 @@ function HLD_thaws(p) { const s = p.h.st; if (!s.freeze && !s.stun) return; dele
 function HLD_asks(p) {
   const h = p.h, I = heroInput(h), q = { move: MOV_stick(h), slot: !!h.slotQ, on: SLOT_ACTS.some(a => I.down(a)), dodge: h.dodgeQ > 0 || (h.dodges <= 0 && I.pressed('dodge')), use: !!p.used }; if (q.dodge) I.consume('dodge'); h.slotQ = null; h.dodgeQ = 0; p.used = false; return q;
 }
-/** his use button up there: a leap off it, but not where it is one of a run: people press a prompt over and over to be sure, and he was up, and off again as he sat down. The run goes on for as long as each comes HLD_K.again after the last and sooner (the first: the one he climbed with) */
-const HLD_used = p => { if (p.t - (p.useT || 0) >= HLD_K.again) p.used = true; p.useT = p.t; };
+/** his use button up there: a leap off it, but not where it is one of a run: people press a prompt over and over to be sure, and he was up, and off again as he sat down. The run goes on for as long as each comes HLD_K.again after the last and sooner (the first: the one he climbed with), and
+ *  for HLD_K.sits in any case: one more to be sure, half a second after the last, had him off again as he sat down. His roll leaves at once */
+const HLD_used = p => { if (p.t >= HLD_K.sits && p.t - (p.useT || 0) >= HLD_K.again) p.used = true; p.useT = p.t; };
 /** the autopilot has him: it does by itself what a player would press for */
 const HLD_bot = h => !!h.bot && !h.bot.manual;
 /** has he thrown the stick to a side since the last time it counted: from rest (again and again the same way counts each time), or over to the other side. (Where he pushed as he was taken is no throw) */
@@ -201,6 +204,18 @@ def('foeActs', 'hugs', { rank: 5, noMind: true, noPush: true, noFall: true, noFl
 /* ---------- 3. dazed ---------- */
 /** foe m stands dazed for secs: its head goes round, stars about it, open to any blow, and its back to whoever would climb it */
 function HLD_dazed(m, secs) { if (m.act && m.act.pair && m.act.pair.its !== m.act) endFoeAct(m); return foeAct(m, { name: 'dazed', dur: secs }); }   // (what he has just torn himself out of, or leapt off, is over)
+/** a Brute's own word on a blow (MON_guard, 31-monsters.js: this is it): a hand's that would leave it less than half its life leaves it that, once, and it is dazed as soon as it stands on its feet (HLD_reels). Not one that is on its knees, in somebody's hands or
+ *  under somebody already; the opening's own giant has a word of its own (OPN_half, 59-opening.js) */
+function HLD_halves(hit, amt) {
+  const L0 = ED.L, least = Math.min(this.maxHp * .5, this.hp), h = heroOf(hit.src); if (this.HLD_half === 1) return Math.max(0, this.hp - least); if (this.HLD_half || this.hp - amt > this.maxHp * .5 || this.hp <= this.maxHp * TUNE.exeLife || !h || !HND_hand(h)) return amt;
+  if (!L0 || L0.OPN_B === this || L0.HLD_next > ED.t || !(TUNE.rideGrip > 0) || !mayPlace('holds') || PTY.vs || (this.act && this.act.rank >= 3) || (hit.tags || []).includes('execute')) return amt;
+  MOV.applied = true; this.HLD_half = 1; L0.HLD_next = ED.t + HLD_K.reels + HLD_K.rest; return Math.max(0, this.hp - least);
+}
+/** whoever has been struck down to that stands dazed, once it is on its feet */
+function HLD_reels(m) {
+  const a = m.act; if (!m.alive || m.air || (a && (a.name === 'floored' || a.name === 'rising'))) return; m.HLD_half = 2; if (a && a.rank >= 3) return;
+  foeAct(m, { name: 'dazed', dur: HLD_K.reels, end(why, q) { if (why === 'done' && q.ai && q.ai.hugCd !== undefined) { q.ai.hugCd = 0; q.ai.slamCd = Math.max(q.ai.slamCd, 1.5); } } });   // (and its arms are the first he has of it as it comes to)
+}
 def('foeActs', 'dazed', { rank: 2, noMind: true,
   wear: { rig: (m, u) => (u > .86 ? { stance: null, expr: 'angry' } : { dizzy: clamp((.86 - u) * 5, 0, 1), expr: 'wince' }), blob: () => ({ squash: -.12 + .1 * Math.sin(game.time * 6), squint: true }), crawler: () => ({ crouch: 1, hurt: 1, curl: .2 }) },
   show(dt, m) { if (Math.random() < dt * 8) P.glints(m.x + (Math.random() - .5) * 10, m.y + (Math.random() - .5) * 10, (foeTop(m) + 2) * MOV_tall(game.view), 1, '#fff2c4', 4); } });
@@ -233,7 +248,7 @@ function HLD_springs(h, m) {
 /** the foes there are that can be climbed have a use of it on them (17-hands.js), added as they are first open to it, on every copy; and a copy that only looks on at a ride counts its rest too (its key was over it, and the host would not have had it) */
 BUS.on('step', ({ L: L0 }) => {
   for (const p of HLD.pairs) { const { h, m, its } = p; if ((its && !ED.foes.includes(m)) || (h.act !== p.act && (m.act !== its || (p.his && !h.net)))) HLD_ends(p, 'gone' /* not words */); else if (its && !m.boss && HLD_sunk(m)) { m.flungBy = h; HLD_ends(p, 'sunk'); } }   // (it, or both, put elsewhere with nobody told: a new place, a tool. Or a bridge has gone from under them)
-  if (MOV.off || !L0 || PTY.vs) return; for (const m of ED.foes) { if (m.act && m.act.net && m.act.name === 'ridden') m.HLD_rest = game.time + HLD_mount(m).rests; const S = !m.HLD_use && m.alive && HLD_mount(m); if (!S || !S.open(m)) continue; MOV.applied = true; const named = m.elite === 2 || m.boss;
+  if (MOV.off || !L0 || PTY.vs) return; for (const m of ED.foes) { if (m.HLD_half === 1) HLD_reels(m); if (m.act && m.act.net && m.act.name === 'ridden') m.HLD_rest = game.time + HLD_mount(m).rests; const S = !m.HLD_use && m.alive && HLD_mount(m); if (!S || !S.open(m)) continue; MOV.applied = true; const named = m.elite === 2 || m.boss;
     m.HLD_use = addUse(L0, { of: m, id: 'ride' /* not words */, foe: true, r: 24, can: h => HLD_climbs(h, m), text: () => TX(named ? 'holds.prompt.ride_named' : 'holds.prompt.ride', { monster: m.name }), verb: TX('holds.verb.ride'), press: h => (HLD_ride(h, m) ? undefined : false), bot: () => true, tip: ED.depth > 2 ? ['ride' /* not words */, TX('tip.holds.ride'), HLD_RIDE] : undefined }); }
 }, 'global');
 /** what a blow on one who is up there does (its pack strikes at its knees, and at nothing): only what flies and what bursts reaches him, half of it, and it loosens his hold */
@@ -501,7 +516,7 @@ function HLD_there(h, g) {
 }
 netFile({ local: { foe: ['HLD_rest' /* not words */] }, makers: { HLD_sweeps: [() => HLD_sweeps, f => { HLD_sweeps = f; }], HLD_plunges: [() => HLD_plunges, f => { HLD_plunges = f; }] }, did: {
   HLD_out: { go(h, g) { const p = HLD_of(h, 'hold' /* not words */); if (p && !p.out) p.word = g[0] === 'free' ? 'free' : p.S.then; return true; } },
-  HLD_springs: { go(h, g) { const m = NET.get('foe', g[0]), x = netNum(g[1]), y = netNum(g[2]); if (!netHaves(h, m, EXE.range.finish) || !(m.reelT > game.time - .6) || !HLD_mount(m) || (h.act && !h.act.free && h.act.cancel === false)) return false; if (Math.hypot(m.x - x, m.y - y) < 90 && ED.L.map.los(m.x, m.y, x, y)) { m.x = x; m.y = y; collideUnit(m); } return !!netAs(h, () => HLD_springs(h, m)); }, missed(h, g) { netMissed(NET.get('foe', g[0])); } },
+  HLD_springs: { go(h, g) { const m = NET.get('foe', g[0]), x = netNum(g[1]), y = netNum(g[2]); if (!netHaves(h, m, EXE_far(h, 'finish')) || !(m.reelT > game.time - .6) || !HLD_mount(m) || (h.act && !h.act.free && h.act.cancel === false)) return false; if (Math.hypot(m.x - x, m.y - y) < 90 && ED.L.map.los(m.x, m.y, x, y)) { m.x = x; m.y = y; collideUnit(m); } return !!netAs(h, () => HLD_springs(h, m)); }, missed(h, g) { netMissed(NET.get('foe', g[0])); } },
   HLD_stab: { go(h, g) { const p = HLD_of(h, 'ride' /* not words */); if (p && p.its && p.E0.phase === 'on' && NET.get('foe', g[0]) === p.m) { p.E0.stab(); netAs(h, () => HLD_stabs(p)); } return true; } },
   HLD_off: { go(h, g) {
     const p = HLD_there(h, g), R = p && p.E0; if (!p || R.phase === 'out') return true; if (R.phase !== 'on') return false; if (g[0] === 'over') { if (typeof g[5] === 'string' && Object.hasOwn(EXE_FALLS, g[5])) netAs(h, () => HLD_over(p, g[5])); return true; }

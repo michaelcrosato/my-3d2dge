@@ -23,7 +23,12 @@ function PTY_fallen(h, d = PTY_REACH) {
   let best = null; if (PTY.vs) return best; for (const f of PTY.all || ED.heroes) { if (f === h || !f.dead) continue; const q = Math.hypot(f.x - h.x, f.y - h.y); if (q < d) { d = q; best = f; } }
   return best;
 }
-/** fallen f as a use (17-hands.js; offered before anything else but a foe to be had: useOffer): a friend beside him kneels and holds interact, and f is up when the time
+/** does hero h point at foe m, and not at friend f who lies at his feet: by the cursor, whichever it is nearer to; else by the stick he pushes. (Else the button is the friend's: who runs to raise him and holds it must not heave a husk over his head instead) */
+function PTY_points(h, m, f) {
+  const I = heroInput(h); if (I.aimSource === 'mouse' || (I.aimSource === 'bot' && I.aimAt)) return Math.hypot(h.tx - m.x, h.ty - m.y) - (m.r || 5) < Math.hypot(h.tx - f.x, h.ty - f.y);
+  const own = I.aimSource === 'pad' && !!I.padAim, s = MOV_stick(h); if (!own && Math.hypot(s[0], s[1]) < .3) return false; const a = own ? h.aim : Math.atan2(s[1], s[0]), off = o => Math.abs(E.angDiff(a, angTo(h, o))); return off(m) < .5 && off(m) < off(f) - .2;
+}
+/** fallen f as a use (17-hands.js; offered before anything else but a foe he points at: useOffer): a friend beside him kneels and holds interact, and f is up when the time
  *  is out. Letting go, any blow, a roll, f raised by another or gone, ends it, and it starts over; two may kneel by him at once */
 function PTY_use(f) {
   const down = () => f.dead && (PTY.all || ED.heroes).includes(f);
@@ -152,6 +157,7 @@ BUS.on('draw', ({ r }) => {
   if (UI.hideHud) return;
   const twin = h => H.some(q => q !== h && q.character === h.character), own = HUD_heroes(r), quiet = UI.modal || talk.open;
   r.overlay(g => {
+    const put = [];   // (where the guests' lines stand: [left, top, right, bottom])
     for (const h of H) {
       if (DWN_gone(h) || !r.visible(h.x, h.y, h.z || 0, 20, 20, 40)) continue;
       const [x, y] = r.w(h.x, h.y, (h.z || 0) + (h.dead ? 10 : (h.head || 26) + 5)), f = UI_tf({ align: 'center', outline: '#0c0818' }); let top = Math.round(y) - (f.font ? 6 : 8) - UI_up(f);
@@ -159,8 +165,11 @@ BUS.on('draw', ({ r }) => {
         const by = H.find(q => q.act && q.act.atUse && q.act.atUse.raise && q.act.atUse.of === h); if (by) { px.rect(g, Math.round(x) - 9, top + 8, 18, 4, '#0c0818'); px.rect(g, Math.round(x) - 8, top + 9, Math.round(16 * clamp(by.act.k, 0, 1)), 2, '#fff2c4'); }   // (and over him, where a body or a pillar hides the ring)
         top -= 4; }
       else if (twin(h) || (ED.net && h !== H[0])) { E.font.text(g, seatName(h), x, top, seatColor(h), f); top -= f.font ? 2 : 1; }
-      const line = !quiet && !own.includes(h) && !h.net && heroKeys(h) && (!r.viewport || h === SPL_heroAt(r.viewport.i)) && promptOf(h); if (!line) continue;   // (a guest without a HUD of his own; in a split only the view's own hero)
-      const s = promptText(line, heroKeys(h)), w = E.font.width(s), [vx, vy, vw] = viewBox(r); E.font.text(g, s, clamp(Math.round(x), vx + w / 2 + 3, vx + vw - w / 2 - 3), Math.max(vy + (x - vx - w / 2 < (UI.hudLeftW || 0) + 8 ? 23 + UI_up() * 2 : 3), top - UI_lh(10)), '#ffffff', { align: 'center', shadow: '#05040a', outline: '#0c0818' });
+      const line = !quiet && !own.includes(h) && !h.net && heroKeys(h) && (!r.viewport || h === SPL_heroAt(r.viewport.i)) && !HUD_signs(h) && promptOf(h); if (!line || line === ED.L.cleared) continue;   // (a guest without a HUD of his own; in a split only the view's own hero. Nothing where a sign says it; and what they have done down there is said once, at the foot)
+      // (on as many rows as it needs: half the picture wide at the most, or a small view's width; beside the small map, where it would run under that; under the place's names and the elements' icons; and over another guest's, or under it)
+      const s = promptText(line, heroKeys(h)), [vx, vy, vw] = viewBox(r), room = Math.max(vw / 2, Math.min(vw - 8, 230)), R = E.font.width(s) <= room ? [s] : E.font.wrap(s, room), w = Math.max(...R.map(l => E.font.width(l))), st = UI_lh(10), F = UI.frame, M = r.viewport ? null : HUD_map(r.W - F.l - F.r); let mid = clamp(Math.round(x), vx + w / 2 + 3, vx + vw - w / 2 - 3), y0 = top - st * R.length;
+      if (M && M[2] && y0 < F.t + M[1] + M[3] + 3) mid = Math.min(mid, Math.max(w / 2 + 3, F.l + M[0] - w / 2 - 5)); const l0 = mid - vx - w / 2, least = vy + (l0 < 5 + 16 * (ED.L.mechs || []).length ? 41 + UI_up() * 2 : l0 < (UI.hudLeftW || 0) + 8 ? 23 + UI_up() * 2 : 3), hh = st * R.length; y0 = Math.max(least, y0);
+      for (const b of put) if (mid - w / 2 < b[2] + 4 && mid + w / 2 > b[0] - 4 && y0 < b[3] && y0 + hh > b[1]) y0 = b[1] - hh - 2 >= least ? b[1] - hh - 2 : b[3] + 2; put.push([mid - w / 2, y0, mid + w / 2, y0 + hh]); R.forEach((l, i) => E.font.text(g, l, mid, y0 + i * st, '#ffffff', { align: 'center', shadow: '#05040a', outline: '#0c0818' }));
     }
   });
 }, 'global');
@@ -180,6 +189,7 @@ function PTY_plates(r) {
       const over = ED.heroes.some(q => { const [a, b] = f.w(q.x, q.y, (q.z || 0) + 14); return a > x - 8 && a < x + PTY_plateW + 8 && b > y - 14 && b < y + hh + 16; });
       px.blend(g, over ? .4 : 1, 'normal', () => { most = Math.max(most, PTY_plate(g, x, y, hh, h)); }); PTY.plates.push({ h, x: x + F.l, y: y + F.t, hh, over }); y -= hh + 4;
     }
+    for (const p of PTY.plates) PTY_art(g, f, p.x - F.l, p.y - F.t, p.h);   // (over the plate above it too)
     PTY.wide = most;
   });
 }
@@ -202,11 +212,15 @@ function PTY_beside(c, w, y) {
   if (c.half || c.view || ED.heroes.length < 2 || y >= c.H - 52 || c.mid - w / 2 >= PTY_right()) return c.mid;
   return Math.max(c.mid, Math.min(PTY_right() + w / 2, c.W - 3 - w / 2));
 }
+/** where the pictures of his skills begin on h's plate at x: right of his name and his level */
+const PTY_skillsAt = (x, h) => x + Math.max(E.font.width(seatName(h)) + 5, E.font.width(CAPS(TX('hud.lv', { level: NUM(h.level) })), UI_tf({ outline: false }))) + 9;
+/** over h's plate at (x, y), in the HUD's frame f: the sign of an art he has just read, until he has used it: it flies into its slot, a light goes round that, and his key bounces over it (ART_sign, 28a-arts.js) */
+function PTY_art(g, f, x, y, h) { const N = h.ART_new, I = heroKeys(h); if (N && N.slot >= 0 && !h.dead && h.alive) ART_sign(g, f, h, N.slot, PTY_skillsAt(x, h) + N.slot * 12, y + 3, 11, I ? slotKey(N.slot, true, I) : ''); }
 /** h's plate at (x, y), hh tall: his stripe, name and level, his six skills with their cooldowns (fallen: a skull and the
  *  word), life and ember, his potions, a mark while points wait, his pages or his brood, and his buffs beside it. Returns its width */
 function PTY_plate(g, x, y, hh, h) {
   const c = seatColor(h), f = UI_tf({ outline: false }), name = seatName(h), lv = CAPS(TX('hud.lv', { level: NUM(h.level) })), tv = !f.font, ny = y + (tv ? 2 : 3) - UI_nm(name);   // (ny: his name's row, over his level's)
-  const col = Math.max(E.font.width(name) + 5, E.font.width(lv, f)) + 5, w = Math.max(PTY_plateW, col + 78), ix = x + col + 4, by = y + hh - 9, down = h.dead || !h.alive;
+  const ix = PTY_skillsAt(x, h), col = ix - x - 4, w = Math.max(PTY_plateW, col + 78), by = y + hh - 9, down = h.dead || !h.alive;
   px.blend(g, .82, 'normal', () => px.rect(g, x, y, w, hh, '#0c0818')); px.rect(g, x, y, 2, hh, c); px.rect(g, x + 2, y, w - 2, 1, '#3a3050');
   UI_say(g, name, x + 5, ny, c, { outline: false });
   const [sk, pa] = HUD_points(h); if (sk + pa > 0) UI_say(g, '+', x + 5 + E.font.width(name) + 2, y + (tv ? 2 : 3) - UI_nm('+'), Math.floor(game.real * 2) % 2 ? GOLD : '#e0a040', { outline: false });   // (points wait)

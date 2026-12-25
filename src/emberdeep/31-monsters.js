@@ -587,7 +587,7 @@ def('archetypes', 'brute', { name: TX('monster.brute.name'), tags: ['undead', 'm
     { name: 'haymaker', move: 'haymaker', dmg: 1.5, kb: 215, knockdown: true, big: true, wind: 2.4, pitch: .6, hitSfx: 'punch' },
     { name: 'sweep', move: 'sweep', over: { crouch: .9, reach: 8 }, dmg: 1.1, kb: 160, half: 1.6, big: true, wind: 2.6, sound: 'whoosh', pitch: .7, hitSfx: 'kick' }],
   plans: [{ seq: ['haymaker'], w: 3 }, { seq: ['sweep'], w: 2 }, { seq: ['sweep', 'haymaker'], w: 2, depth: 8 }],
-  onSpawn(m) { m.drawExtra = (g, ox, oy, view, only) => MON_bruteExtras(g, m, ox, oy, view, only); },
+  onSpawn(m) { m.drawExtra = (g, ox, oy, view, only) => MON_bruteExtras(g, m, ox, oy, view, only); MON_guard(m, HLD_halves); },   // (at half its life it stands dazed once, to be climbed: 34a-holds.js)
   react(m) { if (m.sp) m.stunT = 0; },   // no flinch mid-slam or mid-charge: it has to be dodged
   post(m, r) {
     if (!m.alive || !m.sp) return;

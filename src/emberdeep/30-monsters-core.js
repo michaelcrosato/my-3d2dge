@@ -284,21 +284,28 @@ def('ai', 'pouncer', { stops(m) { const a = m.ai; if (a.state) { a.state = 'idle
 } });
 
 /* ---- orb (wisps): hover at range, circle the hero, charge and shoot ---- */
+/** one that has hung over a drop for `over` seconds, where no sword reaches it, comes in over the floor for its next shot as soon as that is due within `soon`, `far` past the edge or as near to him as `near`, holds the shot back
+ *  until it is there (`most` seconds at the longest), and goes out again after it: whoever has only a sword has his blow at it then. Over floor all is as ever */
+const ORB = { over: 2.5, soon: 1.6, most: 5, far: 10, near: 24 };
 def('ai', 'orb', { stops(m) { m.ai.charge = 0; m.ai.low = true; }, update(m, dt) {
   const h = AI.target(m), a = m.ai, dx = h.x - m.x, dy = h.y - m.y, d = Math.hypot(dx, dy) || 1, sh = m.arch.shot || {};
   a.t = (a.t || Math.random() * 9) + dt; if (a.orbit === undefined) { a.orbit = Math.random() < .5 ? 1 : -1; a.fire = 1 + Math.random() * 2; }
-  let ax = 0, ay = 0;
+  let ax = 0, ay = 0, off = false;
   const see = AI.clear(m, h.x, h.y);
   if (AI.aware(m, 170) && m.stunT <= 0) {
     if (!see && ED.L && ED.L.flow) { const s = ED.L.flow.dir(m.x, m.y, h.x, h.y); ax = s[0] * 60; ay = s[1] * 60; }   // a wall between: float round it (the level's flow field), never hover pinned behind it
-    else { const want = d > (sh.far || 110) ? 1 : d < (sh.near || 70) ? -1 : 0; ax = dx / d * want * 60 + (-dy / d) * a.orbit * 34; ay = dy / d * want * 60 + (dx / d) * a.orbit * 34; }
+    else {
+      const drop = foeOverVoid(m); a.overT = drop ? (a.overT || 0) + dt : a.comes > 0 ? a.overT : 0; if (!(a.comes > 0) && a.overT > ORB.over && a.fire < ORB.soon && !(a.charge > 0)) a.comes = ORB.most; const comes = a.comes > 0; if (comes) a.comes -= dt;
+      off = comes && d > ORB.near && (drop || ED.L.map.floorAt(m.x - dx / d * ORB.far, m.y - dy / d * ORB.far) === 'pit');   // (off: it is on its way in still)
+      const want = comes ? (off ? 1 : 0) : d > (sh.far || 110) ? 1 : d < (sh.near || 70) ? -1 : 0, round = comes ? 0 : a.orbit * 34; ax = dx / d * want * 60 + (-dy / d) * round; ay = dy / d * want * 60 + (dx / d) * round;
+    }
   }
   const k = statusSpeed(m) * m.speed / 30;
   m.vx += (ax * k - m.vx * 1.6) * dt; m.vy += (ay * k - m.vy * 1.6) * dt;
   const hov = (m.arch.hover || 20) + Math.sin(a.t * 2) * 3; if (a.low) { m.z = approach(m.z, hov, 60 * dt); a.low = m.z !== hov; } else m.z = hov;   // (low: an act has had it, off a pad or on the floor, and it climbs back to its height)
   if (m.ai.aware && h.alive && m.stunT <= 0 && d < 180 && statusSpeed(m) > 0 && (see || a.charge > 0)) {
-    if (a.charge > 0) { a.charge -= dt; if (a.charge <= 0) { const n = sh.n || 1; for (let i = 0; i < n; i++) { const an = Math.atan2(dy, dx) + (n > 1 ? (i / (n - 1) - .5) * (sh.spread || .5) : 0); FX.bolt({ team: 'foe', src: m, x: m.x, y: m.y, z: m.z, ang: an, speed: sh.speed || 95, life: 3, r: 3, el: m.el === 'phys' ? 'void' : m.el, hit: { amount: m.dmg * (sh.dmg || .8), kb: 60 }, look: Object.assign({ kind: 'orb', size: 1.6 }, sh.look || {}), light: 30 }); } sfx('shoot', { vol: .35, pitch: .7 }); a.fire = (sh.every || 2.5) + Math.random() * 2; } }
-    else { a.fire -= dt; if (a.fire <= 0 && game.time >= AI.shotNext) { a.charge = .6; AI.shotNext = game.time + (.14 + Math.random() * .1) / DIFF.foeSpeed; } }   // a swarm's shots come one after another, never as one volley
+    if (a.charge > 0) { a.charge -= dt; if (a.charge <= 0) { const n = sh.n || 1; for (let i = 0; i < n; i++) { const an = Math.atan2(dy, dx) + (n > 1 ? (i / (n - 1) - .5) * (sh.spread || .5) : 0); FX.bolt({ team: 'foe', src: m, x: m.x, y: m.y, z: m.z, ang: an, speed: sh.speed || 95, life: 3, r: 3, el: m.el === 'phys' ? 'void' : m.el, hit: { amount: m.dmg * (sh.dmg || .8), kb: 60 }, look: Object.assign({ kind: 'orb', size: 1.6 }, sh.look || {}), light: 30 }); } sfx('shoot', { vol: .35, pitch: .7 }); a.fire = (sh.every || 2.5) + Math.random() * 2; a.comes = a.overT = 0; } }
+    else { a.fire -= dt; if (a.fire <= 0 && !off && game.time >= AI.shotNext) { a.charge = .6; AI.shotNext = game.time + (.14 + Math.random() * .1) / DIFF.foeSpeed; } }   // a swarm's shots come one after another, never as one volley
   }
 } });
 

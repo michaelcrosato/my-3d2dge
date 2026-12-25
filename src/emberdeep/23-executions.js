@@ -6,7 +6,9 @@
  *    TUNE.exeWindow seconds: m.reelT, the act 'reeling' (30-foe-acts.js). Its mind stops, its guard is down and it sways on its knees, so the offer is in
  *    its body; a beast shows it as it can (a slime sags, a crawler's legs give, what flies falls to the floor). The one the button would take now (the
  *    nearest in reach that he sees, E.targets) has the key itself over its head, and no line stands at the foot of the screen. Frozen solid, any foe at
- *    or under TUNE.exeFrozen of its life can be had too, for as long as it is ice. The press cuts a swing or a cast short, as a roll does: a player who holds the attack button down is always in one.
+ *    or under TUNE.exeFrozen of its life can be had too, for as long as it is ice. Where a hand plays, no blow, shot or burn reaches it for the first TUNE.exeSpare seconds that it is down, on its knees, on its
+ *    back or in his hound's jaws, and once more as the key first stands over it (it is to be had for EXE.least more then), and no aim picks it meanwhile (EXE_spares): his own next swing took it before the key could be read, so hammering the key beat reading it. His grab has it all the
+ *    while, and a body thrown at it. How near he must be is his row's to say (EXE_far), and one that is his stays his for a hand's breadth more; its key stays over it through the part of his blow that nothing cuts short (EXE_shown). The press cuts a swing or a cast short, as a roll does: a player who holds the attack button down is always in one.
  * 2. ONE GRAB, TWO ENDS. The press begins the same grab for both (23b-throw.js): let go by its end, and he finishes it; still down, and it goes up over
  *    his head, to be hurled. What is too heavy for that, and what does not know of him ('silent': a Warden, or a person of a pack at rest, from behind; one that sleeps, from
  *    any side: 33a-at-rest.js), is finished at once. A foe on its
@@ -49,8 +51,8 @@
  * flickers. Private names start with EXE_. Its words are lines (23-executions.lines.json: execution.*, and its tips' tip.silent.*, tip.finish.*).
  * ============================================================================= */
 REG.finishers = {};   // (this part's registry: def('finishers', ...))
-/** range, noise: by kind; told: the tips asked for; force: a finisher's id tests and films want; kept: how many of the last ones are held back; wait: how long a press made in the middle of a swing waits for its end (s) */
-const EXE = { range: { finish: 40, silent: 22 }, noise: { finish: 110, silent: 40 }, told: {}, force: null, kept: 3, wait: .3 };
+/** range, noise: by kind; told: the tips asked for; force: a finisher's id tests and films want; kept: how many of the last ones are held back; wait: how long a press made in the middle of a swing waits for its end (s); slides: for how long on what slides away from him is reckoned to go on so (s); least: for how long a foe is to be had yet as its key first stands over it (s) */
+const EXE = { range: { finish: 40, silent: 22 }, noise: { finish: 110, silent: 40 }, told: {}, force: null, kept: 3, wait: .3, slides: .25, least: .8 };
 /** the bodies that are no person's and can reel (their words: 30-foe-acts.js, 2) */
 const EXE_BEASTS = { blob: true, crawler: true, worm: true, eye: true, wisp: true }, EXE_RIG = ['rig'];
 /** how foe m's body is built, where it is one that can reel and be finished ('rig': a person's), else null: a flame, a swarm's small fry, a straw dummy. With the moves off a person's alone */
@@ -69,12 +71,16 @@ function exeKind(h, m) {
 }
 /** is he in the middle of a blow or a cast that the button may cut short, as a roll does (a player's own: the autopilot finishes its swing, as ever). A channel he holds (Whirlwind) ends with it too, as with a roll; its key still down, he goes on spinning after */
 const EXE_cuts = h => { const a = h.act; return !MOV.off && !!a.skill && a.cancel === true && (!a.hold || HND_hand(h)) && !(h.z > 2) && !(h.bot && !h.bot.manual); };
+/** how far off hero h may be of a foe he finishes, or takes unawares ('silent'): one who fights from afar has a reach of his own for the first (finishes: 18-characters.js). With the moves off as it was */
+const EXE_far = (h, kind) => (kind === 'finish' && !MOV.off && characterOf(h).finishes) || EXE.range[kind];
+/** the one hero h was offered last, { m, kind, at }, if that is no longer ago than a press waits (EXE.wait), or null */
+const EXE_lately = h => (h.EXE_sign && game.time - h.EXE_sign.at <= EXE.wait && game.time >= h.EXE_sign.at ? h.EXE_sign : null);
 /** the monster E would take now (the nearest in reach that the hero sees; an execution leaps further than a takedown
- *  creeps): { m, kind }, or null */
+ *  creeps. To a hand the one it was offered a moment ago is his a step's width further still, and one that slides away from him yet, off the blow that felled it, is as far as it will have slid: or its key would only flicker): { m, kind }, or null */
 function exeTarget(h) {
   if (!h || !h.alive || h.dead || h.dodgeT > 0 || (h.act && !h.act.free && !EXE_cuts(h)) || h.potionT > 0) return null;
-  const L0 = ED.L, old = h.bot && !h.bot.manual && !h.bot.show, reach = m => { const d = Math.hypot(m.x - h.x, m.y - h.y), k = d <= EXE.range.finish + m.r ? exeKind(h, m) : null; return !!k && !(old && (m.boss || m.build !== 'rig' || RST_still(m) || (k === 'finish' && !!m.st.freeze))) && d <= (m.boss ? BRD_K.reach : EXE.range[k]) + m.r; };   // (old: the autopilot, but in a show: the persons that reel, as ever)
-  const near = E.targets(h, ED.foes, { range: ED.boss ? BRD_K.reach : EXE.range.finish, sight: L0 && L0.map, filter: reach });
+  const L0 = ED.L, old = h.bot && !h.bot.manual && !h.bot.show, far = k => (old ? EXE.range[k] : EXE_far(h, k)), hand = !MOV.off && HND_hand(h), was = hand ? EXE_lately(h) : null, more = was ? HND_K.slack : 0, reach = m => { const d0 = Math.hypot(m.x - h.x, m.y - h.y), d = d0 + (was && was.m === m ? -more : hand ? Math.max(0, (m.vx * (m.x - h.x) + m.vy * (m.y - h.y)) / (d0 || 1)) * EXE.slides : 0), k = d <= far('finish') + m.r ? exeKind(h, m) : null; return !!k && !(old && (m.boss || m.build !== 'rig' || RST_still(m) || (k === 'finish' && !!m.st.freeze))) && d <= (m.boss ? BRD_K.reach : far(k)) + m.r; };   // (old: the autopilot, but in a show: the persons that reel, as ever)
+  const near = E.targets(h, ED.foes, { range: Math.max(ED.boss ? BRD_K.reach : 0, far('finish')) + more, sight: L0 && L0.map, filter: reach });
   return near.length ? { m: near[0].target, kind: exeKind(h, near[0].target) } : null;
 }
 /** a monster hears a noise of strength k (E.hears): a mind of its own is told, any other wakes with its pack */
@@ -122,9 +128,17 @@ def('foeActs', 'reeling', { rank: 3, noMind: true,
     blob: (m, u) => EXE_woozy(m, u, t => ({ squash: -.26 + .1 * Math.sin(t * 5), squint: true, look: [Math.cos(t * 3.4) * 30, Math.sin(t * 3.4) * 30], flap: .35 + .35 * Math.sin(t * 17), walk: 0 })),
     crawler: (m, u) => EXE_woozy(m, u, t => ({ crouch: 1, curl: .34 + .1 * Math.sin(t * 7), hurt: 1, fang: .4 })), worm: (m, u) => EXE_woozy(m, u, t => ({ jaw: .55 + .3 * Math.sin(t * 5), sway: [Math.cos(t * 3.4) * 9, Math.sin(t * 3.4) * 9] })),
     eye: (m, u) => EXE_woozy(m, u, t => ({ charge: 0, look: [m.x + Math.cos(t * 6) * 40, m.y + Math.sin(t * 6) * 40, 20 + 20 * Math.sin(t * 4)] })) } });
+/** foe m, which can be had, is spared a moment as it is down, whatever has hold of it: m.EXE_s, for as long as it reels: { left: seconds of it, told: the key has been over its head }. Its act says so for that long (noHit, noTarget; spare: what is left).
+ *  Every copy of a shared world reckons it by itself, from when it saw it go down */
+function EXE_spares(m, dt, secs) {
+  if (!(m.reelT > game.time)) { m.EXE_s = null; return; } const a = m.act; if (!a || m.air || a.rank >= 4) return; const S = m.EXE_s || (m.EXE_s = { left: secs, told: false });
+  if (S.left > 0) { if (!(a.spare > 0)) a.spared = [a.noHit, a.noTarget]; a.spare = S.left; a.noHit = a.noTarget = true; S.left -= dt; } else if (a.spare > 0) { a.spare = 0; if (!(m.OPN_t > ED.t)) [a.noHit, a.noTarget] = a.spared; }   // (spared: what its act says by itself. One that the opening spares has longer: 59-opening.js)
+}
+netFile({ local: { foe: ['EXE_s' /* not words */] } });
 /** the reel of every foe that can be had, each step: it goes to its knees as soon as nothing else has its body and it stands on a floor. With the moves off its outline flickers, as it did */
-function EXE_reels() {
+function EXE_reels(dt = 1 / 120) {
   if (MOV.off) { for (const m of ED.foes) if (m.reelT > game.time && m.alive && !m.exeBy && Math.floor(game.time * 8) % 2) m.rimT = Math.max(m.rimT || 0, 1 / 60); return; }   // (a glory-kill flash)
+  if (!MOV.off && TUNE.exeSpare > 0 && ED.heroes.some(HND_hand)) for (const m of ED.foes) if (m.reelT > game.time || m.EXE_s) EXE_spares(m, dt, TUNE.exeSpare);   // (where nobody but autopilots plays, none: nobody reads the key)
   if (ED.net === 'client') return;   // (it comes with the host's word)
   for (const m of ED.foes) {
     if (!(m.reelT > game.time) || !m.alive || m.exeBy || m.spawnT > 0 || m.air || m.falling || m.st.freeze || (m.act && m.act.rank >= 3) || (m.z > 0 && !EXE_lifts(m))) continue;
@@ -170,7 +184,7 @@ function EXE_about(h, m, kind, way) {
     /** its back was to him as he took hold of it */
     behind: EXE_turned(h, m),
     get two() { return one('two', () => (at.body !== 'rig' || at.big || at.lies || at.frozen ? null : ED.foes.filter(q => q !== m && q.rig instanceof E.Humanoid && (q.rig.o.size || 1) < 1.3 && !q.st.freeze && !EXE_lies(q) && exeKind(h, q) === 'finish' && Math.hypot(q.x - m.x, q.y - m.y) < 28 && Math.hypot(q.x - h.x, q.y - h.y) < 54)[0] || null)); },
-    get pairs() { return one('pairs', () => (map ? EXE_measured(m, () => E.pairFor(from, m, Object.assign({ map, view: game.view, all: true, reach: 70 }, at.two ? { and: at.two } : null, at.lies ? { down: true } : null, at.knees ? { knees: true } : null, EXE_lump(m)))) : [])); },
+    get pairs() { return one('pairs', () => (map ? EXE_measured(m, () => E.pairFor(from, m, Object.assign({ map, view: game.view, all: true, reach: Math.max(70, EXE_far(h, 'finish') + m.r + 2) }, at.two ? { and: at.two } : null, at.lies ? { down: true } : null, at.knees ? { knees: true } : null, EXE_lump(m)))) : [])); },
     /** the engine's answer for one of its pairs here, or null: { name, o } */
     pair: name => at.pairs.find(p => p.name === name && !p.tight) || null,
     /** the nearest drop, deep water or lava he could send it into: { a, d, tag }, or null */
@@ -373,13 +387,14 @@ function EXE_clears(dt) {
 BUS.on('step', e => {
   const H = ED.heroes; if (EXE_veils.size || H.some(h => h.act && h.act.clear)) EXE_clears(e.dt); for (const h of H) h.exeCur = null;
   if (!H.length || ED.mode === 'title' || ED.mode === 'gallery' || (UI.modal && !ED.net)) return;
-  EXE_reels(); for (const h of H) if (!uiBusy(h) && !HND_first(h)) EXE_step(h);   // (a use of the depth's that says it comes before any one foe: 17-hands.js, first)
+  EXE_reels(e.dt); for (const h of H) if (!uiBusy(h) && !HND_first(h)) EXE_step(h);   // (a use of the depth's that says it comes before any one foe: 17-hands.js, first)
 });
-/** each hero's own: the one E would take, its prompt, his key (or his autopilot) */
+/** each hero's own: the one E would take, its prompt, his key (or his autopilot). By a fallen friend it is the friend's button, unless he points at the foe (PTY_points, 86-party.js) */
 function EXE_step(h) {
-  const t = h.exeCur = exeTarget(h); if (!t) return;
+  const to = exeTarget(h), f = to && !h.act && !(h.bot && !h.bot.manual) && !MOV.off ? PTY_fallen(h) : null, t = h.exeCur = f && !PTY_points(h, to.m, f) ? null : to; if (!t) return;
   if (h.bot && !h.bot.manual) { if (THR_show(h, t)) return; exeStart(h, t.m, t.kind); h.exeCur = null; return; }   // the autopilot takes every one it can
-  THR_offer(h, t.m); const silent = t.kind === 'silent', named = t.m.elite === 2;   // (a rare elite's name is its own: no article before it)
+  THR_offer(h, t.m); h.EXE_sign = { m: t.m, kind: t.kind, at: game.time }; const S = t.m.EXE_s; if (S && !S.told && HND_hand(h)) { S.told = true; S.left = Math.max(S.left, TUNE.exeSpare); if (ED.net !== 'client') t.m.reelT = Math.max(t.m.reelT, game.time + EXE.least); }   // (it went down out of his reach: he has the whole moment from when he sees the key, and time to press it)
+  const silent = t.kind === 'silent', named = t.m.elite === 2;   // (a rare elite's name is its own: no article before it)
   if (!EXE.told[t.kind] && !PTY.vs && !tipHush() && !(silent && (ED.depth || 1) < 3)) {   // (one asleep is had from the first depth on, and nobody is told so: the key over its head says it)
     EXE.told[t.kind] = true; if (silent || !EXE.done) tip(t.kind, silent ? CAPS(TX('tip.silent.behind')) : CAPS(TXS('tip.finish.reels', 'tip.finish.execute')), '#ffb04a'); }
   heroPrompt(h, '{key:interact} ' + TX(silent ? (named ? 'execution.prompt.silent_named' : 'execution.prompt.silent') : named ? 'execution.prompt.finish_named' : 'execution.prompt.finish', { monster: t.m.name }),
@@ -413,12 +428,14 @@ function EXE_button(g, x, y, col, hold = null, pic = 'blade' /* not words */, mo
   else EXE_HAND.forEach((row, j) => { for (let i = 0; i < row.length; i++) if (row[i] === 'x') px.rect(g, X - 3 + i, Y - 4 + j, 1, 1, '#fff2d0'); });
   if (hold !== null) { const by = Math.round(y) + 8; px.rect(g, X - 8, by, 17, 4, '#0c0818'); px.rect(g, X - 7, by + 1, 15, 2, '#5a4a3a'); px.rect(g, X - 7, by + 1, Math.round(15 * clamp((hold - .12) / .6, 0, 1)), 2, up ? more : col); if (up) px.poly(g, [[X - 4, Y - 9], [X + 5, Y - 9], [X + .5, Y - 14]], more); }
 }
+/** the one whose key stands over it for hero h: whom he can have now, or could a moment ago and can again as the part of his blow is over that nothing cuts short (a press waits for it as long) */
+function EXE_shown(h) { if (h.exeCur || MOV.off || !h.act || !h.act.skill || h.act.cancel !== false) return h.exeCur; const t = EXE_lately(h); return t && exeKind(h, t.m) === t.kind ? t : null; }
 BUS.on('draw', ({ r }) => {
   if (UI_bare()) return; const had = new Map();   // (foe -> those of this view who would have it now. No marker under ?noui in a scene)
-  for (const h of viewHeroes(r)) { const t = h && !h.net && h.exeCur; if (!t || !t.m.alive || t.m.exeBy) continue; const H = had.get(t.m); if (H) H.push(h); else had.set(t.m, [h]); }
+  for (const h of viewHeroes(r)) { const t = h && !h.net && EXE_shown(h); if (!t || !t.m.alive || t.m.exeBy) continue; const H = had.get(t.m); if (H) H.push(h); else had.set(t.m, [h]); }
   for (const [m, H] of had) {
     const top = m.act ? foeCrown(m, r.view) : foeTop(m) * (MOV.off ? 1 : MOV_tall(r.view)), C = H.map(h => {
-      const kind = h.exeCur.kind, climbs = HLD_climbs(h, m); return { h, s: MOV.off ? null : EXE_cap(h), col: kind === 'silent' ? '#8fe3ff' : '#ff8a4a', more: climbs ? HLD_RIDE : undefined, hold: kind === 'finish' && ((h.THR_goal && h.THR_lookM === m) || climbs) ? (game.reduceMotion ? .5 : (game.time * .75) % 1) : null };
+      const kind = EXE_shown(h).kind, climbs = HLD_climbs(h, m); return { h, s: MOV.off ? null : EXE_cap(h), col: kind === 'silent' ? '#8fe3ff' : '#ff8a4a', more: climbs ? HLD_RIDE : undefined, hold: kind === 'finish' && ((h.THR_goal && h.THR_lookM === m) || climbs) ? (game.reduceMotion ? .5 : (game.time * .75) % 1) : null };
     }), K = C.filter(c => c.s !== null), col = (K[0] || C[0]).col; if (!K.length) { r.marker(m.x, m.y, top + 4, { color: col, offscreen: false }); continue; }   // (an autopilot needs none)
     r.overlay(g => { const [x, y] = r.w(m.x, m.y, top + 5), b = game.reduceMotion ? 0 : Math.round(Math.abs(Math.sin(game.time * 5)) * 2); px.poly(g, [[x - 3, y - 1 - b], [x + 3, y - 1 - b], [x, y + 3 - b]], col); EXE_caps(g, x, y - 8 - b, K); });
   }

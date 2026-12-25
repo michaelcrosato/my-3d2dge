@@ -1337,6 +1337,7 @@ def("characters", "codex", {
 		return { codexPose: part === 3 ? "finale" : null };
 	},
 	titleZoom: [0.85, 1.4],
+	finishes: 95, // (he fights from 55 to 95 off: from 40 he hardly ever had a foe on its knees)
 	dollHeight: 43,
 	menuNotes() { const Q = REG.skills.cx_quill; return [TX("character.codex.menu_notes_1", { quillshot: Q ? Q.name : "" }), TX("character.codex.menu_notes_2")]; },
 });

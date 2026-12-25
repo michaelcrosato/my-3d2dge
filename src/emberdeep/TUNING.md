@@ -62,7 +62,7 @@ The Difficulty page (0.25× to 4×) is separate, and still the quickest way to m
 | What a dodge becomes (a step back, a slide along ice), a riposte, up off the floor swinging, a dive, a sprint | Hero → Step and blade | `24b-step-and-blade.js` |
 | How heavy a knockdown feels (the hop, the mercy after it) | Hero → Moves: Knockdown hop; Getting hit: Mercy invulnerability | `24-moves.js` (`MOV_hop`, `MOV_mercy`), `20-hero.js` (`knockDown`) |
 | How the hero's moves feel (carrying a keg, throwing it, swimming) | Hero → Moves: Carrying speed, Keg throw range, Swimming speed | `24-moves.js` |
-| When a foe goes to its knees, for how long, what finishing it gives | Combat → Executions: Execution threshold, Execution window, Execution heal, Shattering threshold | `23-executions.js` |
+| When a foe goes to its knees, for how long, what finishing it gives | Combat → Executions: Execution threshold, Reeling time, Spared on its knees, Execution heal, Shattering threshold | `23-executions.js` |
 | Lifting a foe and throwing it (how far, how long, how fast you walk) | Combat → Throws: Foe throw range, Grip on a foe, Speed with a foe held up | `23b-throw.js` |
 | A brute's arms, and its back (how long it squeezes, what the slam costs, how you ride it) | Combat → Holds and rides | `34a-holds.js` (its row for the Brute: `def('holds', 'hug')`, `def('mounts', 'brute')`) |
 | What the void costs (hanging at a lip, letting go of it, a rope's rest, a zip line's speed) | Hero → Moves: Hang before climbing, Letting go of a ledge, Rope rest, Zip line top speed | `24-moves.js` (`MOV_hang`, `MOV_swing`, `MOV_ride`) |
@@ -165,6 +165,7 @@ The rules every hit goes through, for both sides: how much damage rolls vary, ho
 | **Climbing out of the floor** (Falls) | Advanced | 1.2 s (0.3 s to 5 s) | How long the undead take to climb out of the earth when a boss, a cultist or a wave calls them. From a third of the way on they can be struck. |
 | **Execution threshold** (Executions) | Simple | 0.25× (0× to 1×) | A monster you stagger (or crit) at or under this share of its life goes to its knees, and E finishes it (elites at 60% of it). 0 turns it off. |
 | **Reeling time** (Executions) | Advanced | 2 s (0.3 s to 8 s) | How long it stays on its knees. |
+| **Spared on its knees** (Executions) | Advanced | 0.5 s (0 s to 2 s) | For so long after it went down no blow, shot or burn reaches it, so that the key over its head can be read. A body thrown at it does. 0: none. |
 | **Execution heal** (Executions) | Advanced | 0.06× (0× to 1×) | Share of maximum life that finishing one gives back (and a dodge charge). |
 | **Shattering threshold** (Executions) | Advanced | 0.5× (0× to 1×) | A monster frozen solid at or under this share of its life can be shattered with the use button (elites at 60% of it). 0: only one that reels. |
 | **Foe throw range** (Throws) | Simple | 120 (40 to 260) | How far you can throw a monster you hold over your head (world units; 16 = one tile). A heavy one goes half as far. |
@@ -244,9 +245,9 @@ What drops and how good it is: drop chances, how often items roll magic, rare or
 | **Gold more by hand** (Treasure) | Advanced | 1 (0 to 10) | Piles of gold a chest gives on top of its own when its lid is kicked open. A blow that splits it breaks the flask in it too, and scatters the coins. |
 | **Chests a depth, at least** (Treasure) | Advanced | 1 (0 to 8) | The fewest chests a depth has that hold something. Every other trunk only bursts. |
 | **Chests a depth, at most** (Treasure) | Advanced | 3 (0 to 8) | The most chests a depth has that hold something. |
-| **Share barred with iron** (Treasure) | Advanced | 0.26× (0× to 1×) | How many of them have irons on: hands do nothing, three blows or one powder keg open them, and they hold more. |
-| **Share cursed** (Treasure) | Advanced | 0.22× (0× to 1×) | How many are cursed, from depth 2 on: they hold more still, and a pack with champions comes up out of the floor. |
-| **Share that bites** (Treasure) | Advanced | 0.18× (0× to 1×) | How many are mimics, from depth 3 on. |
+| **Chance of a barred chest** (Treasure) | Advanced | 0.26× (0× to 1×) | How likely each chest is to be the one of its depth with irons on (a depth has one at the most): hands do nothing, three blows or one powder keg open it, and it holds more. |
+| **Chance of a cursed chest** (Treasure) | Advanced | 0.22× (0× to 1×) | How likely each chest is to be the cursed one of its depth (one at the most), from depth 2 on: it holds more still, and a pack with champions comes up out of the floor. |
+| **Chance of a chest that bites** (Treasure) | Advanced | 0.18× (0× to 1×) | How likely each chest is to be the mimic of its depth (one at the most), from depth 3 on. |
 | **Barrels that hold something** (Treasure) | Advanced | 0.26× (0× to 1×) | The chance that a barrel, a pot, a crate or a dead trunk has a coin in it, a mote of ember or (seldom) a flask. |
 | **Ember in a mote** (Treasure) | Advanced | 14 (0 to 100) | How much ember a mote out of a broken barrel gives back. |
 | **Depths with an altar** (Treasure) | Advanced | 0.8× (0× to 1×) | How many depths, from the second on, have an altar that answers: a boon for that depth, at a price. Never more than one. |

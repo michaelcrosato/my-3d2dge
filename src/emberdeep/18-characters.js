@@ -16,6 +16,7 @@
  *                                      nothing). The game's own hero reads neither: he goes by acceleration, dodgeTime and 24-moves.js, so checkRig
  *                                      asks his body for every state below, whatever its moves say
  *   head (26), r (4.5)                 how tall (bars, text and effects sit there) and the collision radius
+ *   finishes (40)                      how far off he may be of a foe on its knees to finish it or take hold of it (23-executions.js): one who fights from afar has more, or he never sees the key
  *   aloft (head and 4)                 for a body that is no Humanoid: how high it holds somebody over its head, clear of all that is up there (23b-throw.js)
  *   saveKey ('ed:save:<id>')           its save slot (the Wanderer keeps the original 'ed:save')
  *   stats(h, add)                      flat bonuses: add('ember', 25) (stat names: 15-stats.js)

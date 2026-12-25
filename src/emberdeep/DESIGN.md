@@ -732,6 +732,8 @@ A part plays and tells these, and makes none of its own while one here says it. 
 - `94-tips.js`: `tip(id, text, color)` shows a one-time hint per save. Tips wait for the level card to fade. None is said, and none spent, in the two depths that open the game (`tipHush()`; Hands: the opening).
 - Composed depths (after 15) each introduce a NEW combination (`comboAt(depth)`, pace above). The level card says "NEW COMBINATION".
 - **The level card** comes from `levelCardInfo(L)` (50-levels-core.js): `{ title, sub: 'DEPTH n', mech }`.
+  It gives way to a fight (`cardAside`: as soon as a hero of this screen is in one, or is struck; the opening's says its name alone and stays). By touch on a wide screen it stands over his head, not on him, and so do the notices (`HUD_over`, 60-ui-core.js: the strip between the
+  place's name and the buttons, or the shelf under both); a long prompt ends before the grid of skill buttons (`HUD_beside`). `node tools/ed-hud-test.mjs` holds all of it, and the lines over the guests' heads.
   On a planned depth `mech` is the mechanic (its `tip` is the card's text).
   On a combination it is `{ name: 'A + B', combo: true, ids, lines, tip: '' }`: a row per element, `{ t: 'Magma Vents: ' + brief (depth.card.element), c: its colour, name }` (the card picks the name out in its colour),
   then `{ t: 'Together: ...' }`, a line on how they play off each other (a hand-written pair in `LVL_SYNERGY` where their systems touch in code, else built from the mechanics' `lure` / `act` / `move` / `zone` words,
@@ -809,7 +811,8 @@ A part plays and tells these, and makes none of its own while one here says it. 
     nothing pushes him, the town portal's key does nothing, and the level's end ends it) and `alpha` (how solid he is drawn, over his mercy's blink: the fall into the dark).
   - **Floor blocked while a level is played** goes through `map.setFloor(cx, cy, tag, block)` or `map.block(cx, cy, on)`, which count it in `map.version`:
     the swimmer's map and every flow field are read again then, and go stale after a bare write to `map.blocked` (those are for the build alone).
-  - **`?moves=off`** (or `__ed.MOV.off = true`) makes every hook do nothing: the game exactly as before Part G (but that the keg toss's moment is still in the head and set up, and no keg can win it: D175;
+  - **`?moves=off`** (or `__ed.MOV.off = true`) makes every hook do nothing: no new move, and nothing that hands place in a depth. It is not an older build: a depth keeps the shapes, the scenes and the floors it has now, a launched body flies as it does now, and a new game begins below (compare
+    two builds with the switch off in both; and the keg toss's moment is still in the head and set up, and no keg can win it: D175;
     the Drowned Aqueduct's keeps its halls dry, and is walked; the spire lines' keeps its bridges), and the gallery's POSES reel without the moves' rows (`tools/ed-moves-test.mjs` plays the autopilot with them off and
     on, step by step, and casts from every pose; filmstrip comparisons use it).
     `MOV.stage(name)` puts the hero where a move shows (`'teeter'`, `'pant'`, `'knock'`, `'carry'`, `'throw'`, `'swim'`, `'ledge'`, `'letgo'`, `'rope'`, `'cable'`, `'roll'`), for filmstrips, clips and tests.
@@ -1156,6 +1159,10 @@ The moment a player sees every few seconds. `23-executions.js` (the reel, the ch
 
 - **The offer is in its body.** On its knees, swaying, the key as a cap over the head of the one the button would take. No line at the foot of the screen (an action or an offer that says itself where it is has `unsaid: true`, or is `h.exeCur`);
   the touch Use button has the word.
+- **The offer can be read.** Where a hand plays, a foe that goes down is spared for `TUNE.exeSpare` (`EXE_spares`: no blow, burn or aim, but his grab and a body thrown at it), once more as its key first stands over it, and is to be had for `EXE.least` from then: a player needs a
+  third of a second to see a key and press it, and four presses in ten used to meet nothing. One that is his stays his a step's width further (`EXE_lately`), and its key through the part of his swing that nothing cuts short (`EXE_shown`). Autopilots are spared nothing: `ed-print` holds.
+- **How near** is the character's to say (`finishes`, 18-characters.js; left out: 40): Codex, who fights from afar, has a foe from 95. Ask `EXE_far(h, kind)`, never the number: the offer, the touch assist, the host's check of another device's press and the throw all do.
+- **By a fallen friend the button is the friend's**, unless he points at the foe (`PTY_points`: the cursor, else the stick): whoever runs up to raise him and holds the key must not heave a husk over his head instead.
 - **One grab, two ends.** The press begins it (`THR_grab`, a `tapOrHold`): let go by its end he finishes it, still down it goes up over his head; let go of in the first beat of that, with only its collar in his hand, it was a slow tap and he finishes it too. A bar under the key that fills
   says so without a word, where there is something to throw it at; a tip, once, from the third depth. It stays on its knees till his hand has it, and comes up with that (`knees: true`, the engine's section 26; a beast sags till then: the act `collared`).
 - **A finisher is a row**: `def('finishers', id, { pair, fits(h, m, at), place, kicks, who, bodies, strike, ... })`. `fits` answers how well it goes here (`k`) by what is about the two (`at`: the wall, the edge, the thing, the other that reels, its back, his blade); never the last one again.
@@ -1210,6 +1217,7 @@ a word where its mind decides); what it does to the two bodies is the engine's (
 - **Its colour is its own** (`HLD_COLOR`, pink: two arms that close on the floor, `FX.telegraph({ shape: 'arc', arms: true, lunge })`), and so is a ride's (`HLD_RIDE`, green). A finisher's is orange, a takedown's blue. What is painted is what is taken: a warning whose
   foe comes on after it says by how much (`lunge`, `teleReach`).
 - **He gets out by force** within `TUNE.holdTime`: presses of any button, or the stick from side to side, which a hammered key and two arrows over the two of them say. A friend's blow frees him at once. Left alone he is slammed down: a scratch, and the time on the floor. Whoever is torn free of is dazed, and so can be climbed.
+- **Every Brute has its moment** (`HLD_halves`): where a hand plays, the blow that would take it under half its life stops there, once, and it stands dazed for three seconds; as it comes to, it reaches for him first. Else a grown hero has it down before it has done anything. One at a time in a level, and none for six seconds after.
 - **The use button at a giant**: dazed on its feet (`HLD_dazed`), it is for climbing, at whatever life. On its knees a tap finishes it, as every foe on its knees, and a hold takes him up: a tap does it, a hold takes it in hand, and a tap may last a quarter of a second (people press a prompt so long). The key over its head has the colour of what
   it does, and its body says it before any key: dazed it has a green line round it and an arrow over it, seen from across the room. Nothing else is written where a key hangs: a rare's name is left out meanwhile (`drawFoeBars`).
 - **Up there** it goes where he leans, and its fists, meant for him, go through its own pack. Each lurch costs him half a notch of three if he leans the way the blow goes, a whole one and more if not; no ride outlasts six. Its pack's blows do not reach him (his action's `takes(hit, amt)`).

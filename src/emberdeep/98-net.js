@@ -284,7 +284,7 @@ const netHaves = (h, m, range) => !!m && m.alive && !m.exeBy && !(m.act && m.act
 /** an execution his own copy began (d: netDid's 7): of the same monster, where it stood there (it had not heard yet where it went since), if it may be had here still (thrown since, it is put back: else the two copies play it at two places), or he has it in his hands here too */
 function netExecute(h, d) {
   const m = NET.get('foe', d.x), kind = d.y & 1 ? 'silent' : 'finish', [x, y] = d.m;
-  if (!netHaves(h, m, m && m.boss ? BRD_K.reach : EXE.range[kind]) || !(m.boss || (m.act && m.act.by === h) || (kind === 'silent' ? m.arch.takedown || RST_had(m) : m.reelT > game.time - .6 || m.st.freeze))) return false;
+  if (!netHaves(h, m, m && m.boss ? BRD_K.reach : EXE_far(h, kind)) || !(m.boss || (m.act && m.act.by === h) || (kind === 'silent' ? m.arch.takedown || RST_had(m) : m.reelT > game.time - .6 || m.st.freeze))) return false;
   if (Math.hypot(m.x - x, m.y - y) < 90 && ED.L.map.los(m.x, m.y, x, y)) { m.x = x; m.y = y; collideUnit(m); }
   netAs(h, () => exeStart(h, m, kind, [d.y >> 1, d.a])); return true;
 }

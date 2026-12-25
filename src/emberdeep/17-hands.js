@@ -52,7 +52,7 @@
  *   a gate's height; u.who, whose it is: from his press on for as long as he is at it, so that nobody else is offered it (many). Of two who press at once the first
  *   has it, in a shared world the host's first.
  *   One is offered to a hero at a time, his own (useOf(h)): the nearest he can use, kept until another is clearly nearer. The order of all that asks for the
- *   button: one whose first says so (HND_first), a foe to be had (23-executions.js, then foe: true), a fallen friend (86-party.js), what he holds (his action's own use: 20-hero.js; then by: h), an
+ *   button: one whose first says so (HND_first), a foe to be had (23-executions.js, then foe: true), a fallen friend (86-party.js; he comes before that foe, unless it is the one he points at: PTY_points), what he holds (his action's own use: 20-hero.js; then by: h), an
  *   item at his feet, a keg, a rope or a line (24-moves.js), then these, and last an item the loot filter hides. IN A FIGHT (inFight(h): a foe that knows of him within 90, HND_K.fight) all that comes
  *   before these stays, and of these only fight: true does, never a lid, an altar or a wheel; that is offered in the midst of his own swings and casts too, a channel he holds down among them, and a press breaks one off, as a roll does. For .4 s (HND_K.slip) after a foe that could be had has slipped
  *   out of reach nothing is offered but a fallen friend, so that a press meant for the foe does nothing else (by a friend it kneels him for a moment: a raise must
@@ -254,9 +254,9 @@ const HND_first = h => (HND_plays(h) && h.alive && !heroDodges(h, 0) && !uiBusy(
 /** the use h is offered (cur: the one he was; blow: in the midst of a swing or a cast, those for a fight alone), or null */
 function HND_pick(h, L0, cur, blow = false) {
   const top = HND_first(h); if (top) return top;
-  const play = !MOV.off && (HND_hand(h) || !!h.bot.show) && !HND_slip(h); let u = play ? HND_best(h, L0, cur, q => q.foe) : null; if (u) return u;
+  const play = !MOV.off && (HND_hand(h) || !!h.bot.show) && !HND_slip(h); const f = h.act ? null : PTY_fallen(h); let u = play ? HND_best(h, L0, cur, q => q.foe) : null; if (u) { const [x, y] = useSpot(u); if (!f || PTY_points(h, { x, y }, f)) return u; }
   if (blow) return play ? HND_best(h, L0, cur, q => !!q.fight && !q.foe && !q.by) : null;
-  if (!h.act) { const f = PTY_fallen(h); if (f) return PTY_use(f); }
+  if (f) return PTY_use(f);
   if (!play) return null;
   u = HND_best(h, L0, cur, q => q.by === h); if (u) return u;
   const clip = !!h.bot && !h.bot.manual && !ED.net; if (clip) { botKeg(h); botRope(h); if (h.act) return null; }   // (a show's own way with a keg and a rope: 93-autopilot.js. In a shared world he presses for them, as a player does)

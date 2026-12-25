@@ -164,7 +164,7 @@ BUS.on('draw', ({ r }) => {
 /** hero h would take foe m now: is there anything to throw it at (looked for five times a second), and is it time to say so in words. Without words the key over its head says it: EXE_key's bar */
 function THR_offer(h, m) {
   if (h.THR_lookT > game.time && h.THR_lookM === m) return; h.THR_lookT = game.time + .2; h.THR_lookM = m; h.THR_goal = THR_may(h, m) && (m.st.freeze || !!THR_best(h, m, h.aim, Math.PI, THR_reach(m)));
-  if (h.THR_goal && !EXE.told.hurl && EXE.done >= 3 && ED.mode === 'level' && ED.depth >= 3) { EXE.told.hurl = true; tip('hurl', CAPS(TXS('tip.hurl.hold', 'tip.hurl.go')), '#ffb04a'); }   // (not in the first two depths, where there is enough to read)
+  if (h.THR_goal && !EXE.told.hurl && EXE.done >= 3 && ED.mode === 'level' && ED.depth >= 3) { EXE.told.hurl = true; tip('hurl', CAPS(TXS('tip.hurl.hold.mouse', 'tip.hurl.hold.pad', ['tip.hurl.hold.touch', { verb: TX('execution.verb.finish') }], 'tip.hurl.go')), '#ffb04a'); }   // (not in the first two depths, where there is enough to read)
 }
 BUS.on('execute', e => { if (e.h && !(e.h.bot && !e.h.bot.manual) && e.kind === 'finish') EXE.done = (EXE.done || 0) + 1; });
 
@@ -227,7 +227,7 @@ BUS.on('step', () => { if (ED.heroes.length > 1) THR_friendUses(); }, 'global');
 /* ---------- a shared world ---------- */
 /** foe g[0] of the host's, put where hero h's own copy had it (g[1], g[2]) as he laid hands on it; null: not to be had */
 function THR_told0(h, g) {
-  const m = NET.get('foe', g[0]), x = netNum(g[1]), y = netNum(g[2]); if (!netHaves(h, m, EXE.range.finish) || !(m.reelT > game.time - .6 || m.st.freeze) || !THR_may(h, m) || (h.act && !h.act.free && h.act.cancel === false)) return null;
+  const m = NET.get('foe', g[0]), x = netNum(g[1]), y = netNum(g[2]); if (!netHaves(h, m, EXE_far(h, 'finish')) || !(m.reelT > game.time - .6 || m.st.freeze) || !THR_may(h, m) || (h.act && !h.act.free && h.act.cancel === false)) return null;
   if (Math.hypot(m.x - x, m.y - y) < 90 && ED.L.map.los(m.x, m.y, x, y)) { m.x = x; m.y = y; collideUnit(m); } return m;
 }
 netFile({ makers: { THR_sinkFx: [() => THR_sinkFx, f => { THR_sinkFx = f; }] }, did: {

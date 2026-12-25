@@ -53,6 +53,8 @@ const SUITES = [
   ['ed-controls', 'node tools/ed-controls-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/ed-controls-test.mjs', 'tools/ed-windows.mjs', 'engine/modules/dualsense.js'], { mins: 3.1, alone: true, parts: [['--only desk', 1.2], ['--only phone,finger', 1.1], ['--only hub,pair', .8]] }],
   // the windows as a player finds them: the title's menu, the character select, Settings by the mouse, a finger and the keys, every page at seven sizes
   ['ed-windows', 'node tools/ed-windows-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/ed-windows-test.mjs', 'tools/ed-windows.mjs'], { mins: 1.6, parts: [['--only title,select,mouse,touch', .6], ['--only shapes', 1]] }],
+  // what the HUD says and where: no word on the hero, on a sign or under a button, and none said twice
+  ['ed-hud', 'node tools/ed-hud-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/ed-hud-test.mjs', 'tools/ed-page.mjs'], { mins: 0.5 }],
   ['ed-codex', 'node tools/ed-codex-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/ed-codex-test.mjs', 'tools/ed-windows.mjs'], { mins: 0.9 }],
   ['ed-character', 'node tools/ed-character-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/ed-character-test.mjs', 'tools/ed-windows.mjs'], { mins: 3.3 }],
   // the hero's moves (src/emberdeep/24-moves.js, Part G): inert in play (the autopilot with them off and on, step by

@@ -55,7 +55,7 @@ const FAL = {
   many: 0, now: 0,
   high: new Set(['slash', 'backslash', 'thrust', 'jab', 'cross', 'hook', 'uppercut', 'haymaker', 'elbow', 'knee', 'kick', 'roundhouse', 'flyingkick', 'sweep']),   // the blows that go at the height of a chest
   frost: '#10243c',   // the line round what is of ice
-  dark: { burnt: ['#1c100c', .66], heap: ['#2c2434', .36], venom: ['#2c4a22', .4], void: ['#3a2460', .4], plain: ['#241c30', .3] },   // what the dead are darkened by, and how far
+  dark: { burnt: ['#120e10', .85], heap: ['#2c2434', .36], venom: ['#2c4a22', .4], void: ['#3a2460', .4], plain: ['#241c30', .3] },   // what the dead are darkened by, and how far
   other: { back: 'face', face: 'back', left: 'right', right: 'left' }
 };
 const FAL_man = m => m.build === 'rig' && !MOV.off;

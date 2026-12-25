@@ -532,7 +532,7 @@ const levelScene = {
     if (!o.round) dropIn(h, 150, { way: true });   // (a 52in1 round's first depth: he stands on the rune circle for the 3-2-1)
     const M = rec.newMech && REG.mechanics[rec.newMech];
     const first = M && !(h.seenMech || []).includes(M.id + (depth > PLANNED ? ':' + rec.mechs.join('+') : ''));
-    const C = levelCardInfo(L0), after = !o.round && DWN_on() ? 1 : 0; if (rec.stage) showCard(C.title, C.sub, null, OPN.card); else showCard(C.title, C.sub, C.mech, (first ? 6 : 4) + after, after);   // (a combination card lists each element's rule and how they combine; after: its name over the fall, its rules as he is on his feet. The opening's two say their name alone: what is new there shows itself)
+    const C = levelCardInfo(L0), after = !o.round && DWN_on() ? 1 : 0; if (rec.stage) { showCard(C.title, C.sub, null, OPN.card); UI.card.stays = true; } else showCard(C.title, C.sub, C.mech, (first ? 6 : 4) + after, after);   // (a combination card lists each element's rule and how they combine; after: its name over the fall, its rules as he is on his feet. The opening's two say their name alone: what is new there shows itself)
     if (M) { h.seenMech = h.seenMech || []; h.seenMech.push(M.id + (depth > PLANNED ? ':' + rec.mechs.join('+') : '')); }
     for (const q of ED.heroes) if (depth > q.maxDepth) q.maxDepth = depth;
     DWN_song(L0, !o.round); game.cam.snap = true; saveGame();

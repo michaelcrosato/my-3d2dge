@@ -22,7 +22,7 @@
  *                       noFall    nothing pulls it down, nor into a pit. (Without it whatever is off the floor when its mind stops comes down: a slime out of its hop, a bat out of the air)
  *                       noFlinch  a blow hurts it, and neither staggers nor shoves it
  *                       noTarget  no hero's aim, no autopilot and no power that looks for a foe picks it (aimable; whoever gathers foes to choose among them asks eachAimed, 10-combat.js)
- *                       noHit     blows pass it by, and what eats at its life waits
+ *                       noHit     blows pass it by, and what eats at its life waits. spare (on the act itself, seconds left): it is only spared a moment, and a body that flies there meets it all the same (foeSpared, 10-combat.js)
  *                       placed    its place is somebody else's to write (its holder's, an E.Action's): nothing of its own step moves it
  *                       room      (on the act itself, 0 to 1) how much of its own room it takes: a hero and its neighbours are kept off it by that share of the way they are else, so that one that
  *                                 gets up among them is put aside by and by, never in one step (foeRoom)
@@ -277,7 +277,7 @@ function foeFlight(m, a, dt) {
   if (N.foe) eachEnemy('hero', m.x, m.y, m.r + 2, u => {
     const over = z - (u.z || 0); if (m.act !== a || a.met.has(u) || a.left >= N.foe.most || over < -22 || over > Math.max(22, foeTop(u) - (u.z || 0) - 6)) return; a.met.add(u); a.left++; const to = E.lerpAng(ang, Math.atan2(u.y - m.y, u.x - m.x), .55);
     foeCrash(m, { into: 'foe', who: u, by, shown: by, ang, own: N.foe.own ? own(N.foe, ang + Math.PI) : null, hit: { src: by, amount: flungHit(by, N.foe.hit), el: 'phys', kb: N.foe.kb, up: N.foe.up, stun: N.foe.daze, ang: to, tags: ['body'] }, keep: !(u.boss || (u.mass || 1) > 2.5 * (m.mass || 1)) ? N.foe.keep : N.foe.heavy === undefined ? -.25 : N.foe.heavy });
-  });
+  }, true);
   if (N.hero && by && by.team === 'foe' && m.act === a) AI.strike(h => Math.hypot(h.x - m.x, h.y - m.y) < m.r + h.r + 3 && z < (h.z || 0) + (h.head || 26), h => foeCrash(m, { into: 'hero', who: h, by, shown: by, ang, hit: { src: by, amount: by.dmg * N.hero.hit, el: 'phys', kb: N.hero.kb, ang, knockdown: true }, keep: N.hero.keep }), a.met);
 }
 /** a thrown body comes down on the floor: the crash as it first does, and it is through with its flight once it lies still (a hard fall hops once) */
