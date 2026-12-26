@@ -4,11 +4,11 @@
 // only where he can walk to it: never over the drop, nor round a corner of it, and it never sends him over. Ten over, five back, five trodden: each paid once. With the moves off they fall.
 import { game, check, note, done, tap } from './lib.mjs';
 
-const T = 16, G = await game({ depth: 3, keep: true, draw: 0 }), { X, ED, h } = G, D = G.page.window.__edEdge, L = G.L, m = L.map, FG = D.FG; ED.foes.length = 0; for (const t of L.things) if (t.kind === 'HNB_lurk') t.dead = true; await G.step(4);
+const T = 16, G = await game({ depth: 3, visit: 3, keep: true, draw: 0 }), { X, ED, h } = G, D = G.page.window.__edEdge, L = G.L, m = L.map, FG = D.FG; ED.foes.length = 0; for (const t of L.things) if (t.kind === 'HNB_lurk') t.dead = true; await G.step(4);
 const tag = (cx, cy) => m.floorTags[cy * m.w + cx], still = q => { q.arch = Object.assign(Object.create(q.arch), { ai() {} }); return q; }, kills = [], runs = []; X.BUS.on('kill', e => kills.push(e.tgt), 'global'); X.BUS.on('execute', e => { if (e.how === 'stamp') runs.push(e); }, 'global');
 /** lips with the drop on one of the four sides, three cells of floor before them and nothing standing there: [x, y (on the edge), dx, dy] */
 const lips = []; for (let cy = 4; cy < m.h - 4; cy++) for (let cx = 4; cx < m.w - 4; cx++) for (const [dx, dy] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) if ([-1, 0, 1].every(s => tag(cx + dx - s * dy, cy + dy + s * dx) === 'pit' && tag(cx + 2 * dx - s * dy, cy + 2 * dy + s * dx) === 'pit' && [0, 1, 2].every(k => m.walkable(cx - k * dx - s * dy, cy - k * dy + s * dx) && !tag(cx - k * dx - s * dy, cy - k * dy + s * dx)))) { const x = (cx + .5 + dx * .5) * T, y = (cy + .5 + dy * .5) * T; if (![...L.props, ...L.torches, ...L.things].some(p => !p.dead && Math.hypot(p.x - x, p.y - y) < 26)) lips.push([x, y, dx, dy]); }
-check(lips.length > 6 && new Set(lips.map(q => q[2] + ',' + q[3])).size === 4, 'the first visit has lips on all four sides', lips.length);
+check(lips.length > 6 && new Set(lips.map(q => q[2] + ',' + q[3])).size === 4, 'the third visit has lips on all four sides', lips.length);
 /** a foe shoved over lip q, him standing d before it; how long till it hangs */
 const over = async (q, o = {}, d = 26) => { const [x, y, dx, dy] = q; G.put(h, x - dx * d, y - dy * d, Math.atan2(dy, dx)); h.inv = 9; const f = still(G.foe(o.kind || 'skeleton', x - dx * 5, y - dy * 5, o)); f.vx = dx * 160; f.vy = dy * 160; f.kbT = .25; f.stunT = .3; f.hitBy = h; f.flungBy = h; const t = await G.until(() => f.act && f.act.name === 'fingers' || !f.alive, 60); return [f, t]; };
 X.TUNE.lipCatch = 1;
@@ -32,7 +32,7 @@ X.TUNE.lipCatch = 1;
 }
 
 {   // (Codex comes down on them with the book, and his mask with it)
-  const Q = await game({ depth: 3, keep: true, draw: 0, search: '?character=codex' }), u = Q.h, P = Q.page.window.__edEdge; Q.ED.foes.length = 0; for (const t of Q.L.things) if (t.kind === 'HNB_lurk') t.dead = true; const [x, y, dx, dy] = lips[0]; Q.put(u, x - dx * 20, y - dy * 20, Math.atan2(dy, dx)); const f = Q.foe('skeleton', x + dx * 4, y + dy * 4); P.hang(Q.L, f, { x: x - dx * 8, y: y - dy * 8 }, 'falls', { secs: 6 }); await Q.step(60); await tap(Q, u); let most = 0, least = 99; await Q.step(48, () => { if (!u.act) return; const a = u.rig.head()[2] - u.z - u.rig.J.shC[2]; most = Math.max(most, a); least = Math.min(least, a); }); check(!f.act && most < 11 && least > 0, 'Codex\'s mask stays on the book as it comes down', [!!f.act, most, least]);
+  const Q = await game({ depth: 3, visit: 3, keep: true, draw: 0, search: '?character=codex' }), u = Q.h, P = Q.page.window.__edEdge; Q.ED.foes.length = 0; for (const t of Q.L.things) if (t.kind === 'HNB_lurk') t.dead = true; const [x, y, dx, dy] = lips[0]; Q.put(u, x - dx * 20, y - dy * 20, Math.atan2(dy, dx)); const f = Q.foe('skeleton', x + dx * 4, y + dy * 4); P.hang(Q.L, f, { x: x - dx * 8, y: y - dy * 8 }, 'falls', { secs: 6 }); await Q.step(60); await tap(Q, u); let most = 0, least = 99; await Q.step(48, () => { if (!u.act) return; const a = u.rig.head()[2] - u.z - u.rig.J.shC[2]; most = Math.max(most, a); least = Math.min(least, a); }); check(!f.act && most < 11 && least > 0, 'Codex\'s mask stays on the book as it comes down', [!!f.act, most, least]);
 }
 
 {   // (what he bears that is no weapon, a bone thrower's quiver, is his again as he stands, and falls with him)
@@ -40,7 +40,7 @@ X.TUNE.lipCatch = 1;
 }
 
 {   // (each of the three with his attack held, his aim on the hands, over each of the four sides: a quill flies over the lip, and they are on it)
-  const out = []; for (const who of ['wanderer', 'codex', 'dan']) { const Q = who === 'wanderer' ? G : await game({ depth: 3, keep: true, draw: 0, search: '?character=' + who }), u = Q.h, P = Q.page.window.__edEdge, I = Q.hand(u); Q.ED.foes.length = 0; for (const t of Q.L.things) if (t.kind === 'HNB_lurk') t.dead = true; for (const [x, y, dx, dy] of [[1, 0], [0, 1], [-1, 0], [0, -1]].map(k => lips.find(q => q[2] === k[0] && q[3] === k[1]))) { Q.ED.foes.length = 0; Q.put(u, x - dx * 24, y - dy * 24, Math.atan2(dy, dx)); u.inv = 9; const f = still(Q.foe('husk', x + dx * 4, y + dy * 4)); P.hang(Q.L, f, { x: x - dx * 8, y: y - dy * 8 }, 'falls', { secs: 6 }); await Q.step(40); const t = await Q.until(() => { I.aimAt = [x + dx * 4, y + dy * 4]; Q.hold(u, 's0'); return !f.act; }, 240); Q.hold(u, 's0', false); I._p.s0 = false; out.push([who, dx, dy, t < 0 ? null : +(t / 120).toFixed(2)]); await Q.until(() => !u.act && !f.alive, 300); } }
+  const out = []; for (const who of ['wanderer', 'codex', 'dan']) { const Q = who === 'wanderer' ? G : await game({ depth: 3, visit: 3, keep: true, draw: 0, search: '?character=' + who }), u = Q.h, P = Q.page.window.__edEdge, I = Q.hand(u); Q.ED.foes.length = 0; for (const t of Q.L.things) if (t.kind === 'HNB_lurk') t.dead = true; for (const [x, y, dx, dy] of [[1, 0], [0, 1], [-1, 0], [0, -1]].map(k => lips.find(q => q[2] === k[0] && q[3] === k[1]))) { Q.ED.foes.length = 0; Q.put(u, x - dx * 24, y - dy * 24, Math.atan2(dy, dx)); u.inv = 9; const f = still(Q.foe('husk', x + dx * 4, y + dy * 4)); P.hang(Q.L, f, { x: x - dx * 8, y: y - dy * 8 }, 'falls', { secs: 6 }); await Q.step(40); const t = await Q.until(() => { I.aimAt = [x + dx * 4, y + dy * 4]; Q.hold(u, 's0'); return !f.act; }, 240); Q.hold(u, 's0', false); I._p.s0 = false; out.push([who, dx, dy, t < 0 ? null : +(t / 120).toFixed(2)]); await Q.until(() => !u.act && !f.alive, 300); } }
   check(out.length === 12 && out.every(q => q[3] !== null && q[3] < 1), 'whoever of the three strikes at the hands on the lip sends it down, on every side, Codex by his quills', out);
 }
 
@@ -80,5 +80,5 @@ X.TUNE.lipCatch = 1;
 }
 
 // ---------- with the moves off ----------
-{ const Q = await game({ depth: 3, keep: true, search: '?moves=off', draw: 0 }); Q.ED.foes.length = 0; Q.X.TUNE.lipCatch = 1; const q = lips[0], f = still(Q.foe('skeleton', q[0] - q[2] * 5, q[1] - q[3] * 5)); f.vx = q[2] * 160; f.vy = q[3] * 160; f.kbT = .25; let held = false; await Q.step(240, () => { if (f.act) held = true; }); check(!held && !f.alive, 'with the moves off it falls at once', [held, f.alive]); }
+{ const Q = await game({ depth: 3, visit: 3, keep: true, search: '?moves=off', draw: 0 }); Q.ED.foes.length = 0; Q.X.TUNE.lipCatch = 1; const q = lips[0], f = still(Q.foe('skeleton', q[0] - q[2] * 5, q[1] - q[3] * 5)); f.vx = q[2] * 160; f.vy = q[3] * 160; f.kbT = .25; let held = false; await Q.step(240, () => { if (f.act) held = true; }); check(!held && !f.alive, 'with the moves off it falls at once', [held, f.alive]); }
 note(`${lips.length} lips`); done();

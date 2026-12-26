@@ -9,7 +9,8 @@
 //   check(m.alive, 'it lives');                             // a line of the report; a false one fails the file
 //   done();                                                 // the last line: what the page reported counts too
 // game(o): depth (1) or at ('town', 'proving', 'title'), seed (1), search ('?moves=off'), heroes: how many (2 to 4: bot
-//   seats beside player 1, who does nothing by himself: G.seats), keep: true (the depth as it is made, its foes and
+//   seats beside player 1, who does nothing by himself: G.seats), visit: the depth as he finds it the so-manieth time (1: the
+//   first), keep: true (the depth as it is made, its foes and
 //   things in it), draw: 0 (no frame drawn as it steps; every 8th step without it), size: [w, h] the window (960 x 640),
 //   file (the built page: --file here or on the runner's line, else examples/emberdeep.html)
 // What it gives: X (window.__ed), ED, E (the engine), T (a cell's side), L (the level now), h (player 1's hero) and hs
@@ -45,6 +46,8 @@ let fails = 0, told = [];
 const say = v => v === undefined ? '' : ': ' + (typeof v === 'string' ? v : typeof v === 'number' ? +v.toFixed(3) : JSON.stringify(v));
 export function check(ok, what, detail) { if (!ok) fails++; console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${what}${ok ? '' : say(detail)}`); return !!ok; }
 export const note = text => console.log('       ' + text), near = (a, b, by = 1e-6) => Math.abs(a - b) <= by;
+/** the runner's, before each file: nothing counts yet (one that threw never came to its done(), and what had failed in it was the next one's fault) */
+export function clean() { fails = 0; told = []; }
 /** the file's end: what the pages it opened reported (an error the game caught, a console.error) fails it */
 export function done() {
   const errs = told.flatMap(f => f()); if (errs.length) check(false, 'no error in the page', errs.slice(0, 3).join(' | '));
@@ -59,6 +62,7 @@ export async function game(o = {}) {
   for (let i = 0; i < 200 && !(X.game.sceneName && X.ED.mode); i++) { p.tick(); await null; }
   await settle();
   const ED = X.ED, draw = o.draw === 0 ? 0 : 8; let n = 0;
+  if (o.visit > 1) { const was = ED.L, d = o.depth || 1; ED.hero.visits = Object.assign({}, ED.hero.visits, { [d]: o.visit - 1 }); X.game.go('level', { depth: d }, { fade: 0 }); for (let i = 0; i < 240 && ED.L === was; i++) { X.game.advance(STEP); p.clock(1000 * STEP); if (i % 30 === 29) await null; } await settle(); }
   const G = {
     X, ED, E: p.window.My3D2dge, page: p, T: 16, get L() { return ED.L; }, get h() { return ED.hero; }, get hs() { return ED.heroes; },
     errs: () => [...p.errors, ...X.game.errors.map(e => e.where + ': ' + e.message)],
