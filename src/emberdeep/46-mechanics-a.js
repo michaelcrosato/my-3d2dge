@@ -1059,7 +1059,7 @@ function MKA_birth(L0, n) {
   if (id === 'slime') Object.assign(o, { scale: .7, pal: MKA_BROOD_SLIME, blob: { mouth: 'fangs', feet: true } });
   const m = spawnMonster(id, x, y, o); if (!m) return;
   m.noLoot = true; m.xp *= .5; m.ai.aware = true; m.brood = n; n.kids.push(m);
-  m.z = n.H * .8; m.vz = 120 + Math.random() * 40; m.air = true; m.vx = Math.cos(a) * 60; m.vy = Math.sin(a) * 60;   // flung out of the mouth
+  m.z = n.H * .8; m.vz = 120 + Math.random() * 40; m.vx = Math.cos(a) * 60; m.vy = Math.sin(a) * 60; if (MOV.off) m.air = true; else MOV.applied = true;   // flung out of the mouth, and on its feet where it lands (m.air: that is for whom a blow has sent up, who comes down flat)
   n.sqV -= 12; P.bits(n.x, n.y, n.H, 14, MKA_GORE); P.add({ kind: 'dust', x: n.x, y: n.y, z: n.H, vz: 14, max: .6, size: 2.5, color: '#c86a7a' });
   sfx({ wave: 'noise', freq: 700, to: 180, dur: .2, vol: .3, filter: 'lowpass' }); sfx('bloop', { vol: .35, pitch: .8 });
 }

@@ -32,6 +32,12 @@ for (const who of ['wanderer', 'codex', 'dan']) {
     check(alarm === !gone, gone ? 'one dragged out of the light is not found' : 'another Warden finds the body, and rings', [alarm, W.RST_laid.seen, V.ai.wd.mind.state, Math.round(Math.hypot(V.x - W.x, V.y - W.y))]); if (gone) note(`${Math.round(Math.hypot(W.x - x, W.y - y))} from where it fell`);
   }
 
+  // ---------- one that died of frost ----------
+  if (who === 'wanderer') {
+    G.clear(); ED.corpses.length = 0; ED.L.RST = null; W = X.spawnMonster('warden', x, y, { instant: true, level: 1 }); W.facing = 0; W.ai.wd.b = null; G.put(h, x - 15, y, 0); await G.step(2); W.hp = 1; X.dealDamage(W, { src: h, amount: 9, el: 'frost', kb: 0, ang: 0, tags: ['spell'] }); await G.step(150); const b = await by(W), had = !!u(W); G.hold(h, 'interact', true); await G.step(40); G.push(h, Math.cos(b), Math.sin(b)); await G.step(90); G.push(h, 0, 0); G.hold(h, 'interact', false); await G.step(20); check(had && W.lies.ice, 'one that died of frost has its bell, and is ice still when he has dragged it', [had, W.lies]);
+    G.page.window.__edFalls.foeShatter(W, { src: h, ang: 0, dmg: 40 }); await G.step(60); await by(W); check(W.lies.bones && !u(W), 'struck to lumps of ice it has neither heels nor a bell', [!!W.lies.bones, u(W) && u(W).text(h)]); await G.step(120 * 8); check(!ED.corpses.includes(W), 'and they melt as any', W.deadT);
+  }
+
   // ---------- one that rang ----------
   W = await laid(true); await by(W); check(!u(W) && !W.RST_laid, `${who}: one that has rung its bell has nothing to give`, !!W.RST_laid);
   function far(Q, d) { return G.find((px, py) => X.botWalkable(ED.L, px, py) && X.botWalkable(ED.L, px + 24, py + 12) && Math.abs(Math.hypot(px - Q.x, py - Q.y) - d) < 12) || [Q.x + 40, Q.y]; }

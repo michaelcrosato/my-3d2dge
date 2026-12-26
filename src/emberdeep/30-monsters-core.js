@@ -376,11 +376,11 @@ function foeFlies(m, dt) {
 /** a foe in the air comes down: on its feet, staggered, a hard fall with a hop, and what has hold of it hears of it (land). Over the void there is nothing to come down on: it falls on, whoever
  *  sent it there credited (the shove that would set it back on the edge had run out by then, so a foe launched over the void came back from it), and one with wings has them again */
 function foeLands(m) {
-  const a = m.act, v = m.vz, land = a && (a.land || a.spec.land); m.z = 0; m.air = false; m.vz = 0; m.easeT = game.time + .12; m.hops = 0;
+  const a = m.act, v = m.vz, own = !m.air && !m.rig && !MOV.off, land = a && (a.land || a.spec.land); m.z = 0; m.air = false; m.vz = 0; m.easeT = game.time + .12; m.hops = 0;
   if (foeOverPit(m)) { m.kbT = Math.max(m.kbT, .05); if (a) endFoeAct(m, 'fell'); return; }
   if (a && m.canFly && foeOverVoid(m)) { endFoeAct(m, 'flew'); return; }
-  if (v < -140) { m.vz = -v * .25; m.air = true; }
-  if (foeInWater(m.x, m.y)) P.ring(m.x, m.y, 2, 12, MOV_WATER[0], .35); else P.dust(m.x, m.y, 0, 5); if (m.rig) m.rig.kick(-4); m.stunT = Math.max(m.stunT, .35); if (land) land.call(a, m, a); else if (!a) foeCameDown(m, v);
+  if (v < -140 && !own) { m.vz = -v * .25; m.air = true; }
+  if (foeInWater(m.x, m.y)) P.ring(m.x, m.y, 2, 12, MOV_WATER[0], .35); else P.dust(m.x, m.y, 0, 5); if (m.rig) m.rig.kick(-4); m.stunT = Math.max(m.stunT, .35); if (land) land.call(a, m, a); else if (!a && !own) foeCameDown(m, v);   // (own: a spider's own leap. Nobody has sent it up, and it lands on its feet)
 }
 /** how fast a unit's clock runs against the world's: a monster's (time wells, the Monster speed slider), 1 for the rest.
  *  Effects a monster owns (its telegraphs, its shots) can run on it, so a warning always fills as its wind-up does */
