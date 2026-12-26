@@ -51,8 +51,9 @@
  * flickers. Private names start with EXE_. Its words are lines (23-executions.lines.json: execution.*, and its tips' tip.silent.*, tip.finish.*).
  * ============================================================================= */
 REG.finishers = {};   // (this part's registry: def('finishers', ...))
-/** range, noise: by kind; told: the tips asked for; force: a finisher's id tests and films want; kept: how many of the last ones are held back; wait: how long a press made in the middle of a swing waits for its end (s); slides: for how long on what slides away from him is reckoned to go on so (s); least: for how long a foe is to be had yet as its key first stands over it (s) */
-const EXE = { range: { finish: 40, silent: 22 }, noise: { finish: 110, silent: 40 }, told: {}, force: null, kept: 3, wait: .3, slides: .25, least: .8 };
+/** range, noise: by kind; told: the tips asked for; force: a finisher's id tests and films want; kept: how many of the last ones are held back; wait: how long a press made in the middle of a swing waits for its end (s); slides: for how long on what slides away from him is reckoned to go on so (s); least: for how long a foe is to be had yet as its key first stands over it (s); wire: how much longer than that the host of a shared world gives both, for another device's player sees it go down later, and his press is on its way (s) */
+const EXE = { range: { finish: 40, silent: 22 }, noise: { finish: 110, silent: 40 }, told: {}, force: null, kept: 3, wait: .3, slides: .25, least: .8, wire: .4 };
+const EXE_wire = () => (ED.net === 'host' ? EXE.wire : 0);
 /** the bodies that are no person's and can reel (their words: 30-foe-acts.js, 2) */
 const EXE_BEASTS = { blob: true, crawler: true, worm: true, eye: true, wisp: true }, EXE_RIG = ['rig'];
 /** how foe m's body is built, where it is one that can reel and be finished ('rig': a person's), else null: a flame, a swarm's small fry, a straw dummy. With the moves off a person's alone */
@@ -79,7 +80,7 @@ const EXE_lately = h => (h.EXE_sign && game.time - h.EXE_sign.at <= EXE.wait && 
  *  creeps. To a hand the one it was offered a moment ago is his a step's width further still, and one that slides away from him yet, off the blow that felled it, is as far as it will have slid: or its key would only flicker): { m, kind }, or null */
 function exeTarget(h) {
   if (!h || !h.alive || h.dead || h.dodgeT > 0 || (h.act && !h.act.free && !EXE_cuts(h)) || h.potionT > 0) return null;
-  const L0 = ED.L, old = h.bot && !h.bot.manual && !h.bot.show, far = k => (old ? EXE.range[k] : EXE_far(h, k)), hand = !MOV.off && HND_hand(h), was = hand ? EXE_lately(h) : null, more = was ? HND_K.slack : 0, reach = m => { const d0 = Math.hypot(m.x - h.x, m.y - h.y), d = d0 + (was && was.m === m ? -more : hand ? Math.max(0, (m.vx * (m.x - h.x) + m.vy * (m.y - h.y)) / (d0 || 1)) * EXE.slides : 0), k = d <= far('finish') + m.r ? exeKind(h, m) : null; return !!k && !(old && (m.boss || m.build !== 'rig' || RST_still(m) || (k === 'finish' && !!m.st.freeze))) && d <= (m.boss ? BRD_K.reach : far(k)) + m.r; };   // (old: the autopilot, but in a show: the persons that reel, as ever)
+  const L0 = ED.L, old = h.bot && !h.bot.manual && !h.bot.show, far = k => (old || h.NET_bot ? EXE.range[k] : EXE_far(h, k)), hand = !MOV.off && HND_hand(h), was = hand ? EXE_lately(h) : null, more = was ? HND_K.slack : 0, reach = m => { const d0 = Math.hypot(m.x - h.x, m.y - h.y), d = d0 + (was && was.m === m ? -more : hand ? Math.max(0, (m.vx * (m.x - h.x) + m.vy * (m.y - h.y)) / (d0 || 1)) * EXE.slides : 0), k = d <= far('finish') + m.r ? exeKind(h, m) : null; return !!k && !(old && (m.boss || m.build !== 'rig' || RST_still(m) || (k === 'finish' && !!m.st.freeze))) && d <= (m.boss ? BRD_K.reach : far(k)) + m.r; };   // (old: the autopilot, but in a show: the persons that reel, as ever. NET_bot: it plays this copy's hero in a shared world, by keys)
   const near = E.targets(h, ED.foes, { range: Math.max(ED.boss ? BRD_K.reach : 0, far('finish')) + more, sight: L0 && L0.map, filter: reach });
   return near.length ? { m: near[0].target, kind: exeKind(h, near[0].target) } : null;
 }
@@ -138,7 +139,7 @@ netFile({ local: { foe: ['EXE_s' /* not words */] } });
 /** the reel of every foe that can be had, each step: it goes to its knees as soon as nothing else has its body and it stands on a floor. With the moves off its outline flickers, as it did */
 function EXE_reels(dt = 1 / 120) {
   if (MOV.off) { for (const m of ED.foes) if (m.reelT > game.time && m.alive && !m.exeBy && Math.floor(game.time * 8) % 2) m.rimT = Math.max(m.rimT || 0, 1 / 60); return; }   // (a glory-kill flash)
-  if (!MOV.off && TUNE.exeSpare > 0 && (ED.net || ED.heroes.some(HND_hand))) for (const m of ED.foes) if (m.reelT > game.time || m.EXE_s) EXE_spares(m, dt, TUNE.exeSpare);   // (where nobody but autopilots plays, none: nobody reads the key. In a shared world whoever plays: a copy knows of its own player alone whether he has hands, and where two spare different foes the same swing goes for different ones, and he with it)
+  if (!MOV.off && TUNE.exeSpare > 0 && (ED.net || ED.heroes.some(HND_hand))) for (const m of ED.foes) if (m.reelT > game.time || m.EXE_s) EXE_spares(m, dt, TUNE.exeSpare + EXE_wire());   // (where nobody but autopilots plays, none: nobody reads the key. In a shared world whoever plays: a copy knows of its own player alone whether he has hands, and where two spare different foes the same swing goes for different ones, and he with it)
   if (ED.net === 'client') return;   // (it comes with the host's word)
   for (const m of ED.foes) {
     if (!(m.reelT > game.time) || !m.alive || m.exeBy || m.spawnT > 0 || m.air || m.falling || m.st.freeze || (m.act && m.act.rank >= 3) || (m.z > 0 && !EXE_lifts(m))) continue;
@@ -393,7 +394,7 @@ BUS.on('step', e => {
 function EXE_step(h) {
   const to = exeTarget(h), f = to && !h.act && !(h.bot && !h.bot.manual) && !MOV.off ? PTY_fallen(h) : null, t = h.exeCur = f && !PTY_points(h, to.m, f) ? null : to; if (!t) return;
   if (h.bot && !h.bot.manual) { if (THR_show(h, t)) return; exeStart(h, t.m, t.kind); h.exeCur = null; return; }   // the autopilot takes every one it can
-  THR_offer(h, t.m); h.EXE_sign = { m: t.m, kind: t.kind, at: game.time }; const S = t.m.EXE_s; if (S && !S.told && (ED.net || HND_hand(h))) { S.told = true; S.left = Math.max(S.left, TUNE.exeSpare); if (ED.net !== 'client') t.m.reelT = Math.max(t.m.reelT, game.time + EXE.least); }   // (it went down out of his reach: he has the whole moment from when he sees the key, and time to press it)
+  THR_offer(h, t.m); h.EXE_sign = { m: t.m, kind: t.kind, at: game.time }; const S = t.m.EXE_s; if (S && !S.told && (ED.net || HND_hand(h))) { S.told = true; S.left = Math.max(S.left, TUNE.exeSpare + EXE_wire()); if (ED.net !== 'client') t.m.reelT = Math.max(t.m.reelT, game.time + EXE.least + EXE_wire()); }   // (it went down out of his reach: he has the whole moment from when he sees the key, and time to press it)
   const silent = t.kind === 'silent', named = t.m.elite === 2;   // (a rare elite's name is its own: no article before it)
   if (!EXE.told[t.kind] && !PTY.vs && !tipHush() && !(silent && (ED.depth || 1) < 3)) {   // (one asleep is had from the first depth on, and nobody is told so: the key over its head says it)
     EXE.told[t.kind] = true; if (silent || !EXE.done) tip(t.kind, silent ? CAPS(TX('tip.silent.behind')) : CAPS(TXS('tip.finish.reels', 'tip.finish.execute')), '#ffb04a'); }
