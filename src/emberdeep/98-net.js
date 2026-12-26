@@ -168,7 +168,7 @@ function netWrap() {
   const hushed = (o, k, r) => { const fn = o[k].bind(o); o[k] = (...a) => NET_hush ? r : fn(...a); };
   hushed(P, 'add', { life: 0, max: 1 }); hushed(A, 'sfx'); hushed(game, 'shake'); hushed(game, 'flash');
   if (client) {
-    const use0 = useSlot; useSlot = (h, i, held) => { h.STB_how = null; const r = netUse(use0, h, i, held), w = r && r < 3 && STB_says(h.STB_how); if (r && r < 3 && h === netOwn()) netDid(i, h, h.aim, w ? [netR1(h.tx), netR1(h.ty), ...w] : undefined); return !!r; };   // (w: how his basic attack goes, by his stick and by who lies open to him there: 24b-step-and-blade.js)
+    const use0 = useSlot; useSlot = (h, i, held) => { h.STB_how = null; const r = netUse(use0, h, i, held), w = r && r < 3 && (STB_says(h.STB_how) || (held && REG.skills[h.slots[i]].kind !== 'basic' ? ['held'] : null) /* not words */); if (r && r < 3 && h === netOwn()) netDid(i, h, h.aim, w ? [netR1(h.tx), netR1(h.ty), ...w] : undefined); return !!r; };   // (w: how his basic attack goes, by his stick and by who lies open to him there: 24b-step-and-blade.js; or that it came of a key kept down: a guard so raised parries nothing)
     const take0 = LOT_pickup, drop0 = LOT_dropGround, knock0 = knock, raise0 = PTY_raise;
     LOT_pickup = (d, h) => { const id = NET.idOf(d); if (id === null || !h || !h.alive) return; if (Math.hypot(h.x - d.x, h.y - d.y) > LOT_PICK_R) return take0(d, h); NET.send({ take: id }); };   // (too far: it says so here)
     LOT_dropGround = (h, it) => { const n = ED.drops.length; drop0(h, it); if (ED.drops.length > n) { ED.drops.length = n; NET.send({ drop: it }); netKitSend(true); } };
@@ -226,7 +226,7 @@ function netDone(h, dt, begin) {
       if ((d.t += dt) > .35) { Q.shift(); ahead('no', [d.k, netR2(h.dodges > 0 ? 0 : h.dodgeRe)]); } return;
     }
     if (!S) { Q.shift(); continue; }
-    let cast = false; const a = h.act, again = a && a.skill === id && S.again, go = () => { h.aim = d.a; h.tx = d.x; h.ty = d.y; const ok = netHow(h, STB_hears(h, d.g.slice(2), 'client' /* not words */), () => netAs(h, () => useSlot(h, d.k))); cast = !!NET_cast && NET_cast.h === h; return ok; };
+    let cast = false; const a = h.act, again = a && a.skill === id && S.again, go = () => { h.aim = d.a; h.tx = d.x; h.ty = d.y; const ok = netHow(h, STB_hears(h, d.g.slice(2), 'client' /* not words */), () => netAs(h, () => (a && a.outs && !again ? a.outs(d.k) : useSlot(h, d.k, d.g[2] === 'held' /* not words */)))); cast = !!NET_cast && NET_cast.h === h; if (cast && h.act) h.act.NET_at = (h.NET_frame ? h.NET_frame.t : HUB.now) - d.late; return ok; };   // (outs: a skill out of his guard, or off his shield, was refused here, and he saw a blow that nobody else did. NET_at: when he pressed, by the hub's clock: netGraces)
     if (again) { if (go()) { Q.shift(); continue; } } else {
       const left = h.cds[id] || 0, cd = left <= NET_LEND.cd ? left : 0, c = skillCost(h, S), short = h.ember < c && h.ember >= c - NET_LEND.ember ? c - h.ember : 0;
       if (left <= NET_LEND.cd && h.ember + short >= c) {
@@ -759,7 +759,7 @@ function netHost(S0, dt) {
 function netSayCast(h, e, d) {
   const c = e.ctx, a = h.act, o = { p: h.pid, i: e.id, s: e.slot, r: c.rank, a: Math.round(c.aim * 1000) / 1000, g: [netR1(c.tx), netR1(c.ty)], k: netR2((a && a.speed) || 1) };
   if (c.rune) o.u = c.rune; if (d !== null) o.d = d; const w = STB_says(h.STB_how); if (w) o.w = w; if (c.area !== 1) o.e = netR2(c.area); if (c.proj) o.n = c.proj; if (c.pierce) o.c = c.pierce; if (c.chains) o.h = c.chains; if (c.el !== c.S.el) o.l = c.el; if (h.manuscript || h.brood) o.b = NET_X.resWas.get(h) || h.manuscript || h.brood;
-  h.NET_a = a; NET.event('cast', o);
+  h.NET_a = a; h.NET_rel = false; NET.event('cast', o);
 }
 /** after a step, what each hero did that a record does not say: a channel let go, an action over, his buffs */
 function netTell(h) {
@@ -767,7 +767,7 @@ function netTell(h) {
   if (h.NET_owes > 0 && h.ember > 0) { const n = Math.min(h.NET_owes, h.ember); h.ember -= n; h.NET_owes -= n; }   // (the ember lent him: netDone)
   if (h.net && h.slotQ && !(h.act && h.act.slots)) h.slotQ = null;   // (a press that brought him up a lip is his own copy's to make a skill of)
   if (h.NET_a && a !== h.NET_a) { if (!a) NET.event('act', { p: h.pid }); h.NET_a = a; h.NET_rel = false; }
-  if (a && a.release && !h.NET_rel) { h.NET_rel = true; NET.event('act', { p: h.pid, r: 1 }); }
+  if (a && !a.release) h.NET_rel = false; else if (a && !h.NET_rel) { h.NET_rel = true; NET.event('act', { p: h.pid, r: 1 }); }   // (each time he lets go: a guard pressed again as he lowers it is let go of again)
   const t = HUB.now, B = h.buffs.slice(0, 12).map(b => ({ i: b.id, n: b.n || 0, u: Math.round((t + b.t) * 2) / 2, s: b.stats, c: b.color, w: b.name })), k = B.map(b => [b.i, b.n, b.u, JSON.stringify(b.s)].join()).join(';');
   if (k !== (h.NET_bk || '') && !(t - (h.NET_bt || -9) < .2)) { h.NET_bk = k; h.NET_bt = t; NET.event('buffs', { p: h.pid, b: B }); }
 }
@@ -799,7 +799,7 @@ function netHears(h) {
 
 /* ---------- dodge grace ---------- */
 /** a blow on a player of another device waits TUNE.netGrace (a rival's: until the host has heard what he did before it fell, NET_HEARD at most) for a roll he pressed before it fell: his press was on its way (netHears
- *  has when it was made). One that had none lands then, as it was weighed; nothing of it is rolled twice */
+ *  has when it was made); and for a guard he raised before it fell (his action's graced: 28b-guard.js), which has it as if it had been up by then. One that had none lands then, as it was weighed; nothing of it is rolled twice */
 function netGraced(h) {
   const before = h.onBeforeHit;
   h.onBeforeHit = function (hit, amt) {
@@ -816,7 +816,8 @@ function netSoon(u, hit, deal) {
 }
 function netGraces(dt) {
   const G = NET_X.grace; for (let i = G.length - 1; i >= 0; i--) {
-    const g = G[i], f = g.h.NET_frame; g.t += dt; if (heroDodges(g.h, 0) && (g.h.NET_rollAt || 0) <= g.at + .02) { G.splice(i, 1); NET_X.graces++; if (g.h.onDodgedHit) g.h.onDodgedHit(g.hit); continue; }
+    const g = G[i], f = g.h.NET_frame, A = g.h.act; g.t += dt; if (A && A.graced && g.asked !== A && A.NET_at <= g.at + .02 && !g.h.dead) { g.asked = A; if (netAs(null, () => A.graced(g.hit, g.a, Math.max(0, g.at - A.NET_at)))) { G.splice(i, 1); NET_X.graces++; continue; } }
+    if (heroDodges(g.h, 0) && (g.h.NET_rollAt || 0) <= g.at + .02) { G.splice(i, 1); NET_X.graces++; if (g.h.onDodgedHit) g.h.onDodgedHit(g.hit); continue; }
     if (g.h.NET_rollDue && g.h.NET_rollAt <= g.at + .02 && HUB.now - g.h.NET_rollDue < .1) continue;   // (heard as the wait ran out: it begins within a step or two, and he did press it in time)
     if (g.rival ? g.t < NET_HEARD && !(f && f.t >= g.at) : g.t < TUNE.netGrace) continue; G.splice(i, 1); if (!g.h.alive || g.h.dead) continue;
     const hit = Object.assign({}, g.hit, { netLanded: g.a, var: 0, crit: false }); if (asHero(heroOf(hit.src), () => dealDamage(g.h, hit)) && hit.src.arch) onFoeHit(hit.src, g.h);
@@ -969,8 +970,9 @@ function netStub(h, r) {
 /** where he is and what his body wears (98-hub.js hubPose), from his record; an action that is no skill's is a name here (its pose is in the record), with what it
  *  shows beside it: a keg in his hands, the rope he swings on, what a lip hides of him */
 function netHeroPut(h, r, dt) {
-  const G = h.NET_G || (h.NET_G = { gh: h, real: true, C: characterOf(h) }), a = h.act; G.rig = h.rig; if (![r.x, r.y, r.z].every(Number.isFinite)) return;
-  if (r.an && typeof r.an === 'string') { if (!a || !a.NET_stub || a.name !== r.an || a.us !== r.us || (r.us && !a.atUse)) { if (a && !a.NET_stub) netAs(h, () => endAction(h)); h.act = netStub(h, r); } else a.t += dt; } else if (a && a.NET_stub) h.act = null;
+  const G = h.NET_G || (h.NET_G = { gh: h, real: true, C: characterOf(h) }), a = h.act, O = h.NET_over; G.rig = h.rig; if (![r.x, r.y, r.z].every(Number.isFinite)) return;
+  if (O && (r.an !== O.an || game.time - O.t > .3)) h.NET_over = null;   // (a skill he began as another action ended is told at once, and the record names that one until its next: a guard up again out of a roll was put out by it, and never seen here)
+  if (h.NET_over && a && a.skill) { /* his skill's, that began since */ } else if (r.an && typeof r.an === 'string') { if (!a || !a.NET_stub || a.name !== r.an || a.us !== r.us || (r.us && !a.atUse)) { if (a && !a.NET_stub) netAs(h, () => endAction(h)); h.act = netStub(h, r); } else a.t += dt; } else if (a && a.NET_stub) h.act = null;
   hubPose(G, r, dt); const rs = G.rs; h.vx = netNum(rs.vx); h.vy = netNum(rs.vy); h.facing = netNum(rs.facing); h.rigState = rs; h.fade = typeof r.fd === 'number' ? r.fd : undefined;
   if (!(h.act && h.act.skill)) h.aim = h.facing;
   if (h.act && h.act.NET_stub) { h.act.rig.attack = rs.attack || null; h.act.noShadow = !!rs.swim || ((!!rs.hang || rs.swing !== undefined) && MOV_pit(ED.L, h.x, h.y)); h.act.collide = rs.hang || rs.swing !== undefined ? false : undefined; if (h.act.atUse) { h.act.k = clamp(netNum(r.uk), 0, 1); if (h.act.keep) h.act.atUse.at = h.act.k; } }
@@ -980,7 +982,7 @@ function netHeroPut(h, r, dt) {
 /** another player's cast, run here: the skill's own code on his body, with his rank, rune, aim and reach as the host had them */
 function netCast(h, d) {
   const S = Object.hasOwn(REG.skills, d.i) ? REG.skills[d.i] : null; if (!S || h === netOwn() || h.dead || (S.character && S.character !== h.character)) return;
-  const g = Array.isArray(d.g) ? d.g : [], slot = clamp(d.s | 0, 0, 5); h.skills[d.i] = { rank: clamp(d.r | 0, 1, 99), rune: typeof d.u === 'string' ? d.u : null }; h.aim = netNum(d.a, h.aim); h.tx = netNum(g[0], h.x); h.ty = netNum(g[1], h.y); if (d.b !== undefined) { if (h.character === 'codex') h.manuscript = netNum(d.b); else h.brood = netNum(d.b); }
+  const g = Array.isArray(d.g) ? d.g : [], slot = clamp(d.s | 0, 0, 5), was = h.act; h.NET_over = was && was.NET_stub ? { an: was.name, t: game.time } : null; h.skills[d.i] = { rank: clamp(d.r | 0, 1, 99), rune: typeof d.u === 'string' ? d.u : null }; h.aim = netNum(d.a, h.aim); h.tx = netNum(g[0], h.x); h.ty = netNum(g[1], h.y); if (d.b !== undefined) { if (h.character === 'codex') h.manuscript = netNum(d.b); else h.brood = netNum(d.b); }
   if (typeof d.d === 'number') { h.dodgeT = .1; h.dodgeDir = d.d; }
   h.NET_last = d; h.NET_more = null;
   netHow(h, STB_hears(h, d.w), () => netAs(h, () => {

@@ -863,7 +863,7 @@ function BST_burrowAI(m, dt) {
       break; }
     case 'hunt': {   // underground: a mound runs at the hero
       m.hz = -D; const dir = AI.steer(m, h.x, h.y); AI.move(m, dir, dt, 1); AI.face(m, Math.atan2(dir[1], dir[0]), dt, 6);
-      if (d < 30 && m.cool <= 0 && h.alive && AI.takeTurn(m)) { a.state = 'mark'; a.t = 1; m.tok = true; a.tel = FX.telegraph({ shape: 'circle', x: h.x, y: h.y, r: 14 * (m.scale || 1), dur: 1, owner: m, follow: h }); sfx('bst_rumble', { vol: .35, pitch: 1.6 }); }
+      if (d < 30 && m.cool <= 0 && h.alive && AI.takeTurn(m)) { a.state = 'mark'; a.t = 1; m.tok = true; a.tel = FX.telegraph({ shape: 'circle', stops: true, x: h.x, y: h.y, r: 14 * (m.scale || 1), dur: 1, owner: m, follow: h }); sfx('bst_rumble', { vol: .35, pitch: 1.6 }); }
       break; }
     case 'mark': {   // the circle follows the hero, then locks; the mound slides under it
       m.hz = -D; if (a.t < .45 && a.tel && a.tel.follow) a.tel.follow = null;
@@ -1052,8 +1052,8 @@ def('archetypes', 'eye', { name: TX('monster.eye.name'), tags: ['aberration', 'r
   draw(m, r, a) {
     BST_drawBeast(m, r, a);
     const f = m.alive && m.ai.beam; if (f && f.t < f.warm) {   // while the beam warms up, a red lane on the floor shows where it will sweep first
-      const u = f.t / f.warm, ln = f.reach || f.len, ca = Math.cos(f.ang), sa = Math.sin(f.ang);
-      r.decal(() => { const g = r.tgt, pts = [[0, -3], [ln, -3], [ln, 3], [0, 3]].map(([a0, b0]) => r.w(f.x + ca * a0 - sa * b0, f.y + sa * a0 + ca * b0, 0)); px.polyDither(g, pts, '#ff4a3a', .25 + .45 * u, r.ix, r.iy); const [x0, y0] = r.w(f.x, f.y, 0), [x1, y1] = r.w(f.x + ca * ln, f.y + sa * ln, 0); px.line(g, x0, y0, x1, y1, '#ff8a6a'); }, { emissive: .4 + .4 * u });
+      const u = f.t / f.warm, ln = f.reach || f.len, ca = Math.cos(f.ang), sa = Math.sin(f.ang), C = GRD_warns(r, m, 'beam') ? HLD_COLOR : ['#ff4a3a', '#ff8a6a'];   // (in pink for whoever has a guard, that does not stop it: 28b-guard.js)
+      r.decal(() => { const g = r.tgt, pts = [[0, -3], [ln, -3], [ln, 3], [0, 3]].map(([a0, b0]) => r.w(f.x + ca * a0 - sa * b0, f.y + sa * a0 + ca * b0, 0)); px.polyDither(g, pts, C[0], .25 + .45 * u, r.ix, r.iy); const [x0, y0] = r.w(f.x, f.y, 0), [x1, y1] = r.w(f.x + ca * ln, f.y + sa * ln, 0); px.line(g, x0, y0, x1, y1, C[1]); }, { emissive: .4 + .4 * u });
     }
   } });
 

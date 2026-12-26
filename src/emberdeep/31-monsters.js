@@ -823,7 +823,7 @@ def('ai', 'bat', { stops(m) { const a = m.ai; m.MON_roost = false; a.aware = tru
     m.z = approach(m.z, 16 + 5 * Math.sin(a.t * 3.1 + m.ph), 30 * dt); m.facing = Math.atan2(m.vy, m.vx);
     m.blobState = { flap: 1, look: [dx, dy], squash: .08 * Math.sin(a.t * 14) };
     a.cd = (a.cd === undefined ? .8 + Math.random() * 2 : a.cd) - dt;
-    if (a.cd <= 0 && d < 92 && h.alive && MON_los(m, h) && AI.takeTurn(m)) { a.s = 'wind'; a.st = 0; m.tok = true; a.tx = h.x; a.ty = h.y; sfx('monScreech', { vol: .55 }); FX.telegraph({ shape: 'circle', x: h.x, y: h.y, r: 11, dur: .42, owner: m }); }
+    if (a.cd <= 0 && d < 92 && h.alive && MON_los(m, h) && AI.takeTurn(m)) { a.s = 'wind'; a.st = 0; m.tok = true; a.tx = h.x; a.ty = h.y; sfx('monScreech', { vol: .55 }); FX.telegraph({ shape: 'circle', stops: true, x: h.x, y: h.y, r: 11, dur: .42, owner: m }); }
     return;
   }
   if (a.s === 'wind') {   // it pulls up and back, wings wide, then drops

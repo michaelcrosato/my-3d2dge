@@ -1774,7 +1774,7 @@ All of it is `98-net.js` on the engine's module `engine/modules/hub-world.js` (`
   the host uses them, shows the others how he looks, and knows of his bag only how full it is.
   A pick-up is the host's: the item goes to him by name.
 - **Together:** falls, raising, the rise after `ROUND_RISE`, the waystone's wait and each hero's loot are Several heroes' rules, run by the host; there is no leash, and the camera is each player's.
-  A blow on a player of another device waits `TUNE.netGrace` for a roll he had already pressed (`netGraces`).
+  A blow on a player of another device waits `TUNE.netGrace` for a roll or a guard he had already pressed (`netGraces`).
 - **The finish** is the goal depth's, for everyone: one place in the standings, the King's fall `won`; time-up is not. `HUB.finish` is the host's alone.
 - **Numbers:** the host's step and its timers draw on a stream of the round's (`HUB.rng('world:' + place)`), so a round is its seed and what it was sent:
   `?hubtest=netlog` keeps that, and `--replay` plays it again to the same world.

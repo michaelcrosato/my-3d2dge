@@ -336,7 +336,7 @@ FX.area = o => {
 };
 
 /* ---- telegraph: a warning shape that fills, then fires then() (enemy attacks, meteors, strikes) ---- */
-// shape: 'circle' { r } | 'arc' { r, ang, half; arms: true: two arms that close on what is before them (a hold's: 34a-holds.js); lunge: so far its owner comes on with them open } | 'line' { ang, len, w } | 'ring' { r0, r1 }
+// beam: true: what it warns of is a beam, that no guard stops; stops: true: a round one that a guard does stop, a bat's dive, a boss's spin (GRD_warns, 28b-guard.js). shape: 'circle' { r } | 'arc' { r, ang, half; arms: true: two arms that close on what is before them (a hold's: 34a-holds.js); lunge: so far its owner comes on with them open } | 'line' { ang, len, w } | 'ring' { r0, r1 }
 /** how far an arc reaches da off the way it points: r; with a lunge the edge of all that it sweeps as its owner comes on, longer ahead of it and no wider. What is painted is what is taken (tools/hands/hug.mjs holds it to that) */
 function teleReach(f, da) {
   const S = f.lunge || 0; if (!(S > 0)) return f.r; const a = Math.min(Math.abs(da), f.half), n = Math.sin(a), far = S * Math.cos(a) + Math.sqrt(Math.max(0, f.r * f.r - S * S * n * n)), side = f.r * Math.sin(Math.min(f.half, Math.PI / 2)); return far * n <= side ? far : side / n;
@@ -347,7 +347,7 @@ FX.telegraph = o => {
     f.t += dt * foeClock(f.owner || f.src);   // a monster's warning fills at its own clock (the speed slider, time wells)
     if (f.follow && f.follow.alive) { f.x = f.follow.x; f.y = f.follow.y; if (f.followAng) f.ang = f.follow.facing; } if (f.t >= f.dur) { if (!f.cancelled && (!f.owner || f.owner.alive)) { teleNearMiss(f); if (f.then) f.then(f); } return false; } return !f.cancelled && (!f.owner || f.owner.alive); };
   f.draw = r => {
-    const u = clamp(f.t / f.dur, 0, 1), c = f.color === '#ff4a3a' && GRD_warns(r, f.owner || f.src, f.shape) ? HLD_COLOR[0] : f.color, a = .2 + .5 * u;   // (what no guard will stop, for whoever has one: 28b-guard.js)
+    const u = clamp(f.t / f.dur, 0, 1), c = f.color === '#ff4a3a' && GRD_warns(r, f.owner || f.src, f.beam ? 'beam' : f.stops ? 'arc' : f.shape) ? HLD_COLOR[0] : f.color, a = .2 + .5 * u;   // (what no guard will stop, for whoever has one: 28b-guard.js)
     r.decal(() => {
       if (f.shape === 'circle') { r.groundDisc(f.x, f.y, f.r * u, c, a * .8); r.groundRing(f.x, f.y, f.r, c, .5 + .4 * u); }
       else if (f.shape === 'arc' && f.arms) {
@@ -459,7 +459,7 @@ FX.beam = o => {
   };
   f.draw = r => {
     const warm = f.warm && f.t < f.warm, Lx = f.reach || f.len, ca = Math.cos(f.ang), sa = Math.sin(f.ang), zm = r.view.zoom || 1;
-    if (warm) { r.decal(() => { const g = r.tgt, a0 = r.w(f.x, f.y, 0), b0 = r.w(f.x + ca * Lx, f.y + sa * Lx, 0); px.blend(g, .5, 'normal', () => px.line(g, a0[0], a0[1], b0[0], b0[1], '#ff4a3a', 1)); }); return; }
+    if (warm) { r.decal(() => { const g = r.tgt, a0 = r.w(f.x, f.y, 0), b0 = r.w(f.x + ca * Lx, f.y + sa * Lx, 0); px.blend(g, .5, 'normal', () => px.line(g, a0[0], a0[1], b0[0], b0[1], f.team !== 'hero' && GRD_warns(r, f.src, 'beam') ? HLD_COLOR[0] : '#ff4a3a', 1)); }); return; }
     r.queue(f.x + ca * Lx * .5, f.y + sa * Lx * .5, f.z, g => {
       const [x0, y0] = r.w(f.x, f.y, f.z), [x1, y1] = r.w(f.x + ca * Lx, f.y + sa * Lx, f.z), wob = Math.sin(game.time * 40) * .6;
       px.glow(g, 1); px.blend(g, .5, 'add', () => px.line(g, x0, y0, x1, y1, e.color, Math.round((f.w + 2 + wob) * zm)));
