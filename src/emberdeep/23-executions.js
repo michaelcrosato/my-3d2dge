@@ -138,7 +138,7 @@ netFile({ local: { foe: ['EXE_s' /* not words */] } });
 /** the reel of every foe that can be had, each step: it goes to its knees as soon as nothing else has its body and it stands on a floor. With the moves off its outline flickers, as it did */
 function EXE_reels(dt = 1 / 120) {
   if (MOV.off) { for (const m of ED.foes) if (m.reelT > game.time && m.alive && !m.exeBy && Math.floor(game.time * 8) % 2) m.rimT = Math.max(m.rimT || 0, 1 / 60); return; }   // (a glory-kill flash)
-  if (!MOV.off && TUNE.exeSpare > 0 && ED.heroes.some(HND_hand)) for (const m of ED.foes) if (m.reelT > game.time || m.EXE_s) EXE_spares(m, dt, TUNE.exeSpare);   // (where nobody but autopilots plays, none: nobody reads the key)
+  if (!MOV.off && TUNE.exeSpare > 0 && (ED.net || ED.heroes.some(HND_hand))) for (const m of ED.foes) if (m.reelT > game.time || m.EXE_s) EXE_spares(m, dt, TUNE.exeSpare);   // (where nobody but autopilots plays, none: nobody reads the key. In a shared world whoever plays: a copy knows of its own player alone whether he has hands, and where two spare different foes the same swing goes for different ones, and he with it)
   if (ED.net === 'client') return;   // (it comes with the host's word)
   for (const m of ED.foes) {
     if (!(m.reelT > game.time) || !m.alive || m.exeBy || m.spawnT > 0 || m.air || m.falling || m.st.freeze || (m.act && m.act.rank >= 3) || (m.z > 0 && !EXE_lifts(m))) continue;
@@ -393,7 +393,7 @@ BUS.on('step', e => {
 function EXE_step(h) {
   const to = exeTarget(h), f = to && !h.act && !(h.bot && !h.bot.manual) && !MOV.off ? PTY_fallen(h) : null, t = h.exeCur = f && !PTY_points(h, to.m, f) ? null : to; if (!t) return;
   if (h.bot && !h.bot.manual) { if (THR_show(h, t)) return; exeStart(h, t.m, t.kind); h.exeCur = null; return; }   // the autopilot takes every one it can
-  THR_offer(h, t.m); h.EXE_sign = { m: t.m, kind: t.kind, at: game.time }; const S = t.m.EXE_s; if (S && !S.told && HND_hand(h)) { S.told = true; S.left = Math.max(S.left, TUNE.exeSpare); if (ED.net !== 'client') t.m.reelT = Math.max(t.m.reelT, game.time + EXE.least); }   // (it went down out of his reach: he has the whole moment from when he sees the key, and time to press it)
+  THR_offer(h, t.m); h.EXE_sign = { m: t.m, kind: t.kind, at: game.time }; const S = t.m.EXE_s; if (S && !S.told && (ED.net || HND_hand(h))) { S.told = true; S.left = Math.max(S.left, TUNE.exeSpare); if (ED.net !== 'client') t.m.reelT = Math.max(t.m.reelT, game.time + EXE.least); }   // (it went down out of his reach: he has the whole moment from when he sees the key, and time to press it)
   const silent = t.kind === 'silent', named = t.m.elite === 2;   // (a rare elite's name is its own: no article before it)
   if (!EXE.told[t.kind] && !PTY.vs && !tipHush() && !(silent && (ED.depth || 1) < 3)) {   // (one asleep is had from the first depth on, and nobody is told so: the key over its head says it)
     EXE.told[t.kind] = true; if (silent || !EXE.done) tip(t.kind, silent ? CAPS(TX('tip.silent.behind')) : CAPS(TXS('tip.finish.reels', 'tip.finish.execute')), '#ffb04a'); }

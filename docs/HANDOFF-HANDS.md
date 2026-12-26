@@ -38,15 +38,13 @@ on its knees, a third of a second after its key shows, fewer than one in ten mee
 
 ### Next, in this order
 
-1. **The five reviews.** Each of the table's rows by an agent that owes it nothing: pictures first, then played as people play, then the code; what holds up is mended, with a check that fails without the mend.
-2. **The arts, the rest:** where their books lie ([A6g](#a6g-the-arts-he-finds-where-they-lie)).
-3. **The hook** ([A9g](#a9g-the-hook-a-wall-to-run-along-bars-over-the-void)), an art like them.
-4. **Emberhold inside** ([B6](#b6-emberhold-inside-and-by-hand)).
-5. **What is heavy** ([B4c](#b4c-what-is-heavy-in-the-depths)).
-6. **The lost delvers** ([A10g](#a10g-the-lost-delvers-and-friends)), who come home to B6's tavern.
-7. **New verbs in a build** ([B8](#b8-new-verbs-in-a-build)).
-8. **The show** ([B10](#b10-the-show-last)), last of the packages.
-9. **The critics once more**, over the whole: a newcomer, a veteran, two players, by touch, by eye, from the engine room. What they find that has to be mended is.
+1. **The hook** ([A9g](#a9g-the-hook-a-wall-to-run-along-bars-over-the-void)), an art like the four there are.
+2. **Emberhold inside** ([B6](#b6-emberhold-inside-and-by-hand)).
+3. **What is heavy** ([B4c](#b4c-what-is-heavy-in-the-depths)).
+4. **The lost delvers** ([A10g](#a10g-the-lost-delvers-and-friends)), who come home to B6's tavern.
+5. **New verbs in a build** ([B8](#b8-new-verbs-in-a-build)).
+6. **The show** ([B10](#b10-the-show-last)), last of the packages.
+7. **The critics once more**, over the whole: a newcomer, a veteran, two players, by touch, by eye, from the engine room. What they find that has to be mended is.
 
 Two packages that share no file can be built side by side: one at a time on a foe's body, one on the hero's, a few on the levels, the yard and the town. When all of it is done, `docs/hands/` goes, this file says so in its status, and the release and the hand-in are the owner's to say.
 
@@ -226,25 +224,18 @@ Newest last. Pull requests are of `michaelcrosato/my-3d2dge`.
   Decided: one button for a beast and the same again for more; nobody is hurt; each game on the green is one button and the stick, the day's bests are not saved; a stroke has one pose for Codex and Dan, the hound's; the corner that three views leave on the playground's sheet is dark, and the word of a move stands in it (three viewports in a grid: section 10j). Left out: tools for Codex and Dan.
 - **What was half-built, the game** (#561). B1b, B3b, B5b, B9 and what there was of A6g, joined, so that each is tested beside the others; what came out as they met is told in the pull request.
   Decided: a boss at a wall or at a phase's end is spent before anything else comes of it; a pack that has planted its banner is not laid to rest; a giant's body and a small spider's have one set of words; three arts without a book are told of to nobody; a knob named twice stops the page.
+- **Where the arts lie** (A6g's end; `48e-arts-lie.js`, `tools/hands/arts-lie.mjs`). The guard on a rock over the chasm of depth 3, the batter in the embers beside the fallen Cinder King, the shield ride in a chamber of depth 6 where a long run of ice ends; past them, now and then, a small room with one he has
+  not read and some of theirs on their knees before it.
+  Decided: what comes as a book is read is what the art is for (bones to send back, a file of skeletons on the ice); the shoulder charge, which could be missed for good, lies further down too; none in a round, a shared world or versus.
 
 ## Specs of what is not built yet
 
 As they would have been given to a builder. `maps/` is [`docs/hands/maps/`](hands/maps/); a prefix such as `TVN_` marks a part's private names.
 
-### A6g. The arts he finds: where they lie
-
-Built and on main: the guard with its parry and its bash, the shield ridden, the batter, each with two runes and a body for all three heroes, and a Bulwark's shield that is anybody's. What is left is that somebody finds them. Until then `art: { waits: true }` keeps them out of the panel: it goes with the placing.
-Read first: `28a-arts.js` whole (what an art is, the tome, `ART_learn`, the sign over its slot), `48-rooms.js` and `48c-room-book.js` (how a tome gets into a depth, how a room stands off the way), DESIGN.md "Hands: rooms and arts".
-
-- **One table, `ART_LIES`,** that a room by hand can ask: the guard in depth 3 (archers over the chasm: the first bolt goes back to one), batter from the Cinder King's first fall (5: it lies in the light where he fell), the shield ridden in depth 6 (ice), and a place for the hook (10: what the Brood Mother hung by).
-- A tome on its stand in its light, in a room off the way that shows it, with somebody guarding it; past 15 and on later visits whatever he has not read is somewhere now and then. Whoever has read it finds something worth his while instead (`ART_lies`). The panel says where one that is not known is said to lie, and it must be true.
-- Codex's and Dan's six slots are full: it waits in the panel. Not in rounds, versus or races; the plain autopilot never learns them, a show's may use one it is given.
-- A page for them in DESIGN.md; the levels' print written anew; a suite that finds each of them where the panel says, with each hero; a suite of its own for the taken shield (it has films and none).
-
 ### A9g. The hook, a wall to run along, bars over the void
 
-Branch `claude/hands-hook`, once the arts' books lie (A6g): the hook is an art like them. The engine's part is on main (section 35, "Ways": the hook, wall run, bars, rail, skates, rope), and so is the yard's (93-playground.js, the gorge: a station of each, `wall_run`, `rail`, `far_bars`, `high_bars`; `tools/stations/hook.mjs` and `ways.mjs`: look there first at what each looks like when it is right, and at what the yard learnt: each rule of section 35 is on only where it is meant, the stick bent to a narrow line he runs at, he is never moved). Nothing of the yard is yours.
-Read first: 28a-arts.js and the arts beside it (ART_LIES has a place for this one: 10), 23b-throw.js (how a throw finds its mark, flingFoe, the pack as skittles), 17-hands.js, 48-rooms.js and 48b-hands-b.js (edges, fingers on the lip, islets), 24-moves.js (the roll over a gap, the rope down into the chasm), DESIGN.md "Hands". Reports: docs/hands/maps/gaps-action.md (gaps 10, 13, 18, 20, 28, 31; section 4 frame D), ed-levels.md (depths 3 and 13).
+Branch `claude/hands-hook`. The hook is an art like the others. The engine's part is on main (section 35, "Ways": the hook, wall run, bars, rail, skates, rope), and so is the yard's (93-playground.js, the gorge: a station of each, `wall_run`, `rail`, `far_bars`, `high_bars`; `tools/stations/hook.mjs` and `ways.mjs`: look there first at what each looks like when it is right, and at what the yard learnt: each rule of section 35 is on only where it is meant, the stick bent to a narrow line he runs at, he is never moved). Nothing of the yard is yours.
+Read first: 28a-arts.js and the arts beside it, 48e-arts-lie.js (where an art's book lies: its row in ART_LIES is `{ depth: 10, falls: 'broodmother' }`, and its line in the skills panel must be true), 23b-throw.js (how a throw finds its mark, flingFoe, the pack as skittles), 17-hands.js, 48-rooms.js and 48b-hands-b.js (edges, fingers on the lip, islets), 24-moves.js (the roll over a gap, the rope down into the chasm), DESIGN.md "Hands". Reports: docs/hands/maps/gaps-action.md (gaps 10, 13, 18, 20, 28, 31; section 4 frame D), ed-levels.md (depths 3 and 13).
 
 1. **The hook** (an art; what the Brood Mother hung by: it lies in the light where she first fell, and the panel says so). One press throws it where he looks, and what it bites answers by its weight:
    - *the light come to him*: off their feet, through the air, down at his boots on their knees or their backs, his to finish or to lift; one that hangs back (an archer, a caster) is what it is for;

@@ -46,6 +46,10 @@ function UI_bare() { return NOUI && !!ED.staged; }
 const UI_dec = (v, d = 1) => E.lang.num(+v || 0, { minimumFractionDigits: d, maximumFractionDigits: d, useGrouping: false });
 /** a clock of seconds, as m:ss in the player's digits (3:07) */
 const UI_time = v => NUM(Math.floor(v / 60)) + ':' + E.lang.num(Math.floor(v % 60), { minimumIntegerDigits: 2, useGrouping: false });
+/** s on rows no wider than w: as few as it takes, and all of them about as long, so that no word stands alone on the last */
+function UI_rows(s, w, o) {
+  const L = E.font.wrap(s, w, o); if (L.length < 2) return L; let lo = w * .4, hi = w; while (hi - lo > 3) { const mid = (lo + hi) / 2; if (E.font.wrap(s, mid, o).length <= L.length) hi = mid; else lo = mid; } return E.font.wrap(s, Math.ceil(hi), o);
+}
 /** s cut a whole letter at a time (E.lang.pieces: a Hindi letter or an emoji is one) until s + tail fits in w pixels
  *  (font options o), three letters kept at least, a '.' where it was cut: a name too long for its column. A value
  *  isolated in a right-to-left line (E.t's U+2068 ... U+2069) and cut keeps its closing mark */
@@ -670,7 +674,7 @@ function HUD_prompt(g, r, h, c) {
     if (!show) return;
     // (a line wider than its room, a half or the part of a view beside the touch buttons, on as many rows as it needs)
     const s = promptText(line, c.I), one = E.font.width(s), Z = c.clear || HUD_beside(c), K = Z ? [Z[0] + (!c.view && ED.heroes.length > 1 && one > Z[1] - Z[0] - 6 ? PTY_right() : 0), Z[1]] : [0, c.W];   // (a party's plates stand beside the rows over the first)
-    const room = K[1] - K[0] - 6, R = one <= room ? [s] : E.font.wrap(s, room), w = Math.max(...R.map(l => E.font.width(l))), st = UI_lh(10); let x = Z ? clamp(c.mid, K[0] + 3 + w / 2, Math.max(K[0] + 3 + w / 2, K[1] - 3 - w / 2)) : PTY_clearOf(c, w);
+    const room = K[1] - K[0] - 6, R = one <= room ? [s] : UI_rows(s, room), w = Math.max(...R.map(l => E.font.width(l))), st = UI_lh(10); let x = Z ? clamp(c.mid, K[0] + 3 + w / 2, Math.max(K[0] + 3 + w / 2, K[1] - 3 - w / 2)) : PTY_clearOf(c, w);
     if (c.half) { const L0 = c.goldR + 4 + w / 2, R0 = Math.min(c.W, K[1]) - 3 - w / 2; if (L0 <= R0) x = Math.max(x, L0); else { x = clamp(x, w / 2 + 3, Math.max(w / 2 + 3, R0)); UI.overBar = c.over = Math.min(c.over, c.goldY - st); } }   // (a half's gold stands at the line's left: beside it, or over it where the half is too narrow for both)
     if ((c.half || (c.view && HUD_tight(r))) && (h.character === 'codex' || h.character === 'dan') && x + w / 2 > c.W - 46) UI.overBar = c.over = Math.min(c.over, c.H - 62 - st);   // (his pages or his brood stand at its right)
     R.forEach((l, i) => UI_say(g, l, x, c.over - (R.length - 1 - i) * st, down ? '#ff9a8a' : '#ffffff', { align: 'center', shadow: '#05040a', outline: '#0c0818' }));   // ('[E] Talk to Bram', '[L3] ...'; on touch the Use button says it)
@@ -711,12 +715,11 @@ function drawLevelCard(g, W, H, cx, c) {
     const low = c.low || c.top ? 0 : HUD_tops() && HUD_tops() + 12 + UI_up();   // (what stands at the top in the middle, taller where the letters are: the line over the title starts under it)
     const key = W + ':' + H + ':' + ctlDevice(c.I) + ':' + (HUD_under() + VS_under()) + ':' + low + ':' + (c.keep || '') + ':' + (c.top || 0) + ':' + Math.round(UI.overBar || 0) + ':' + (c.over ? JSON.stringify(c.over) : '');   // (worked out again for another screen or another device: its {key:} tags)
     // rows wrap to balanced widths (no word left alone on a row), cut at whole sentences; worked out once per card
-    const balAt = ww => s => { const L = E.font.wrap(s, ww); if (L.length < 2) return L; let lo = ww * .4, hi = ww; while (hi - lo > 3) { const mid = (lo + hi) / 2; if (E.font.wrap(s, mid).length <= L.length) hi = mid; else lo = mid; } return E.font.wrap(s, Math.ceil(hi)); };
     // (every line whole, on as many rows as it takes, the rules before the tip: the card keeps to nMax rows where they fit
     // there, as English has them; else it takes the rows down to the prompt's line, then the screen's width, so no rule
     // is ever cut or left out)
     const layout = (n, ww) => {
-      const bal = balAt(ww), rows = [], lines = Array.isArray(M.lines) ? M.lines.filter(Boolean) : null;
+      const bal = s => UI_rows(s, ww), rows = [], lines = Array.isArray(M.lines) ? M.lines.filter(Boolean) : null;
       if (lines && lines.length) {
         const body = [], mids = M.ids || [];
         lines.forEach((l, li) => {
@@ -892,7 +895,7 @@ function drawNoticeFeed(g, W, H, rect, hud) {
     const O = HUD_over(W, H), at = O && (O.strip || O.shelf), L0 = at ? Math.max(at[0], O.strip ? UI.feedL || 118 : 0) : Math.max(UI.feedL || 118, gl, grid && !gr ? F.actR - F.l + 4 : 0), R0 = at ? W - at[1] : Math.max(W - gg - 2, gr ? W - (F.actL - F.l) + 4 : 0), SF = SPL.on ? SPL_feed(W) : null, ww = SF ? SF.w : clamp(W - L0 - R0 - 8, 110, 300), fx = SF ? SF.x : Math.round(clamp((L0 + W - R0) / 2, ww / 2 + 4, W - ww / 2 - 4)), m = UI.mouse, rows = [];
     const st = UI_lh(10), y0 = SF ? SF.y : at ? 4 + (O.strip ? at[2] : at[2] - 2) : 28 + UI_up() + HUD_under() + VS_under(), most = at ? clamp(Math.floor((O.foot - y0) / st), 1, 4) : 5;
     let shown = 0;   // whole lines from the oldest, at most five rows (the first always shows); the rest wait their turn
-    for (const n of NT.top.slice(0, NT_TOP)) { const L = E.font.wrap(label(n), ww); if (shown && (NT.top[0].first || rows.length + L.length > most)) break; shown++; const a = NT_alpha(n) * NT_clear(); for (const s of L) rows.push({ s, n, a }); }
+    for (const n of NT.top.slice(0, NT_TOP)) { const t = label(n), L = n.rows && n.rows.t === t && n.rows.w === ww ? n.rows.L : (n.rows = { t, w: ww, L: UI_rows(t, ww) }).L; if (shown && (NT.top[0].first || rows.length + L.length > most)) break; shown++; const a = NT_alpha(n) * NT_clear(); for (const s of L) rows.push({ s, n, a }); }
     NT.shown = shown;
     const o0 = UI.hotO || [0, 0], mx = m.x - o0[0], my = m.y - o0[1], ghost = rows.length && mx > fx - ww / 2 - 4 && mx < fx + ww / 2 + 4 && my > y0 - 3 && my < y0 + rows.length * st + 2 ? .3 : 1;   // (under the boss bar, which is lower where the letters are taller)
     rows.forEach((r0, i) => { if (r0.a > 0) line(r0.s, fx, y0 + i * st, r0.n.color, r0.a * ghost); });
