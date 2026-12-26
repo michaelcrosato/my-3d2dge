@@ -100,7 +100,7 @@ const BTR_tell = (k, ...q) => { const f = () => (k === 'ball' ? BTR_ball(...q) :
 
 /* ---------- the skill ---------- */
 def('skills', 'batter', {
-  name: TX('skill.batter.name'), kind: 'core', tags: ['melee', 'attack', 'aoe'], el: 'phys', cost: 6, cd: .6, unlock: 1, color: '#7a4a1e', noAuto: true, noRank: true, art: { lies: TX('art.lies.batter'), waits: true }, stands: 'slime',
+  name: TX('skill.batter.name'), kind: 'core', tags: ['melee', 'attack', 'aoe'], el: 'phys', cost: 6, cd: .6, unlock: 1, color: '#7a4a1e', noAuto: true, noRank: true, art: { lies: TX('art.lies.batter') }, stands: 'slime',
   runes: [{ id: 'full_swing', name: TX('skill.batter.rune.full_swing.name'), desc: TX('skill.batter.rune.full_swing.desc') }, { id: 'fungo', name: TX('skill.batter.rune.fungo.name'), desc: TX('skill.batter.rune.fungo.desc') }],
   desc: (rank, rune) => TX('skill.batter.desc', { dmg: SKM_pct(TUNE.batHit, rank) }) + (rune === 'full_swing' ? ' ' + TX('skill.batter.rune.full_swing.desc_short') : rune === 'fungo' ? ' ' + TX('skill.batter.rune.fungo.desc_short') : ''),
   icon: (g, x, y, s) => {   // the flat of a blade, and a skull leaving it with its jaw open

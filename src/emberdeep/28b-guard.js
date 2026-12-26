@@ -132,7 +132,7 @@ function GRD_threat(h) {
 
 /* ---------- the skill ---------- */
 def('skills', 'guard', {
-  name: TX('skill.guard.name'), kind: 'core', tags: ['melee', 'attack', 'guard'], el: 'phys', cost: 0, cd: 0, unlock: 1, color: '#7a4a1e', noAuto: true, noRank: true, art: { lies: TX('art.lies.guard'), waits: true }, stands: 'husk',
+  name: TX('skill.guard.name'), kind: 'core', tags: ['melee', 'attack', 'guard'], el: 'phys', cost: 0, cd: 0, unlock: 1, color: '#7a4a1e', noAuto: true, noRank: true, art: { lies: TX('art.lies.guard') }, stands: 'husk',
   runes: [{ id: 'reckoning', name: TX('skill.guard.rune.reckoning.name'), desc: TX('skill.guard.rune.reckoning.desc') }, { id: 'stand_fast', name: TX('skill.guard.rune.stand_fast.name'), desc: TX('skill.guard.rune.stand_fast.desc') }],
   desc: (rank, rune) => TX('skill.guard.desc', { dmg: SKM_pct(TUNE.guardBash, rank), back: SKM_pct(TUNE.parryBack, rank) }) + (rune === 'reckoning' ? ' ' + TX('skill.guard.rune.reckoning.desc_short') : rune === 'stand_fast' ? ' ' + TX('skill.guard.rune.stand_fast.desc_short') : ''),
   icon: (g, x, y, s) => {   // the shield, a blade breaking on it, a star where they meet

@@ -16,6 +16,7 @@
 1 + chains: HNB_cage 1, HNB_chain 1, HNB_ring 1, 1 uses  adfd5535
 1 + rooms: no thing, 0 uses  5a3bfc85
 1 + cover: no thing, 0 uses  5a3bfc85
+1 + arts: no thing, 0 uses  5a3bfc85
 1 + braziers: no thing, 0 uses  5a3bfc85
 1 + opening: no thing, 0 uses  5a3bfc85
 1 + sluices: no thing, 0 uses  5a3bfc85
@@ -45,6 +46,7 @@
 2 + chains: HNB_cage 1, HNB_chain 1, HNB_ring 1, 1 uses  203820cb
 2 + rooms: no thing, 0 uses  5a3bfc85
 2 + cover: no thing, 0 uses  5a3bfc85
+2 + arts: no thing, 0 uses  5a3bfc85
 2 + braziers: no thing, 0 uses  5a3bfc85
 2 + opening: no thing, 0 uses  5a3bfc85
 2 + sluices: no thing, 0 uses  5a3bfc85
@@ -73,6 +75,7 @@
 3 + chains: no thing, 0 uses  5a3bfc85
 3 + rooms: GAT_windlass 1, RMB_cage 1, RMB_captive 1, 1 uses, 1 props hidden  7eacfb2d
 3 + cover: no thing, 0 uses  5a3bfc85
+3 + arts: ART_tome 1, RMB_keep 2, 1 uses, 2 foes, 32 cells, 4 props  106c0025
 3 + braziers: no thing, 0 uses  5a3bfc85
 3 + opening: no thing, 0 uses  5a3bfc85
 3 + sluices: no thing, 0 uses  5a3bfc85
@@ -102,6 +105,7 @@
 4 + chains: no thing, 0 uses  5a3bfc85
 4 + rooms: GAT_gate 1, RMB_keep 2, RMB_post 3, RMB_ring 1, TRS_chest 1, 3 uses, 4 foes, 168 cells, 1 props hidden  fe4bc731
 4 + cover: no thing, 0 uses, 3 cells  0b1d8880
+4 + arts: no thing, 0 uses  5a3bfc85
 4 + braziers: no thing, 0 uses  5a3bfc85
 4 + opening: no thing, 0 uses  5a3bfc85
 4 + sluices: no thing, 0 uses  5a3bfc85
@@ -132,6 +136,7 @@
 5 + chains: HNB_cage 3, HNB_chain 1, HNB_ring 3, 1 uses  8d24aac8
 5 + rooms: GAT_gate 1, RMB_anvil 1, RMB_forge 1, RMB_keep 2, RMB_post 3, RMB_ring 1, TRS_break 4, 3 uses, 1 foes, 135 cells, 5 props  26b4a80c
 5 + cover: no thing, 0 uses  5a3bfc85
+5 + arts: no thing, 0 uses  5a3bfc85
 5 + braziers: no thing, 0 uses  5a3bfc85
 5 + opening: no thing, 0 uses  5a3bfc85
 5 + sluices: no thing, 0 uses  5a3bfc85
@@ -161,12 +166,13 @@
 6 + chains: no thing, 0 uses  5a3bfc85
 6 + rooms: GAT_gate 1, GAT_plate 1, GAT_seal 1, RMB_cask 1, RMB_keep 2, TRS_break 23, TRS_chest 1, rime 1, 3 uses, 42 cells, 6 props hidden, 27 props  5e276ebf
 6 + cover: no thing, 0 uses  5a3bfc85
+6 + arts: ART_tome 1, RMB_keep 6, TRS_break 2, 1 uses, 1 foes, 31 cells, 3 props  7b72fe49
 6 + braziers: BRZ_brazier 16, 16 uses  572dbcc1
 6 + opening: no thing, 0 uses  5a3bfc85
 6 + sluices: no thing, 0 uses  5a3bfc85
 6 + perches: RMB_plinth 2, 2 uses  7700d09d
 6 + chests: TRS_chest 2, 2 uses, 1 props hidden  872f55c3
-6 + breaks: TRS_break 34, 0 uses  2a2711b0
+6 + breaks: TRS_break 36, 0 uses  509c1024
 6 + fires: TRS_fire 1, 1 uses, 1 props hidden  0e42bd20
 6 + altars: TRS_altar 1, 1 uses  2eb71d7d
 6 + hound: no thing, 0 uses  5a3bfc85
@@ -190,6 +196,7 @@
 7 + chains: no thing, 0 uses  5a3bfc85
 7 + rooms: GAT_gate 1, GAT_seal 1, RMB_captive 1, RMB_glow 1, RMB_keep 2, TRS_break 2, TRS_chest 1, 3 uses, 17 cells, 6 props hidden, 9 props  3096cc17
 7 + cover: no thing, 0 uses, 7 cells  1eac12ea
+7 + arts: no thing, 0 uses  5a3bfc85
 7 + braziers: no thing, 0 uses  5a3bfc85
 7 + opening: no thing, 0 uses  5a3bfc85
 7 + sluices: no thing, 0 uses  5a3bfc85
@@ -218,6 +225,7 @@
 8 + chains: no thing, 0 uses  5a3bfc85
 8 + rooms: GAT_gate 1, GAT_lever 1, RMB_idol 1, RMB_keep 2, TRS_chest 1, 4 uses, 8 foes, 82 cells, 10 props  1ef2b3db
 8 + cover: no thing, 0 uses, 7 cells  a4e1fcaa
+8 + arts: no thing, 0 uses  5a3bfc85
 8 + braziers: no thing, 0 uses  5a3bfc85
 8 + opening: no thing, 0 uses  5a3bfc85
 8 + sluices: no thing, 0 uses  5a3bfc85
@@ -249,6 +257,7 @@
 9 + chains: HNB_chain 2, 2 uses  3613f54d
 9 + rooms: RMB_anvil 1, RMB_atlas 1, RMB_forge 1, RMB_keep 2, TRS_break 4, 2 uses, 1 foes, 87 cells, 16 props  54ce0256
 9 + cover: no thing, 0 uses, 3 cells  fc7ff9b2
+9 + arts: no thing, 0 uses  5a3bfc85
 9 + braziers: no thing, 0 uses  5a3bfc85
 9 + opening: no thing, 0 uses  5a3bfc85
 9 + sluices: no thing, 0 uses  5a3bfc85
@@ -278,6 +287,7 @@
 10 + chains: no thing, 0 uses  5a3bfc85
 10 + rooms: GAT_gate 1, GAT_seal 1, RMB_keep 2, RMB_post 3, RMB_ring 1, TRS_break 2, TRS_chest 1, 4 uses, 76 cells, 6 props hidden, 6 props  dbe9a2a3
 10 + cover: no thing, 0 uses  5a3bfc85
+10 + arts: no thing, 0 uses  5a3bfc85
 10 + braziers: no thing, 0 uses  5a3bfc85
 10 + opening: no thing, 0 uses  5a3bfc85
 10 + sluices: no thing, 0 uses  5a3bfc85
@@ -307,6 +317,7 @@
 11 + chains: no thing, 0 uses  5a3bfc85
 11 + rooms: GAT_gate 1, GAT_lever 1, GAT_seal 1, RMB_keep 2, TRS_break 2, TRS_chest 2, 5 uses, 8 foes, 42 cells, 6 props hidden, 14 props  50035a8b
 11 + cover: no thing, 0 uses, 7 cells  3bd7b3fb
+11 + arts: no thing, 0 uses  5a3bfc85
 11 + braziers: no thing, 0 uses  5a3bfc85
 11 + opening: no thing, 0 uses  5a3bfc85
 11 + sluices: no thing, 0 uses  5a3bfc85
@@ -337,6 +348,7 @@
 12 + chains: HNB_cage 3, HNB_ring 3, 0 uses  8b0161d9
 12 + rooms: RMB_keep 2, RMB_throne 1, TRS_chest 1, 1 uses, 11 foes, 118 cells, 1 props hidden  3b7f2894
 12 + cover: no thing, 0 uses, 7 cells, 1 props hidden  3ba42e99
+12 + arts: no thing, 0 uses  5a3bfc85
 12 + braziers: no thing, 0 uses  5a3bfc85
 12 + opening: no thing, 0 uses  5a3bfc85
 12 + sluices: no thing, 0 uses  5a3bfc85
@@ -365,6 +377,7 @@
 13 + chains: no thing, 0 uses  5a3bfc85
 13 + rooms: GAT_windlass 1, RMB_cage 1, RMB_captive 1, 1 uses  e8b0b273
 13 + cover: no thing, 0 uses  5a3bfc85
+13 + arts: no thing, 0 uses  5a3bfc85
 13 + braziers: no thing, 0 uses  5a3bfc85
 13 + opening: no thing, 0 uses  5a3bfc85
 13 + sluices: no thing, 0 uses  5a3bfc85
@@ -393,6 +406,7 @@
 14 + chains: no thing, 0 uses  5a3bfc85
 14 + rooms: GAT_gate 2, GAT_plate 1, RMB_captive 1, RMB_cask 1, RMB_glow 1, RMB_keep 2, TRS_break 21, 2 uses, 59 cells, 24 props  53a86b0d
 14 + cover: no thing, 0 uses, 9 cells, 1 props hidden  735bdf17
+14 + arts: no thing, 0 uses  5a3bfc85
 14 + braziers: no thing, 0 uses  5a3bfc85
 14 + opening: no thing, 0 uses  5a3bfc85
 14 + sluices: HNA_sluice 3, 3 uses  92832fed
@@ -421,6 +435,7 @@
 15 + chains: no thing, 0 uses  5a3bfc85
 15 + rooms: GAT_gate 1, RMB_idol 1, RMB_keep 2, RMB_post 3, RMB_ring 1, 3 uses, 130 cells, 1 props hidden, 2 props  dcf2c9af
 15 + cover: no thing, 0 uses, 5 cells, 1 props hidden  cf02066c
+15 + arts: no thing, 0 uses  5a3bfc85
 15 + braziers: no thing, 0 uses  5a3bfc85
 15 + opening: no thing, 0 uses  5a3bfc85
 15 + sluices: no thing, 0 uses  5a3bfc85

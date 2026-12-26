@@ -58,6 +58,7 @@ The **core** files are:
 48-rooms.js         rooms made by hand, cut into the rock behind a cracked wall: def('rooms', id, { rows, put }), RMS_cut() (Hands: rooms and arts)
 48c-room-book.js    the rooms themselves, each a small story, and where they stand; a plinth to leap from; walls before who shoots (Hands: rooms and gates)
 48d-gates.js        a grate, a lever, a plate, a windlass, a door that asks for what the depth is about: def('deeds') (Hands: rooms and gates)
+48e-arts-lie.js     where each art's book lies, and who keeps it: ART_LIES (Hands: rooms and arts)
 50-levels-core.js   PLAN (the planned depths), recipe(), levelName(), the 'halls' layout, the 'crypt' theme, buildLevel()
 52-layouts.js       every other layout, and what a layout may say of itself: its plan (Shapes); 52a-shapes.js what a shape brings with it (rails, turning floors, a nave's organ, the floors that are its own)
 54-treasure.js      a depth's chests, all that breaks, the camp's fire, a great find; 54a-mimic.js the chest that bites; 54b-altars.js the altars' boons (Hands: treasure); 54c-braziers.js the Rime Deep's braziers (Hands: what ails them)
@@ -476,12 +477,15 @@ What a depth keeps behind its walls (`48-rooms.js`), and the skills nobody can b
   `ART_learn(h, id)` gives it: `h.arts`, saved, rank 1 for nothing, in his first empty slot from the third on. From then on points buy its ranks as any skill's, and a respec leaves him the first. The panel lists arts under a heading of their own from the start.
 - **A tome** (`ART_tome(L, x, y, id, facing)`) gives one with a tap, in .7 s, each hero for himself; `ART_lies` puts a chest there where everybody has it already.
   Its sign flies into the slot, and the key bounces over it until he has used it once (`h.ART_new`); with six full slots (Codex, Dan) one notice says that it waits in the panel.
+- **Where they lie** (`ART_LIES`, 48e-arts-lie.js): the charge behind the first depth's cracked wall, the guard on a rock over the chasm of the third, the batter in the embers beside the Cinder King (5), the shield ride in a chamber at the end of a long run of ice (6). The guard's and the ride's are laid on
+  every visit, the king's as often as he falls before somebody who has not read it; each is off the way, seen from afar and kept by somebody, and what comes as it is read is what it is for (bones to send back, a file of skeletons on the ice). Whoever has gone past one comes upon it further down now
+  and then (`reading`, a page of the book of rooms), and the skills panel tells him so (`ART_says`). What the panel says must be true: `node tools/ed-hands-test.mjs arts-lie` goes and looks, with each hero. Not in a round, a shared world or versus.
 - **The Shoulder Charge** (`charge`): down behind the shoulder, `chargeFar` units, on a press and never on a key kept down. The first he meets with a person's body, up to a knight's weight, goes along on his shoulder (the foe act `rammed`) and is crushed against what stops him, or flies off at the end;
   the others are bowled over, each once, to their own side. A wall and whoever is heavier stop him with a jolt; a cracked wall does not; at a brink he stops, and what he carries does not. While he runs, a blow from ahead finds half of him, or the one he carries.
   Whoever has somebody rammed into it and is no boss reels on its feet for a second (the foe act `dazed`, once a part has one).
   He and the one on his shoulder are one picture (`CHG_two`, by the engine's `E.drawTogether`), or from half the sides he would seem to carry nobody. Stopped before he has run a step (`CHG.none`), he has not paid for it.
-- **For the next art:** its skill here or in a file of its own with `art`, `noAuto`, `noRank`, two runes, `stands: 'husk'` if it carries bodies off (the Gallery's dummies are too heavy); a row of `def('moves')` for Codex and Dan; a room or a boss that holds its tome.
-- **Tests:** `node tools/ed-hands-test.mjs rooms arts charge charge-wire`; films: `node tools/move-film.mjs charge`, `opening`. Knobs: Physics & world, Hands: rooms and arts.
+- **For the next art:** its skill here or in a file of its own with `art`, `noAuto`, `noRank`, two runes, `stands: 'husk'` if it carries bodies off (the Gallery's dummies are too heavy); a row of `def('moves')` for Codex and Dan; its row in `ART_LIES`, with the room or the boss that holds its tome (until then `art: { waits: true }` keeps it out of the panel).
+- **Tests:** `node tools/ed-hands-test.mjs rooms arts arts-lie charge charge-wire`; films: `node tools/move-film.mjs charge`, `opening`. Knobs: Physics & world, Hands: rooms and arts.
 
 ### Hands: rooms and gates
 

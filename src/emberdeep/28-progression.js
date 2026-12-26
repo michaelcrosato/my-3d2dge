@@ -1003,7 +1003,7 @@ const PRG_base = (h, id) => (h.skills[id] && h.skills[id].rank) || 0;
 function PRG_canRank(h, id) {
   if (!skillAvailable(h, REG.skills[id])) return { ok: false, why: TX('skills.why.signature') };
   const S = REG.skills[id], r = PRG_base(h, id), lv = S.unlock || 1;
-  if (S.art && !ART_knows(h, id)) return { ok: false, why: S.art.lies };   // (an art is found, never bought: 28a-arts.js)
+  if (S.art && !ART_knows(h, id)) return { ok: false, why: ART_says(h, id) };   // (an art is found, never bought: 28a-arts.js)
   if (!r && h.level < lv) return { ok: false, why: TX('skills.why.unlocks', { level: NUM(lv) }) };
   if ((h.pts.skill || 0) < 1) return { ok: false, why: TX('skills.why.no_points'), mastery: r >= 5 };
   if (r >= 5) return { ok: true, why: TX('skills.why.mastery', { mastery: NUM(PRG_mast(h, id) + 1) }), mastery: true };

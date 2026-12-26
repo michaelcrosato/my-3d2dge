@@ -67,7 +67,7 @@ function SRD_draws(r, x, y, z, q, k = 1) {
 
 /* ---------- the skill ---------- */
 def('skills', 'shieldride', {
-  name: TX('skill.shieldride.name'), kind: 'mobility', tags: ['melee', 'attack', 'aoe', 'movement'], el: 'phys', cost: 14, cd: 5, unlock: 1, color: '#7a4a1e', noAuto: true, noRank: true, art: { lies: TX('art.lies.shieldride'), waits: true }, stands: 'husk',
+  name: TX('skill.shieldride.name'), kind: 'mobility', tags: ['melee', 'attack', 'aoe', 'movement'], el: 'phys', cost: 14, cd: 5, unlock: 1, color: '#7a4a1e', noAuto: true, noRank: true, art: { lies: TX('art.lies.shieldride') }, stands: 'husk',
   runes: [{ id: 'runaway', name: TX('skill.shieldride.rune.runaway.name'), desc: TX('skill.shieldride.rune.runaway.desc') }, { id: 'ricochet', name: TX('skill.shieldride.rune.ricochet.name'), desc: TX('skill.shieldride.rune.ricochet.desc') }],
   desc: (rank, rune) => TX('skill.shieldride.desc', { dmg: SKM_pct(TUNE.boardHit, rank), cut: SKM_pct(TUNE.boardCut, rank) }) + (rune === 'runaway' ? ' ' + TX('skill.shieldride.rune.runaway.desc_short') : rune === 'ricochet' ? ' ' + TX('skill.shieldride.rune.ricochet.desc_short') : ''),
   icon: (g, x, y, s) => {   // somebody standing side on upon the shield, arms out, and what it throws up behind
