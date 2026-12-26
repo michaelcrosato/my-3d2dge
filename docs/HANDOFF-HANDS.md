@@ -20,12 +20,12 @@ green the yard has 130 stations that show one.
 **Of the second half** the whole first wave is out (0.186.0): foes that fall and die by what struck them, 24 finishers, the lift and the throw, a dodge and a blade that answer the room, trunks that open (and one that bites), bridges that fall, ore carts, chains and cages, the light
 carried, the blade driven into a rune, the sluice, every ailment seen on the body that has it, seven depths with a shape of their own, the first two laid out by hand with the first art and a giant to ride, a town that is glad of him, a wheel of feelings, a hound, wolves, a boar, a pack's banner.
 
-**On main since, not released** (#561). Each part has had its independent review since (2026-12-25 and 26: by somebody who owed it nothing, by playing it). 56 faults were found and mended, each with a check that fails without its mend, in the suites named here (`tools/hands/`):
+**On main since, not released** (#561). Each part has had its independent review since (2026-12-25 and 26: by somebody who owed it nothing, by playing it). 57 faults were found and mended, each with a check that fails without its mend, in the suites named here (`tools/hands/`):
 
 | What | Where | What its review found, the worst first |
 |---|---|---|
 | Bosses worn down, climbed, ridden, brought down, each with an end of its own (B1b) | `35a-boss-rides.js`, `35b-giants.js` | 10: the last blow, given on another device, was cut short on its giver's screen; after a walk to town a boss could not be worn down for minutes (`boss-ride`, `boss-ends`, `boss-wire`) |
-| Rooms and gates made by hand (B3b) | `48c-room-book.js`, `48d-gates.js` | 12: heroes rolled, and foes hopped, through a shut gate; two heroes of three could not open depth 10's sealed door (`gates`, `deeds`, `rooms`, `book-more`) |
+| Rooms and gates made by hand (B3b) | `48c-room-book.js`, `48d-gates.js` | 13: heroes rolled, and foes hopped, through a shut gate; two heroes of three could not open depth 10's sealed door (`gates`, `deeds`, `rooms`, `book-more`) |
 | Packs at rest that a careful player can take (B5b), and beasts by hand (B9) | `33a-at-rest.js`, `33a-beasts-by-hand.js` | 12: every spider that sprang at him landed on its own back and lay there; a war cry slid the sleepers over the floor asleep (`beasts`, `beasts-wire`, `rest-*`) |
 | Three arts, and a Bulwark's shield for anybody (A6g) | `28b-guard.js`, `28c-shield-ride.js`, `28d-batter.js`, `31a-taken-shield.js` | 22, half of them in a shared world: a guest who rode his shield plunged on every other screen, and a skill pressed out of his guard struck nobody (`guard`, `shield-ride`, `batter`, `taken-shield`, `arts-wire`). Where their books lie: `48e-arts-lie.js` |
 
@@ -229,6 +229,8 @@ Newest last. Pull requests are of `michaelcrosato/my-3d2dge`.
 - **Where the arts lie** (A6g's end; `48e-arts-lie.js`, `tools/hands/arts-lie.mjs`). The guard on a rock over the chasm of depth 3, the batter in the embers beside the fallen Cinder King, the shield ride in a chamber of depth 6 where a long run of ice ends; past them, now and then, a small room with one he has
   not read and some of theirs on their knees before it.
   Decided: what comes as a book is read is what the art is for (bones to send back, a file of skeletons on the ice); the shoulder charge, which could be missed for good, lies further down too; none in a round, a shared world or versus.
+- **The last sixteen finds, and the reviews of what #561 brought.** A foe that can be had is spared a moment and keeps its key while he slides or swings (knob `exeSpare`, `tools/hands/spared.mjs`); a Brute is dazed once at half its life, so its back is offered; a wisp over a drop comes in for its shot; on a phone the depth's
+  card and the notices stand over the hero's head and give way to a fight; a guest's lines stand in rows, clear of each other (`tools/ed-hud-test.mjs`). The way into a depth takes less. Decided: in a shared world the host spares a foe for .4 s more, since word of it is on its way for as long; what is mended by a review has its check in that part's own suite.
 
 ## Specs of what is not built yet
 
