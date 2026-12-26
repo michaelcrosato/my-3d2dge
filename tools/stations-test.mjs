@@ -12,7 +12,7 @@ import { readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { refuse, share } from './asked.mjs';
-import { close } from './stations/lib.mjs';
+import { clean, close } from './stations/lib.mjs';
 
 const dir = join(dirname(fileURLToPath(import.meta.url)), 'stations'), all = readdirSync(dir).filter(f => f.endsWith('.mjs') && f !== 'lib.mjs').map(f => f.slice(0, -4)).sort();
 const args = process.argv.slice(2), file = args.indexOf('--file'); if (file >= 0) args.splice(file, 2);   // (the page: the library reads it off the same line)
@@ -25,7 +25,7 @@ const exit = process.exit, t0 = Date.now(), ran = [];
 class Ended { constructor(code) { this.code = code; } }
 for (const name of names) {
   console.log(`\n▶ ${name} (tools/stations/${name}.mjs)`);
-  const t = Date.now(); let code = null;
+  const t = Date.now(); let code = null; clean();
   process.exit = c => { throw new Ended(c || 0); };
   try { await import(pathToFileURL(join(dir, name + '.mjs')).href); }
   catch (e) { if (e instanceof Ended) code = e.code; else { code = 1; console.log(`  FAIL ${name} threw: ${e && e.stack || e}`); } }

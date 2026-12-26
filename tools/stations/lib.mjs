@@ -13,7 +13,9 @@
 // watch, act, prompt, words, hand('L'), near(p), shot('name') ...), its second word and the page, and nothing of the file it is written in.
 // station(id)             the station's name ->
 //   visit(o, fn, arg)     a page of its own at the station's address, a second and a half after it opened, and what fn(F, arg) gives back there. o: hero ('wanderer'),
-//                         size (1, .5, 1.5, 2: the yard's), view ('iso'), version ('new'), query, into (seconds)
+//                         size (1, .5, 1.5, 2: the yard's), view ('iso'), version ('new'), query, into (seconds), paints (6: one frame in so many is painted, and any that F.px, grab, shot or strip looks at; 1 for a
+//                         case that counts frames as they are drawn, or reads the screen's own canvas)
+//                         (as many at once as the machine takes, two to four: whoever asks for more waits his turn)
 //   visits(list)          several side by side: [[o, fn, arg], ...] -> what each gave
 //   stands(heroes)        at its address he is at its reset point, at rest, facing it, its own sign the nearest, its how-to lines whole: checked for each hero (all three)
 //   walkUps(o, fn)        he is put so far from a thing on each side and walks at it until its prompt shows; on that frame the stick is let go and the key pressed, and fn(F, w)
@@ -30,34 +32,40 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { cpus } from 'node:os';
 import { join } from 'node:path';
-import { HEROES, launch, root, visit as open } from '../ed-page.mjs';
+import { HEROES, launch, root, visit as opens } from '../ed-page.mjs';
 import { KIND, YARD, plays } from '../yard-names.mjs';
 
 export { HEROES };
-const at = process.argv.indexOf('--file'), FILE = at >= 0 ? process.argv[at + 1] : 'examples/emberdeep.html', OUT = join(root, 'check-output/stations'), AT_ONCE = Math.max(2, Math.min(4, cpus().length - 1));
+const at = process.argv.indexOf('--file'), FILE = at >= 0 ? process.argv[at + 1] : 'examples/emberdeep.html', OUT = join(root, 'check-output/stations'), AT_ONCE = Math.max(2, Math.min(4, cpus().length - 1)), PAINTS = 6;   // (one frame in six is painted, and any that a case looks at: ed-page.mjs)
 let fails = 0, told = [], browser = null;
 const say = v => v === undefined ? '' : ': ' + (typeof v === 'string' ? v : JSON.stringify(v, (k, x) => typeof x === 'number' ? +x.toFixed(3) : x));
 export function check(ok, what, detail) { if (!ok) fails++; console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${what}${ok ? '' : say(detail)}`); return !!ok; }
 export function every(rows, test, what) { const bad = rows.filter(r => !test(r)); return check(rows.length > 0 && !bad.length, `${what} (${rows.length - bad.length} of ${rows.length})`, bad.length ? bad.slice(0, 4) : 'no row to look at'); }
 export const note = text => console.log('       ' + text), secs = v => v >= 0 ? v.toFixed(2) + ' s' : 'never';
+/** fn as soon as fewer than AT_ONCE pages are open, however many a suite asks for at once: forty of them side by side, each the whole game, had a machine of four cores paging, and a suite of three minutes took forty */
+let open = 0; const waiting = [];
+async function turn(fn) { if (open >= AT_ONCE) await new Promise(go => waiting.push(go)); else open++; try { return await fn(); } finally { if (waiting.length) waiting.shift()(); else open--; } }
 /** the file's end: what the pages reported (an error, a warning, a line that is none) fails it. The runner takes the exit for the file's turn */
 export function done() { if (told.length) check(false, 'nothing went wrong in the pages', [...new Set(told)].slice(0, 6).join(' | ')); const n = fails; fails = 0; told = []; process.exit(n ? 1 : 0); }
+/** the runner's, before each file: nothing counts yet (one that threw never came to its done(), and what had failed in it was the next one's fault) */
+export function clean() { fails = 0; told = []; }
 /** the runner's: the browser every file shares, shut */
 export const close = async () => { if (browser) await (await browser).close(); browser = null; };
 
 export function station(id) {
   const played = new Set();
   /** a page at the station; what fn gives there. An error in it is the case's: printed, and null */
-  async function visit(o = {}, fn = () => null, arg) {
-    const { hero = 'wanderer', size = 1, version = 'new', view = 'iso', query = '', into = 1.5 } = o, addr = `playground/yard/${hero}/${version}/${id}`; let V = null;
+  const visit = (o, fn, arg) => turn(() => visited(o, fn, arg));
+  async function visited(o = {}, fn = () => null, arg) {
+    const { hero = 'wanderer', size = 1, version = 'new', view = 'iso', query = '', into = 1.5, paints = PAINTS } = o, addr = `playground/yard/${hero}/${version}/${id}`; let V = null;
     try {
-      V = await open(await (browser || (browser = launch())), { at: addr, hero, view, query, into, page: FILE, early: plays }); const there = await V.run((F, [id, size]) => { if (!F.PG.spots[id]) return Object.keys(F.PG.spots); if (size !== 1) F.size(size).spot(id).tick(12); F.zero(); return null; }, [id, size]);
+      V = await opens(await (browser || (browser = launch())), { at: addr, hero, view, query, into, page: FILE, early: plays, paints }); const there = await V.run((F, [id, size]) => { if (!F.PG.spots[id]) return Object.keys(F.PG.spots); if (size !== 1) F.size(size).spot(id).tick(12); F.zero(); return null; }, [id, size]);
       if (there) throw new Error(`no station "${id}" in the yard (there are ${there.join(', ')})`);
       const out = await V.run(fn, arg), shots = await V.run(F => F.shots); for (const n of await V.run(() => [...window.__played])) played.add(n); for (const name in shots) { const file = join(OUT, `${id}-${name}.png`); mkdirSync(OUT, { recursive: true }); writeFileSync(file, Buffer.from(shots[name].split(',')[1], 'base64')); note('picture: ' + file.slice(root.length + 1).replace(/\\/g, '/')); }
       return out;
     } catch (e) { told.push(`${addr}: ${e.message}`); return null; } finally { if (V) { for (const p of V.problems()) told.push(`${addr}: ${p}`); await V.close(); } }
   }
-  async function visits(list) { const out = [], left = list.map((q, i) => [q, i]); await Promise.all(Array.from({ length: AT_ONCE }, async () => { for (let q; (q = left.shift());) out[q[1]] = await visit(...q[0]); })); return out; }
+  const visits = list => Promise.all(list.map(q => visit(...q)));
   /** its address, for each hero */
   async function stands(heroes = HEROES) {
     const R = await visits(heroes.map(hero => [{ hero, into: .3 }, (F, id) => { const s = F.PG.spots[id], h = F.h, how = F.PG.howto(id); return { off: Math.hypot(h.x - s[0], h.y - s[1]) + Math.abs((h.z || 0) - s[2]), v: Math.hypot(h.vx || 0, h.vy || 0, h.vz || 0), turn: Math.abs(F.E.angDiff(h.facing, s[3])), sign: F.PG.station, plate: F.line('sign.' + id), how, act: F.act }; }, id]));

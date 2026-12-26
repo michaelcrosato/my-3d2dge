@@ -11,6 +11,7 @@
 //                     seed (1), page (examples/emberdeep.html), into (seconds of the way in; without it until he has landed in a depth or in
 //                     town and stands up straight, 1.5 anywhere else), width and height (1280 x 720: a buffer of 427 x 240, three screen pixels to one of the game's),
 //                     touch (true: a phone's or a tablet's screen, its buttons up),
+//                     paints (1: every frame is painted; 6: one in six, and any that is looked at, by px, grab, shot or strip: a third of the time saved where the processor paints),
 //                     early (a function run in the page before its scripts; window.__engineIn = E => { ... }, set there, is called as the engine is there and before the game's parts are: tools/yard-names.mjs, plays)
 //   -> run(fn, arg)     fn(F, arg) in the page, sent as its text: it knows F, arg and the page, nothing of the file it is written in
 //      problems()       what went wrong so far: page errors, what the game caught, warnings of the engine and the game, and every
@@ -20,7 +21,7 @@
 // F, IN THE PAGE. Who: h (he: the hero, the yard's body, the course's), rig (his figure), act (the name of what he does, '' nothing),
 //      beat (the part of it he is in), place ('depth', 'town', 'yard', 'side' or the game's mode); X (window.__ed), E (the engine), ED,
 //      PG, MOV, game, I (the input), map (the ground he is on)
-//   time      tick(n)  n frames;  t  seconds since zero(), which the film calls as it begins;  until(f, secs = 5)  frames until f() is
+//   time      tick(n)  n frames (tick(n, true): each of them painted, for who counts what is drawn: visit's paints);  t  seconds since zero(), which the film calls as it begins;  until(f, secs = 5)  frames until f() is
 //             true: the seconds it took, or -1 for never;  watch(fn)  fn(F) after every frame, until what it gives back is called
 //   hands     go(dx, dy) the stick held that way over the ground, whatever the view (on the course: east and up); go() let go;
 //             way(ahead, right = 0)  a direction told from the way the moment faces: go(...way(1));  walk(to, f, secs = 4)  he walks at a point or a
@@ -70,9 +71,11 @@ export function stageNames(X = window.__ed) {
 }
 
 /** in the page, once it is up: window.__F, the hand (the header has its calls) */
-function hand() {
+function hand(paints = 1) {
   const X = window.__ed, E = window.My3D2dge, ED = X.ED, PG = X.PG, g = X.game, I = g.input, T = 16, yard = () => ED.mode === 'playground', side = () => yard() && PG.state().place === 'side', own = () => yard() && (side() || PG.state().version === 'new');
   let k = 0, k0 = 0, was = ''; const down = new Set(), WAYS = ['KeyD', 'KeyD KeyS', 'KeyS', 'KeyS KeyA', 'KeyA', 'KeyA KeyW', 'KeyW', 'KeyW KeyD'], due = [], eyes = new Set(), pt = p => Array.isArray(p) ? p : [p.x, p.y, p.z || 0], rigOf = b => !b || b === F.h ? F.rig : b.rig || b.body || null;
+  // one frame in so many painted (paints), and any that is looked at: painting is two thirds of what a frame costs where the processor paints
+  const frame = g._frame; let late = 0; const look = () => { if (late) { late = 0; frame.call(g); } }; if (paints > 1) g._frame = function () { if (++late >= paints) look(); };
   const F = window.__F = {
     X, E, ED, PG, MOV: X.MOV, game: g, I, a: 0, turned: false, spec: null, words: [], shots: {},
     get h() { return !own() ? ED.hero : side() ? PG.onSide.hero : PG.inYard.mover; }, get rig() { return !own() ? ED.hero && ED.hero.rig : side() ? PG.onSide.rig : PG.inYard.rig; },
@@ -80,7 +83,7 @@ function hand() {
     get place() { return ED.mode === 'level' ? 'depth' : yard() ? PG.state().place : ED.mode; }, get map() { return side() ? null : yard() ? PG.inYard.map : ED.L && ED.L.map; },
     // ---- time
     get t() { return (k - k0) / 60; }, zero() { k0 = k; return F.fresh(); },
-    tick(n = 1) { for (let i = 0; i < n; i++) { for (const q of due.splice(0)) if (q.t <= F.t + 1e-9) q.fn(F); else due.push(q); window.__film.tick(1); k++; const w = F.said; if (w && w !== was) F.words.push(w); was = w; for (const f of eyes) f(F); } return F; },
+    tick(n = 1, all = false) { for (let i = 0; i < n; i++) { for (const q of due.splice(0)) if (q.t <= F.t + 1e-9) q.fn(F); else due.push(q); window.__film.tick(1); if (all) look(); k++; const w = F.said; if (w && w !== was) F.words.push(w); was = w; for (const f of eyes) f(F); } return F; },
     watch(f) { eyes.add(f); return () => eyes.delete(f); },
     until(f, secs = 5) { for (let i = 0; i <= secs * 60; i++) { if (f(F)) return i / 60; if (i < secs * 60) F.tick(1); } return -1; },
     // ---- the hands on the controls
@@ -132,14 +135,14 @@ function hand() {
     off(p, q) { if (!p || !q) return NaN; p = pt(p); q = pt(q); return Math.hypot(p[0] - q[0], p[1] - q[1], (p[2] || 0) - (q[2] || 0)); }, near: p => Math.min(F.off(F.hand('L'), p), F.off(F.hand('R'), p)),
     floor(x, y) { const m = F.map; return m && m.groundAt ? m.groundAt(x, y, 0, (F.h.z || 0) + 3) : 0; },
     /** where a point of the world is on the frame drawn last; b's own point, off its feet, as its figure is drawn (in a steep view taller than the world) */
-    px(p, b) { const s = g.screen, v = g.view, P = (x, y, z) => { const q = v.p(x, side() ? 0 : y, z); return [q[0] - s.ix + 1, q[1] - s.iy + 1]; }; if (!b) { p = pt(p); return P(p[0], p[1], p[2] || 0); } const R = rigOf(b), at = P(b.x, b.y, b.z || 0), q = E.charView(v).p(p[0] - R.x, p[1] - R.y, p[2] - (R.z || 0)); return [at[0] + q[0], at[1] + q[1]]; },
+    px(p, b) { look(); const s = g.screen, v = g.view, P = (x, y, z) => { const q = v.p(x, side() ? 0 : y, z); return [q[0] - s.ix + 1, q[1] - s.iy + 1]; }; if (!b) { p = pt(p); return P(p[0], p[1], p[2] || 0); } const R = rigOf(b), at = P(b.x, b.y, b.z || 0), q = E.charView(v).p(p[0] - R.x, p[1] - R.y, p[2] - (R.z || 0)); return [at[0] + q[0], at[1] + q[1]]; },
     // ---- words
     get said() { return yard() ? PG.said : ''; }, get prompt() { if (yard()) return PG.prompt; const p = X.party.promptOf(ED.hero); return p ? String(p.text || p) : null; }, fresh() { F.words = []; was = F.said; return F; },
     line: (id, v) => E.lang.upper(E.t('playground.' + id, v)),
     // ---- pictures
     /** the top left corner, on the frame drawn last, of a picture of him w by h (his feet nearly three quarters down it: over them there is room for Codex, and for arms thrown up), or of one with the point at in its middle */
     corner({ w = 120, h = 100, at = null } = {}) { const H = F.h, p = F.px(at || [H.x, H.y, H.z || 0]); return [Math.round(p[0] - w / 2), Math.round(p[1] - (at ? .5 : .72) * h)]; },
-    grab(o = {}) { const { w = 120, h = 100 } = o, [x, y] = F.corner(o), c = document.createElement('canvas'); c.width = w; c.height = h; const q = c.getContext('2d'); q.fillStyle = '#000'; q.fillRect(0, 0, w, h); q.drawImage(g.screen.buf, x, y, w, h, 0, 0, w, h); return c; },
+    grab(o = {}) { look(); const { w = 120, h = 100 } = o, [x, y] = F.corner(o), c = document.createElement('canvas'); c.width = w; c.height = h; const q = c.getContext('2d'); q.fillStyle = '#000'; q.fillRect(0, 0, w, h); q.drawImage(g.screen.buf, x, y, w, h, 0, 0, w, h); return c; },
     keep(name, list, scale = 3) { const w = list[0].width * scale, h = list[0].height * scale, c = document.createElement('canvas'); c.width = list.length * (w + 2) - 2; c.height = h; const q = c.getContext('2d'); q.imageSmoothingEnabled = false; q.fillStyle = '#1b1b24'; q.fillRect(0, 0, c.width, h); list.forEach((p, i) => q.drawImage(p, i * (w + 2), 0, w, h)); F.shots[name] = c.toDataURL('image/png'); return F; },
     shot(name, o = {}) { return F.keep(name, [F.grab(o)], o.scale); },
     strip(name, secs, o = {}) { const n = o.n || 8, every = Math.max(1, Math.round(secs * 60 / n)), out = []; for (let i = 0; i < n; i++) { F.tick(every); out.push(F.grab(o)); } return F.keep(name, out, o.scale || 2); }
@@ -151,7 +154,7 @@ function hand() {
 export const launch = async () => (await import('./browser.mjs')).chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
 
 /** a page of its own, the hero there and on his feet (the header) */
-export async function visit(browser, { at = 'depth-1', hero = 'wanderer', view = 'iso', query = '', seed = 1, page = 'examples/emberdeep.html', into = null, width = 1280, height = 720, touch = false, early = null } = {}) {
+export async function visit(browser, { at = 'depth-1', hero = 'wanderer', view = 'iso', query = '', seed = 1, page = 'examples/emberdeep.html', into = null, width = 1280, height = 720, touch = false, early = null, paints = 1 } = {}) {
   const file = resolve(root, page), side = /^playground\/side/.test(at), addr = at.replace(/\{hero\}/g, hero); if (!existsSync(file)) throw new Error(`${page} is not there: node tools/build.mjs builds the page`);
   const ctx = await browser.newContext({ viewport: { width, height }, ...(touch && { hasTouch: true, isMobile: true, deviceScaleFactor: 2 }) }), p = await ctx.newPage(), told = [];
   p.on('pageerror', e => told.push('page error: ' + e.message)); p.on('console', m => { const t = m.text(); if (m.type() === 'error' || (m.type() === 'warning' && /^(my-3D2dge|EMBERDEEP):/.test(t) && !/sound is off|GPU lighting unavailable/.test(t))) told.push(m.type() + ': ' + t.slice(0, 300)); });
@@ -164,7 +167,7 @@ export async function visit(browser, { at = 'depth-1', hero = 'wanderer', view =
   try {
     const { repeatable } = await import('./filmstrip.mjs'); await p.addInitScript(repeatable, [seed, 60]); await p.addInitScript(noLine); if (early) await p.addInitScript(early);
     await p.goto(`${pathToFileURL(file).href}?${[side ? '' : 'view=' + view, 'character=' + hero, query].filter(Boolean).join('&')}#${addr}`); await p.waitForFunction(() => window.My3D2dge && My3D2dge.current && window.__ed, null, { timeout: 60000, polling: 20 });
-    const all = await p.evaluate(hand); if (!all.includes(hero)) throw new Error(`no hero "${hero}" (there are ${all.join(', ')})`);
+    const all = await p.evaluate(hand, paints); if (!all.includes(hero)) throw new Error(`no hero "${hero}" (there are ${all.join(', ')})`);
     await V.run((F, into) => { if (into === null && /^(level|town|proving)$/.test(F.ED.mode)) { F.until(() => F.h && !F.h.act && !F.h.z, 8); F.tick(48); } else F.tick(Math.round((into === null ? 1.5 : into) * 60)); if (F.place === 'yard' || F.place === 'side') F.until(() => F.h, 4); F.zero(); }, into);
   } catch (e) { await ctx.close(); throw e; }
   return V;

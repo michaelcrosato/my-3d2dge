@@ -74,7 +74,7 @@ const G8 = await S.visit({ into: 2 }, F => ['lute', 'drum'].map(id => { F.spot('
 every(G8 || [], g => g.on && g.sat && g.low < 18 && g.head < 18 && g.after && g.up, 'and on the grass, where he stays sat after it'); check((G8 || []).some(g => g.round >= 1), 'and some of them sit there and listen', G8);
 
 console.log('9. from his back to his hands');
-const L9 = await S.visits([Math.PI / 4, -Math.PI / 2, Math.PI].map(a => [{ into: 2 }, (F, a) => {
+const L9 = await S.visits([Math.PI / 4, -Math.PI / 2, Math.PI].map(a => [{ into: 2, paints: 1 }, (F, a) => {
   const V = F.E.V3, T = F.E.Humanoid.things.lute, own = T.draw, at = []; let now = []; T.draw = function (w) { if (w.rig === F.rig) { const { J, o } = w; now.push(V.add(V.lerp(J.hipC, J.shC, .36), w.by(o.torsoW * .5 + 2.6, 1.3 * w.side, 0))); } return own.call(this, w); };
   F.PG.ready('lute'); F.put(1210, 1016, a, 12).tick(40); const frame = () => { now = []; F.tick(1); at.push(now); }; for (let i = 0; i < 6; i++) frame(); F.press('attack'); let end = -1; for (let i = 0; i < 420 && (end < 0 || i < end + 40); i++) { frame(); if (i > 10 && end < 0 && !F.act) end = i; } T.draw = own;
   let leap = 0; for (let i = 1; i < at.length; i++) if (at[i][0] && at[i - 1][0]) leap = Math.max(leap, V.len(V.sub(at[i][0], at[i - 1][0]))); return { a, frames: at.length, once: at.every(q => q.length === 1), leap, back: at[0][0] && at[0][0][0], front: Math.max(...at.map(q => (q[0] ? q[0][0] : -9))), end };

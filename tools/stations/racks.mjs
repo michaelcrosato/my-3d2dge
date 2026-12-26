@@ -61,7 +61,7 @@ const inHand = F => {
   return out;
 };
 console.log('3. in his hand');
-const H = await S.visit({}, inHand);
+const H = await S.visit({ paints: 1 }, inHand);
 every(H || [], w => w.frames > 10 && w.off < 1.5, `a weapon is in the hand that takes it, and in the one that hangs it back, and so is what goes on his left arm: ${[...new Set((H || []).map(w => w.thing))].join(', ')}`);
 every(H || [], w => w.peg < 3 && w.leap < 11, 'off its peg from where it stood and onto it again, with no leap on the way');   // (its end comes round half a turn in a fifth of a second)
 every((H || []).filter(w => w.way === 'take'), w => w.blow < 1, 'and a blow pressed with his hand at the peg has it at once');

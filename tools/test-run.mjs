@@ -31,16 +31,26 @@ import { fileURLToPath } from 'node:url';
 import { modules as allModules, resolve as resolveModules, sliceModules } from './engine-lib.mjs';
 
 // [name, command, paths it covers (a prefix, or a whole path), { mins: about how long it takes on GitHub's machines (.1
-// without one: seconds; 2026-12-19): the shares are dealt by it, and so is a machine's first run of a suite; --list adds it up;
+// without one: seconds; 2026-12-26): the shares are dealt by it, and so is a machine's first run of a suite; --list adds it up;
 // parts: the parts it runs in, side by side: [its arguments, its minutes (an even share of mins without them)]; cores: how many it keeps busy where that is not a browser's
 // one and a half; alone: it times real sound or frames; quiet: a part of it does, so it runs with those
 // on a machine that runs many at once, and beside others on a small one; quick: its shorter form
 // ({ args added to the command, parts, mins }), what runs unless one of full's paths changed (its own files, where what the
 // quick form leaves out could break) or --whole asks }]
-const MOVES = readdirSync('tools/moves').filter(f => f.endsWith('.mjs')).length, MOVES_IN = Math.ceil(MOVES / 10);   // (a suite a move, more of them every day: counted, so their minutes and their parts keep up)
-const HANDS = readdirSync('tools/hands').filter(f => f.endsWith('.mjs') && f !== 'lib.mjs').length;   // (Emberdeep's, the same way)
 const HEROES = ['wanderer', 'codex', 'dan'];
-const STATIONS = readdirSync('tools/stations').filter(f => f.endsWith('.mjs') && f !== 'lib.mjs').length, STATIONS_IN = Math.ceil(STATIONS / 8);   // (a suite a station of the playground, counted the same way)
+// the longest files of three folders, in minutes (inJobs, below); a run says under each job which took half a minute or more
+const HANDS_LONG = { yard: 3.5, 'boss-wire': 2.9, 'boss-ends': 2.6, 'edge-net': 2.3, 'hold-wire': 1.8, wire: 1.4, deeds: 1.4, shows: 1.3, 'book-wire': 1.3, 'light-net': 1.3, townsfolk: 1.1, 'home-played': 1.1, treasure: 1.1, finish: 1, 'hound-net': .9, 'shapes-play': .9, 'book-more': .9, homecoming: .8,
+  filed: .8, 'step-wire': .8, 'hurl-wire': .8, hurl: .8, blade: .8, 'edge-carts': .7, 'hold-ends': .7, 'descent-wire': .7, tips: .6, 'arts-wire': .6, fangs: .6, ails: .6, 'light-rune': .6, opening: .6, 'feelings-wire': .5, 'rest-places': .5, thrown: .5, 'light-gale': .5 };
+const MOVES_LONG = { carry: 4.4, snap: 3.7, feet: 1.2, mass: .8, contacts: .7, friends: .6, walk: .6, 'mover-ways': .5, knock: .5 };
+const STATIONS_LONG = { works: 6.7, ailments: 6.8, racks: 5.8, friends: 4.9, 'range-arms': 4.4, beasts: 4.5, crowd: 4.5, stage: 4, music: 3.2, ways: 2.6, hole: 2.4, green_work: 2.3, stand: 2.2, shieldman: 2.2, court: 2.1, beds: 2.1, catch: 1.9, keeper: 1.8, shore: 1.7, strikes: 1.7, 'farm-work': 1.6, strong_man: 1.6,
+  pitcher: 1.2, hook: 1.2, nine_pins: 1.1, thrower: 1, finish: .9, charades: .9, runners: .8, rope: .7, trough: .7 };
+/** the files of a folder of suites (more of them every day) dealt into jobs of some seven minutes, the longest first: [[their names, their minutes], ...]. long: the minutes of those that take the longest, as each ends its run
+ *  ("ok   yard 175.6 s"); any other is taken for `each`. Dealt by their number alone two of forty minutes met in one share, and every run waited an hour for it */
+function inJobs(dir, each, long) {
+  const names = readdirSync(dir).filter(f => f.endsWith('.mjs') && f !== 'lib.mjs').map(f => f.slice(0, -4)).sort(), of = n => long[n] || each, jobs = Array.from({ length: Math.ceil(names.reduce((t, n) => t + of(n), 0) / 7) }, () => [[], 0]);
+  for (const n of names.slice().sort((a, b) => of(b) - of(a))) { const j = jobs.reduce((a, b) => (b[1] < a[1] ? b : a)); j[0].push(n); j[1] += of(n); }
+  return { parts: jobs.map(([n, m]) => [n.sort().join(' '), m]) };
+}
 const SUITES = [
   ['version', 'node tools/version.mjs --check', ['*']],
   ['syntax', 'node tools/ed-syntax.mjs', ['*']],   // (Emberdeep's parts)
@@ -49,8 +59,8 @@ const SUITES = [
   ['look', 'node tools/look.mjs --selftest', ['tools/look.mjs', '.github/workflows/look.yml']],   // (no browser: seconds; a picture printed into a log and read back out of it)
   ['pose-strip', 'node tools/pose-strip.mjs --selftest', ['tools/pose-strip.mjs', 'tools/filmstrip.mjs', 'src/emberdeep/20-hero.js'], { mins: .3 }],   // (a move drawn from several sides: whole in every view, its hands and feet measured, its slips; 20-hero.js has the dress)
   ['asked', 'node tools/asked.mjs --selftest', ['tools/asked.mjs', 'tools/ed-moves-test.mjs', 'tools/ed-party-sim.mjs', 'tools/ed-party-test.mjs', 'tools/ed-net-test.mjs', 'tools/ed-character-test.mjs', 'tools/determinism-test.mjs', 'tools/memory-test.mjs', 'tools/hub-sim.mjs', 'tools/hub-page.mjs', 'tools/stations-test.mjs', 'tools/moves-test.mjs']],   // (no browser: a second; a suite asked for a part it has not says so, and does not pass)
-  ['ed-words', 'node tools/ed-words.mjs --check', ['src/emberdeep/', 'src/labs.json', 'tools/ed-words.mjs', 'tools/page.mjs', 'tools/ed-page.mjs'], { mins: 0.3, cores: 1 }],   // (no browser: Emberdeep's lines files and its code agree, no English is left in the code, and the built page asks for no line that is none: DESIGN.md Words)
-  ['ed-controls', 'node tools/ed-controls-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/ed-controls-test.mjs', 'tools/ed-windows.mjs', 'engine/modules/dualsense.js'], { mins: 3.1, alone: true, parts: [['--only desk', 1.2], ['--only phone,finger', 1.1], ['--only hub,pair', .8]] }],
+  ['ed-words', 'node tools/ed-words.mjs --check', ['src/emberdeep/', 'src/labs.json', 'tools/ed-words.mjs', 'tools/page.mjs', 'tools/ed-page.mjs'], { mins: 0.8, cores: 1 }],   // (no browser: Emberdeep's lines files and its code agree, no English is left in the code, and the built page asks for no line that is none: DESIGN.md Words)
+  ['ed-controls', 'node tools/ed-controls-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/ed-controls-test.mjs', 'tools/ed-windows.mjs', 'engine/modules/dualsense.js'], { mins: 3.6, alone: true, parts: [['--only desk', .6], ['--only phone,finger', .8], ['--only hub,pair', 2.2]] }],
   // the windows as a player finds them: the title's menu, the character select, Settings by the mouse, a finger and the keys, every page at seven sizes
   ['ed-windows', 'node tools/ed-windows-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/ed-windows-test.mjs', 'tools/ed-windows.mjs'], { mins: 1.6, parts: [['--only title,select,mouse,touch', .6], ['--only shapes', 1]] }],
   // what the HUD says and where: no word on the hero, on a sign or under a button, and none said twice
@@ -59,20 +69,20 @@ const SUITES = [
   ['ed-character', 'node tools/ed-character-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/ed-character-test.mjs', 'tools/ed-windows.mjs'], { mins: 3.3 }],
   // the hero's moves (src/emberdeep/24-moves.js, Part G): inert in play (the autopilot with them off and on, step by
   // step) and each reaction when it should, in Chromium (about a minute)
-  ['ed-moves', 'node tools/ed-moves-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/ed-moves-test.mjs', 'tools/ed-page.mjs'], { mins: 4.3 }],
+  ['ed-moves', 'node tools/ed-moves-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/ed-moves-test.mjs', 'tools/ed-page.mjs'], { mins: 8.8 }],
   // what bodies do to each other and what hands do in the deep (docs/HANDOFF-HANDS.md): a file a subject in tools/hands/, on
-  // the built page with no browser (a second or two each; filed and shows, which play a shared world, half a minute together)
+  // the built page with no browser (some ten seconds each; the longest play a shared world, or a whole boss)
   ['ed-hands', 'node tools/ed-hands-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/ed-hands-test.mjs', 'tools/hands/', 'tools/hub-page.mjs', 'tools/page.mjs'],
-    { mins: Math.max(.3, HANDS * .06), ...(HANDS > 24 && { parts: [...Array(Math.ceil(HANDS / 16))].map((_, i, l) => [`--part ${i + 1}/${l.length}`]) }) }],
+    inJobs('tools/hands', .25, HANDS_LONG)],
   // ten seconds of the autopilot in each planned depth with each hero, the moves off, held to tools/fixtures/ed-print.json: what is
   // not meant to change play changes nothing of it; what is writes it anew (its header)
-  ['ed-print', 'node tools/ed-print-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/ed-print-test.mjs', 'tools/fixtures/ed-print.json', 'tools/page.mjs'], { cores: 1, mins: 1.5, parts: HEROES.map(h => ['--hero ' + h]) }],
+  ['ed-print', 'node tools/ed-print-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/ed-print-test.mjs', 'tools/fixtures/ed-print.json', 'tools/page.mjs'], { cores: 1, mins: 3.4, parts: HEROES.map(h => ['--hero ' + h]) }],
   // the playground (src/emberdeep/93-playground.js): every hero in both versions, the Gallery's Clips reel and
   // the addresses, on a phone too, in Chromium (about a minute)
   ['ed-playground', 'node tools/ed-playground-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'src/mocap/', 'tools/ed-playground-test.mjs'],
-    { mins: 23.4, parts: [['10 16', 2.8], ['10d 10g', 2.8], ['1 23 24', 2.8], ['8 17 18 25 26', 2.8], ['27', 4], ['28', 3.3], ['29', 1.4], ['--skip 1 8 10 10d 10g 16 17 18 23 24 25 26 27 28 29', 3.5]] }],
+    { mins: 28, parts: [['10 16', 2.9], ['10d 10g', 3], ['1 23 24', 3.4], ['8 17 18 25 26', 2.9], ['27', 4], ['28', 4.6], ['29', 5], ['--skip 1 8 10 10d 10g 16 17 18 23 24 25 26 27 28 29', 2.2]] }],
   // its stations on a virtual clock, a file each in tools/stations/ (all of those with an address in one of them): run in turn, one browser to a part
-  ['stations', 'node tools/stations-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'src/mocap/', 'tools/stations-test.mjs', 'tools/stations/', 'tools/ed-page.mjs', 'tools/filmstrip.mjs'], { mins: STATIONS * .3, parts: Array.from({ length: STATIONS_IN }, (_, i) => [`--part ${i + 1}/${STATIONS_IN}`]) }],
+  ['stations', 'node tools/stations-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'src/mocap/', 'tools/stations-test.mjs', 'tools/stations/', 'tools/ed-page.mjs', 'tools/filmstrip.mjs'], inJobs('tools/stations', .5, STATIONS_LONG)],
   // is all the engine can do to be seen in the playground: each name of its lists has a station, or a reason (no browser)
   ['yard-names', 'node tools/yard-names-test.mjs', ['engine/my-3d2dge.js', 'src/emberdeep/', 'tools/yard-names-test.mjs', 'tools/hands/lib.mjs', 'tools/page.mjs'], { cores: 1, mins: .2 }],
   ['new-character', 'node tools/new-character.mjs --test', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/new-character.mjs', 'tools/ed-character-test.mjs'], { mins: 1.5 }],
@@ -80,49 +90,49 @@ const SUITES = [
   ['ed-scenes', 'node tools/ed-scenes-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'src/assets/sets/emberdeep.js', 'tools/ed-scenes-test.mjs', 'tools/ed-page.mjs'], { mins: 0.3 }],
   // the attract mode's clips and the moments (src/emberdeep/91-attract.js, 91-reel.js): each to its end and the same start
   // whatever came before, in Node
-  ['ed-reel', 'node tools/ed-reel-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/ed-reel-test.mjs', 'tools/page.mjs', 'tools/ed-page.mjs', 'engine/modules/hub.js', 'vendor/hub/round.js'], { mins: 4.3, cores: 5 }],   // (no browser: Emberdeep in tools/page.mjs)
+  ['ed-reel', 'node tools/ed-reel-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/ed-reel-test.mjs', 'tools/page.mjs', 'tools/ed-page.mjs', 'engine/modules/hub.js', 'vendor/hub/round.js'], { mins: 6.5, cores: 5 }],   // (no browser: Emberdeep in tools/page.mjs)
   // window.attract in Chromium: its API, every clip from the title (its time, its first frames lit), idle, every input that
   // ends it, real time on a slow processor, ?noui. Quick: two clips (a boss's depth, the town) and no real time; ed-reel
   // plays every clip to its end, with no browser, on every change to Emberdeep
   ['ed-attract', 'node tools/ed-attract-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/ed-attract-test.mjs', 'tools/filmstrip.mjs'],
-    { mins: 18, parts: [['--skip 4,5,6,7,8', 11], ['--skip 2,6,7,8', 4], ['--skip 2,4,5', 3]], quick: { mins: 7.6, parts: [['--only molten-throne,lantern-quarter --skip 5,6', 5.2], ['--skip 2,4,6,7,8', 2.4]] }, full: ['src/emberdeep/90-scenes.js', 'src/emberdeep/91-attract.js', 'src/emberdeep/91-reel.js', 'tools/ed-attract-test.mjs', 'tools/filmstrip.mjs'] }],
+    { mins: 18, parts: [['--skip 4,5,6,7,8', 11], ['--skip 2,6,7,8', 4], ['--skip 2,4,5', 3]], quick: { mins: 2.8, parts: [['--only molten-throne,lantern-quarter --skip 5,6', 1.9], ['--skip 2,4,6,7,8', .9]] }, full: ['src/emberdeep/90-scenes.js', 'src/emberdeep/91-attract.js', 'src/emberdeep/91-reel.js', 'tools/ed-attract-test.mjs', 'tools/filmstrip.mjs'] }],
   // several heroes in one world (src/emberdeep/19-heroes.js, 86-party.js, Part H): the census of player 1's literal ED.hero
   // and game.input, one hero alone as before, bot parties of 2 to 4 through depths 1 to 3, the party's rules by hand, one
   // character twice, each mechanic, a split screen's world; then what needs a screen (the HUD's halves and plates, the
   // camera's frame, real keys and pads, the split screen's views)
   ['ed-party-sim', 'node tools/ed-party-sim.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/ed-party-sim.mjs', 'tools/page.mjs'],
-    { cores: 1, parts: [['--only parties:4', 2.4], ['--only parties:3,alone', 4.2], ['--only parties:2,rules', 3.1], ['--only mechs', 3.7], ['--only split,twins,halves,census', 2.1], ['--only versus', 1.3]] }],   // (no browser: Emberdeep in tools/page.mjs)
-  ['ed-party', 'node tools/ed-party-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/ed-party-test.mjs'], { mins: 13, parts: [['--only split', 5.3], ['--only versus,alone,lobby', 3.5], ['--only pads,halves,screen,rules,coming,touch,session', 4.2]] }],
+    { cores: 1, parts: [['--only parties:4', 2.6], ['--only parties:3,alone', 3.5], ['--only parties:2,rules', 2.4], ['--only mechs', 4], ['--only split,twins,halves,census', 2.2], ['--only versus', 2.8]] }],   // (no browser: Emberdeep in tools/page.mjs)
+  ['ed-party', 'node tools/ed-party-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/ed-party-test.mjs'], { mins: 10.5, parts: [['--only split', 2.7], ['--only versus,alone,lobby', 2.3], ['--only pads,halves,screen,rules,coming,touch,session', 5.5]] }],
   ['standard', 'node tools/standard-test.mjs', ['tools/standard-test.mjs'], { mins: 0.3 }],
-  ['phone', 'node tools/phone-test.mjs', ['src/starter/', 'src/starter.template.html', 'tools/phone-test.mjs', 'tools/replay.mjs', 'tools/fixtures/touchless.html', 'tools/fixtures/fingers.html'], { mins: 1.9, quiet: true }],
-  ['kits', 'node tools/kits-test.mjs', ['engine/my-3d2dge-3d.js', 'src/starter/', 'src/starter3d', 'src/starter.template.html', 'src/starter3d.template.html', 'vendor/three-', 'vendor/rapier', 'tools/kits-test.mjs', 'tools/kit-bots.mjs', 'tools/filmstrip.mjs'], { mins: 1.4 }],
-  ['kits-node', 'node tools/kits-node-test.mjs', ['src/starter/', 'src/starter.template.html', 'tools/kits-node-test.mjs', 'tools/kit-bots.mjs', 'tools/page.mjs'], { cores: 1, mins: 0.4 }],   // (no browser: each 2D kit in a stand-in page, its bot to the end; under a minute)
-  ['contract', 'node tools/contract-test.mjs', ['API.md', 'AI_GUIDE.md', 'API-INDEX.md', 'docs/ASSETS.md', 'docs/CLIPS.md', 'engine/modules/', 'tools/contract-test.mjs', 'vendor/hub/session.js', 'vendor/hub/round.js'], { mins: 0.3 }],   // (the cards' examples and paths; 52in1's client and its round.js: E.Hub's checks run over the one and against the other)
+  ['phone', 'node tools/phone-test.mjs', ['src/starter/', 'src/starter.template.html', 'tools/phone-test.mjs', 'tools/replay.mjs', 'tools/fixtures/touchless.html', 'tools/fixtures/fingers.html'], { mins: 2.4, quiet: true }],
+  ['kits', 'node tools/kits-test.mjs', ['engine/my-3d2dge-3d.js', 'src/starter/', 'src/starter3d', 'src/starter.template.html', 'src/starter3d.template.html', 'vendor/three-', 'vendor/rapier', 'tools/kits-test.mjs', 'tools/kit-bots.mjs', 'tools/filmstrip.mjs'], { mins: 2.1 }],
+  ['kits-node', 'node tools/kits-node-test.mjs', ['src/starter/', 'src/starter.template.html', 'tools/kits-node-test.mjs', 'tools/kit-bots.mjs', 'tools/page.mjs'], { cores: 1, mins: 0.8 }],   // (no browser: each 2D kit in a stand-in page, its bot to the end; under a minute)
+  ['contract', 'node tools/contract-test.mjs', ['API.md', 'AI_GUIDE.md', 'API-INDEX.md', 'docs/ASSETS.md', 'docs/CLIPS.md', 'engine/modules/', 'tools/contract-test.mjs', 'vendor/hub/session.js', 'vendor/hub/round.js'], { mins: 0.5 }],   // (the cards' examples and paths; 52in1's client and its round.js: E.Hub's checks run over the one and against the other)
   ['card', 'node tools/card-test.mjs', ['API.md', 'tools/card-test.mjs']],   // (no browser: a second; every call the card writes down, made as it is written)
   ['motion', 'node tools/motion-test.mjs', ['tools/motion-test.mjs', 'tools/fixtures/motion.html', 'tools/filmstrip.mjs']],   // (the white fade and the screen filter: seconds)
   ['players', 'node tools/players-test.mjs', ['tools/players-test.mjs', 'tools/fixtures/players.html', 'tools/filmstrip.mjs'], { mins: 0.2 }],
   ['traversal', 'node tools/traversal-test.mjs', ['tools/traversal-test.mjs', 'tools/fixtures/traversal.html', 'tools/filmstrip.mjs'], { mins: 0.8 }],
   // the engine's bodies move by move (E.Platformer's, E.Mover's, the Humanoid's head): each move's suite a file of tools/moves/,
   // all of them run in turn in one process
-  ['moves', 'node tools/moves-test.mjs', ['tools/moves-test.mjs', 'tools/moves/'], { mins: MOVES * .24, cores: 1, parts: Array.from({ length: MOVES_IN }, (_, i) => [`--part ${i + 1}/${MOVES_IN}`]) }],   // (no browser: the engine in Node)
+  ['moves', 'node tools/moves-test.mjs', ['tools/moves-test.mjs', 'tools/moves/'], { cores: 1, ...inJobs('tools/moves', .2, MOVES_LONG) }],   // (no browser: the engine in Node)
   ['views', 'node tools/views-test.mjs', ['tools/views-test.mjs', 'tools/fixtures/bigmap.html', 'tools/filmstrip.mjs'], { mins: 0.4 }],   // (a TileMap's floor baked in chunks, its big map in three views)
   ['crowd', 'node tools/crowd-test.mjs', ['tools/crowd-test.mjs'], { mins: 0.2 }],   // (r.actor's picture put together, what is off the screen, kept images, in Chromium, no build)
   // the film of a moment, every hero in every view on one sheet (a tool to look with, its header its manual): held to what it films and measures, in Chromium
   ['move-film', 'node tools/move-film.mjs --selftest', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/move-film.mjs', 'tools/ed-page.mjs', 'tools/films/', 'tools/filmstrip.mjs'], { mins: 0.8 }],
   // a frame drawn in memory (engine section 4b) against the browser's own canvas: random calls, whole frames, the ways out, and the built Emberdeep both ways
   ['memory', 'node tools/memory-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/memory-test.mjs'], { mins: 0.6 }],
-  ['modules', 'node tools/modules-test.mjs', ['engine/modules/', 'src/starter/00-shell.js', 'tools/fixtures/', 'tools/modules-test.mjs', 'tools/api-index.mjs', 'tools/quick-check.mjs', 'tools/contract-test.mjs', 'tools/test-run.mjs'], { mins: 0.3 }],   // (and the runner's choice for a module: --list)
+  ['modules', 'node tools/modules-test.mjs', ['engine/modules/', 'src/starter/00-shell.js', 'tools/fixtures/', 'tools/modules-test.mjs', 'tools/api-index.mjs', 'tools/quick-check.mjs', 'tools/contract-test.mjs', 'tools/test-run.mjs'], { mins: 0.7 }],   // (and the runner's choice for a module: --list)
   ['clips', 'node tools/clips-test.mjs', ['src/mocap/', 'docs/CLIPS.md', 'tools/clips-test.mjs', 'tools/anim-strip.mjs', 'tools/anim-set.mjs', 'tools/soft-canvas.mjs', 'tools/mocap-lib.mjs']],   // (no browser: the engine in Node)
-  ['ed-manners', 'node tools/ed-manners-test.mjs', ['src/emberdeep/', 'tools/ed-manners-test.mjs'], { mins: 0.8 }],
-  ['determinism', 'node tools/determinism-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'src/starter/', 'src/starter.template.html', 'tools/fixtures/players.html', 'tools/filmstrip.mjs', 'tools/determinism-test.mjs'], { mins: 2.4 }],
+  ['ed-manners', 'node tools/ed-manners-test.mjs', ['src/emberdeep/', 'tools/ed-manners-test.mjs'], { mins: 1.3 }],
+  ['determinism', 'node tools/determinism-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'src/starter/', 'src/starter.template.html', 'tools/fixtures/players.html', 'tools/filmstrip.mjs', 'tools/determinism-test.mjs'], { mins: 0.9 }],
   ['replay', 'node tools/replay-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'src/starter/', 'src/starter.template.html', 'src/labs.template.html', 'src/labs.json', 'tools/fixtures/players.html', 'tools/play.mjs', 'tools/shed.mjs', 'tools/replay.mjs', 'tools/replay-test.mjs', 'tools/ed-windows.mjs', 'engine/modules/dualsense.js'], { mins: 2.4 }],
   ['assets', 'node tools/assets-test.mjs', ['tools/assets-test.mjs', 'tools/asset-', 'src/assets/', 'src/starter/30-shooter.js', 'src/starter3d/10-action.js', 'src/emberdeep/53-scenes.js', 'src/emberdeep/56-town.js']],   // (the games' cut sets against the code that names their shapes)
-  ['labs', 'node tools/labs-test.mjs', ['src/', 'engine/my-3d2dge-3d.js', 'tools/routes.json', 'tools/play.mjs', 'tools/shed.mjs', 'tools/labs-test.mjs', 'tools/ed-windows.mjs'], { mins: 1.9 }],
+  ['labs', 'node tools/labs-test.mjs', ['src/', 'engine/my-3d2dge-3d.js', 'tools/routes.json', 'tools/play.mjs', 'tools/shed.mjs', 'tools/labs-test.mjs', 'tools/ed-windows.mjs'], { mins: 1.6 }],
   // Emberhold's Lantern Quarter and the houses you walk into (git show c90d6af:docs/HANDOFF-MUSEUM.md, section 5): the town, going in and
   // out, the museum, the routes, the Workshop, and the play file's home (D139: its boot, the list, the returns)
-  ['quarter', 'node tools/quarter-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'src/labs.template.html', 'src/labs.json', 'tools/play.mjs', 'tools/shed.mjs', 'tools/quarter-test.mjs'], { mins: 1.8 }],
+  ['quarter', 'node tools/quarter-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'src/labs.template.html', 'src/labs.json', 'tools/play.mjs', 'tools/shed.mjs', 'tools/quarter-test.mjs'], { mins: 2.4 }],
   // what a visitor waits for before the title: the play file's home without the playground and what only that needs, that no part leans on it, and the way in to it and back, on a line that is lost too
-  ['title', 'node tools/title-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'src/labs.template.html', 'src/mocap/', 'tools/play.mjs', 'tools/shed.mjs', 'tools/home-rules.mjs', 'tools/title-test.mjs', 'tools/ed-print-test.mjs', 'tools/figure-states.mjs', 'tools/page.mjs', 'tools/replay.mjs'], { mins: 2.5 }],
+  ['title', 'node tools/title-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'src/labs.template.html', 'src/mocap/', 'tools/play.mjs', 'tools/shed.mjs', 'tools/home-rules.mjs', 'tools/title-test.mjs', 'tools/ed-print-test.mjs', 'tools/figure-states.mjs', 'tools/page.mjs', 'tools/replay.mjs'], { mins: 1.5 }],
   ['audio', 'node tools/audio-test.mjs', ['tools/audio-test.mjs', 'tools/fixtures/audio.html'], { mins: 1.4, alone: true }],
   ['ed-sounds', 'node tools/ed-sounds.mjs --check', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/ed-sounds.mjs', 'tools/soft-audio.mjs', 'tools/page.mjs'], { cores: 1 }],   // (no browser: Emberdeep in tools/page.mjs, its sound into a card made of numbers: how loud, how sharp and how like another each sound of hands is)
   // 52in1's checker on Emberdeep's page and the play file, offline: every source either page carries (the play file every
@@ -135,21 +145,21 @@ const SUITES = [
   // 52in1's files or the test change; Emberdeep's round driven step by step in the scripted hub (ed-hub)
   ['hub-sim', 'node tools/hub-sim.mjs', ['engine/modules/hub.js', 'engine/modules/hub-world.js', 'vendor/hub/', 'tools/hub-sim.mjs', 'tools/hub-page.mjs', 'tools/page.mjs', 'tools/fixtures/hub.html'], { cores: 1, mins: 0.5 }],   // (no browser: seconds)
   ['hub', 'node tools/hub-test.mjs', ['engine/modules/hub.js', 'engine/modules/hub-world.js', 'vendor/hub/', 'src/emberdeep/', 'src/emberdeep.template.html', 'src/labs.template.html', 'tools/hub-test.mjs', 'tools/fixtures/hub.html', 'tools/fixtures/hub-host.html', 'tools/play.mjs', 'tools/shed.mjs'],
-    { mins: 21, quick: { args: '--quick', mins: 5.2 }, full: ['engine/modules/hub.js', 'engine/modules/hub-world.js', 'vendor/hub/', 'tools/hub-test.mjs'] }],
-  ['ed-hub', 'node tools/ed-hub-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'engine/modules/hub.js', 'engine/modules/hub-world.js', 'vendor/hub/', 'tools/ed-hub-test.mjs', 'tools/fixtures/hub-host.html', 'tools/play.mjs', 'tools/shed.mjs'], { mins: 6.1, parts: [['--round', 1.4], ['--ghost --moments', 2.2], ['--card --corner', 2.5]] }],
+    { mins: 21, quick: { args: '--quick', mins: 3.3 }, full: ['engine/modules/hub.js', 'engine/modules/hub-world.js', 'vendor/hub/', 'tools/hub-test.mjs'] }],
+  ['ed-hub', 'node tools/ed-hub-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'engine/modules/hub.js', 'engine/modules/hub-world.js', 'vendor/hub/', 'tools/ed-hub-test.mjs', 'tools/fixtures/hub-host.html', 'tools/play.mjs', 'tools/shed.mjs'], { mins: 5.1, parts: [['--round', 1], ['--ghost --moments', 1.6], ['--card --corner', 2.5]] }],
   // Emberdeep's shared world (98-net.js): the built page four times over in 52in1's round, headless, each copy played by its
   // autopilot, against the host's (and everything its world makes filed for the other copies); then in Chromium, in the scripted hub
   ['ed-net-sim', 'node tools/hub-sim.mjs --page examples/emberdeep.html', ['src/emberdeep/', 'src/emberdeep.template.html', 'engine/modules/hub-world.js', 'engine/modules/hub.js', 'vendor/hub/', 'tools/hub-sim.mjs', 'tools/hub-page.mjs', 'tools/page.mjs'],
-    { cores: 1, mins: 12, parts: [['--play co-op'], ['--play versus']], quick: { args: '--quick', mins: 2.1 }, full: ['src/emberdeep/98-net.js', 'engine/modules/hub-world.js', 'engine/modules/hub.js', 'vendor/hub/', 'tools/hub-sim.mjs', 'tools/hub-page.mjs'] }],   // (no browser; whole: 3 and 4 players, a server, 30 and 144 Hz, who leaves)
-  ['ed-net-census', 'node tools/hub-sim.mjs --page examples/emberdeep.html --census', ['src/emberdeep/', 'src/emberdeep.template.html', 'engine/modules/hub-world.js', 'engine/modules/hub.js', 'vendor/hub/', 'tools/hub-sim.mjs', 'tools/hub-page.mjs', 'tools/page.mjs', 'tools/ed-page.mjs'], { mins: 4.3, cores: 1, parts: [['--play co-op', 3.6], ['--play versus', 0.7]] }],   // (no browser: three minutes)
+    { cores: 1, mins: 12, parts: [['--play co-op'], ['--play versus']], quick: { args: '--quick', mins: 4.5 }, full: ['src/emberdeep/98-net.js', 'engine/modules/hub-world.js', 'engine/modules/hub.js', 'vendor/hub/', 'tools/hub-sim.mjs', 'tools/hub-page.mjs'] }],   // (no browser; whole: 3 and 4 players, a server, 30 and 144 Hz, who leaves)
+  ['ed-net-census', 'node tools/hub-sim.mjs --page examples/emberdeep.html --census', ['src/emberdeep/', 'src/emberdeep.template.html', 'engine/modules/hub-world.js', 'engine/modules/hub.js', 'vendor/hub/', 'tools/hub-sim.mjs', 'tools/hub-page.mjs', 'tools/page.mjs', 'tools/ed-page.mjs'], { mins: 9, cores: 1, parts: [['--play co-op', 8.2], ['--play versus', 0.8]] }],   // (no browser: eight minutes)
   ['ed-net-purity', 'node tools/hub-sim.mjs --page examples/emberdeep.html --purity', ['src/emberdeep/98-net.js', 'engine/modules/hub-world.js', 'tools/hub-sim.mjs', 'tools/hub-page.mjs'], { mins: 4.6, cores: 1 }],   // (no browser. What a copy moves of the host's world by itself, and has not filed so (17-hands.js netFile, local): every part can, so main runs it after each merge)
-  ['ed-net', 'node tools/ed-net-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'engine/modules/hub.js', 'engine/modules/hub-world.js', 'vendor/hub/', 'tools/ed-net-test.mjs', 'tools/fixtures/hub-host.html'], { mins: 6.6, parts: [['--only 1,2,3,4,5,6', 2.5], ['--only 7,8', 2.8], ['--only 9,10,11', 1.3]] }],
+  ['ed-net', 'node tools/ed-net-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'engine/modules/hub.js', 'engine/modules/hub-world.js', 'vendor/hub/', 'tools/ed-net-test.mjs', 'tools/fixtures/hub-host.html'], { mins: 6.5, parts: [['--only 1,2,3,4,5,6', 2.1], ['--only 7,8', 2.9], ['--only 9,10,11', 1.5]] }],
   // the package for 52in1 (tools/package.mjs, Part L of git show c90d6af:docs/HANDOFF-52IN1.md): written under check-output/ (stamped
   // -dirty before a commit), its game held to the play file by 52in1's checker on the package (offline), and its three covers
   // taken and checked (Chromium, about a minute): what makes it (its clock is filmstrip's), and what its covers show
   // (the title, the staged scenes, the deep link #scene/ and the play file passing it on, the Hall of the Road's route)
   ['package', 'node tools/package.mjs --out check-output/package --test', ['tools/package.mjs', 'tools/stamp.mjs', 'tools/filmstrip.mjs', 'tools/catalogue-test.mjs', 'tools/vendor-hub.mjs', 'vendor/hub/', 'src/emberdeep/91-reel.js', 'src/emberdeep/91-attract.js', 'src/emberdeep/90-scenes.js', 'src/emberdeep/99-start.js', 'src/emberdeep/56-town.js', 'src/emberdeep/57-quarter.js', 'src/emberdeep.template.html', 'src/labs.template.html', 'tools/play.mjs', 'tools/shed.mjs'], { mins: 0.4 }],
-  ['kit3d', 'node tools/kit3d-test.mjs', ['engine/my-3d2dge-3d.js', 'src/starter3d', 'vendor/three-', 'vendor/rapier', 'tools/routes.json', 'tools/kit3d-test.mjs', 'tools/vendor-3d.mjs', 'tools/asset-lib.mjs', 'tools/check.mjs'], { mins: 6.3, parts: [['--only shapes', 1.6], ['--only kits', 1.8], ['--only phone', 2.2], ['--only quick,camera,fps,check', .7]] }]
+  ['kit3d', 'node tools/kit3d-test.mjs', ['engine/my-3d2dge-3d.js', 'src/starter3d', 'vendor/three-', 'vendor/rapier', 'tools/routes.json', 'tools/kit3d-test.mjs', 'tools/vendor-3d.mjs', 'tools/asset-lib.mjs', 'tools/check.mjs'], { mins: 7.3, parts: [['--only shapes', 3.3], ['--only kits', 1.4], ['--only phone', 2.1], ['--only quick,camera,fps,check', .5]] }]
 ];
 // changes that run everything: the engine (every page and suite uses it), the build, the engine's loader (every tool's),
 // the dependencies (package-lock.json, and package.json but for its scripts and its version: scriptsOnly); not the 3D engine
@@ -306,6 +316,8 @@ mkdirSync(LOGS, { recursive: true });
 const live = new Set(), logOf = j => join(LOGS, j.id.replace(/[ /]/g, '-') + '.log');
 const stopAll = code => { for (const p of live) try { process.kill(-p.pid); } catch (e) { /* gone */ } process.exit(code); };
 process.on('SIGINT', () => stopAll(130)); process.on('SIGTERM', () => stopAll(143));
+/** which files of a folder's job took half a minute or more, as its log says it ("ok   yard 175.6 s"), in minutes: what inJobs' lists above are written from */
+const longest = j => { const L = [...readFileSync(logOf(j), 'utf8').matchAll(/^(?:ok  |FAIL) ([a-z][\w-]*) +([\d.]+) s$/gm)].map(m => [m[1], +m[2]]).filter(m => m[1] >= 30).sort((a, b) => b[1] - a[1]); return L.length ? `\n       in minutes: ${L.map(([n, s]) => `${n} ${(s / 60).toFixed(1)}`).join(', ')}` : ''; };
 /** a job, into its log (beside others) or on the screen; { ok, s } */
 const run = (j, shown) => new Promise(done => {
   const t = Date.now(), fd = shown ? null : openSync(logOf(j), 'w');
@@ -315,7 +327,7 @@ const run = (j, shown) => new Promise(done => {
     live.delete(p); if (fd !== null) closeSync(fd);
     j.ok = code === 0; j.took = (Date.now() - t) / 1000;
     if (j.ok) keep(TIMES, j.cmd, Math.round(j.took));
-    if (!shown) console.log(`${j.ok ? 'ok  ' : 'FAIL'} ${j.id.padEnd(17)} ${fmt(j.took)}${j.ok ? '' : `, beside others: ${logOf(j)}`}`);
+    if (!shown) console.log(`${j.ok ? 'ok  ' : 'FAIL'} ${j.id.padEnd(17)} ${fmt(j.took)}${j.ok ? '' : `, beside others: ${logOf(j)}`}${longest(j)}`);
     done();
   });
 });

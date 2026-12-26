@@ -58,7 +58,7 @@ const V7 = (await S.visits(['iso', 'topdown', 'side'].map(view => [{ view }, (F,
     F.hold('attack', false).tick(70); out.push({ view, at: n, a, near, all, gauge }); }
   L.line = line; L.rect = rect; return out; }]))).flatMap(r => r || []);
 every(V7, w => w.all >= 14 && w.near < 2.5, 'the water runs, and from the spout'); every(V7, w => w.gauge > 0, 'and how much is left is over him');
-const R7 = await S.visits(['iso', 'topdown', 'side'].map(view => [{ view }, (F, view) => {
+const R7 = await S.visits(['iso', 'topdown', 'side'].map(view => [{ view, paints: 1 }, (F, view) => {
   F.put(789, 1022, -Math.PI / 2).tick(60); const b = F.game.screen.buf, d = b.getContext('2d').getImageData(0, 0, b.width, b.height).data, B = F.PG.ground('farm').beds.birds.filter(q => q.st === 'sit'), seen = B.filter(q => { const [x, y] = F.px([q.x, q.y, 0]); let n = 0; for (let Y = 0; Y < b.height; Y++) for (let X = Math.max(0, Math.round(x) - 7); X < Math.min(b.width, x + 8); X++) { const i = (Y * b.width + X) * 4; if (Y < y && d[i + 2] > d[i] + 45 && d[i + 2] > d[i + 1] + 18) n++; } return n >= 8; }).length; return { view, sit: B.length, seen };   // (blue, over the place it sits above: nothing else is, there)
 }, view]));
 every(R7, r => r && r.sit === 5 && r.seen >= 4, 'the birds are seen on the ridge');
