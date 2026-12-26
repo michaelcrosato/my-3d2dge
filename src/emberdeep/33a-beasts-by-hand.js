@@ -139,13 +139,15 @@ function BHD_flame(g, ox, oy, m, r, k) {
 }
 
 /* ---------- 3. what a body does that goes by itself, dead or knocked about ---------- */
+const BHD_SLIPS = 170;   // (how fast a body slips off a wall it came down on: units a second)
 /** a step of it: its arc (g), what of its fall it bounces back with (e) and of its pace off a wall (w), what slows it on the floor (f: units a second, each second), low: how high its middle is as it lies. What it met: 'floor' as it comes down, 'wall', 'dark' where there is no floor, or '' */
 function BHD_moves(m, dt, { g = 520, e = 0, w = .4, f = 480, low = 0, drag = .8 } = {}) {
   let met = ''; const M = ED.L && ED.L.map, v = Math.hypot(m.vx, m.vy);
   if (m.z > low + .01 || m.vz > 0) { m.vz = (m.vz || 0) - g * TUNE.gravity * dt; m.z += m.vz * dt; if (m.z <= low) { const hit = m.vz; m.z = low; m.vz = hit < -50 ? -hit * e : 0; if (m.vz < 26) m.vz = 0; m.vx *= drag; m.vy *= drag; met = 'floor' /* not words */; if (foeOverVoid(m)) return 'dark'; } }
   else if (v > 0) { const k = Math.max(0, v - f * dt) / v; m.vx *= k; m.vy *= k; }
   if (M && v > 24) for (const [ax, ay] of [[m.vx, 0], [0, m.vy]]) { const s = Math.abs(ax + ay); if (s < 6) continue; const r = (m.r + 1.5 + s * dt) / s; if (!foeWall(m.x + ax * r, m.y + ay * r, m.z)) continue; if (ax) m.vx *= -w; else m.vy *= -w; met = 'wall' /* not words */; }
-  m.x += m.vx * dt; m.y += m.vy * dt; collideUnit(m); return met;
+  m.x += m.vx * dt; m.y += m.vy * dt; const x = m.x, y = m.y; collideUnit(m); const dx = m.x - x, dy = m.y - y, d = Math.hypot(dx, dy);
+  if (d > v * dt + 1) { const k = Math.min(1, BHD_SLIPS * dt / d); m.x = x + dx * k; m.y = y + dy * k; } return met;   // (what comes down on a low wall slips off it: it was put beside it in one step)
 }
 /** as good as still, and on the floor */
 const BHD_rests = (m, low = 0) => m.z <= low + .05 && !(m.vz > 0) && Math.hypot(m.vx, m.vy) < 2;

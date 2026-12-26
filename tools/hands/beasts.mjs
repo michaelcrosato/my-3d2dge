@@ -98,6 +98,9 @@ console.log('7. at the edge of a void');
   m = await there('eye', -20, { mind: true }); VW.__edFalls.foeFloor(m, { lie: 'back' }); await V.step(50); hits(m, { kb: 120 }); const ball = m.act && m.act.name; let on = await over(m, 300); check(ball === 'bowled' && on < 12 && m.alive && !m.act && m.z > 10, 'an eye booted over the edge does not roll on over the void: its wings have it again', [ball, on, m.act && m.act.name, m.z]);
   m = await there('eye', -34); m.hp = m.maxHp * .05; VW.__edThrow.fling(vh, m, { to: [ex - dx * 6, ey - dy * 6] }); on = await over(m, 400); check(on < 12 && !m.alive && !V.ED.corpses.includes(m), 'a thrown one that rolls over it is done for, and is the dark\'s', [on, m.alive, m.lies && m.lies.way]);
   m = await there('imp', -4, { hp: 100 }); m.kbT = 0; m.hp = 1; let jump = 0, x0 = m.x, y0 = m.y; hits(m, { amount: 5, el: 'venom', kb: 0, tags: ['dot'] }); await V.step(200, () => { jump = Math.max(jump, Math.hypot(m.x - x0, m.y - y0)); x0 = m.x; y0 = m.y; return !m.gone; }); check(jump < 3, 'nobody slain at the edge is set back on it in one step', [jump, m.lies.way, m.gone]);
+  let W0 = null; const top = (a, b) => L.map.heightAt(a, b), bad = []; for (let cy = 3; cy < L.h - 3 && !W0; cy++) for (let cx = 3; cx < L.w - 3 && !W0; cx++) { const H = top((cx + .5) * 16, (cy + .5) * 16); if (H > 0 && H <= 20) W0 = [(cx + .5) * 16, (cy + .5) * 16]; }
+  for (const kind of ['bat', 'eye', 'imp', 'crawler']) { m = await there(kind, -4, { hp: 100 }); [m.x, m.y] = W0; m.z = 22; m.hp = 1; jump = 0; [x0, y0] = W0; hits(m, { amount: 5, el: 'storm', kb: 20, tags: ['spell'] }); await V.step(300, () => { jump = Math.max(jump, Math.hypot(m.x - x0, m.y - y0)); x0 = m.x; y0 = m.y; }); if (!(jump < 3) || top(m.x, m.y) > 0) bad.push([kind, jump, top(m.x, m.y)]); }
+  check(!bad.length, 'and whoever is slain right over a low wall slips off it: he is not beside it in one step', bad);
 }
 
 console.log('8. with the moves off');

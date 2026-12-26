@@ -1,6 +1,6 @@
 # Handoff: hands
 
-> **Status (2026-12-24): nothing half-built is left on a branch. All of it is on main** (#560, #561), and the first half of the goal is done. What is left to build, and what nobody has reviewed yet, is below, in order.
+> **Status (2026-12-26): nothing half-built is left on a branch, and nothing is left unreviewed.** All of it is on main (#560, #561), and the first half of the goal is done. What is left to build is below, in order.
 > Whoever goes on reads [`docs/hands/builder.md`](hands/builder.md) next: the bar, the rules, how to look and how to test.
 
 ## The goal, in the owner's words
@@ -20,18 +20,20 @@ green the yard has 130 stations that show one.
 **Of the second half** the whole first wave is out (0.186.0): foes that fall and die by what struck them, 24 finishers, the lift and the throw, a dodge and a blade that answer the room, trunks that open (and one that bites), bridges that fall, ore carts, chains and cages, the light
 carried, the blade driven into a rune, the sluice, every ailment seen on the body that has it, seven depths with a shape of their own, the first two laid out by hand with the first art and a giant to ride, a town that is glad of him, a wheel of feelings, a hound, wolves, a boar, a pack's banner.
 
-**On main since, not released** (#561). Every suite passes, their films were looked at in the three views, and the bot Codex has read them; none of it has had the independent review every package before it had:
+**On main since, not released** (#561). Each part has had its independent review since (2026-12-25 and 26: by somebody who owed it nothing, by playing it). 56 faults were found and mended, each with a check that fails without its mend, in the suites named here (`tools/hands/`):
 
-| What | Where | How far |
+| What | Where | What its review found, the worst first |
 |---|---|---|
-| Bosses worn down, climbed, ridden, brought down, each with an end of its own (B1b) | `35a-boss-rides.js`, `35b-giants.js` | whole |
-| Rooms and gates made by hand (B3b) | `48c-room-book.js`, `48d-gates.js` | whole |
-| Packs at rest that a careful player can take (B5b) | `33a-at-rest.js` | whole; its reviewer was stopped half way, and what they had tried is in |
-| Beasts by hand (B9) | `33a-beasts-by-hand.js` | whole for slimes, imp, bat, bloater, wisp, spiders, burrower and eye |
-| Three arts, and a Bulwark's shield for anybody (A6g) | `28b-guard.js`, `28c-shield-ride.js`, `28d-batter.js`, `31a-taken-shield.js` | each whole, with runes; **no depth has the books of the three**, so nobody is told of them (`art.waits`, `28a-arts.js`) |
+| Bosses worn down, climbed, ridden, brought down, each with an end of its own (B1b) | `35a-boss-rides.js`, `35b-giants.js` | 10: the last blow, given on another device, was cut short on its giver's screen; after a walk to town a boss could not be worn down for minutes (`boss-ride`, `boss-ends`, `boss-wire`) |
+| Rooms and gates made by hand (B3b) | `48c-room-book.js`, `48d-gates.js` | 12: heroes rolled, and foes hopped, through a shut gate; two heroes of three could not open depth 10's sealed door (`gates`, `deeds`, `rooms`, `book-more`) |
+| Packs at rest that a careful player can take (B5b), and beasts by hand (B9) | `33a-at-rest.js`, `33a-beasts-by-hand.js` | 12: every spider that sprang at him landed on its own back and lay there; a war cry slid the sleepers over the floor asleep (`beasts`, `beasts-wire`, `rest-*`) |
+| Three arts, and a Bulwark's shield for anybody (A6g) | `28b-guard.js`, `28c-shield-ride.js`, `28d-batter.js`, `31a-taken-shield.js` | 22, half of them in a shared world: a guest who rode his shield plunged on every other screen, and a skill pressed out of his guard struck nobody (`guard`, `shield-ride`, `batter`, `taken-shield`, `arts-wire`). Where their books lie: `48e-arts-lie.js` |
 
-**What it costs** (`tools/bench.mjs`, this against 0.186.0, one run on a desktop, 2026-12-24): the middle frame in the town 3.2 to 3.4 ms, depth 1 3.9 to 4.6, depth 5 the same, depths 9 and 14 5.3 to 5.6 and 5.0 to 5.6, the Proving Grounds and a crowd of 150 the same. The longest frame on the way
-into a depth grew most in depth 8 (86 to 157 ms) and 12 (93 to 126): the placers of the rooms and of the packs at rest are where to look. The title is there some 40 ms later.
+Left as it is, knowingly: his leap, his blink and the shield he rides pass a shut gate (their act has his place); in two camps of some seven hundred one body lies where the tide comes; two of the bosses' numbers are the owner's to say (`docs/HANDOFF-OWNER.md`).
+Not tried by anybody yet: a pad and a phone in the hand; and a race's round with these parts in it was read, not played.
+
+**What it costs** (`tools/bench.mjs --against`, this and 0.186.0 side by side on one quiet cloud machine, 2026-12-26): the middle frame in the town 4.9 to 5.1 ms, depth 1 5.8 to 6.5, depth 5 6.2 to 6.3, depths 9 and 14 6.9 to 7.6 and 7.8 to 8.4. The longest frame on the way into a depth is as it
+was in depth 2 and in the town, 15 ms longer in depth 8 (from 137), some 25 in depths 3 and 5 (from 194 and 111) and 37 in depth 12 (from 159). In depth 12 it is the placers of the rooms and of the packs at rest: where to look, should a phone stumble there.
 
 **What six critics found** in the first wave is mended, all forty-two: the last sixteen on 2026-12-25 (they are told in full in git: `git show 4676dfe:docs/hands/open-finds.md`). Two of their measures are worth taking again after whatever touches a fight: of a player's presses at a foe
 on its knees, a third of a second after its key shows, fewer than one in ten meets nothing (it was four in ten); and in more than half of his fights with a Brute its back is offered.

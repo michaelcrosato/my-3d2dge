@@ -90,6 +90,10 @@ slowly, no errand.
   repos/michaelcrosato/my-3d2dge/actions/runs/<run>/rerun-failed-jobs`, once the run has ended.
 - **What a review has found every time:** a body that rubs out or tints its own picture without `own: true` spoils the floor when outlines are off; signs drawn for one player that show in the other's view; a hold or a ride that ends over a
   drop; a thing that comes only when a foe lives long enough; a rule that counts a foe before it knows that the blow was taken; a noise made where a quiet way was offered.
+- **And what the last five found, so try these first:** the use button hammered (people press a prompt till it answers: what the first press did, the third undid); whoever is off his feet, a roll, a pounce, a pair of wings, for whom a floor
+  that is only blocked is no wall; a walk to town and back in the middle of it (`ED.t` begins anew there, so a moment kept in it lies far ahead: keep it in `game.time`, or by `dt`); the hero with no fire, no blade, no fast legs; and in a
+  shared world, on three copies: a press the host reads as well as the word that follows it (it is done twice, or refused the second time), what a kept key brings up, what each copy rolls for itself (`m.ph`), what is begun in the
+  frame in which something else ends.
 
 ## Your report
 

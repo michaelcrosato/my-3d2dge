@@ -675,7 +675,7 @@ function MKB_padLand(q, h) {
 function MKB_launchFoe(m, p, L0) {
   const q = p.to, T = clamp(.5 + Math.hypot(q.x - m.x, q.y - m.y) / 460, .7, 1.5), f = { m, t: 0, T, to: q };
   if (!foeAct(m, { name: 'launched', dur: T, end(why) { f.gone = why !== 'floor' && why !== 'level'; } })) return;   // (what it was about is over, whatever mind it has; not one that somebody has in hand)
-  m.vx = (q.x - m.x) / T; m.vy = (q.y - m.y) / T; m.vz = 260 * T; m.air = true; m.z = Math.max(m.z || 0, .5); m.kbT = T; m.stunT = Math.max(m.stunT || 0, T + .3); m.MKB_lt = game.time + 3;
+  m.vx = (q.x - m.x) / T; m.vy = (q.y - m.y) / T; m.vz = 260 * T; m.air = true; m.z = Math.max(m.z || 0, .5); m.kbT = T; m.stunT = Math.max(m.stunT || 0, T + .3); m.MKB_lt = game.time + 3; m.MKB_off = p;
   L0.MKB_fly.push(f);
   p.flash = Math.max(p.flash, .7); P.ring(p.x, p.y, 3, 24, p.col, .3); sfx('jump', { vol: .25, pitch: .7 });
   FX.telegraph({ shape: 'circle', x: q.x, y: q.y, r: 16, dur: T / Math.max(.3, m.timeK === undefined ? 1 : m.timeK), color: '#ff8a3a' });   // where it will come down
@@ -684,7 +684,7 @@ function MKB_launchFoe(m, p, L0) {
 function MKB_crash(m) {
   const by = foeCredit(m), away = u => Math.atan2(u.y - m.y, u.x - m.x);
   foeCrash(m, { into: 'floor', by, keep: .25, own: { src: by, amount: flungHit(by, 1.4) + m.maxHp * .12, el: 'phys', kb: 0, stun: .6, tags: ['MKB_crash' /* not words */] },
-    round: [20, u => ({ src: by, amount: flungHit(by, .8), el: 'phys', kb: 150, up: 60, ang: away(u), tags: ['aoe', 'MKB_crash' /* not words */] })], heroes: [11, q => ({ src: m, amount: m.dmg * .8, el: 'phys', kb: 150, ang: away(q) })] });
+    round: [20, u => ({ src: by, amount: flungHit(by, .8), el: 'phys', kb: 150, up: 60, ang: away(u), tags: ['aoe', 'MKB_crash' /* not words */] })], heroes: [11, q => ({ src: m, amount: m.dmg * .8, el: 'phys', kb: 150, ang: away(q) })] }); m.MKB_off = null;
 }
 function MKB_drawPad(p, r) {
   const t = game.time, c = p.col, T0 = p.T, fl = p.flash, ang = Math.atan2(p.to.y - p.y, p.to.x - p.x), ca = Math.cos(ang), sa = Math.sin(ang);
