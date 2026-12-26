@@ -2,7 +2,7 @@
  * GATES, AND HOW THEY OPEN (docs/HANDOFF-HANDS.md, B3; DESIGN.md, Hands: rooms and gates)
  * What stands between a hall and a room made by hand (48c-room-book.js), and what hands, weights and the depth's own element do to it. Any part may use all of it.
  *
- * 1. A GRATE (the thing GAT_gate) in a doorway one to three cells wide, two jambs and a beam over it, where it goes up. Shut, nobody walks through and everybody sees, shoots and is heard through: its cells are floor that is
+ * 1. A GRATE (the thing GAT_gate) in a doorway one to three cells wide, two jambs and a beam over it, where it goes up. Shut, nobody walks or rolls through and everybody sees, shoots and is heard through: its cells are floor that is
  *    blocked. It has a weight: let go it falls, and who is under it as it lands is crushed (TUNE.gateHit), to the name of whose doing it is (t.by).
  *      GAT_gate(L0, cells, side, o) -> t      cells: [[cx, cy], ...], side: 'N', 'W', 'S' or 'E', the side of it its room lies on. o: up (it stands open), fast (nobody heaves it: something else has it)
  *      GAT_opens(t, by)  GAT_drops(t, by)     it goes up and stays; it comes down. Asked for as often as one likes
@@ -10,20 +10,21 @@
  *    HEAVED (its use, offered in a fight too: it is a way out). A tap: both hands under its lowest bar, up over his head, and he is through under it as it comes down again behind him: .9 s, and whoever is at
  *    his heels is under it. Held, he stands and bears it for whoever comes with him, till his knees give (GAT.hold), and goes last. A roll or a blow that shoves him lets it fall. From either side. No monster can.
  *    One that keeps somebody in (t.stays) he bears till they are out under it (t.borne(h) as he has it up, t.waits(): are they still on their way), and steps back from it; t.line, t.verb: its own words.
+ *    E hammered does what one press does, at a gate and at a lever: he is through, and not straight back again (GAT_ran).
  *
  * 2. WHAT WORKS ONE FROM ELSEWHERE. Each says where: a groove in the floor runs from it to its gate, and light runs along that as it works (GAT_groove).
- *      GAT_lever(L0, x, y, a, { does(h, on, t), back, may(h, t), to, text })     thrown by a tap, or by any blow, bolt or body that reaches it. back: it can be thrown back; to: [x, y], where its groove runs; shines: a spark on its knob while it waits
+ *      GAT_lever(L0, x, y, a, { does(h, on, t), back, may(h, t), to, text })     thrown by a tap, or by any blow, bolt or body that reaches it (no blow does through rock). back: it can be thrown back; to: [x, y], where its groove runs; shines: a spark on its knob while it waits
  *      GAT_plate(L0, x, y, gate)     a slab that sinks under a weight: a hero, a foe, somebody slain, a keg. As long as one lies on it its gate is up, and what is laid there stays there
  *      GAT_windlass(L0, x, y, a, { text, verb, secs, step(dt, k, t), done(h, t), what })     held, hand over hand; let go it runs back. k: how far it is wound; step: each step, on every copy; what: the word BUS 'opened' has for what it opens
  *
  * 3. A SEALED DOOR (GAT_seal(q, mech), what shuts a room of 48-rooms.js in place of the cracked wall). A slab in the wall, the sign of the depth's element cut into it and three stones over that. It gives to nothing but
  *    what the element is about, done near it: each deed sends a spark to the door, and a stone of it burns; with the last the slab goes down into the floor. So the treasure teaches the trick.
  *      def('deeds', mech, { need (3), line, near (260), may, brings, start, step, hit })
- *        need: how many;  line: what it says to who stands at it;  near: how far off a deed still counts;  may(L0, x, y): could it be done at all from a door there (it stands nowhere else);  brings(L0, t): what is set down beside it (a crystal by one that is frozen shut)
+ *        need: how many;  line: what it says to who stands at it;  near: how far off a deed still counts;  may(L0, x, y): could it be done at all from a door there (it stands nowhere else);  brings(L0, t): what is set down beside it (a crystal by one that is frozen shut; a fire by one that is spun shut, where the depth has none to give)
  *        start(L0, t): its listeners (told again when he comes back through the portal);  step(t, dt, L0): looks each step;  hit(t, hit): a blow on the door itself, true where it was one it wants
  *        GAT_feeds(t, from, n = 1, h): a deed, done at `from`; GAT_shows(t, n): so many of its stones burn now, by how things stand (a streak, a charge), and go out again. A new element wants a row
  *
- * On the wire a gate is whether it is to be up and whether it bars, a lever which way it lies, a plate whether it is down, a door how many stones burn: each copy moves the iron by itself. The bots neither need nor touch any of it, but in a show. Nothing on the
+ * On the wire a gate is whether it is to be up and whether it bars, a lever which way it lies, a plate whether it is down, a door how many stones burn: each copy moves the iron by itself. The bots neither need nor touch any of it, but in a show, and none is kept in by a gate (48c-room-book.js, RMB_lets). Nothing on the
  * way to the waystone ever stands behind one. window.__edGates is the tests' handle. Private names start with GAT_. Its words are lines (48d-gates.lines.json: gate.*).
  * ============================================================================= */
 REG.deeds = {};   // (this part's registry: def('deeds', ...))
@@ -85,8 +86,8 @@ const GAT_under = (t, u, deep = 7) => Math.abs(GAT_side(t, u)) < deep && Math.ab
 const GAT_shut = t => t.shut;
 function GAT_gate(L0, cells, side = 'N', o = {}) {
   const [ox, oy] = GAT_OUT[side], n = cells.length, x = cells.reduce((s, c) => s + c[0] + .5, 0) / n * T16 + ox * (8 - GAT.deep), y = cells.reduce((s, c) => s + c[1] + .5, 0) / n * T16 + oy * (8 - GAT.deep);
-  const t = addThing(L0, { kind: 'GAT_gate' /* not words */, x, y, r: 6, top: 30, solid: false, hittable: true, keep: true, cells, out: [ox, oy], face: oy ? Math.PI / 2 : 0, half: n * 8, to: o.up ? 1 : 0, z: o.up ? GAT.top : 0, v: 0, shut: false, fast: !!o.fast, by: null, wob: 0, t: 0, mapColor: '#b8bccc',
-    onHit(hit) { GAT_struck(this, hit); }, update(dt, L1) { GAT_step(this, dt, L1 || ED.L); }, draw(r) { GAT_draw(this, r); } });
+  const t = addThing(L0, { kind: 'GAT_gate' /* not words */, x, y, r: 6, top: 30, solid: false, hittable: true, through: true, keep: true, cells, out: [ox, oy], face: oy ? Math.PI / 2 : 0, half: n * 8, to: o.up ? 1 : 0, z: o.up ? GAT.top : 0, v: 0, shut: false, fast: !!o.fast, by: null, wob: 0, t: 0, mapColor: '#b8bccc',
+    onHit(hit) { GAT_struck(this, hit); }, update(dt, L1) { GAT_step(this, dt, L1 || ED.L); }, draw(r) { GAT_draw(this, r); } });   // (through: a shot of his goes on between its bars, and under it: 10-combat.js)
   if (!o.up) { t.shut = true; changeFloor(L0, cells.map(([cx, cy]) => ({ cx, cy, block: true })), { paint: false, force: true }); }
   addUse(L0, GAT_heaveUse(t)); return t;
 }
@@ -102,6 +103,15 @@ function GAT_step(t, dt, L0) {
   else if (t.to) { if (t.z < GAT.top) { t.z = Math.min(GAT.top, t.z + GAT.rise * dt); if (Math.floor(was / 4.5) < Math.floor(t.z / 4.5)) sfxAt('hnd_crank', t, { vol: .9, pitch: .7, far: 1.5 }); if (t.z >= GAT.top) { t.wob = .6; sfxAt('hnd_lock', t, { pitch: .8, far: 1.5 }); } } }
   else if (t.z > 0) { t.v += GAT.fall * dt; t.z -= t.v * dt; if (t.z <= 0) { const hard = clamp(t.v / 150, .2, 1); t.z = t.v = 0; GAT_lands(t, L0, hard); } }
   if (ED.net !== 'client') { if (!t.shut && t.z < GAT.man && t.v > 0) GAT_crushes(t); GAT_bars(t, L0, t.z < GAT.man); }   // (as it comes to their heads: a moment later its cells are barred, and who stood there is put aside)
+  if (t.shut) GAT_stops(t);
+}
+/** its bars stop whoever is off his feet as well: a roll, a pounce, the hop of a hard blow and a pair of wings go over a floor that is only blocked, as over a pit (20-hero.js, collideUnit), and he was out of the ring whose gates had just shut, and so
+ *  was what he had shut in. Not one whose act has his place: who heaves it, a leap, a blink, a shield that jumps it as it jumps a pit, a body in somebody's hands. Each copy for its own hero, the host for the foes */
+function GAT_stops(t) {
+  const [ox, oy] = t.out, a = GAT.deep, b = GAT.deep - 16, stop = u => {   // (a, b: its cells' edges, the hall's and the room's)
+    const r = u.r || 5, s = GAT_side(t, u); if (s >= a + r || s <= b - r || Math.abs(GAT_off(t, u)) > t.half + r || (u.z || 0) > GAT.top || actPlaced(u.act)) return; const to = s > (a + b) / 2 ? a + r : b - r; u.x += ox * (to - s); u.y += oy * (to - s);
+  };
+  for (const h of ED.heroes) if (!h.dead) stop(h); if (ED.net !== 'client') for (const m of ED.foes) if (m.alive && !(m.spawnT > 0)) stop(m);
 }
 /** it comes down on its sill: seen and heard on every copy */
 function GAT_lands(t, L0, hard = 1) {
@@ -135,7 +145,10 @@ function GAT_thin(t, r) { let a = t.dim && t.dim() ? .55 : 1; const v = r.view, 
 /* ---- under it ---- */
 const GAT_heaveUse = t => ({ thing: t, sight: false, fight: true, text: () => TX(t.stays && t.line ? t.line : 'gate.prompt.heave'), verb: () => TX(t.stays && t.verb ? t.verb : 'gate.verb.heave'),
   near: (h, more) => { const s = Math.abs(GAT_side(t, h)), a = Math.abs(GAT_off(t, h)); return s < 25 + more && a < t.half + 4 + more ? Math.max(0, s - 8) * .5 : null; },
-  can: h => (h.act && h.act.gate === t) || (t.shut && !t.fast && !t.to && t.z < 1), bot: h => !!t.stays || !t.went || GAT_side(t, h) < 0, press: h => GAT_heaves(h, t) });   // (bot: a show's goes in once, and out again)
+  can: h => (h.act && h.act.gate === t) || (t.shut && !t.fast && !t.to && t.z < 1), bot: h => !!t.stays || !t.went || GAT_side(t, h) < 0, press: h => !GAT_ran(h, t) && GAT_heaves(h, t) });   // (bot: a show's goes in once, and out again)
+/** is this press of h's one of a run that has worked t already (48a-hands-a.js, HNA_presses: each less than .45 s after the one before)? People press a prompt over and over to be sure, and he was through under a gate and straight back again, its lever over and
+ *  back, up on a plinth and off it. What a run has done to a thing it does not undo. (Another device's player: his own copy has asked) */
+const GAT_ran = (h, t) => { const R = HNA_presses(h), on = R.on === t && !h.net; R.on = t; return on; };
 /** hero h heaves gate t up and goes under it: a tap, and he is through; held, he bears it till he lets go. k of the act: 0 to .5 he lifts it, there he stands with it, to 1 he goes through */
 function GAT_heaves(h, t) {
   MOV.applied = true; const L0 = ED.L, [ox, oy] = t.out, s = GAT_side(t, h) >= 0 ? 1 : -1, face = Math.atan2(-oy * s, -ox * s), a0 = GAT_off(t, h), a1 = clamp(a0, -Math.max(0, t.half - 7), Math.max(0, t.half - 7)), d0 = Math.abs(GAT_side(t, h)), K = GAT, back = !!t.stays; let v = 0, borne = 0, told = false; t.by = h;
@@ -166,9 +179,12 @@ function GAT_groove(r, a, b, u, on, color = '#ffd36a') {
 /** a lever: st 0 as it stood, 1 thrown. Its handle leans a degrees; what it does is said by whoever puts it there */
 function GAT_lever(L0, x, y, face, o) {
   const t = addThing(L0, { kind: 'GAT_lever' /* not words */, x, y, r: 5, top: 18, solid: true, hittable: true, keep: true, face, o, st: 0, a: -34, by: null, t: 9, mapColor: '#ffd36a',
-    onHit(hit) { if (!this.st || o.back) { const by = heroOf(hit && hit.src); if (by) GAT_throws(this, by); } }, update(dt) { this.t += dt; const to = this.st ? 40 : -34; this.a += (to - this.a) * Math.min(1, dt * 22); }, draw(r) { GAT_drawLever(this, r); } });
-  addUse(L0, { thing: t, r: 11, rank: 1, fight: true, text: () => TX(o.text || 'gate.prompt.lever'), verb: () => TX('gate.verb.lever'), can: h => (h.act && h.act.lever === t) || ((!t.st || !!o.back) && (!o.may || o.may(h, t))), bot: () => !o.back, press: h => GAT_pulls(h, t) }); return t;
+    onHit(hit) { const by = heroOf(hit && hit.src); if (by && (!this.st || o.back) && GAT_reaches(hit, this)) GAT_throws(this, by); }, update(dt) { this.t += dt; const to = this.st ? 40 : -34; this.a += (to - this.a) * Math.min(1, dt * 22); }, draw(r) { GAT_drawLever(this, r); } });
+  addUse(L0, { thing: t, r: 11, rank: 1, fight: true, text: () => TX(o.text || 'gate.prompt.lever'), verb: () => TX('gate.verb.lever'), can: h => (h.act && h.act.lever === t) || ((!t.st || !!o.back) && (!o.may || o.may(h, t))), bot: () => !o.back, press: h => !GAT_ran(h, t) && GAT_pulls(h, t) }); return t;
 }
+/** does a blow reach t, or is there rock between it and whoever strikes: a swing, a ring round him goes by how far off a thing is and knows of no wall, and he who fought within by the mouth let the gate fall behind himself. (A bolt, a body, a blast comes from
+ *  elsewhere) */
+const GAT_reaches = (hit, t) => hit.src.x === undefined || (hit.tags || []).some(k => k === 'proj' || k === 'body' || k === 'blast') || HNA_clear(hit.src, t);
 /** it goes over, by hero h's doing, on every copy; and what hangs on it is done */
 function GAT_throws(t, h) { t.st = t.st ? 0 : 1; t.by = h; t.t = 0; MOV.applied = true; TRS_quiet(() => { P.dust(t.x, t.y, 6, 3, { speed: 20 }); P.sparks(t.x, t.y, 6, 3); }); sfxAt('hnd_lever', t, { far: 1.5 }); shake(1.2); if (h) handsEvent('pulled', { h, what: 'lever' /* not words */, done: true, thing: t }); if (ED.net !== 'client' && t.o.does) t.o.does(h, !!t.st, t); }
 /** where its knob is */
@@ -226,7 +242,7 @@ function GAT_seal(q, mech) {
     onHit(hit) { GAT_sealHit(this, hit); }, update(dt, L0) { GAT_sealStep(this, dt, L0 || ED.L); }, draw(r) { GAT_drawSeal(this, r); }, kindle(h) { const S = REG.deeds[mech]; if (S && S.kindle && !this.st) GAT_feeds(this, h, this.need, h); } };
 }
 /** its element's rule begins (a placer's start: when the depth begins, and when he comes back to it) */
-function GAT_listens(L0, t) { const D = REG.deeds[t.mech]; if (D && D.start) D.start(L0, t); }
+function GAT_listens(L0, t) { const D = REG.deeds[t.mech]; if (t.got > t.n) GAT_burns(t, t.got); if (D && D.start) D.start(L0, t); }   // (a spark that was on its way as he left for the town has come in: a place's timers end as it is left, and its deed would have been done for nothing)
 /** a deed done at `from` for door t, by hero h: a spark goes from there to the next of its stones, and it burns as that arrives. True: the door took it (one done too far off is none) */
 function GAT_feeds(t, from, n = 1, h = null) {
   if (t.st || t.got >= t.need || ED.net === 'client' || Math.hypot(from.x - t.x, from.y - t.y) > ((REG.deeds[t.mech] || {}).near || GAT_SEAL.near)) return false; if (h) { t.by = h; MOV.applied = true; }
@@ -285,16 +301,18 @@ def('deeds', 'magma', GAT_hits('magma' /* not words */, 'gate.deed.magma', 2, GA
 def('deeds', 'quake', GAT_hits('quake' /* not words */, 'gate.deed.quake', 3));
 def('deeds', 'launch', GAT_hits('MKB_crash' /* not words */, 'gate.deed.launch', 2, GAT_has('MKB_pad' /* not words */, 220)));
 def('deeds', 'timewell', GAT_kills((e, L0, m) => (L0.MKB_wells || []).some(w => Math.hypot(w.x - m.x, w.y - m.y) < (w.rad || w.r) + 4), 'gate.deed.timewell', 3, GAT_has('MKB_well' /* not words */, 210)));
+/** where what a door wants is set down beside it: the first of these places, so far out from it and to one side, that is open floor with nothing on it; or null */
+function GAT_beside(L0, t) { for (const [a, b] of [[34, 20], [34, -20], [40, 30], [40, -30], [48, 0], [28, 36], [28, -36]]) { const x = t.x + t.out[0] * a + t.out[1] * b, y = t.y + t.out[1] * a + t.out[0] * b; if (botWalkable(L0, x, y) && !L0.things.some(q => !q.dead && !q.hidden && q.kind !== 'deco' && Math.hypot(q.x - x, q.y - y) < 12 + Math.min(q.r || 5, 12))) return [x, y]; } return null; }
 // frozen shut: a crystal of rime that bursts beside it takes the seal with it
-def('deeds', 'ice', { need: 1, near: 90, line: 'gate.deed.ice', brings(L0, t) { if (GAT_has('rime' /* not words */, 56)(L0, t.x, t.y)) return; for (const [a, b] of [[34, 20], [34, -20], [40, 30], [40, -30], [48, 0], [28, 36], [28, -36]]) { const x = t.x + t.out[0] * a + t.out[1] * b, y = t.y + t.out[1] * a + t.out[0] * b; if (!botWalkable(L0, x, y) || L0.things.some(q => !q.dead && !q.hidden && q.kind !== 'deco' && Math.hypot(q.x - x, q.y - y) < 12 + Math.min(q.r || 5, 12))) continue; addThing(L0, REG.mechanics.ice.rime(x, y, rnd)); return; } }, start(L0, t) { BUS.on('thingHit', e => { if (!t.st && e.thing && e.thing.kind === 'rime' && e.thing.grow < 1) GAT_feeds(t, e.thing, 1, heroOf(e.hit && e.hit.src)); }, 'level'); } });
+def('deeds', 'ice', { need: 1, near: 90, line: 'gate.deed.ice', brings(L0, t) { const at = !GAT_has('rime' /* not words */, 56)(L0, t.x, t.y) && GAT_beside(L0, t); if (at) addThing(L0, REG.mechanics.ice.rime(...at, rnd)); }, start(L0, t) { BUS.on('thingHit', e => { if (!t.st && e.thing && e.thing.kind === 'rime' && e.thing.grow < 1) GAT_feeds(t, e.thing, 1, heroOf(e.hit && e.hit.src)); }, 'level'); } });
 def('deeds', 'brood', { need: 2, near: 1e9, line: 'gate.deed.brood', may: L0 => (L0.mkaNests || []).filter(n => !n.dead).length > 2, step(t, dt, L0) { for (const n of L0.mkaNests || []) if (n.dead && !n.GAT_fed) { n.GAT_fed = true; GAT_feeds(t, n, 1, nearestHero(n.x, n.y)); } } });
 def('deeds', 'pylons', { need: 3, line: 'gate.deed.pylons', may: GAT_has('pylon' /* not words */, 380, 3), step(t, dt, L0) { const on = (L0.mkaPylons || L0.things.filter(q => q.kind === 'pylon')).filter(p => p.charge >= .3 && Math.hypot(p.x - t.x, p.y - t.y) < 420); GAT_shows(t, on.length, on.length ? nearestHero(on[0].x, on[0].y) : null); } });
 def('deeds', 'bloodrush', { need: 3, line: 'gate.deed.bloodrush', step(t, dt, L0) { const S = L0.MKB_rush, h = nearestHero(t.x, t.y); GAT_shows(t, S ? S.n * 3 / GAT_STREAK : 0, h); } });
 def('deeds', 'flood', { need: 3, line: 'gate.deed.flood', step(t, dt, L0) { const S = L0.MKB_fl; if (!S) return; const u = 1 - clamp((S.level - MKB_FL.low) / Math.max(.01, MKB_FL.high - MKB_FL.low), 0, 1); t.GAT_dry = u > .9 ? (t.GAT_dry || 0) + dt : 0; GAT_shows(t, S.want === 0 || t.GAT_dry > .4 ? 3 : u > .9 ? 2 : u > .5 ? 1 : 0, nearestHero(t.x, t.y)); } });
-// spun shut: fire has it open, a bolt's, a keg's or a brand's
-def('deeds', 'webs', { need: 1, near: 90, line: 'gate.deed.webs', kindle: true, hit(t, hit) { if (hit.el !== 'fire' && !(hit.tags || []).includes('blast')) return false; GAT_feeds(t, t, 1, heroOf(hit.src)); return true; } });
-// only a light brought to it shows it, and wakes it: a lantern's, lit and hung near it, or one in somebody's hand (48a-hands-a.js)
-def('deeds', 'dark', { need: 3, line: 'gate.deed.dark', step(t, dt, L0) { let lit = 0; for (const q of L0.things) if (((q.kind === 'HNA_light' && q.fuel > 0 && q.st !== 0) || (q.kind === 'MKB_lantern' && q.fuel > 0)) && Math.hypot(q.x - t.x, q.y - t.y) < 52) lit = 1; t.GAT_lit = clamp((t.GAT_lit || 0) + (lit ? dt / .9 : -dt / 2), 0, 1); GAT_shows(t, t.GAT_lit * 3, nearestHero(t.x, t.y)); } });
+// spun shut: fire has it open, a bolt's, a keg's or a brand's. Codex and Dan have none of their own: where the depth has no keg and no warm fire to take a brand from (the fungal one's lights are cold), a brazier burns beside it
+def('deeds', 'webs', { need: 1, near: 90, line: 'gate.deed.webs', kindle: true, brings(L0, t) { const at = !L0.things.some(q => !q.dead && (q.kind === 'keg' || (q.kind === 'HNA_light' && q.what === 'torch'))) && GAT_beside(L0, t); if (at) HNA_fire(L0, ...at); }, hit(t, hit) { if (hit.el !== 'fire' && !(hit.tags || []).includes('blast')) return false; GAT_feeds(t, t, 1, heroOf(hit.src)); return true; } });
+// only a light brought to it shows it, and wakes it: a lantern's, lit and hung near it, or one in somebody's hand or set down before it (48a-hands-a.js)
+def('deeds', 'dark', { need: 3, line: 'gate.deed.dark', step(t, dt, L0) { let lit = 0; for (const q of L0.things) if ((q.kind === 'HNA_light' || q.kind === 'MKB_lantern') && q.fuel > 0 && Math.hypot(q.x - t.x, q.y - t.y) < 52) lit = 1; t.GAT_lit = clamp((t.GAT_lit || 0) + (lit ? dt / .9 : -dt / 2), 0, 1); GAT_shows(t, t.GAT_lit * 3, nearestHero(t.x, t.y)); } });
 
 /* ---------- how Codex and Dan do it ----------
  * The engine's two words (section 34) for their bodies: bear, 0 to 1 the gate from the floor to over his head, 1 to 2 out from under it; winch, how often the handle has gone round, 8.4 ahead of him and 14 up, 4.2 out */

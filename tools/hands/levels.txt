@@ -285,7 +285,7 @@
 10 + fingers: no thing, 0 uses  5a3bfc85
 10 + carts: no thing, 0 uses  5a3bfc85
 10 + chains: no thing, 0 uses  5a3bfc85
-10 + rooms: GAT_gate 1, GAT_seal 1, RMB_keep 2, RMB_post 3, RMB_ring 1, TRS_break 2, TRS_chest 1, 4 uses, 76 cells, 6 props hidden, 6 props  dbe9a2a3
+10 + rooms: GAT_gate 1, GAT_seal 1, HNA_light 1, RMB_keep 2, RMB_post 3, RMB_ring 1, TRS_break 2, TRS_chest 1, 5 uses, 76 cells, 6 props hidden, 6 props  ffa9b22d
 10 + cover: no thing, 0 uses  5a3bfc85
 10 + arts: no thing, 0 uses  5a3bfc85
 10 + braziers: no thing, 0 uses  5a3bfc85

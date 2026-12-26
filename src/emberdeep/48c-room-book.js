@@ -38,8 +38,9 @@
  * ============================================================================= */
 /** what the first visit of each planned depth has, in the order they are tried until there are as many as are wanted: the first is what the depth is to be remembered for, and no story is told twice in two depths that follow each other */
 const RMB_PLAN = { 3: ['gibbet'], 4: ['ring', 'vault', 'gap'], 5: ['ring_vault', 'smithy', 'library'], 6: ['vault', 'cellar', 'idol', 'cell'], 7: ['cell', 'vault'], 8: ['idol', 'barracks', 'vault'], 9: ['smithy', 'library'], 10: ['ring_vault', 'vault'], 11: ['barracks', 'vault'], 12: ['throne', 'gap', 'vault'], 13: ['gibbet'], 14: ['cellar', 'cell'], 15: ['ring_vault', 'idol', 'barracks', 'cell'] };
-/** from: the first depth that has any; far: how far a room's mouth is from the landing at the least, apart: from another's (units); off: how many steps a way out to it and back may cost, and how many are best; keep: how far round its mouth nothing else is set down */
-const RMB_K = { from: 3, far: 130, apart: 150, off: [46, 12], keep: 20 };
+/** from: the first depth that has any; far: how far a room's mouth is from the landing at the least, apart: from another's (units); off: how many steps a way out to it and back may cost, and how many are best; keep: how far round its mouth nothing else is set down;
+ *  kept: how long a gate keeps an autopilot in (s) */
+const RMB_K = { from: 3, far: 130, apart: 150, off: [46, 12], keep: 20, kept: 8 };
 /** a level's own: { rooms: [q] } */
 const RMB_of = L0 => L0.RMB || (L0.RMB = { rooms: [] });
 const RMB_iron = { deep: '#1c1a24', sh: '#3e4250', base: '#646a7a', lt: '#8e95a6', hi: '#c4cad8' };
@@ -110,6 +111,10 @@ function RMB_clears(L0, q) {
 function RMB_pave(L0, cells) { const m = L0.map, W = L0.w; changeFloor(L0, cells.filter(c => m.cells[c.cy * W + c.cx] === 0 && !m.floorTags[c.cy * W + c.cx]).map(c => ({ cx: c.cx, cy: c.cy, tag: 'slabs' /* not words */ })), { force: true }); }
 /** the elements of this depth that a door can ask for */
 const RMB_mechs = L0 => (L0.mechs || []).filter(id => REG.deeds[id]);
+/** no autopilot is kept in by a gate: a plain one has no hands for it, and a show's does not come back to a thing it has done with. Shut in for RMB_K.kept seconds it has the gate up by itself, or its depth would never end */
+function RMB_lets(L0, dt) {
+  if (ED.net === 'client') return; for (const q of L0.RMB.rooms) { const g = q.gate; q.kept = g && GAT_shut(g) && !g.fast && ED.heroes.some(h => h.bot && !h.bot.manual && h.alive && !h.dead && RMB_in(q, h)) ? (q.kept || 0) + dt : 0; if (q.kept > RMB_K.kept) { MOV.applied = true; GAT_opens(g); } }
+}
 
 /* ---------- where they stand ---------- */
 /** the places a room may have in L0, the best first: beside a hall, seen from the straight way if it can be, a few steps off it, and none of `far` near: [{ cx, cy, side, x, y, s }]. W: TRS_way's answer (it keeps them). Every cell of a wall that has open floor before it is looked at */
@@ -321,7 +326,7 @@ function RMB_snores(dt, m) {
   const was = m.RMB_br === undefined ? m.ph * 3.1 % 1 : m.RMB_br, k = m.RMB_br = was + dt / 3.4, h = nearestHero(m.x, m.y), d = h ? Math.hypot(h.x - m.x, h.y - m.y) : 1e9; if (d > 170) return; const at = q => Math.floor(was - q) < Math.floor(k - q);
   if (at(0) && (m.ph * 7 | 0) % 2 === 0) sfxAt('hnd_breath_in', m, { pitch: .5, vol: .55 }); if (at(.42)) { if ((m.ph * 7 | 0) % 2 === 0) sfxAt('hnd_breath_out', m, { pitch: .55, vol: .5 }); TRS_quiet(() => P.add({ kind: 'text', x: m.x + 3, y: m.y, z: 12, vx: 3, vz: 9, g: 0, max: 1.7, text: 'z' /* not words: the sign of sleep */, color: '#a9c4ff', scale: 1 })); }
 }
-BUS.on('step', e => { if (e.L && e.L.RMB) for (const m of ED.foes) if (m.RMB_eyes && !(m.act && m.act.name === 'abed')) RMB_shuts(m, false); }, 'global');
+BUS.on('step', e => { if (!e.L || !e.L.RMB) return; for (const m of ED.foes) if (m.RMB_eyes && !(m.act && m.act.name === 'abed')) RMB_shuts(m, false); RMB_lets(e.L, e.dt); }, 'global');
 /** those of q's who are at home still are so again, when he comes back by the town's portal (30-foe-acts.js: a depth that is left ends every act in it) */
 function RMB_again(q) { for (const m of q.foes || []) if (m.alive && !m.act && !m.ai.aware && !OPN_hurt(m) && m.RMB_was) { [m.x, m.y, m.facing] = m.RMB_was.slice(2); if (foeAct(m, { name: m.RMB_was[0], near: m.RMB_was[1] })) m.hear = OPN_deaf; } }
 /** everybody of m's pack is up at once */
@@ -373,13 +378,15 @@ def('rooms', 'throne', { rows: ['l..T..l', '...|...', '.G.|.G.', '...|...', '.G.
 
 /* ---------- 7. THE IDOL AND THE BOULDER ----------
  * A passage with a groove down its floor, bones in it, and at its end something of gold. Who takes it hears a stone go: the boulder that lay behind it comes down after him, out through the mouth and on, over whoever has come running at the
- * noise. He is faster, if he goes at once; there are two pairs of niches; and a roll takes him through under it */
+ * noise. He is faster, if he goes at once; there are two pairs of niches; and a roll takes him through under it. While it lies there nobody walks where it is (RMB_lies) */
 const RMB_ROCK = { r: 19, scale: 2.1, wait: .95, acc: 190, top: 168, from: 40 };
 function RMB_idol(L0, x, y, q) {
   const [ox, oy] = RMS_OUT[q.side], t = addThing(L0, { kind: 'RMB_idol' /* not words */, x, y, r: 6, top: 22, solid: true, hittable: true, keep: true, mapColor: '#ffd36a', q, st: 0, t: 0, by: null, a: q.side === 'W' ? 0 : Math.PI / 2, mats: GAT_stone(.08), rock: { x: x - ox * RMB_ROCK.from, y: y - oy * RMB_ROCK.from, v: 0, went: 0, on: 0, hit: new Set() }, out: [ox, oy],
     onHit(hit) { const h = heroOf(hit && hit.src); if (!this.st && h) RMB_taken(this, h); }, update(dt, L1) { RMB_idolStep(this, dt, L1 || ED.L); }, draw(r) { RMB_drawIdol(this, r); } });
   addUse(L0, { thing: t, r: 12, text: () => TX('chamber.prompt.idol'), verb: () => TX('chamber.verb.idol'), can: () => !t.st, bot: () => false, press: h => { RMB_grabs(h, t); return true; } }); return t;
 }
+/** the floor its stone lies on is barred for as long as it lies there, or he walked into the middle of it: on every copy, each its own (17-hands.js, 4) */
+function RMB_lies(L0, t, on) { const b = t.rock, C = t.q.cells.filter(c => Math.hypot((c.cx + .5) * T16 - b.x, (c.cy + .5) * T16 - b.y) < RMB_ROCK.r).map(c => ({ cx: c.cx, cy: c.cy, block: on })); HND.told++; try { changeFloor(L0, C, { paint: false, force: true }); } finally { HND.told--; } }
 /** both hands on it, and it is his: a quarter of a second */
 function RMB_grabs(h, t) {
   const face = angTo(h, t); let done = false; startAction(h, { name: 'RMB_grab' /* not words */, atUse: t.use, cancel: true, moveK: 0, face, rig: {}, update(dt) { this.t += dt; h.vx *= .5; h.vy *= .5; const w = Math.sin(Math.min(1, this.t / .26) * Math.PI), p = [t.x, t.y, 16 * MOV_tall(game.view)]; this.rig = Object.assign({ expr: 'happy' }, E.contact('handR', p, w), E.contact('handL', p, w)); if (!done && this.t > .13) { done = true; if (!t.st) asWorld(() => RMB_taken(t, h), t.use); this.free = true; } return this.t < .26; } });
@@ -392,7 +399,7 @@ function RMB_taken(t, h) {
 function RMB_lifted(t) { TRS_cardOff(t.x, t.y); sfxAt('hnd_lock', t, { pitch: .6 }); sfx('secret', { vol: .5, vary: 0 }); TRS_quiet(() => { P.glints(t.x, t.y, 20, 16, '#ffe9a0', 20); P.ring(t.x, t.y, 3, 34, '#ffd36a', .4); }); game.after(.32, () => { sfxAt('hnd_stone_grind', t, { far: 2, pitch: .7 }); sfxAt('bos_rumble', t, { vol: .8 }); shake(3); }); }
 function RMB_idolStep(t, dt, L0) {
   t.t += dt; const K = RMB_ROCK, b = t.rock, [ox, oy] = t.out; if (t.st === 0 || t.st > 2) { if (t.st === 3) b.gone = (b.gone || 0) + dt; return; }
-  if (t.st === 1) { b.on = clamp(t.t / K.wait, 0, 1); TRS_quiet(() => { if (Math.random() < dt * 30) P.dust(b.x + TRS_r(-12, 12), b.y + TRS_r(-12, 12), TRS_r(10, 34), 1, { speed: 12 }); }); if (t.t >= K.wait) { t.st = 2; t.solid = false; t.hittable = false; b.v = 30; sfxAt('hnd_pillar_go', b, { far: 2 }); shake(4); } return; }
+  if (t.st === 1) { b.on = clamp(t.t / K.wait, 0, 1); TRS_quiet(() => { if (Math.random() < dt * 30) P.dust(b.x + TRS_r(-12, 12), b.y + TRS_r(-12, 12), TRS_r(10, 34), 1, { speed: 12 }); }); if (t.t >= K.wait) { RMB_lies(L0, t, false); t.st = 2; t.solid = false; t.hittable = false; b.v = 30; sfxAt('hnd_pillar_go', b, { far: 2 }); shake(4); } return; }
   b.v = Math.min(K.top, b.v + K.acc * dt); b.x += ox * b.v * dt; b.y += oy * b.v * dt; b.went += b.v * dt; if (sfxRun(b, 'hnd_roll', b.went, 26, b.v / K.top)) shake(1.6); TRS_quiet(() => { if (Math.random() < dt * 40) P.dust(b.x - ox * 14 + oy * TRS_r(-14, 14), b.y - oy * 14 + ox * TRS_r(-14, 14), 0, 1, { speed: 26 }); });
   if (b.went > K.from - 8 && !b.over) { b.over = true; TRS_quiet(() => TRS_pieces(t.x, t.y, 8, RMS_stones(8, 6), Math.atan2(oy, ox), 80)); sfxAt('hnd_burst_clay', t, { pitch: .6 }); }   // (the foot of it goes under)
   if (ED.net !== 'client') RMB_rolls(t, L0); const m = L0.map, ax = b.x + ox * (K.r - 2), ay = b.y + oy * (K.r - 2), c = m.cell(Math.floor(ax / T16), Math.floor(ay / T16)), tg = m.floorAt(b.x, b.y); if (c > 0 || tg === 'pit' || tg === 'deep' || b.went > 900) RMB_bursts(t, tg);
@@ -415,7 +422,7 @@ function RMB_drawIdol(t, r) {
   else if (t.st === 3 && b.fell && b.gone < .8) r.shape('boulder', b.x, b.y, -b.gone * b.gone * 160, { facing: t.a, scale: K.scale, params: { a: 0 }, shadow: false });
 }
 def('rooms', 'idol', { rows: [' ... ', ' ... ', ' ... ', ' .I. ', ' ... ', '.....', ' ... ', ' b.. ', '.....', ' ..k ', ' ... ', ' MMM '],   // (not words: its plan, a letter a cell)
-  put: { I: (L0, x, y, q) => [RMB_idol(L0, x, y, q)] }, book: { share: 3 } });
+  put: { I: (L0, x, y, q) => [q.idol = RMB_idol(L0, x, y, q)] }, book: { share: 3, after(L0, q) { RMB_lies(L0, q.idol, true); } } });
 
 /* ---------- 8. THE CELLAR, AND WHO IS IN THE CASK ----------
  * Full of what breaks. One of the casks trembles; when things about it begin to fly, or he comes too near, it gets up on two legs and runs for it, with all that was worth something under its lid: coins fall out of it with each blow. Caught, it gives up everything; let go, it is down a
@@ -428,8 +435,8 @@ function RMB_caskThing(L0, x, y, q) {
       if (ED.net === 'client') return; if (this.n0 === undefined) this.n0 = RMB_whole(this); if (d < RMB_CASK.near || this.n0 - RMB_whole(this) >= RMB_CASK.broken) RMB_caskUp(this, h);
     }, draw(r) { if (this.st || !r.visible(this.x, this.y, 0, 20, 30, 20)) return; const j = this.shiver > 0 ? Math.sin(this.shiver * 60) * 1.1 : 0; r.shadow(this.x, this.y, 6, .5); r.actor(this.x + j, this.y, 0, (g, ox, oy) => RMB_paintCask(g, ox, oy, r.view, 0, this.shiver > 0 ? 1 : 0), { outline: OPT.outlines !== false }); } });
 }
-/** how much round it is still whole */
-const RMB_whole = t => ED.L.things.reduce((n, k) => n + (k.kind === 'TRS_break' && !k.dead && RMB_in(t.q, k) ? 1 : 0), 0);
+/** how much round it is still whole (of what its room was made with: 54-treasure.js finds each of them once more as a prop, and he was up after two) */
+const RMB_whole = t => t.q.made.reduce((n, k) => n + (k.kind === 'TRS_break' && !k.dead ? 1 : 0), 0);
 /** a cask as wide as a man, two eyes in the dark of its bung: its foot's middle at (x, y) of canvas g, up units off the floor */
 function RMB_paintCask(g, x, y, view, up, eyes, ang = 0) {
   const z = view.zoom || 1, W = 5.6 * z, H = 13.4 * z * (view.pitchDeg >= 70 ? .8 : 1), Y = y - up * z, X = x, bulge = k => W * (.84 + .2 * Math.sin(Math.PI * k)); const at = (k, s) => [X + s * bulge(k) + ang * (k - .3) * 3 * z, Y - H * k];
@@ -564,12 +571,12 @@ def('rooms', 'gibbet', { rows: [' '],   // (not words: its plan, a letter a cell
 const RMB_UP = { top: 13, hop: .24, off: .22, many: 2, near: [34, 110] };
 function RMB_plinth(L0, x, y, face = Math.PI / 2) {
   const t = addThing(L0, { kind: 'RMB_plinth' /* not words */, x, y, r: 8.5, top: RMB_UP.top, solid: true, hittable: false, keep: true, face, mats: GAT_stone(.1), draw(r) { if (!r.visible(this.x, this.y, 0, 30, 50, 30)) return; r.shape('rmb:plinth', this.x, this.y, 0, { facing: this.face, mats: this.mats, bias: this.use && this.use.who ? -7 : 0 }); if (!(this.use && this.use.who)) HNA_spark(r, this.x + 4, this.y + 4, (RMB_UP.top + 2) * MOV_tall(r.view), game.time + this.x, 1.5); } });
-  addUse(L0, { thing: t, r: 9, rank: -1, fight: true, text: () => TX('chamber.prompt.climb'), verb: () => TX('chamber.verb.climb'), bot: () => false, press: h => RMB_climbs(h, t) }); return t;
+  addUse(L0, { thing: t, r: 9, rank: -1, fight: true, text: () => TX('chamber.prompt.climb'), verb: () => TX('chamber.verb.climb'), bot: () => false, press: h => !GAT_ran(h, t) && RMB_climbs(h, t) }); return t;
 }
 function RMB_climbs(h, t) {
   const L0 = ED.L, x0 = h.x, y0 = h.y, K = RMB_UP; let part = 'up' /* not words */, u = 0, held = 0, way = Math.atan2(y0 - t.y, x0 - t.x), from = null, still = true; MOV.applied = true; sfxAt('hnd_grip', h, { vol: .5 }); sfxAt('hnd_whoosh', h, { vol: .4, pitch: 1.3 });
   const foot = a => { const d = t.r + (h.r || 5) + 2.5; return [t.x + Math.cos(a) * d, t.y + Math.sin(a) * d]; }, open = a => botWalkable(L0, ...foot(a)), down = a => { let b = a; for (let k = 0; k < 9 && !open(b); k++) b = a + (k & 1 ? 1 : -1) * Math.ceil((k + 1) / 2) * .7; part = 'off' /* not words */; u = 0; from = [h.x, h.y, foot(b)]; way = b; };
-  return !!startAction(h, { name: 'RMB_perch' /* not words */, atUse: t.use, up: t, k: .0005, ring: 0, cancel: false, collide: false, placed: true, quiet: true, moveK: 0, face: h.facing, z: 0, rig: { air: true }, dives: () => part === 'stand', use: () => (part === 'stand' && u > .12 ? [TX('chamber.prompt.down'), TX('chamber.verb.down'), () => { if (part === 'stand') down(way); }] : null),
+  return !!startAction(h, { name: 'RMB_perch' /* not words */, atUse: t.use, up: t, k: .0005, ring: 0, cancel: false, collide: false, placed: true, quiet: true, moveK: 0, face: h.facing, z: 0, rig: { air: true }, dives: () => part === 'stand', use: () => (part === 'stand' && u > .12 ? [TX('chamber.prompt.down'), TX('chamber.verb.down'), () => { if (part === 'stand' && !GAT_ran(h, t)) down(way); }] : null),
     update(dt) {
       this.t += dt; h.vx = h.vy = 0; if (ED.L !== L0) return false; const s = MOV_stick(h), on = Math.hypot(s[0], s[1]) > .4;
       if (part === 'up') { u = Math.min(1, u + dt / K.hop); const e = E.ease.outQuad(u); h.x = lerp(x0, t.x, e); h.y = lerp(y0, t.y, e); this.z = h.z = lerp(0, K.top, e) + 9 * Math.sin(Math.PI * u); this.rig = { air: true }; still = on; if (u >= 1) { part = 'stand'; u = 0; h.rig.kick(3); sfxAt('hnd_body_soft', t, { vol: .5 }); TRS_quiet(() => P.dust(t.x, t.y, K.top, 4, { speed: 20 })); } return true; }

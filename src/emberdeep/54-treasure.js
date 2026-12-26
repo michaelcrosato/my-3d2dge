@@ -284,7 +284,7 @@ function TRS_sweep(L0) {
   for (let i = S.breaks.length - 1; i >= 0; i--) if (S.breaks[i].dead) S.breaks.splice(i, 1);
 }
 BUS.on('step', e => { if (e.L && e.L.TRS) TRS_sweep(e.L); }, 'global');
-BUS.on('floor', ({ L: L0 }) => { if (L0 && L0.TRS) for (const t of L0.TRS.breaks) if (t.p.hidden && !t.dead) t.dead = true; }, 'global');   // (its floor went from under it: 17-hands.js)
+BUS.on('floor', ({ L: L0 }) => { if (L0 && L0.TRS) for (const t of L0.TRS.breaks) if (t.p.hidden && !t.hidden && !t.dead) t.dead = true; }, 'global');   // (its floor went from under it: 17-hands.js. What is hidden itself waits in a room that is still shut, 48-rooms.js)
 
 /* ---------- how it looks on them ----------
  * Three words of the state, each 0 to 1 through the whole of it: lidKick (a lid kicked open: the Wanderer's is the engine's boot, a blow), bitten (54a-mimic.js) and fireside (.2: down, .8: up again).

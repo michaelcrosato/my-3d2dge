@@ -563,7 +563,11 @@ function HNA_firstFires(L0) {
     for (const k of way.map((_, k) => k).filter(k => Math.abs(k - at) < 9 && k > 6).sort((a, b) => Math.abs(a - at) - Math.abs(b - at))) for (const off of [13, 15, 17, 20]) for (const s of [1, -1]) { if (done) continue; const [x, y, q] = way[k], low = q[0] < q[1] ? -s : s, X = Math.round(x - q[1] * off * low), Y = Math.round(y + q[0] * off * low); if (Math.hypot(X - L0.start.x, Y - L0.start.y) > 40 && way.every(p => Math.hypot(p[0] - X, p[1] - Y) > 11.5) && free(X, Y) && L0.map.los(x, y, X, Y)) { L0.torches.push({ x: X, y: Y, t: 3, kind, color, r: 4.5, solid: true, radius: th.lightR, i: th.lightI }); done = true; } }
   }
 }
-def('placers', 'brands', { proving: true, place(L0) { HNA_firstFires(L0); for (const b of L0.torches || []) if (HNA_FIRES[b.kind] !== undefined && HNA_warm(b.color)) { const t = addThing(L0, HNA_light('torch', b, HNA_FIRES[b.kind])); addUse(L0, HNA_lightUse(t)); } } });
+/** fire b of the level's has a brand in it to be had */
+const HNA_brand = (L0, b) => addUse(L0, HNA_lightUse(addThing(L0, HNA_light('torch', b, HNA_FIRES[b.kind]))));
+/** a brazier of warm fire at (x, y), and a brand in it, where a part needs one (as the depth is built) */
+function HNA_fire(L0, x, y) { const b = { x, y, t: E.hash2(x, y) * 9, kind: 'brazier' /* not words */, color: '#ff9a4a', r: 4.5, solid: true, radius: 96, i: 1.1 }; L0.torches.push(b); HNA_brand(L0, b); }
+def('placers', 'brands', { proving: true, place(L0) { HNA_firstFires(L0); for (const b of L0.torches || []) if (HNA_FIRES[b.kind] !== undefined && HNA_warm(b.color)) HNA_brand(L0, b); } });
 BUS.on('step', e => { for (const h of ED.heroes) { HNA_runs(h); if (h.HNA_go > 0) h.HNA_go = Math.max(0, h.HNA_go - e.dt); if (h.HNA_dn > 0) h.HNA_dn = Math.max(0, h.HNA_dn - e.dt); if (h.HNA_l && (!ED.L || !ED.L.things.includes(h.HNA_l) || h.HNA_l.by !== h)) h.HNA_l = null; } }, 'global');
 BUS.on('levelEnd', () => { for (const h of ED.heroes) if (h.HNA_l) { h.HNA_l.st = 0; HNA_free(h.HNA_l); } }, 'global');
 

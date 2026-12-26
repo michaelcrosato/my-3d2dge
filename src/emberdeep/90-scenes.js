@@ -516,9 +516,9 @@ const levelScene = {
   enter(o = {}) {
     ED.mode = 'level'; UI.closeAll(); BUS.clear('level');
     const h = ED.hero; ED.heroes.forEach(reviveIfDead);   // (every hero up again; player 1 is placed, the seats round him)
-    if (o.resume) {   // back through the portal: the level exactly as it was
+    if (o.resume) {   // back through the portal: the level exactly as it was, the slain where they lay (one holds a plate down)
       const S = o.resume; ED.savedLevel = null;
-      enterWorld(S.L); ED.depth = S.L.depth; ED.foes.push(...S.foes); ED.drops.push(...S.drops); ED.boss = S.boss;
+      enterWorld(S.L); ED.depth = S.L.depth; ED.foes.push(...S.foes); ED.drops.push(...S.drops); ED.corpses.push(...S.corpses || []); ED.boss = S.boss;
       const pt = S.L.portal; h.x = pt.x; h.y = pt.y + 8; h.inv = 1; P.ring(pt.x, pt.y, 3, 20, '#8ab4ff', .45); P.dust(h.x, h.y, 0, 8, { speed: 34 }); S.L.portal = null; PTY_place(h); for (const q of ED.heroes) if (q !== h) q.inv = 1;
       if (DWN_on()) DWN_partyOut(pt, true);   // (and it closes behind him)
       for (const id of S.L.mechs) { const M = REG.mechanics[id]; if (M && M.start) M.start(S.L); } HND_start(S.L, true);
@@ -539,7 +539,7 @@ const levelScene = {
     BUS.emit('levelStart', { L: L0 });
   },
   exit() {
-    const S = ED.savedLevel; BUS.emit('levelEnd', { L: ED.L }); if (S && S.L === ED.L) Object.assign(S, { foes: ED.foes.slice(), drops: ED.drops.slice() });   // (what the leaving ended is in the level that is kept: a foe finished off, what it dropped)
+    const S = ED.savedLevel; BUS.emit('levelEnd', { L: ED.L }); if (S && S.L === ED.L) Object.assign(S, { foes: ED.foes.slice(), drops: ED.drops.slice(), corpses: ED.corpses.slice() });   // (what the leaving ended is in the level that is kept: a foe finished off, what it dropped)
     slowMoReset(SLOW.raw === undefined ? SLOW.base : SLOW.raw);
   },
   update(dt) {
@@ -566,7 +566,7 @@ const levelScene = {
     // the town portal: walk in to go home (the level is kept until you come back or go down elsewhere); any hero walking in
     // takes the party
     const by = L0.portal && L0.portal.t > .6 && DWN_taker(L0.portal, 9);
-    if (by) throughPortal(by, L0.portal, () => { ED.savedLevel = { L: L0, foes: ED.foes.slice(), drops: ED.drops.slice(), boss: ED.boss }; if (!DWN_on()) sfx('portal'); goTown({ arrive: 'portal' }); });
+    if (by) throughPortal(by, L0.portal, () => { ED.savedLevel = { L: L0, foes: ED.foes.slice(), drops: ED.drops.slice(), corpses: ED.corpses.slice(), boss: ED.boss }; if (!DWN_on()) sfx('portal'); goTown({ arrive: 'portal' }); });
   },
   draw(r) { worldDraw(r); }   // (an attract clip's demo line is the scene runner's: 91-attract.js)
 };
