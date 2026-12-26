@@ -996,7 +996,8 @@ const PRG_K = { sel: null, armed: null, slotRow: false, slotFocus: 0, scroll: 0,
 function PRG_skillRows() {
   const groups = {}; for (const id in REG.skills) { if (!skillAvailable(UI_hero(), REG.skills[id]) || (REG.skills[id].art && !ART_found(UI_hero(), id))) continue; const k = REG.skills[id].art ? 'art' : REG.skills[id].kind || 'core'; (groups[k] || (groups[k] = [])).push(id); }
   const kinds = PRG_KIND_ORDER.filter(k => groups[k]).concat(Object.keys(groups).filter(k => !PRG_KIND_ORDER.includes(k)).sort()), rows = [];
-  for (const k of kinds) { rows.push({ head: k }); groups[k].sort((a, b) => (REG.skills[a].unlock || 1) - (REG.skills[b].unlock || 1) || E.lang.compare(REG.skills[a].name, REG.skills[b].name)); for (const id of groups[k]) rows.push({ id }); }
+  const comes = id => (ART_LIES[id] || {}).depth || REG.skills[id].unlock || 1;   // (the level that opens it; an art by the depth it lies in: 48e-arts-lie.js)
+  for (const k of kinds) { rows.push({ head: k }); groups[k].sort((a, b) => comes(a) - comes(b) || E.lang.compare(REG.skills[a].name, REG.skills[b].name)); for (const id of groups[k]) rows.push({ id }); }
   return rows;
 }
 const PRG_base = (h, id) => (h.skills[id] && h.skills[id].rank) || 0;
