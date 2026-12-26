@@ -80,7 +80,7 @@ const EXE_lately = h => (h.EXE_sign && game.time - h.EXE_sign.at <= EXE.wait && 
  *  creeps. To a hand the one it was offered a moment ago is his a step's width further still, and one that slides away from him yet, off the blow that felled it, is as far as it will have slid: or its key would only flicker): { m, kind }, or null */
 function exeTarget(h) {
   if (!h || !h.alive || h.dead || h.dodgeT > 0 || (h.act && !h.act.free && !EXE_cuts(h)) || h.potionT > 0) return null;
-  const L0 = ED.L, old = h.bot && !h.bot.manual && !h.bot.show, far = k => (old || h.NET_bot ? EXE.range[k] : EXE_far(h, k)), hand = !MOV.off && HND_hand(h), was = hand ? EXE_lately(h) : null, more = was ? HND_K.slack : 0, reach = m => { const d0 = Math.hypot(m.x - h.x, m.y - h.y), d = d0 + (was && was.m === m ? -more : hand ? Math.max(0, (m.vx * (m.x - h.x) + m.vy * (m.y - h.y)) / (d0 || 1)) * EXE.slides : 0), k = d <= far('finish') + m.r ? exeKind(h, m) : null; return !!k && !(old && (m.boss || m.build !== 'rig' || RST_still(m) || (k === 'finish' && !!m.st.freeze))) && d <= (m.boss ? BRD_K.reach : far(k)) + m.r; };   // (old: the autopilot, but in a show: the persons that reel, as ever. NET_bot: it plays this copy's hero in a shared world, by keys)
+  const L0 = ED.L, old = h.bot && !h.bot.manual && !h.bot.show, far = (k, m = null) => (m && m.boss ? BRD_K.reach : old || h.NET_bot ? EXE.range[k] : EXE_far(h, k)), hand = !MOV.off && HND_hand(h), was = hand ? EXE_lately(h) : null, more = was ? HND_K.slack : 0, reach = m => { const d0 = Math.hypot(m.x - h.x, m.y - h.y), d = d0 + (was && was.m === m ? -more : hand ? Math.max(0, (m.vx * (m.x - h.x) + m.vy * (m.y - h.y)) / (d0 || 1)) * EXE.slides : 0), k = d <= far('finish', m) + m.r ? exeKind(h, m) : null; return !!k && !(old && (m.boss || m.build !== 'rig' || RST_still(m) || (k === 'finish' && !!m.st.freeze))) && d <= far(k, m) + m.r; };   // (old: the autopilot, but in a show: the persons that reel, as ever. NET_bot: it plays this copy's hero in a shared world, by keys)
   const near = E.targets(h, ED.foes, { range: Math.max(ED.boss ? BRD_K.reach : 0, far('finish')) + more, sight: L0 && L0.map, filter: reach });
   return near.length ? { m: near[0].target, kind: exeKind(h, near[0].target) } : null;
 }
@@ -129,10 +129,10 @@ def('foeActs', 'reeling', { rank: 3, noMind: true,
     blob: (m, u) => EXE_woozy(m, u, t => ({ squash: -.26 + .1 * Math.sin(t * 5), squint: true, look: [Math.cos(t * 3.4) * 30, Math.sin(t * 3.4) * 30], flap: .35 + .35 * Math.sin(t * 17), walk: 0 })),
     crawler: (m, u) => EXE_woozy(m, u, t => ({ crouch: 1, curl: .34 + .1 * Math.sin(t * 7), hurt: 1, fang: .4 })), worm: (m, u) => EXE_woozy(m, u, t => ({ jaw: .55 + .3 * Math.sin(t * 5), sway: [Math.cos(t * 3.4) * 9, Math.sin(t * 3.4) * 9] })),
     eye: (m, u) => EXE_woozy(m, u, t => ({ charge: 0, look: [m.x + Math.cos(t * 6) * 40, m.y + Math.sin(t * 6) * 40, 20 + 20 * Math.sin(t * 4)] })) } });
-/** foe m, which can be had, is spared a moment as it is down, whatever has hold of it: m.EXE_s, for as long as it reels: { left: seconds of it, told: the key has been over its head }. Its act says so for that long (noHit, noTarget; spare: what is left).
+/** foe m, which can be had (and is no boss: that one's end is its own, 35a-boss-rides.js), is spared a moment as it is down, whatever has hold of it: m.EXE_s, for as long as it reels: { left: seconds of it, told: the key has been over its head }. Its act says so for that long (noHit, noTarget; spare: what is left).
  *  Every copy of a shared world reckons it by itself, from when it saw it go down */
 function EXE_spares(m, dt, secs) {
-  if (!(m.reelT > game.time)) { m.EXE_s = null; return; } const a = m.act; if (!a || m.air || a.rank >= 4) return; const S = m.EXE_s || (m.EXE_s = { left: secs, told: false });
+  if (!(m.reelT > game.time) || m.boss) { m.EXE_s = null; return; } const a = m.act; if (!a || m.air || a.rank >= 4) return; const S = m.EXE_s || (m.EXE_s = { left: secs, told: false });
   if (S.left > 0) { if (!(a.spare > 0)) a.spared = [a.noHit, a.noTarget]; a.spare = S.left; a.noHit = a.noTarget = true; S.left -= dt; } else if (a.spare > 0) { a.spare = 0; if (!(m.OPN_t > ED.t)) [a.noHit, a.noTarget] = a.spared; }   // (spared: what its act says by itself. One that the opening spares has longer: 59-opening.js)
 }
 netFile({ local: { foe: ['EXE_s' /* not words */] } });
@@ -395,7 +395,7 @@ function EXE_step(h) {
   const to = exeTarget(h), f = to && !h.act && !(h.bot && !h.bot.manual) && !MOV.off ? PTY_fallen(h) : null, t = h.exeCur = f && !PTY_points(h, to.m, f) ? null : to; if (!t) return;
   if (h.bot && !h.bot.manual) { if (THR_show(h, t)) return; exeStart(h, t.m, t.kind); h.exeCur = null; return; }   // the autopilot takes every one it can
   THR_offer(h, t.m); h.EXE_sign = { m: t.m, kind: t.kind, at: game.time }; const S = t.m.EXE_s; if (S && !S.told && (ED.net || HND_hand(h))) { S.told = true; S.left = Math.max(S.left, TUNE.exeSpare + EXE_wire()); if (ED.net !== 'client') t.m.reelT = Math.max(t.m.reelT, game.time + EXE.least + EXE_wire()); }   // (it went down out of his reach: he has the whole moment from when he sees the key, and time to press it)
-  const silent = t.kind === 'silent', named = t.m.elite === 2;   // (a rare elite's name is its own: no article before it)
+  const silent = t.kind === 'silent', named = t.m.elite === 2 || !!t.m.boss;   // (a rare elite's name is its own, and so is a boss's: no article before it)
   if (!EXE.told[t.kind] && !PTY.vs && !tipHush() && !(silent && (ED.depth || 1) < 3)) {   // (one asleep is had from the first depth on, and nobody is told so: the key over its head says it)
     EXE.told[t.kind] = true; if (silent || !EXE.done) tip(t.kind, silent ? CAPS(TX('tip.silent.behind')) : CAPS(TXS('tip.finish.reels', 'tip.finish.execute')), '#ffb04a'); }
   heroPrompt(h, '{key:interact} ' + TX(silent ? (named ? 'execution.prompt.silent_named' : 'execution.prompt.silent') : named ? 'execution.prompt.finish_named' : 'execution.prompt.finish', { monster: t.m.name }),
@@ -403,7 +403,7 @@ function EXE_step(h) {
   const inp = [heroKeys(h), h.bot ? heroInput(h) : null].find(I => I && (I.pressed('interact') || (!MOV.off && I.buffered && I.buffered('interact', EXE.wait)))); if (inp) { inp.consume('interact'); EXE_press(h, t); h.exeCur = null; }
 }
 /** the use button on a foe that can be had: one grab for both, a tap finishes it and a hold takes it up (23b-throw.js), or, where it is too big for that and has a back to climb, takes him up on it (34a-holds.js); at once where it is neither */
-function EXE_press(h, t) { if (t.kind === 'silent') exeStart(h, t.m, t.kind); else if (THR_may(h, t.m)) THR_grab(h, t.m); else if (HLD_climbs(h, t.m)) HLD_springs(h, t.m); else exeStart(h, t.m, t.kind); }
+function EXE_press(h, t) { if (t.kind !== 'silent' && THR_may(h, t.m)) THR_grab(h, t.m); else if (t.kind !== 'silent' && HLD_climbs(h, t.m)) HLD_springs(h, t.m); else if (!THR_far(h)) exeStart(h, t.m, t.kind); }   // (far: another device's player says himself what he has begun, and with which of them: 98-net.js netExecute. Begun here by his bare press, which may be heard a moment sooner, that word was refused, and his own copy let go of it half a second in)
 /** hero h's use key as his own player has it on this screen: what stands on the cap, '' by touch (the button itself: EXE_button), or null: nobody here looks for one (an autopilot's hero, or another device's, which shows its player his own) */
 const EXE_cap = h => { const I = h.net ? null : heroKeys(h); return !I || (h.bot && !h.bot.manual) ? null : ctlDevice(I) === 'touch' ? '' : keyLabel('interact', true, undefined, I) || null; };
 /** the caps over one thing, their middle at (x, y), of all in this view who are offered it: one as it is alone; of several on one screen each has his own, side by side in seat order, rimmed in his seat's colour. A view speaks for its own

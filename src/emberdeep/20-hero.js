@@ -274,7 +274,7 @@ function heroAim(h, dt = 1 / 60) {
 function heroAutoBasic(h, md, mlen) {
   const i = h.slots.findIndex(id => id && REG.skills[id] && REG.skills[id].kind === 'basic' && !REG.skills[id].cost); if (i < 0) return;
   const id = h.slots[i], S = REG.skills[id], proj = (S.tags || []).includes('proj'), reach = proj ? (S.range || 140) : 22;
-  const his = m => { const k = m.arch ? exeKind(h, m) : null; return (!!m.arch && !!m.arch.takedown && !m.alarmed) || RST_still(m) || (!!k && Math.hypot(m.x - h.x, m.y - h.y) <= EXE_far(h, k) + (m.r || 0)); };   // (one unaware of him, or reeling within USE's reach: a takedown or an execution is the player's. Who shoots goes on at the others)
+  const his = m => { const k = m.arch ? exeKind(h, m) : null; return (!!m.arch && !!m.arch.takedown && !m.alarmed) || RST_still(m) || (!!k && (m.boss || Math.hypot(m.x - h.x, m.y - h.y) <= EXE_far(h, k) + (m.r || 0))); };   // (one unaware of him, or reeling within USE's reach: a takedown or an execution is the player's; and so is the last blow of a boss that kneels, from wherever he is. Who shoots goes on at the others)
   const m = nearestEnemy('hero', h.x, h.y, reach + 30, proj ? new Set(ED.foes.filter(his)) : null); if (!m || (m.team !== 'foe' && !PTY.vs) || Math.hypot(m.x - h.x, m.y - h.y) - (m.r || 0) > reach) return;
   if (mlen > .1 && md[0] * (m.x - h.x) + md[1] * (m.y - h.y) <= 0) return;
   if (h.act && !h.act.free && h.act.skill !== id) return;

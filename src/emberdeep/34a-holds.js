@@ -434,7 +434,7 @@ function HLD_lashes(p, dt) {
 /** one of them, to that side (1: its right), each harder: it throws him square over its other side, so he leans the way the blow goes, and keeps his seat. False: it is at something */
 function HLD_lash(p, side) {
   const { m, S, E0: R } = p; if (R.phase !== 'on' || !R.buck(S.k * (1 + .12 * p.swings), { dir: p.way - side * Math.PI / 2 })) return false;
-  p.swings++; p.slung = -side * Math.PI / 2; p.fist = { side, from: p.v, t: 0, T: .85 * Math.sqrt((m.rig && m.rig.o && m.rig.o.size) || 1), met: new Set([m]), went: false, spec: S.swing[side > 0 ? 1 : 0], state: null }; sfxAt('hnd_growl', m, { vol: .8, pitch: 1.05 }); return true;
+  p.swings++; p.slung = -side * Math.PI / 2; p.fist = { side, from: p.v, t: 0, T: .85 * Math.sqrt((m.rig && m.rig.o && m.rig.o.size) || 1), met: new Set([m].concat(m.bstBoxes || [])), went: false, spec: S.swing[side > 0 ? 1 : 0], state: null }; sfxAt('hnd_growl', m, { vol: .8, pitch: 1.05 }); return true;   // (bstBoxes: the Wyrm's coils, things of the level that are itself: 33-beasts.js BST_coils)
 }
 /** the way its fist goes through whoever is there: a crescent over the floor, from behind it round to the front, dust off its end (every copy sees it: one of NET_MAKERS; shown: the rider, whose own copy has) */
 function HLD_sweeps(x, y, a, r0, half, side, shown = null) {
