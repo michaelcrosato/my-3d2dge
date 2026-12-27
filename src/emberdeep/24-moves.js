@@ -493,7 +493,7 @@ function MOV_lift(h, k) {
     rig: { hold: [d0, 0, K.hw, K.th] }, use() { return this.toss < 0 && this.t >= K.lift && !this.throwAt ? ['{key:interact} ' + TX('move.prompt.throw'), TX('move.verb.throw'), () => { this.throwAt = MOV_aim(h); }] : null; },
     update(dt) {
       this.t += dt;
-      if (h.potionT > 0 && this.toss < 0) return false;   // (the flask needs a hand: he sets it down)
+      if ((this.keg && this.keg.dead) || (h.potionT > 0 && this.toss < 0)) return false;   // (the flask needs a hand: he sets it down)
       if (this.toss < 0) {
         const e = this.lift = E.ease.inOut(clamp((this.t - K.grab) / (K.lift - K.grab), 0, 1)), up0 = this.t < K.lift;
         this.moveK = up0 ? 0 : TUNE.carrySpeed; this.face = up0 ? ang : null;
@@ -592,15 +592,15 @@ function MOV_kegAt(rig, s, head = 26) {
   return [(L[0] + R[0]) / 2, (L[1] + R[1]) / 2, (L[2] + R[2]) / 2 - th * lerp(.45 * (1 - over), .5, tp)];
 }
 /** a keg drawn at a world point (its bottom's middle), as makeKeg draws one (45-mechanics-core.js): its colour v */
-function MOV_drawKeg(r, x, y, z, v) {
+function MOV_drawKeg(r, x, y, z, v, lit = false) {
   r.prop('barrel', x, y, z, { color: MOV_KEG_COL[v | 0] || MOV_KEG_COL[2], size: 1.1 });
-  r.queue(x, y, z, g => { const [a, b] = r.w(x, y, z), [w, h] = KEG_size(r.view); KEG_mark(g, Math.round(a), Math.round(b), w, h, false); }, { bias: .01 });
+  r.queue(x, y, z, g => { const [a, b] = r.w(x, y, z), [w, h] = KEG_size(r.view); KEG_mark(g, Math.round(a), Math.round(b), w, h, lit); }, { bias: .01 });
 }
 /** the keg in his hands (the carry's draw): on the floor until his hands reach it, then at them */
 function MOV_drawHeld(r, h, a) {
   const k = a.keg; if (!k || k.dead) return;
   const g = clamp((a.t - MOV_KEG.grab + .04) / .08, 0, 1), p = MOV_kegAt(h.rig, a.rig, h.head);
-  MOV_drawKeg(r, lerp(a.kx, p[0], g), lerp(a.ky, p[1], g), Math.max(0, p[2] * g), k.v);
+  MOV_drawKeg(r, lerp(a.kx, p[0], g), lerp(a.ky, p[1], g), Math.max(0, p[2] * g), k.v, k.fuse >= 0);
 }
 /** the keg in a ghost's hands (the row's held: 18-characters.js), its foot's middle at (x, y) of that ghost's own canvas; none once the heave has let it go */
 function MOV_paintKeg(g, x, y, o) {
@@ -822,7 +822,7 @@ function MOV_hang(h, to) {
         away = this.letgo || (fresh && !h.bot && out > K.push) ? away + dt : 0;
         if (away > K.away) { part = 'fall'; t = 0; sfx('whoosh', { vol: .6, pitch: .6 }); return true; }
         const roll = h.dodgeQ > 0 || (h.bot && !h.bot.linger); if (roll) h.dodgeQ = 0;   // (the autopilot comes up as a player in a hurry does)
-        if (!away && (roll || out < -K.push || h.slotQ || t >= TUNE.ledgeWait)) {
+        if (!away && (roll || out < -K.push || h.slotQ || t >= TUNE.ledgeWait || (this.HK_up && t >= .13))) {
           part = 'climb'; const speed = roll ? 1.6 : 1;
           climb = new E.Action('climbUp', { body: h, from: { x: hx, y: hy, z: -depth }, to: { x: to.x, y: to.y, z: 0, facing: face, edge: [E0.x, E0.y] }, reach: depth + 1, speed }); climb.update(.28 / speed);   // (its hang beat is behind him)
         }

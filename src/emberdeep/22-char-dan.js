@@ -374,6 +374,7 @@ class DanRig {
       const K = sd < 0 ? 'L' : 'R', T = tone(sd), sh = J['sh' + K], el = J['elbow' + K], wr = J['hand' + K], tp = J['tip' + K];
       cap(sh, el, 1.75, 1.35, T); cap(el, wr, 1.35, 1.55, T);
       cap(V.lerp(el, wr, .3), V.lerp(el, wr, .9), 1, 1.15, tone(sd, pl), { line: false, bias: .02 });   // the forearm's plate
+      if (this.state.silkLine && (sd < 0 || this.state.silkLine.length > 5)) continue;   // (on the Silk Hook its own scythe flies at the end of the line)
       const Wp = S(wr), Tp = S(tp), mid = S(V.lerp(wr, tp, .5)), body = S(shC);
       add(Math.max(Wp[2], Tp[2]) + .03, () => {
         const dx = Tp[0] - Wp[0], dy = Tp[1] - Wp[1], l = Math.hypot(dx, dy) || 1; let nx = -dy / l, ny = dx / l;

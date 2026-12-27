@@ -79,6 +79,7 @@ The Difficulty page (0.25× to 4×) is separate, and still the quickest way to m
 | What a rope bridge bears, who catches the lip, how an ore cart, a chain and a cage hit | Physics & world → Bridges, carts and chains | `48b-hands-b.js` |
 | What the hound does, how many wolves and boars, how long a banner's strength lasts | Physics & world → Wolves, the hound and banners | `54c-hound.js`, `34-fangs.js`, `54d-banner.js` |
 | How many blows a cracked wall takes, how far and how hard a Shoulder Charge goes | Physics & world → Cracked walls and the charge | `48-rooms.js`, `28a-arts.js` |
+| How far the hook reaches, its pull and leash, the kick and the plunge | Physics & world → Ways over the void | `28e-hook.js`, `48f-ways.js` |
 | How the Ember Guard, the Shield Ride and Batter work, what a Bulwark’s shield does when it is thrown | Physics & world → Arts you find | `28b-guard.js`, `28c-shield-ride.js`, `28d-batter.js`, `31a-taken-shield.js` |
 | How many rooms made by hand a depth has, what they hold, the ring's waves, the boulder, how hard a gate falls | Physics & world → Rooms and gates | `48c-room-book.js`, `48d-gates.js` |
 | Getting out of the ice, tottering at a brink, lightning between the wet, a boss’s roar, a brazier’s warmth, a blade off a shield | Physics & world → What ails them | `24e-hero-ails.js`, `48b-hands-b.js` (`HNB_brinks`), `30-foe-ails.js` (`AIL_leap`), `54c-braziers.js` |
@@ -331,6 +332,10 @@ The world itself: gravity (falling, lobbed shots, loot bounce), how far knocks p
 | **Batter: a shot struck back** (Arts you find) | Simple | 3× (0× to 15×) | What a bolt or a bone does to whoever it meets when you have struck it back, in blows of your weapon. |
 | **Batter: shots near you** (Arts you find) | Simple | 0.45× (0.1× to 1×) | How fast the monsters’ shots go near you while you have the blade drawn back, so that you can meet them. 1: as fast as ever. |
 | **A Bulwark’s shield, thrown** (Arts you find) | Simple | 2.4× (0× to 20×) | What a shield you have taken off a Bulwark does to everybody in the line you throw it along, in blows of your weapon. On your arm it takes three blows for you. |
+| **Silk Hook: reach** (Ways over the void) | Simple | 180 (48 to 300) | How far you can cast over a gap or a crowd (world units, 16 to a tile). |
+| **Silk Hook: the pull** (Ways over the void) | Simple | 1.4× (0× to 12×) | What the pull, kick or swinging body does, in blows of your weapon. A foe pulled to your feet lives for you to finish. |
+| **Silk Hook: Leash** (Ways over the void) | Advanced | 3 s (0.5 s to 8 s) | How long the Leash rune keeps a monster on the line after you pull it in. |
+| **Wall run and plunge** (Ways over the void) | Simple | 1.6× (0× to 15×) | What a kick off a wall does, in blows of your weapon. A plunge off the bars strikes twice as hard. |
 | **Lightning between the wet** (What ails them) | Simple | 0.5× (0× to 1×) | Whoever comes out of the water is wet for a few seconds, monsters and heroes: lightning that strikes one of them always shocks it and leaps on to the next wet one near, for this share of the blow, and on from there. 0: it does neither (in floodwater the water still carries it). |
 | **Tottering at a brink** (What ails them) | Simple | 0.55 s (0 s to 2 s) | How long a monster with a person’s body totters when a shove leaves it on the very edge of a drop: any touch then, a blow or your shoulder, sends it over. 0: it stands there as anywhere. |
 | **Shaking yourself out of the ice** (What ails them) | Simple | 0.1 s (0 s to 0.6 s) | Frozen, each time you throw the stick to its other side, and each button you press, takes so much off the time you stand in the ice (.6 seconds in all). 0: you wait it out. |

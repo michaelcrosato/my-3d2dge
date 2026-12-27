@@ -8,7 +8,7 @@
  *                     the one he sends back
  *      batter      5  where the Cinder King falls: his last embers gather there (LIE_gathers). Each reader has one last coal to bat from the page
  *      shieldride  6  in a chamber or an alcove at the end of a long run of ice (LIE_road). A Bulwark stands before it, whose shield it is about; and as it has been read they come up out of the ice, one behind the other, between him and the way out
- *      hook       10  reserved for the Brood Mother. No skill, no book or hint.
+ *      hook       10  where the Brood Mother falls. Her last thread holds a ring to fly to (28e-hook.js)
  *    lay(L0, id, R): as the depth is built, on every visit, or nothing where it has no place for it;  falls: the boss it lies under, for as long as somebody there has not read it
  * 2. FURTHER DOWN whoever has passed one by may have it yet: 'reading' is a page of the book of rooms (48c-room-book.js), dealt among the others now and then where no visit was planned, for as long as there is one that lies above and somebody there has
  *    not read: some of those who live there on their knees before it, their backs to the door. The panel says that too (ART_says)
@@ -249,7 +249,7 @@ function LIE_gathers(t, dt) {
   if (t.t < (t.retry || 0) || (t.t < 5 && !L0.things.some(v => v.kind === 'bosschest' && v.landed))) return;   // (on leaving for town the death effect may end early, without a chest)
   const at = LIE_near(L0, t.x, t.y); if (!at) { t.retry = t.t + .5; return; }
   t.dead = t.hidden = true; const [x, y, facing] = at, book = ART_tome(L0, x, y, t.q.art, facing); t.q.made.push(book);
-  if (book.art === 'batter') book.LIE_coals = new Set();
+  if (book.art === 'batter') book.LIE_coals = new Set(); if (book.art === 'hook') HK_lesson(L0, book);
   sfxAt('hnd_secret', book, { far: 2 }); shake(2); TRS_quiet(() => { P.ring(x, y, 4, 80, ART_LIGHT, .6); P.glints(x, y, 16, 18, ART_PALE, 24); P.fire(x, y, 6, 8, { size: 3, speed: 40 }); });
 }
 /** The King leaves one live coal on the page for each reader. Nothing comes to hurt him after the victory. A swing sends it away like the ember of Fungo. */

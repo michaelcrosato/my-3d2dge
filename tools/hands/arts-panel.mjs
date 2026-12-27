@@ -70,12 +70,12 @@ for (const off of [false, true]) {
   const go = async depth => { const L = G.L; X.game.go('level', { depth }, { fade: 0 }); await G.until(() => G.L !== L, 60); await G.step(4); };
   const kill = () => { const b = ED.boss; b.hp = 1; X.dealDamage(b, { src: h, amount: 1e9, el: 'phys', tags: ['execute'] }); };
   const later = (b, id) => /another visit|next visit|this visit/i.test(lies.says(b, id));
-  for (const [d, id] of [[1, 'charge'], [3, 'guard'], [6, 'shieldride'], [5, 'batter']]) {
-    arts.learn(h, id); await go(d); if (d === 5) kill();
+  for (const [d, id] of [[1, 'charge'], [3, 'guard'], [6, 'shieldride'], [5, 'batter'], [10, 'hook']]) {
+    arts.learn(h, id); await go(d); if (d === 5 || d === 10) kill();
     const b = X.party.add({ character: 'dan' }); G.hand(b);
     check(!arts.knows(b, id) && later(b, id) && !G.L.things.some(t => t.art === id), 'a late reader knows to return for ' + id, lies.says(b, id));
-    await go(d); check((d === 5 || G.L.things.some(t => t.kind === 'ART_tome' && t.art === id)) && !later(b, id), 'no such warning on a fresh visit to depth ' + d, lies.says(b, id));
-    if (d === 5) { kill(); check(G.L.things.some(t => t.kind === 'LIE_embers') && !later(b, id), 'the light of the fallen King counts while his book is on the way'); }
+    await go(d); check((d === 5 || d === 10 || G.L.things.some(t => t.kind === 'ART_tome' && t.art === id)) && !later(b, id), 'no such warning on a fresh visit to depth ' + d, lies.says(b, id));
+    if (d === 5 || d === 10) { kill(); check(G.L.things.some(t => t.kind === 'LIE_embers') && !later(b, id), 'the fallen boss’s light counts while the book is on the way at depth ' + d + ''); }
     X.party.remove(1);
   }
 }
@@ -83,7 +83,7 @@ for (const off of [false, true]) {
 for (const size of [[1280, 720], [390, 844], [844, 390]]) {
   const G = await game({ search: '?character=codex', size }), { X, h } = G, { UI } = X, K = UI.panels.skills.api.K, touch = size[0] !== 1280, bad = [];
   if (touch) { X.CONTROL.touch = 'on'; X.game.input.lastDevice = 'touch'; await G.step(10); }
-  for (const id of ['guard', 'batter', 'shieldride']) {
+  for (const id of ['guard', 'batter', 'shieldride', 'hook']) {
     const lines = [], text = G.E.font.text;
     G.E.font.text = function (g, s, x, y, c) { if (c === '#d8d0ec') lines.push(s); return text.apply(this, arguments); };
     G.page.window.__edArts.learn(h, id); UI.open('skills'); K.sel = id; await G.step(12); G.E.font.text = text;
