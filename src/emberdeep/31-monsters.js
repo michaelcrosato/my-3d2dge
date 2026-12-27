@@ -960,7 +960,7 @@ function MON_burst(m, src) {
 function MON_bloatBody(m) {
   const b = m.blob, draw0 = b.draw, upd0 = b.update, C0 = Object.assign({}, b.C);
   b.update = function (dt, s) {
-    if (!m.alive && m.MON_dying) { m.MON_swell = Math.min(1.25, (m.MON_swell || 0) + dt * 1.7); s = { squash: .12 * Math.sin(this.t * 40), squint: true, look: this.look }; }
+    if (!m.alive && m.MON_dying) { m.MON_swell = Math.min(1.25, (m.MON_swell || 0) + dt * 1.7); s = Object.assign({ squash: .12 * Math.sin(this.t * 40), squint: true, look: this.look }, m.lies && m.lies.way ? s : null); }
     return upd0.call(this, dt, s);
   };
   b.draw = function (g, ox, oy, view) {

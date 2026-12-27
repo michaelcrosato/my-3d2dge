@@ -11,7 +11,7 @@
  * 2. HOW ONE DIES  its m.lies says it in a person's words (beastDiesBy: dieBy, from, el, thrown, ice, char) and has a way of its own besides (way: BHD_way, by its kind and that): a row of BHD_WAYS, whose comment says what one can have. By the
  *    blow (BHD_how): a cut, a hole, from above, a great one or a blast, and by fire, frost, storm, or worn away. As a finisher leaves it (leaves: { crawler: 'pinned' }, 23a-finishers.js) or as it was thrown comes before that. It goes on by itself
  *    (beastLies), meets walls and floor (BHD_moves), falls where there is a void under it, and is one kept picture as soon as it is still (L0.still), darkened as the dead are, for TUNE.corpseTime; what ran out of it lies under it (BHD_goo).
- *      bloater       it bursts at the end of its way, whichever that is (boom: so many seconds; MON_burst, once): let go of it goes round the room like a balloon, a great blow has it off like a ball, in the ice it stands and goes off
+ *      bloater       it bursts at the end of its way, whichever that is (boom: so many seconds; MON_burst, once): let go of it goes round the room like a balloon, a great blow has it off like a ball, in the ice it goes off even if the ice breaks first
  *      mire slime    a puddle at once, whatever slew it, till the last of it is slain: two spring out of it (MON_split, 31-monsters.js)
  *      in the ice    it stands as it was caught; struck again it is lumps of ice (BHD_lumps), and one caught in the air breaks where it comes down
  *
@@ -26,7 +26,7 @@
  *    in his hands (beastSwells). A thrown one does where it ends what is in it, TUNE.throwEnds of his blow (BHD_ENDS): a wisp and an imp go off, a slime sticks, silk holds; an eye rolls on, and is done for as it comes to rest (beastRolls)
  *
  * 6. A SHARED WORLD  a death's way travels with the going (foeLiesSay, by its number in BHD_IDS: a new way goes at the end), an act by its kind and how far it is; the rest each copy works out, with dice of its own that take none of the game's
- *    (BHD_dice), and what has to be the same everywhere from m.ph. What is the host's alone: what a burst, a throw's end and a roll do
+ *    (BHD_dice), and what has to be the same everywhere from m.ph. A bloater's warning follows this copy's body (BHD_warn), one held shows how much grip is left (BHD_gripRing). What is the host's alone: what a burst, a throw's end and a roll do
  *
  * Tests: tools/hands/beasts.mjs, beasts-pressed.mjs, beasts-wire.mjs. Pictures: node tools/move-film.mjs beasts. Private names start with BHD_; beast... are what the other parts call.
  * ============================================================================= */
@@ -182,7 +182,7 @@ const BHD_along = m => (m.facing || 0) + ((m.lies && m.lies.from) || 0) + Math.P
 /** a slain beast's pace as it goes, once foeDie has thrown it (hit is null on another copy, which was told its pace): by the way it goes, and no further than the screen */
 function BHD_sent(m, hit) {
   // (its kbT stays: a body goes over the edge of a drop, and is not put back on it as it comes down)
-  const L0 = m.lies, way = L0.way = BHD_way(m, L0), a = BHD_along(m), w = Math.sqrt(m.mass || 1), go = (v, up) => { m.vx = Math.cos(a) * v; m.vy = Math.sin(a) * v; m.vz = up; if (up) m.z = Math.max(m.z, .5); }; L0.t = 0; L0.a = a; m.kbT = 1; if (m.kind === 'bloater' && L0.boom === undefined) L0.boom = L0.ice ? .6 : L0.thrown && way === 'swells' ? .04 : undefined; if (!hit) return; const kb = clamp((hit.kb || 0) / w, 0, 260); if (L0.hurled) { if (way === 'flung' || way === 'hauled') go(58, 74); else if (way === 'rolls') go(120, 40); else go(0, 0); return; }   // (it has had its flight)
+  const L0 = m.lies, way = L0.way = BHD_way(m, L0), a = BHD_along(m), w = Math.sqrt(m.mass || 1), go = (v, up) => { m.vx = Math.cos(a) * v; m.vy = Math.sin(a) * v; m.vz = up; if (up) m.z = Math.max(m.z, .5); }; L0.t = 0; L0.a = a; m.kbT = 1; if (m.kind === 'bloater' && L0.boom === undefined) L0.boom = L0.thrown && way === 'swells' ? .04 : BHD_WAYS[way].boom || .6; if (!hit) return; const kb = clamp((hit.kb || 0) / w, 0, 260); if (L0.hurled) { if (way === 'flung' || way === 'hauled') go(58, 74); else if (way === 'rolls') go(120, 40); else go(0, 0); return; }   // (it has had its flight)
   if (way === 'flung' || way === 'bursts') go(clamp(kb * .75, 90, 165), 125 + Math.min(60, (hit.up || 0) * .5)); else if (way === 'rolls') go(clamp(60 + kb * .55, 70, 185), L0.thrown || L0.dieBy === 'blown' ? 95 : 34); else if (way === 'hauled') go(clamp(kb * .4, 40, 95), 190);
   else if (way === 'turns' || way === 'tumbles') go(clamp(kb * .75, 34, 78), 96); else if (way === 'spins') go(clamp(kb * .5, 18, 60), 0); else if (way === 'halves') go(clamp(kb * .3, 0, 30), 0); else if (way === 'ball') go(clamp(kb * .9, 130, 210), 110); else if (way === 'balloon') go(170, 60); else if (way !== 'ice') go(0, 0); else { m.vx *= .4; m.vy *= .4; m.vz = 0; }
 }
@@ -216,7 +216,7 @@ const BHD_WAYS = {
   // a bloater: whichever way, it bursts at the end of it (MON_burst, 31-monsters.js)
   swells: { boom: .6, say: (m, L0, t) => ({ squash: .12 * Math.sin(t * 40), eyes: 'wide', mouth: 'o' }), go: (m, L0, dt) => { m.vx = m.vy = 0; m.z = Math.max(0, m.z - 80 * dt); } },
   ball: { boom: 1.05, start: (m, L0) => BHD_turns(m, L0, 1), say: (m, L0) => ({ roll: BHD_rolled(L0), run: 1, eyes: 'wide', mouth: 'o' }), go: (m, L0, dt) => { L0.gone0 = (L0.gone0 || 0) + Math.hypot(m.vx, m.vy) * dt; const met = BHD_moves(m, dt, { e: .5, f: 60, w: .6 }); if (met === 'floor') sfxAt('hnd_body_soft', m, { vol: .5, pitch: 1.3 }); if (L0.t > .12 && Math.hypot(m.vx, m.vy) > 60) eachEnemy('hero', m.x, m.y, m.r + 3, u => { if (u !== m) L0.boom = 0; }); } },
-  balloon: { boom: 1.15, start(m, L0) { sfxAt('bhd_pfft', m); L0.s = m.ph > Math.PI ? 1 : -1; }, say: (m, L0, t) => ({ roll: BHD_balloonAt(m, L0, t)[2], squash: .22 + .1 * Math.sin(t * 44), eyes: 'wince', mouth: 'o', run: 1, wane: clamp(t / 1.15, 0, 1) * .3 }), go: (m, L0, dt, t) => BHD_balloon(m, L0, dt, t) },
+  balloon: { boom: 1.15, start(m, L0) { sfxAt('bhd_pfft', m); L0.s = m.ph > Math.PI ? 1 : -1; }, say: (m, L0, t) => ({ roll: L0.roll || 0, squash: .22 + .1 * Math.sin(t * 44), eyes: 'wince', mouth: 'o', run: 1, wane: clamp(t / 1.15, 0, 1) * .3 }), go: (m, L0, dt, t) => BHD_balloon(m, L0, dt, t) },
   // an eye
   rolls: { lies: 1.6, low: m => BHD_R(m), say: (m, L0, t) => { const v = Math.hypot(m.vx, m.vy), way = Math.atan2(m.vy, m.vx), D = game.view; return { rolls: v > 6 ? [way, v] : null, limp: 1, dull: t > .3, look: v > 6 ? null : [m.x + D.dx * 40, m.y + D.dy * 40, m.z + (D.dz + .25) * 40] }; }, start(m) { sfxAt('bst_squelch', m, { vol: .5, pitch: .9 }); BHD_drops(m, 7, 60); },
     go(m, L0, dt) { const met = BHD_moves(m, dt, { e: .46, f: 62, w: .62, low: BHD_R(m), drag: .9 }); if (met === 'floor') { sfxAt('hnd_body_soft', m, { vol: L0.down ? .3 : .6, pitch: 1.25 }); if (!L0.down) { L0.down = L0.t; TRS_quiet(() => P.dust(m.x, m.y, 0, 4, { speed: 26 })); } } else if (L0.down) sfxRun(L0, 'bhd_roll', Math.hypot(m.vx, m.vy) * dt, 15, clamp(Math.hypot(m.vx, m.vy) / 160, 0, 1), m); } },
@@ -260,23 +260,28 @@ const BHD_wick = m => TRS_quiet(() => P.add({ kind: 'dust', x: m.x + BHD_pm(1), 
 /** flames off it: fire, and a wisp's in its own colour */
 function BHD_flames(m, x, y, z, n, size, speed) { const e = m.build === 'wisp' && m.el !== 'fire' && EL(m.el === 'phys' ? 'void' : m.el); if (e && n === 1 && BHD_dice() < .5) return; TRS_quiet(() => (e ? P.smoke(x, y, z, n, { size: size * .8, speed, color: e.color, dark: e.dark, light: e.light }) : P.fire(x, y, z, n, { size, speed }))); }
 function BHD_flash(m, L0) { const e = L0.el === 'storm' ? EL('storm') : m.build === 'wisp' ? EL(m.el === 'phys' ? 'void' : m.el) : EL('fire'), z = (m.z || 0) + 6; sfxAt(L0.el === 'storm' ? 'zap' : 'hnd_fire', m, { vol: .6 }); if (L0.el === 'storm') { TRS_quiet(() => { P.ring(m.x, m.y, 3, 22, e.color, .25); P.sparks(m.x, m.y, z, 14, null, { color: e.color, hot: e.light }); }); return; } BHD_flames(m, m.x, m.y, z, 5, 3.2, 30); TRS_quiet(() => { P.ring(m.x, m.y, 3, 26, e.color, .3); P.sparks(m.x, m.y, (m.z || 0) + 6, 10, null, { color: e.color, hot: e.light }); }); }
-/** where a let-go balloon is off its straight way after t seconds: how fast, which way, how far turned over: loops that change their mind. No dice in it, so that every copy has it take the same way */
-function BHD_balloonAt(m, L0, t) { const p = m.ph || 0, a = L0.a + L0.s * (5.2 * t + 1.9 * Math.sin(t * 6.1 + p) - 1.9 * Math.sin(p) + 1.1 * Math.sin(t * 13 + p * 2)); return [225 * (1 - .3 * t), a, game.view.p(Math.cos(a), Math.sin(a), 0)[0] >= 0 ? -t * 9 : t * 9]; }
+/** where a let-go balloon is off its straight way after t seconds: how fast, which way: loops that change their mind. No dice in it, so that every copy has it take the same way */
+function BHD_balloonAt(m, L0, t) { const p = m.ph || 0, a = L0.a + L0.s * (5.2 * t + 1.9 * Math.sin(t * 6.1 + p) - 1.9 * Math.sin(p) + 1.1 * Math.sin(t * 13 + p * 2)); return [225 * (1 - .3 * t), a]; }
 function BHD_balloon(m, L0, dt, t) {
   const [v, a] = BHD_balloonAt(m, L0, t), el = m.MON_bel || 'venom'; m.vx = Math.cos(a) * v; m.vy = Math.sin(a) * v; m.vz = 0; const z = 9 + 7 * Math.sin(t * 11 + (m.ph || 0)); m.z = Math.max(1, lerp(m.z, z, Math.min(1, dt * 9))); if (BHD_moves(m, dt, { g: 0, w: .9 }) === 'wall') { L0.a = L0.a * 2 - a + Math.PI * .8; sfxAt('hnd_body_soft', m, { vol: .5, pitch: 1.5 }); }
+  L0.roll = (L0.roll || 0) + dt * (game.view.p(m.vx, m.vy, 0)[0] >= 0 ? -9 : 9);   // (as it turns back its face turns back from where it was, without a jump)
   if (BHD_dice() < dt * 46) TRS_quiet(() => { const e = EL(el); P.add({ kind: 'dust', x: m.x - Math.cos(a) * 8, y: m.y - Math.sin(a) * 8, z: m.z + 6, vx: -Math.cos(a) * 60 + BHD_pm(20), vy: -Math.sin(a) * 60 + BHD_pm(20), vz: BHD_pm(14), drag: 3, max: .5, size: 1.6 + BHD_dice(), color: BHD_dice() < .5 ? e.color : e.light }); });
 }
 /* ---------- 5. the slain, a step at a time, and as they are drawn ---------- */
 /** beast m is slain, on every copy: how it goes from here (hit: null on another copy: its pace came with the word) */
-function beastFalls(m, hit) { const L0 = m.lies; if (!L0 || !BHD_is(m)) return false; BHD_sent(m, hit); const W = BHD_WAYS[L0.way]; if (W.start) W.start(m, L0); return true; }
+function beastFalls(m, hit) {
+  const L0 = m.lies; if (!L0 || !BHD_is(m)) return false; BHD_sent(m, hit); const W = BHD_WAYS[L0.way]; if (W.start) W.start(m, L0);
+  if (m.kind === 'bloater' && !m.MON_selfBurst && !m.gone) { m.MON_dying = true; m.MON_swell = Math.max(.3, m.MON_swell || 0); if (L0.ice) m.MON_bel = 'frost'; }   // (its onDie is the host's alone. The picture swells on every copy)
+  return true;
+}
 /** what a slain beast's body is told (foeWears' words for its kind, 30-foe-acts.js) */
 function BHD_lieWords(m) { const L0 = m.lies, W = BHD_WAYS[L0.way]; return W && W.say ? W.say(m, L0, L0.t || 0) : m.build === 'worm' ? { hz: m.hz, jaw: .4 } : {}; }
 /** one step of a slain beast (30-monsters-core.js updateCorpses). Once it is still nothing of it is worked out again; one that is to burst yet (boom) is not still */
 function beastLies(m, dt) {
   const L0 = m.lies; if (!L0.way) { if (!beastFalls(m, null)) return; } const W = BHD_WAYS[L0.way]; if (m.EXE_flat !== undefined && L0.way !== 'splat' && L0.way !== 'ice') { L0.way = 'splat'; L0.t = 0; L0.boots = m.EXE_flat; } if (L0.still || m.gone) return;
   if (L0.dark !== undefined) { L0.dark += dt; m.z = L0.z0 - L0.dark * L0.dark * 260; m.fade = clamp(1 - L0.dark * 2.2, 0, 1); if (L0.dark > .46) m.gone = true; return; }
-  const t = L0.t = (L0.t || 0) + dt, low = typeof W.low === 'function' ? W.low(m) : 0; if (W.go) W.go(m, L0, dt, t); if (m.gone) return; if (m.z <= low + .05 && (m.build !== 'wisp' || L0.ice) && foeOverVoid(m)) { L0.dark = 0; L0.z0 = m.z; if (L0.ring) L0.ring.cancelled = true; return; }   // (a wisp burns out where it hangs, but one in the ice falls like a stone)
-  const boom = L0.boom === undefined ? W.boom : L0.boom; if (boom !== undefined && t >= boom) { if (L0.ring) L0.ring.cancelled = true; if (ED.net !== 'client') MON_burst(m, L0.src || null); else m.gone = true; return; }
+  const t = L0.t = (L0.t || 0) + dt, low = typeof W.low === 'function' ? W.low(m) : 0; if (L0.bones) FAL_bonesStep(m, dt); else if (W.go) W.go(m, L0, dt, t); if (m.gone) return; if (m.z <= low + .05 && (m.build !== 'wisp' || L0.ice) && foeOverVoid(m)) { L0.dark = 0; L0.z0 = m.z; if (L0.ring) L0.ring.cancelled = true; return; }   // (a wisp burns out where it hangs, but one in the ice falls like a stone)
+  const boom = L0.boom === undefined ? W.boom : L0.boom; if (boom !== undefined && t >= boom) { if (L0.ring) L0.ring.cancelled = true; if (ED.net !== 'client') MON_burst(m, L0.src || null); else m.gone = true; return; } if (L0.bones) return;   // (the ice broke first: its pieces fly, the fuse runs all the same)
   if (!(W.body !== undefined && t > W.body) && (!OPT.lod || isVisible(m))) { const w = BHD_lieWords(m); if (L0.ice) { /* (as it was caught) */ } else if (m.blob) m.blob.update(dt, w); else if (m.body && m.body.update) { if (L0.way === 'crushed') { const R = m.body.rig; R.sq = -.35; R.sqV = 0; } m.body.update(dt, m); } }
   if (m.build !== 'wisp' && !L0.ice) BHD_fumes(m, L0, dt, t); if (W.lies !== undefined && boom === undefined && t > W.lies + (L0.down || 0) * .5 && BHD_rests(m, low) && !(L0.parts && L0.parts.some(p => !p.lies))) { L0.still = true; L0.key = {}; }
 }
@@ -360,8 +365,12 @@ function BHD_lumps(m, ang) {
 }
 /** a bloater slain (its onDie, 31-monsters.js): the ring of its burst goes where it goes, and it bursts at the end of its way. src: who has it to his name */
 function BHD_bloats(m, src) {
-  const L0 = m.lies, W = BHD_WAYS[L0.way]; L0.src = src; m.MON_dying = true; m.MON_swell = Math.max(.3, m.MON_swell || 0); if (L0.ice) m.MON_bel = 'frost';
-  L0.ring = FX.telegraph({ shape: 'circle', x: m.x, y: m.y, r: MON_BURST_R * m.scale, dur: L0.boom || W.boom || .6, follow: { alive: true, get x() { return m.x; }, get y() { return m.y; } } }); sfx('monSwell', { vol: .4, pitch: 1.6 });
+  const L0 = m.lies; L0.src = src; L0.ring = BHD_warn(m, L0.boom); sfx('monSwell', { vol: .4, pitch: 1.6 });
+}
+/** the slain one's warning. Send the monster itself: a pair of getters sent as plain numbers stayed where the blow fell */
+function BHD_warn(m, dur) {
+  if (!m || m.kind !== 'bloater' || m.gone || !(dur > 0)) return;
+  return FX.telegraph({ shape: 'circle', x: m.x, y: m.y, r: MON_BURST_R * m.scale, dur, follow: { alive: true, get x() { return m.x; }, get y() { return m.y; } } });
 }
 /* ---------- 6. struck, knocked down, and sent off like a ball ---------- */
 /** beast m flinches from a blow that goes that way (ang), kb hard: jelly wobbles over, a spider is knocked over its own feet, a worm's neck whips aside, an eye is jerked round, a wisp streams. Its face says so for a moment (m.BHD_hit). A worm that the blow drags out of its hole lies on the floor from its neck back till it dives (m.BHD_out): where it breaks the ground is another place then, and its holes throw dice, so play has changed */
@@ -442,7 +451,7 @@ function beastBowls(m, hit) {
 function beastBraced(m) { m.BHD_was = BHD_poised(m); m.BHD_swelled = m.kind === 'bloater' && m.ai.swell !== undefined; }
 /** the same, once the shove has been: over it goes, or off, or flat. True: this has it, and the falls need not (foeFelled) */
 const beastAnswers = (m, hit) => !MOV.off && (beastBowls(m, hit) || beastFlips(m, hit));
-netFile({ makers: { BHD_flipFx: [() => BHD_flipFx, f => { BHD_flipFx = f; }], BHD_bumpFx: [() => BHD_bumpFx, f => { BHD_bumpFx = f; }], BHD_splashFx: [() => BHD_splashFx, f => { BHD_splashFx = f; }], BHD_novaFx: [() => BHD_novaFx, f => { BHD_novaFx = f; }] }, local: { foe: ['BHD_hit' /* not words */, 'BHD_out' /* not words */, 'BHD_air' /* not words */, 'BHD_d' /* not words */, 'BHD_c' /* not words */, 'BHD_flung' /* not words */, 'BHD_left' /* not words */, 'BHD_was' /* not words */, 'BHD_swelled' /* not words */, 'wisp', 'ai.low'] } });   // (ai.low: a wisp that comes up to its height again out of an act)
+netFile({ makers: { BHD_warn: [() => BHD_warn, f => { BHD_warn = f; }], BHD_flipFx: [() => BHD_flipFx, f => { BHD_flipFx = f; }], BHD_bumpFx: [() => BHD_bumpFx, f => { BHD_bumpFx = f; }], BHD_splashFx: [() => BHD_splashFx, f => { BHD_splashFx = f; }], BHD_novaFx: [() => BHD_novaFx, f => { BHD_novaFx = f; }] }, local: { foe: ['BHD_hit' /* not words */, 'BHD_out' /* not words */, 'BHD_air' /* not words */, 'BHD_d' /* not words */, 'BHD_c' /* not words */, 'BHD_flung' /* not words */, 'BHD_left' /* not words */, 'BHD_was' /* not words */, 'BHD_swelled' /* not words */, 'wisp', 'ai.low'] } });   // (ai.low: a wisp that comes up to its height again out of an act)
 /* ---------- 7. nearly done for, in his hands, and thrown ---------- */
 /** what a beast wears in an act that another part has made (name; rows: by its body, as there), with the moves on: with them off it is as it was */
 function BHD_dress(name, rows) { const W = REG.foeActs[name].wear; for (const K in rows) { const was = W[K], own = rows[K]; W[K] = (m, u, a) => (BHD_is(m) ? own(m, u, a || m.act) : was ? was(m, u, a) : null); } }
@@ -489,14 +498,23 @@ EXE_moves('exeSnuff', [['reach', .2], ['strike', .07], ['recover', .34]], A => (
 def('finishers', 'snuff', { pair: 'exeSnuff', bodies: ['wisp'], quick: 1.25, clean: true, leaves: { wisp: 'pinched' }, sounds: [['hnd_clap', 1, .85], ['bhd_snuff', 1]], fits: (h, m, at) => (at.frozen ? null : { k: 6 }), wear: { wisp: (m, u) => ({ dim: .45 + .2 * Math.sin(ED.t * 30), gut: 1, pale: u > .22 && u < .4 ? .6 : 0 }) } });
 /** a hurled eye has come down (the act 'hurled', land: 23b-throw.js): on it rolls, through whoever is in its way, and is done for as it comes to rest. True: it is a ball now */
 function beastRolls(m, a) { const h = heroOf(a.thrower); if (!BHD_is(m) || m.kind !== 'eye' || !h || m.st.freeze || !(TUNE.throwEnds > 0) || !(TUNE.bowlHit > 0)) return false; const v = Math.hypot(m.vx, m.vy), way = Math.atan2(m.vy, m.vx); a.noHit = false; endFoeAct(m, 'ball' /* not words */); m.air = false; m.z = 0; const b = BHD_bowl(m, way, clamp(v * .8, 130, 210), h); if (b) b.last = true; return !!b; }
+/** the grip is the clock for this warning: how far the last third is spent, on the body itself (also on another player's copy) */
+function BHD_gripRing(m, a) {
+  const f = a.ring = FX.telegraph({ shape: 'circle', x: m.x, y: m.y, r: MON_BURST_R * m.scale, dur: .35 * TUNE.foeGrip, owner: m, follow: m }), step = f.update;
+  f.update = () => { f.t = f.dur * clamp(((m.MON_swell || 0) - .8) / .35, 0, 1); return m.act === a && step(0); };
+  sfxAt('monSwell', m, { vol: .6 });
+}
 /** a bloater held up: it swells the longer he has it, and at the end of his grip it goes off in his hands (THR_carry, 23b-throw.js, each step; k: the grip he has left, 1 to 0). True: it has */
 function beastSwells(m, h, k) {
   if (!BHD_is(m) || m.kind !== 'bloater') return false; const a = m.act, was = m.MON_swell || 0; m.MON_swell = clamp(1.15 - k, .15, 1.15); if (a && !a.end) a.end = () => { if (a.ring) a.ring.cancelled = true; if (m.alive) m.MON_swell = 0; };   // (this time in his hands is over: dropped it is calm again, and lifted anew it has a ring anew)
-  if (k < .35 && a && !a.ring) { a.ring = FX.telegraph({ shape: 'circle', x: m.x, y: m.y, r: MON_BURST_R * m.scale, dur: Math.max(.2, k * TUNE.foeGrip), owner: m, follow: m }); sfxAt('monSwell', m, { vol: .6 }); } if (Math.floor(was * 6) !== Math.floor(m.MON_swell * 6)) sfxAt('monSwell', m, { vol: .25, pitch: 1 + m.MON_swell });
+  if (k < .35 && a && !a.ring) BHD_gripRing(m, a); if (Math.floor(was * 6) !== Math.floor(m.MON_swell * 6)) sfxAt('monSwell', m, { vol: .25, pitch: 1 + m.MON_swell });
   if (k > 0 || ED.net === 'client') return false; m.MON_selfBurst = true; killUnit(m, { src: null, el: m.MON_bel, amount: 0, tags: ['burst'] }); return true;
 }
 /** drops off a slime that hangs over two hands (the act 'aloft': each copy by what it sees) */
-REG.foeActs.aloft.show = (dt, m) => { if (!BHD_is(m) || !m.blob || m.blob.o.feet || m.blob.o.wings || BHD_dice() > dt * 9) return; const c = BHD_colors(m); TRS_quiet(() => P.add({ kind: 'bit', x: m.x + BHD_pm(m.r), y: m.y + BHD_pm(m.r), z: m.z - 1, vz: -8, g: 300, max: .8, size: BHD_dice() < .4 ? 2 : 1, color: BHD_dice() < .5 ? c.base : c.lt })); };
+REG.foeActs.aloft.show = (dt, m, a) => {
+  if (!BHD_is(m) || !m.blob) return;
+  if (a.net && m.kind === 'bloater' && m.MON_swell > .8 && !a.ring) netMake(() => BHD_gripRing(m, a));
+  if (m.blob.o.feet || m.blob.o.wings || BHD_dice() > dt * 9) return; const c = BHD_colors(m); TRS_quiet(() => P.add({ kind: 'bit', x: m.x + BHD_pm(m.r), y: m.y + BHD_pm(m.r), z: m.z - 1, vz: -8, g: 300, max: .8, size: BHD_dice() < .4 ? 2 : 1, color: BHD_dice() < .5 ? c.base : c.lt })); };
 
 A.define('bhd_pfft', [{ wave: 'saw', freq: 290, to: 120, dur: 1.05, vol: .07, vib: [38, .3], hold: true }, { wave: 'square', freq: 150, to: 74, dur: 1.05, vol: .045, vib: [31, .34], hold: true }, { wave: 'noise', freq: 2600, to: 900, dur: 1.1, vol: .13, attack: .02, q: 1.3 }]);   // a bloater let go of: the air goes out of it
 A.define('bhd_snuff', [{ wave: 'noise', freq: 1900, to: 380, dur: .2, vol: .2, attack: .012, q: .8 }, { wave: 'sine', freq: 620, to: 190, dur: .22, vol: .07 }, { wave: 'triangle', freq: 1240, to: 520, dur: .14, vol: .03 }]);   // a flame blown out

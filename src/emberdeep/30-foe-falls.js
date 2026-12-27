@@ -102,8 +102,10 @@ function foeSent(m, hit) {
   else if (L0.ice && (FAL_throws(hit) || FAL_fells(hit, m.mass))) { if (m.vz > 0) m.z = Math.max(m.z, .5); else FAL_hop(m, .95); }   // (a statue that is struck so hard flies as it is)
   else { m.vx *= .3; m.vy *= .3; if (m.z < 2) { m.z = 0; m.vz = 0; } }   // (burnt, worn away, its strings cut, frozen where it stands)
 }
+/** a body with something left to do: no fading, and the oldest of the others goes in its stead when the floor is full */
+const corpseKept = m => RST_kept(m) || (!!m.MON_dying && !!m.lies && !!m.lies.way && !m.gone);
 /** how long it lies there (seconds): a person's body for TUNE.corpseTime, the lumps of one that lay in ice till they have melted, any other as its kind says */
-function corpseLife(m) { if (m.lies && m.lies.melts) return m.lies.broke + m.lies.melts; if (m.lies && m.lies.way) return TUNE.corpseTime; const own = m.arch.body === 'wisp' ? POP_T : m.arch.corpseT; return m.lies && !(own < .5 || own > 20) ? Math.max(own || DEAD_T, TUNE.corpseTime) : own || DEAD_T; }
+function corpseLife(m) { if (corpseKept(m)) return Infinity; if (m.lies && m.lies.melts) return m.lies.broke + m.lies.melts; if (m.lies && m.lies.way) return TUNE.corpseTime; const own = m.arch.body === 'wisp' ? POP_T : m.arch.corpseT; return m.lies && !(own < .5 || own > 20) ? Math.max(own || DEAD_T, TUNE.corpseTime) : own || DEAD_T; }
 /** what a slain body is told of its death L0 (m.lies, a hero's h.lies); air: it is in it */
 function FAL_words(L0, air) {
   if (L0.says) return L0.says();   // (somebody has it by the heels: 33a-at-rest.js)
@@ -272,7 +274,7 @@ function FAL_bonesStep(m, dt) {
       if (!hit) { const flat = Math.round(p.tip / Math.PI) * Math.PI; p.tip = approach(p.tip, flat, dt * 9); if (p.kind === 'skull') p.yaw += Math.hypot(p.vx, p.vy) * dt * .1; if (Math.hypot(p.vx, p.vy) < 3 && Math.abs(p.tip - flat) < .01) { p.vx = p.vy = p.wy = 0; p.vz = 0; p.lies = true; continue; } }
     } p.lies = false; on = true;
   }
-  let X = 0, Y = 0, n = 0; for (const p of L0.parts) if (!p.gone) { X += p.x; Y += p.y; n++; } if (n) { m.x = X / n; m.y = Y / n; }   // (its place goes with them: what is seen, and who walks through them, is asked of that)
+  let X = 0, Y = 0, n = 0; for (const p of L0.parts) if (!p.gone) { X += p.x; Y += p.y; n++; } if (n && !m.MON_dying) { m.x = X / n; m.y = Y / n; }   // (its place goes with them: what is seen, and who walks through them, is asked of that. A bloater's burst stays where it broke)
   if (!on) { L0.busy = false; L0.rest = true; L0.key = {}; }
 }
 /** the bones as they lie, or fly: one picture */

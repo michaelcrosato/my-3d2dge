@@ -401,7 +401,9 @@ const netField = (v, deep = 2) => typeof v === 'number' ? (isFinite(v) ? netR2(v
  *  (tools/hub-sim.mjs --purity finds what is missing) */
 const NET_BP = ['bp.crouch', 'bp.rear', 'bp.fang', 'bp.lunge', 'bp.hurt', 'bp.curl', 'bp.dash'], NET_WORM = ['hz', 'bstJaw', 'bstSway', 'bstWrithe', 'bstLift'];
 const NET_GIANT = ['HLD_n' /* not words */, 'BRD_b' /* not words */, 'BRD_n' /* not words */, 'BRD_x' /* not words */, 'BRD_h' /* not words */];   // (what every copy has to know of a boss that can be brought down: 35a-boss-rides.js)
-const NET_FOE = { wisp: ['ai.charge'], cinderking: NET_GIANT, boneking: NET_GIANT, colossus: NET_GIANT, fleshtitan: NET_GIANT, reaver: NET_GIANT, cultist: ['ai.rite.t', 'ai.rite.spots'], brute: ['sp.kind', 'sp.v', 'dazeK', 'HLD_n' /* not words */], duelist: ['sp.kind'], monk: ['sp.kind', 'openK'], bulwark: ['openK', 'SHD_off' /* not words */], imp: ['ai.cast.t'], crawler: NET_BP, webspinner: NET_BP, broodling: NET_BP, broodmother: NET_BP.concat(['bstLift'], NET_GIANT), burrower: NET_WORM, wyrm: NET_WORM.concat(NET_GIANT),
+const NET_FOE = {
+  bloater: { read: m => !MOV.off && m.MON_swell ? [netR2(m.MON_swell)] : [], put(m, v) { if (!MOV.off && !netMine(m)) m.MON_swell = netNum(v[0]); } },   // (his own grip is worked out here, as is the last swelling of one already slain)
+  wisp: ['ai.charge'], cinderking: NET_GIANT, boneking: NET_GIANT, colossus: NET_GIANT, fleshtitan: NET_GIANT, reaver: NET_GIANT, cultist: ['ai.rite.t', 'ai.rite.spots'], brute: ['sp.kind', 'sp.v', 'dazeK', 'HLD_n' /* not words */], duelist: ['sp.kind'], monk: ['sp.kind', 'openK'], bulwark: ['openK', 'SHD_off' /* not words */], imp: ['ai.cast.t'], crawler: NET_BP, webspinner: NET_BP, broodling: NET_BP, broodmother: NET_BP.concat(['bstLift'], NET_GIANT), burrower: NET_WORM, wyrm: NET_WORM.concat(NET_GIANT),
   eye: ['ai.beam.t', 'ai.beam.warm', 'ai.beam.reach', 'ai.beam.ang', 'ai.beam.x', 'ai.beam.y', 'bstLook', 'bstCharge'],
   warden: { read: m => { const W = m.ai.wd, q = W && W.mind; return W ? [W.rung ? 1 : 0, netR1(W.ring || 0), q.state, netR1(q.level)] : [null]; }, put(m, v) { if (v[0] === null || v[0] === undefined) return; const W = WDN_state(m); if (v[0] && !W.rung) W.rungAt = game.time; W.rung = !!v[0]; W.ring = netNum(v[1]); W.mind.state = v[2]; W.mind.level = netNum(v[3]); } } };
 const NET_STEP = { wisp: (m, dt) => { m.ai.t = (m.ai.t || 0) + dt; }, cinderking: (m, dt) => BOS_kingEmbers(m, dt) };
@@ -423,10 +425,10 @@ function netPose(m) {
   if (s.attack && s.attack.spec) (o || (o = {})).m = hubSpec(s.attack.spec);
   return o;
 }
-/** what a client needs to make a monster that came while the depth was played (the ones it was built with it has): its kind and place, and
- *  what spawnMonster was told or rolled */
 /** the number a monster's own look and its way of going are worked out from (m.ph: what each copy reckons by itself, 33a-beasts-by-hand.js): each copy rolls one, so one that is born in play has it from its number in the shared world */
 const netPh = id => E.hash2(id, 29) * TAU;
+/** what a client needs to make a monster that came while the depth was played (the ones it was built with it has): its kind and place, and
+ *  what spawnMonster was told or rolled */
 function netFoeBorn(m) {
   const d = { k: m.kind, x: netR1(m.x), y: netR1(m.y), l: m.level, h: m.maxHp, p: m.pal };
   if (m.el !== (m.arch.el || 'phys')) d.e = m.el; if (m.elite) { d.q = m.elite; d.n = m.name; } if (m.affixes.length) d.a = m.affixes; if (m.scale !== 1) d.s = m.scale; if (m.pack) d.g = m.pack; if (m.glow) d.w = m.glow;
@@ -439,7 +441,7 @@ function netFoeMake(id, d) {
   if (!d || !Object.hasOwn(REG.archetypes, d.k)) return null; if (Number.isInteger(d.v) && d.v > 0 && d.v < 1000 && proveBoss(d.v) !== d.b) return null;
   return netMake(() => hubSeeded('spawn:' + id, () => {
     const m = d.b && Object.hasOwn(REG.bosses, d.b) ? spawnBoss(d.b, netNum(d.x), netNum(d.y), {}) : spawnMonster(d.k, netNum(d.x), netNum(d.y), { level: d.l, el: d.e, elite: d.q || 0, name: d.n, affixes: Array.isArray(d.a) ? d.a : d.q ? [] : undefined, scale: d.s, pal: d.p && typeof d.p === 'object' ? d.p : undefined, instant: !!d.i });
-    if (!m) return null; m.ph = netPh(id);
+    if (!m) return null; if (!MOV.off) m.ph = netPh(id);
     if (m.boss) ED.boss = m; if (d.h > 0) m.hp = m.maxHp = d.h; if (d.g) m.pack = d.g; if (Array.isArray(d.w)) m.glow = d.w; m.NET_id = id; m.cool = 9;
     if (m.arch.netMade) m.arch.netMade(m, d.o); if (netNum(d.c) > 0 && !MOV.off) { netActPut(m, netActCode('rising', netNum(d.c)), 2 * netNum(d.c), 0); if (m.act) FAL_first(m, m.act); }   // (as it is first seen here too: 30-foe-falls.js)
     return m;
@@ -614,7 +616,7 @@ const NET = E.HubWorld.join(HUB, { game, places: true,
   kinds: {
     hero: { list: () => ED.heroes, id: h => h.pid, pack: netHeroPack, lerp: ['x', 'y', 'z', 'vx', 'vy', 'mp', 'lw', 'pt', 'fd', 'fl', 'dn', 'uk'], angles: ['f'], area: 'a', first: true, apply: (h, r, dt) => netHeroPut(h, r, dt), gone: (h, why) => netLeft(h, why) },
     vit: { list: () => ED.heroes, id: h => h.pid, pack: netVitPack, prio: () => 8, apply: (h, r, dt) => netVitPut(h, r, dt) },
-    foe: { list: () => ED.foes, pack: netFoePack, born: m => { m.NET_id = NET.idOf(m); m.ph = netPh(m.NET_id); return netFoeBorn(m); }, why: netFoeWhy, make: netFoeMake, apply: netFoePut, gone: netFoeGone, lerp: [0, 1, 2, 6, 14], angles: [3], area: 11, prio: netPrio,
+    foe: { list: () => ED.foes, pack: netFoePack, born: m => { m.NET_id = NET.idOf(m); if (!MOV.off) m.ph = netPh(m.NET_id); return netFoeBorn(m); }, why: netFoeWhy, make: netFoeMake, apply: netFoePut, gone: netFoeGone, lerp: [0, 1, 2, 6, 14], angles: [3], area: 11, prio: netPrio,
       held: m => !!m.exeBy && m.exeBy === netOwn() },
     thing: { list: netThings, skip: t => { const K = netThing(t); return !!(K && K.still); }, pack: t => { const K = netThing(t), v = K && K.read ? K.read(t) : 0; return K && K.lerp ? v : { s: v }; }, prio: () => 3, area: 2, lerp: [0, 1],   // (one that moves is its array, its place first; any other's state is under s, never slid between)
       born: t => { const K = netThing(t); return K && K.born ? { k: t.kind, d: K.born(t) } : null; }, make: (id, d) => { const K = d && Object.hasOwn(NET_THING, d.k) ? NET_THING[d.k] : null; return K && K.make ? netTold(() => netMake(() => K.make(d.d))) : null; },

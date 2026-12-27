@@ -20,6 +20,9 @@ for (const who of ['wanderer', 'codex', 'dan']) {
   P = again(); from(P, a, far); await G.step(2); await tap(G, h, 'walk'); await G.step(2); r = await goes(P, a, 22, (i, x, y) => G.push(h, x, y)); check(r.stir === null && r.d < 24 && h.RST_soft, `${who}: and by the key that has him creep`, [r, h.RST_soft]);
   h.speedMul = 1.6; P = again(); from(P, a, far); r = await goes(P, a, 22, (i, x, y) => G.push(h, x, y)); check(r.stir === null, `${who}: however quick his boots are`, r); h.speedMul = 1; h.RST_soft = false;
 
+  P = again(); from(P, a, far); h.speedMul = 1.5; I.lastDevice = 'gamepad'; r = await goes(P, a, 15, (i, x, y) => G.push(h, x * .5, y * .5)); await G.step(45);
+  check(!P.lvl && r.stir === null && r.d < 18, `${who}: even in quick boots half a stick is a walk, and no sound as he stops`, [r, P.lvl]); h.speedMul = 1; I.lastDevice = 'keyboard';
+
   // ---------- his steps ----------
   P = again(); from(P, a, Math.min(far, 120)); const S = ED.L.RST; let rings = 0, wide = 0; r = await goes(P, a, 14, (i, x, y) => { G.push(h, x, y); for (const q of S.rings) if (!q.seen) { q.seen = true; rings++; wide = Math.max(wide, q.r); } }); check(rings >= (who === 'codex' ? 1 : 2) && Math.abs(wide - R.loud(h)) < 40 && wide <= X.TUNE.restEar * R.RST.most, `${who}: each step of the run sends a ring, as wide as it is heard (${rings}, ${Math.round(wide)})`, [rings, wide]);
   P = again(); from(P, a, Math.min(far, 120)); S.rings.length = 0; rings = 0; const S2 = ED.L.RST; r = await goes(P, a, 40, (i, x, y) => { G.push(h, x * .5, y * .5); rings += S2.rings.length; }); check(rings === 0, `${who}: a walk sends none`, rings); { from(P, a, 60); G.push(h, .4, 0); await G.step(40); const s = h.rigState || {}; check(s.crouch || s.pose === 'crouch', `${who}: he goes low by them`, [s.crouch, s.pose]); G.push(h, 0, 0); }

@@ -27,6 +27,18 @@ for (const who of ['wanderer', 'codex', 'dan']) {
   for (const m of P.all) if (m.alive) X.dealDamage(m, { src: h, amount: 1e9, el: 'phys', kb: 0, ang: 0, tags: [] }); await G.step(2); check(P.all.every(m => !m.alive) && P.done, `${who}: they are gone`); if (P.fire.st === 1) { h.hp = h.maxHp * .4; check(P.fire.use.can(h, P.fire.use), `${who}: and it is his to rest by`); h.hp = h.maxHp; }
   P = lay('fire'); ED.drops.length = 0; R.wakes(P, P.all[0], h); await G.step(130); for (const m of P.all) X.dealDamage(m, { src: h, amount: 1e9, el: 'phys', kb: 0, ang: 0, tags: [] }); await G.step(2); check(P.all.every(m => !m.alive), `${who}: a pack that got on its feet is slain as any other`); check(P.woke !== undefined && P.done, `${who}: and it is known that it woke`);
 
+  // ---------- the first one up, even when the player changes how long that takes ----------
+  if (who === 'wanderer') {
+    const { restUp, restSpoils } = X.TUNE; X.TUNE.restSpoils = 1;
+    for (const [up, steps] of [[1, 60], [.2, 45], [5, 150]]) {
+      const Q = lay('fire', 'husk', 5); G.put(h, Q.x - 100, Q.y, 0); X.TUNE.restUp = up; R.wakes(Q, Q.all[0], h); await G.step(steps);
+      const rose = Q.all.some(m => !m.act || m.act.name !== 'startles'); for (const m of Q.all) X.dealDamage(m, { src: h, amount: 1e9, el: 'phys', kb: 0, ang: 0, tags: [] });
+      const tithe = ED.drops.filter(d => d.x === Q.x && d.y === Q.y && d.kind === 'item').length;
+      check(Q.done && tithe === (rose ? 0 : 1), `a pack slain ${steps} steps after it wakes, rising at ×${up}: ${rose ? 'one got up and it keeps its loot' : 'all were still rising and it pays once'}`, [rose, tithe]);
+    }
+    Object.assign(X.TUNE, { restUp, restSpoils });
+  }
+
   // ---------- a chest beside them ----------
   { const TR = G.page.window.__edTreasure, spot = P => { for (const d of [62, 72, 82]) for (let a = 0; a < 6.28; a += .25) { const x = P.x + Math.cos(a) * d, y = P.y + Math.sin(a) * d; if (TR.free(ED.L, x, y, 16) === true) return [x, y]; } return null; }, chest = async (what, side = 0) => { P = lay('beds'); for (const m of P.all) if (!R.sleeps(m)) m.alive = false; const at = spot(P), t = at && TR.put(at[0], at[1], what, .6); if (!t) return null; G.put(h, t.x + Math.cos(.6 + side) * 13, t.y + Math.sin(.6 + side) * 13, .6 + side + Math.PI); await G.step(20); return t; };
     let t = await chest('plain'); if (check(!!t, `${who}: a chest by a camp`)) { { const u = X.hands.useOf(h), d = ED.depth, says = n => { ED.depth = n; const w = u ? u.text(h) : ''; ED.depth = d; return /hold/i.test(w); }; check(!!u && says(3) && !says(1), `${who}: from the third depth on it says that its lid can be lifted`, u && u.text(h)); } await tap(G, h, 'interact', 150); check(t.st === 1 && P.st === 0, `${who}: held, it opens and nobody stirs`, [t.st, P.st, P.lvl]); check(ED.drops.length > 0, `${who}: and it pays as any`); 

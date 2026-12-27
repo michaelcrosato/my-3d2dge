@@ -23,4 +23,28 @@ for (const [name, blow] of Object.entries(BLOWS)) {
   check(on[0].filter(s => s.size).length > 8 && on[0].every((s, k) => [...s].every(a => on[1][k].has(a))) && /flipped/.test([...on[1][6]].join()) && /bowled/.test([...on[1][4]].join()), 'laid flat, turned over, bowled off: each is so on both', KINDS.map((k, i) => [k, [...on[0][i]], [...on[1][i]]])); await clear(); }
 { const off = []; for (let n = 0; n < 4; n++) { still(); const m = H.spawnMonster('bloater', x - 20 + 12 * n, y, { instant: true, level: 1 }); m.hp = m.maxHp = 100; m.arch = Object.assign(Object.create(m.arch), { ai: rest }); await go(800); still(); const q = there(m), at = [null, null], see = i => { const u = i ? q : m; if (u && u.gone && !at[i]) at[i] = [u.x, u.y]; }; A.after = () => see(0); B.after = () => see(1); m.hp = 1; hit(m, { amount: 5 }); await go(2600); A.after = B.after = null; off.push([m.lies && m.lies.way, at[0] && at[1] ? Math.round(Math.hypot(at[0][0] - at[1][0], at[0][1] - at[1][1])) : 'not gone on both']); await clear(); }
   check(off.every(([way, d]) => way === 'balloon' && d < 14), 'one let go by a cut goes round the room the same way on both, and bursts in the same place', off); }
+// The red ring has to follow the bloater on this copy, between the blow and its end, even when one comes over the wire before the other.
+for (const slain of [true, false]) {
+  still(); const m = H.spawnMonster('bloater', x - 12, y, { instant: true, level: 1 }); m.hp = m.maxHp = 100; m.arch = Object.assign(Object.create(m.arch), { ai: rest }); m.facing = Math.PI; await go(650);
+  const q = there(m); if (slain) m.hp = 1; else m.ai.swell = .25; hit(m, { amount: 5, kb: slain ? 50 : 90 });
+  let seen = 0, apart = 0, swell = 0; B.after = () => { if (!q || q.gone || !(slain ? q.lies && q.lies.way === 'balloon' : q.act && q.act.name === 'bowled')) return;
+    const f = C.ED.fx.find(f => f.kind === 'tele' && !f.cancelled); if (f) { seen++; apart = Math.max(apart, Math.hypot(q.x - f.x, q.y - f.y)); } swell = Math.max(swell, q.MON_swell || 0); };
+  await go(2300); B.after = null;
+  check(seen > 10 && apart < 7 && swell > .6, `a ${slain ? 'slain' : 'bowled'} bloater swells inside its own warning on the other copy`, [seen, apart, swell]); await clear();
+}
+{
+  still(); const m = H.spawnMonster('bloater', x - 12, y, { instant: true, level: 1 }); m.hp = 3; m.maxHp = 100; m.stunT = 60; m.reelT = H.game.time + 60; m.arch = Object.assign(Object.create(m.arch), { ai: rest }); m.facing = Math.PI;
+  for (const X of [H, C]) { X.TUNE.foeGrip = 2; for (const h of X.ED.heroes) { h.bot = h.act = null; h.x = x - (h.pid === h1.pid ? 34 : 62); h.y = y; h.vx = h.vy = h.aim = h.facing = 0; h.inv = 9; } }
+  await go(700); const q = there(m), keys = (down) => { A.copy.sync(); A.copy.page.key(down ? 'keydown' : 'keyup', 'KeyE'); };
+  keys(true); let seen = 0, peak = 0, swell = 0, held = 0, dupe = 0; B.after = () => {
+    if (q && q.act && q.act.name === 'aloft') held++;
+    const rings = C.ED.fx.filter(f => f.kind === 'tele' && f.owner === q && !f.cancelled);
+    if (rings.length > 1) dupe++; if (rings.length) { seen++; peak = Math.max(peak, rings[0].t / rings[0].dur); } swell = Math.max(swell, q && q.MON_swell || 0);
+  }; await go(4000); B.after = null; keys(false);
+  check(held > 90 && seen > 30 && !dupe && peak > .9 && swell > 1 && m.gone && q.gone, 'his friend sees the warning fill once as his grip runs out', [held, seen, dupe, peak, swell]); await clear();
+}
+{
+  H.MOV.off = C.MOV.off = true; const m = H.spawnMonster('bloater', x, y, { instant: true, level: 1 }), ph = m.ph; m.arch = Object.assign(Object.create(m.arch), { ai: rest }); await go(700);
+  check(there(m) && m.ph === ph, 'moves off leaves the phase the monster was born with alone', [ph, m.ph]); H.MOV.off = C.MOV.off = false;
+}
 const errs = R.cells.flatMap(c => R.errors(c)); check(!errs.length, 'no copy has an error', errs.slice(0, 3)); done();

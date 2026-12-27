@@ -87,6 +87,18 @@ const reels = (kind, dx = 24, dy = 0) => { const m = beast(kind, dx, dy); m.hp =
 { fresh(); h.inv = 1e9; const m = reels('bloater', 24), rings = () => ED.fx.filter(f => f.kind === 'tele' && f.owner === m && !f.cancelled).length, lift = async () => { m.hp = m.maxHp * .05; m.reelT = now() + 9; G.hold(h, 'interact', true); await G.until(() => m.act && m.act.name === 'aloft', 300); }; await G.step(10); await lift(); await G.until(() => rings() || !m.alive, 1200); const first = rings(), big = m.MON_swell; await G.step(6); G.hold(h, 'interact', false); h.dodges = 2; G.press(h, 'dodge'); await G.step(6); const left = [rings(), m.MON_swell, m.act && m.act.name]; await G.until(() => !h.act, 200); G.put(m, h.x + 20, h.y, Math.PI); h.facing = h.aim = 0; await G.step(4); await lift(); let again = 0; await G.until(() => { again = Math.max(again, rings()); return !m.alive; }, 1200); G.hold(h, 'interact', false); h.inv = 0;
   check(first === 1 && big > .7 && left[0] === 0 && !left[1] && again === 1 && !m.alive, 'dropped as its ring stands it is calm again, and the ring is gone; lifted anew it has one anew before it goes off', [first, big, left, again, m.alive]); }
 
+{
+  const speed = X.DIFF.foeSpeed, grip = TUNE.foeGrip; TUNE.foeGrip = 2;
+  for (const k of [.5, 2]) {
+    fresh(); h.inv = 9; X.DIFF.foeSpeed = k; const m = reels('bloater'); m.stunT = 60; await G.step(10); G.hold(h, 'interact'); await G.until(() => m.act && m.act.name === 'aloft', 200);
+    let last = 0, missing = 0, peak = 0;
+    await G.step(300, () => { if (!m.alive || !h.act) return false; const f = ED.fx.find(f => f.kind === 'tele' && f.owner === m && !f.cancelled), left = h.act.grip;
+      if (left > .02 && left < .33 && !f) missing++; if (f) { last = f.t / f.dur; peak = Math.max(peak, Math.abs(last - (1 - left / .35))); } });
+    G.hold(h, 'interact', false); check(m.MON_popped && !missing && last > .94 && peak < .03, `foe speed ×${k}: the warning fills with the last third of his grip`, [missing, last, peak]); h.inv = 0;
+  }
+  X.DIFF.foeSpeed = speed; TUNE.foeGrip = grip;
+}
+
 console.log('7. at the edge of a void');
 {
   const V = await game({ depth: 3, draw: 0 }), L = V.L, vh = V.h, pit = (a, b) => V.floor(a, b) === 'pit', VW = V.page.window; let at = null;
@@ -95,6 +107,8 @@ console.log('7. at the edge of a void');
   /** for how many steps m is about something on the void as if that were a floor; it lives, or not, after n */
   const over = async (m, n) => { let on = 0; await V.step(n, () => { vh.inv = 9; if (m.alive && m.act && pit(m.x, m.y) && m.z <= 1) on++; }); return on; };
   let m = await there('wisp', 40, { hp: 100 }); m.hp = 1; hits(m, { amount: 9, el: 'frost', kb: 30, tags: ['spell'] }); await V.step(200); check(!m.alive && m.gone && !V.ED.corpses.includes(m), 'a wisp that dies of frost over a void falls into it, and does not lie there on nothing', [m.lies.way, m.gone, m.z]);
+  m = await there('bloater', -2, { hp: 100 }); m.hp = 1; m.x = ex + dx * 40; m.y = ey + dy * 40; m.z = 15; hits(m, { amount: 9, el: 'frost', kb: 0, tags: ['spell'] }); await V.step(200);
+  check(m.gone && !m.MON_popped && !V.ED.fx.some(f => f.kind === 'area' || f.kind === 'tele'), 'over the void the ice and the warning fall away, and nothing bursts', [m.lies.way, m.lies.dark, m.MON_popped]);
   m = await there('eye', -20, { mind: true }); VW.__edFalls.foeFloor(m, { lie: 'back' }); await V.step(50); hits(m, { kb: 120 }); const ball = m.act && m.act.name; let on = await over(m, 300); check(ball === 'bowled' && on < 12 && m.alive && !m.act && m.z > 10, 'an eye booted over the edge does not roll on over the void: its wings have it again', [ball, on, m.act && m.act.name, m.z]);
   m = await there('eye', -34); m.hp = m.maxHp * .05; VW.__edThrow.fling(vh, m, { to: [ex - dx * 6, ey - dy * 6] }); on = await over(m, 400); check(on < 12 && !m.alive && !V.ED.corpses.includes(m), 'a thrown one that rolls over it is done for, and is the dark\'s', [on, m.alive, m.lies && m.lies.way]);
   m = await there('imp', -4, { hp: 100 }); m.kbT = 0; m.hp = 1; let jump = 0, x0 = m.x, y0 = m.y; hits(m, { amount: 5, el: 'venom', kb: 0, tags: ['dot'] }); await V.step(200, () => { jump = Math.max(jump, Math.hypot(m.x - x0, m.y - y0)); x0 = m.x; y0 = m.y; return !m.gone; }); check(jump < 3, 'nobody slain at the edge is set back on it in one step', [jump, m.lies.way, m.gone]);
@@ -107,4 +121,19 @@ console.log('8. with the moves off');
 { const O = await game({ depth: 1, search: '?moves=off', draw: 0 }), oh = O.h, [ox, oy] = O.open(5), oF = O.page.window.__edFoe; O.put(oh, ox, oy, 0); const bad = [];
   for (const kind of KINDS) { O.clear(); const m = O.foe(kind, ox + 26, oy, { roost: false, hp: 100 }); if (m.arch.flies) m.z = 14; await O.step(4); const w = oF.foeWears(m), J = m.blob && m.blob.J, wi = m.wisp; O.X.dealDamage(m, { src: oh, amount: 1, el: 'phys', kb: 260, ang: 0, tags: ['melee'] }); const act = m.act && m.act.name; m.hp = 1; O.X.dealDamage(m, { src: oh, amount: 5, el: 'phys', kb: 70, ang: 0, tags: ['melee'] }); if (J || wi || act || m.lies || w.eyes || w.sag) bad.push([kind, !!J, !!wi, act, m.lies]); if (kind !== 'bloater' && kind !== 'mireslime') { const n = await O.until(() => !O.ED.corpses.includes(m), 420); if (n < 0) bad.push([kind, 'lies on']); } }
   check(!bad.length && !O.X.MOV.applied, 'they die and are struck as they were', bad.slice(0, 5)); }
+
+console.log('9. the fuse and the body');
+for (const how of ['air', 'shattered', 'buried']) {
+  fresh(); h.inv = 9; const m = beast('bloater', 30, 0, { hp: 100 }), q = G.foe('husk', x + 46, y); m.hp = 1; if (how === 'air') m.z = 18; strike(m, HITS.frost, 5);
+  await G.step(5); if (how === 'buried') for (let i = 0; i < 164; i++) { const s = beast('slime', -72, 40); s.alive = false; s.deadT = 0; }
+  await G.until(() => m.deadT > .505, 60); if (how === 'shattered') W.__edFalls.foeShatter(m, { src: h, ang: 0, dmg: 1 });
+  const bits = !!m.lies.bones, early = !!m.MON_popped, hp = q.hp; await G.step(70); const pools = ED.fx.filter(f => f.kind === 'area' && f.el === 'frost').length;
+  check(bits === (how !== 'buried') && !early && m.MON_popped && m.gone && pools === 1 && hp > q.hp, `frozen, ${how}: one burst at the end of its fuse and one pool`, [bits, early, !!m.MON_popped, pools, hp - q.hp]); h.inv = 0;
+}
+for (const [hit, way] of [[HITS.great, 'ball'], [HITS.cut, 'balloon']]) {
+  fresh(); const m = beast('bloater', 30, 0, { hp: 100 }); m.hp = 1; strike(m, hit, 5); let roll = 0, ran = false, wane = 0, last = 0, jump = 0;
+  await G.step(65, () => { const J = m.blob.J; jump = Math.max(jump, Math.abs(J.roll - last)); last = J.roll; roll = Math.max(roll, Math.abs(J.roll)); if (J.run > 0 && J.eyes) ran = true; wane = Math.max(wane, J.wane); });
+  check(m.lies.way === way && roll > 1 && ran && jump < .3 && (way !== 'balloon' || wane > .05), `${way}: its feet turn over it as it swells`, [roll, ran, wane, jump]);
+}
+
 done();

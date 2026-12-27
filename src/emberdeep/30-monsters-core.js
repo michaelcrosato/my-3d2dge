@@ -412,12 +412,12 @@ function separate(list) {
 }
 const DEAD_T = 1.6, POP_T = .35;
 function updateCorpses(dt) {
-  const C = ED.corpses; while (C.length > (PERF.low ? 60 : 160)) C.shift();
+  const C = ED.corpses, cap = PERF.low ? 60 : 160; for (let i = 0; C.length > cap && i < C.length;) { if (corpseKept(C[i])) i++; else C.splice(i, 1); }
   for (let i = C.length - 1; i >= 0; i--) {
     const m = C[i]; m.deadT += dt; m.flash -= dt;
     if (m.deadT > corpseLife(m) || m.gone) { C.splice(i, 1); continue; }
     if (m.EXE_x && EXE_falls(m, dt)) continue;   // (a finisher's, on its way down: 23-executions.js)
-    if (m.lies && m.lies.way && !m.lies.bones) { beastLies(m, dt); continue; }   // (a beast, by its own way: 33a-beasts-by-hand.js)
+    if (m.lies && m.lies.way && (!m.lies.bones || m.MON_dying)) { beastLies(m, dt); continue; }   // (a beast, by its own way: 33a-beasts-by-hand.js)
     if (m.lies && m.lies.bones) { FAL_bonesStep(m, dt); continue; } if (m.lies && m.lies.still && !(m.vx || m.vy || m.z)) continue;   // (it lies there, and costs nothing: 30-foe-falls.js)
     const airborne = m.z > 0;
     if (!airborne) { const k = 480 * dt / (Math.hypot(m.vx, m.vy) || 1); m.vx = approach(m.vx, 0, Math.abs(m.vx) * k); m.vy = approach(m.vy, 0, Math.abs(m.vy) * k); }   // a body skids to a stop along its line
