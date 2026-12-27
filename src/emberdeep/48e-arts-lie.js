@@ -22,8 +22,14 @@ const ART_LIES = { charge: { depth: 1 }, guard: { depth: 3, lay: LIE_rock }, bat
 const LIE_left = d => Object.keys(ART_LIES).filter(id => ART_LIES[id].depth < d && REG.skills[id] && ED.heroes.some(h => !ART_knows(h, id)));
 /** where art id, which hero h does not know, is said to lie (the skills panel), and that it may be further down too, once he has been past its depth */
 function ART_says(h, id) {
-  const L0 = ED.L, d = (ART_LIES[id] || {}).depth, past = h && h.maxDepth > d;
-  if (LIE_open() && ED.mode === 'level' && L0 && L0.RMB && L0.RMB.rooms.some(q => q.page === 'reading' && q.art === id)) return TX('art.lies.here');
+  const L0 = ED.L, A = ART_LIES[id] || {}, d = A.depth, past = h && h.maxDepth > d;
+  if (LIE_open() && ED.mode === 'level' && L0) {
+    if (L0.RMB && L0.RMB.rooms.some(q => q.page === 'reading' && q.art === id)) return TX('art.lies.here');
+    if (L0.depth === d && !ART_knows(h, id)) {   // (a guest may join after a chest took the place of the book. A boss can still give it, and its light already counts)
+      const boss = ED.boss, coming = A.falls && ((boss && boss.alive && boss.bossDef.id === A.falls) || (L0.LIE || []).some(q => q.art === id));
+      if (!coming && !L0.things.some(t => t.kind === 'ART_tome' && t.art === id && !t.dead)) return TX('art.lies.again') + ' ' + REG.skills[id].art.lies;   // (the first book, hidden behind the wall, counts too)
+    }
+  }
   return REG.skills[id].art.lies + (past && LIE_open() && TUNE.madeRooms >= .5 ? ' ' + TX('art.lies.later') : '');
 }
 def('placers', 'arts', { dressed: true, place(L0, R) {
@@ -169,12 +175,14 @@ function LIE_run(L0, id) {
 }
 /** One answer to the first reading. The sentry may have been fought on the way in. Then a fresh one rises on that bank. Its first throw is at the reader, even with a friend on the nearer bank. */
 function LIE_answers(q, h) {
+  const shot = (x, y) => MON_throwRange(Math.hypot(x - h.x, y - h.y)) && ED.L.map.los(x, y, h.x, h.y);
   let m = q.watch;
-  if (!m || !m.alive || !ED.foes.includes(m) || Math.hypot(m.x - h.x, m.y - h.y) > 142 || !ED.L.map.los(m.x, m.y, h.x, h.y)) {
-    const spot = q.posts.find(([x, y]) => LIE_clear(ED.L, x, y, 7) && !standing().some(u => Math.hypot(u.x - x, u.y - y) < 18));
+  if (!m || !m.alive || !ED.foes.includes(m) || !shot(m.x, m.y)) {
+    const spot = q.posts.find(([x, y]) => shot(x, y) && botWalkable(ED.L, x, y) && LIE_clear(ED.L, x, y, 7) && !standing().some(u => Math.hypot(u.x - x, u.y - y) < 18)
+      && !ED.foes.some(f => f.alive && Math.hypot(f.x - x, f.y - y) < f.r + 7));
     if (!spot) return; const [x, y] = spot; m = q.watch = RMB_foe(ED.L, q, 'bonethrower' /* not words */, x, y, Math.atan2(h.y - y, h.x - x), null, ++spawnPack.n, { instant: false });
   }
-  if (m) { m.ai.aware = true; m.tgt = h; m.tgtT = game.time + 2; m.cool = Math.max(m.cool, 1); }
+  if (m) { m.ai.aware = true; m.ai.LIE_first = true; m.ai.losUntil = 0; m.tgt = h; m.tgtT = game.time + 2; m.cool = Math.max(m.cool, 1); }
 }
 /** The shapes in the ice come up one behind another. Nobody comes up under a friend, in a crystal or through a wall. */
 function LIE_rises(q, h) {

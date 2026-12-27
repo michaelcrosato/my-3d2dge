@@ -991,7 +991,9 @@ const PRG_TAGS = { melee: TX('skills.tag.melee'), attack: TX('skills.tag.attack'
  *  skillTagName('aoe'). A tag with no line shows as it is */
 function skillTagName(tag) { return PRG_TAGS[tag] || tag; }
 const PRG_KIND_ORDER = ['basic', 'core', 'mobility', 'ultimate', 'art'];
-const PRG_K = { sel: null, armed: null, slotRow: false, slotFocus: 0, scroll: 0, follow: false, rows: [], flash: [0, 0, 0, 0, 0, 0], fx: [], pulse: null, runeShow: null, press: null, maxS: 0, rowH: 20, dirty: false, hud: false };
+// One panel for the party, a choice of skill per reader. Otherwise a new art selected for one would open on the next player's page too.
+const PRG_picks = new WeakMap(), PRG_picker = () => MOV.off ? PRG_K : UI_hero() || PRG_K;
+const PRG_K = { get sel() { return PRG_picks.get(PRG_picker()) || null; }, set sel(id) { PRG_picks.set(PRG_picker(), id); }, armed: null, slotRow: false, slotFocus: 0, scroll: 0, follow: false, rows: [], flash: [0, 0, 0, 0, 0, 0], fx: [], pulse: null, runeShow: null, press: null, maxS: 0, rowH: 20, dirty: false, hud: false };
 /** the list rows: a header per kind, then its skills (by unlock level, then name). Works with any registered set */
 function PRG_skillRows() {
   const groups = {}; for (const id in REG.skills) { if (!skillAvailable(UI_hero(), REG.skills[id]) || (REG.skills[id].art && !ART_found(UI_hero(), id))) continue; const k = REG.skills[id].art ? 'art' : REG.skills[id].kind || 'core'; (groups[k] || (groups[k] = [])).push(id); }
@@ -1034,7 +1036,7 @@ function PRG_assign(h, i, id) {
   if (!id || !skillAvailable(h, REG.skills[id]) || !PRG_base(h, id)) { sfx('cancel', { vol: .5 }); return false; }
   const was = h.slots.indexOf(id); if (was === i) return true;
   if (was >= 0) { h.slots[was] = h.slots[i] || null; PRG_K.flash[was] = .5; }
-  h.slots[i] = id; if (h.ART_new) h.ART_new.slot = h.slots.indexOf(h.ART_new.id); PRG_K.flash[i] = .6; PRG_K.dirty = true; sfx('confirm', { vol: .6 });
+  h.slots[i] = id; ART_slot(h); PRG_K.flash[i] = .6; PRG_K.dirty = true; sfx('confirm', { vol: .6 });
   return true;
 }
 /* small pieces */
@@ -1103,7 +1105,7 @@ function PRG_skillsDraw(g, x, y, w, hh) {
   for (let i = 0; i < 6; i++) {
     const cx = sbx - 1 + i * SC + (i >= 2 ? 4 : 0), id = h.slots[i];   // (the slot's square; its box drawn in the middle of it)
     PRG_slotBox(g, h, i, cx + ((SC - 18 * ss - 2) >> 1) + 1, scy + ((SV - 18 * ss - 2) >> 1) + 1, K.armed === i, t, ss, kb ? skf[i] : null, krow[i] || 0);
-    hot(cx, scy, SC, SV, { click: () => { if (K.armed === i) K.armed = null; else { K.armed = i; if (id) K.sel = id; K.follow = true; } sfx('select', { vol: .5 }); }, rclick: () => { if (h.slots[i]) { h.slots[i] = null; K.dirty = true; sfx('cancel', { vol: .5 }); } },
+    hot(cx, scy, SC, SV, { click: () => { if (K.armed === i) K.armed = null; else { K.armed = i; if (id) K.sel = id; K.follow = true; } sfx('select', { vol: .5 }); }, rclick: () => { if (h.slots[i]) { h.slots[i] = null; if (!MOV.off) ART_slot(h); K.dirty = true; sfx('cancel', { vol: .5 }); } },
       tip: () => (id && REG.skills[id] ? skillTip(h, id) : [{ t: TX('skills.slot.empty', { slot: slotKey(i) }), c: '#9a90b0' }]).concat([{ t: '', sep: true }, { t: ctlDevice() === 'touch' ? (K.armed === i ? TX('skills.slot.armed.touch') : TX('skills.slot.touch')) : K.armed === i ? TX('skills.slot.armed.mouse') : TX('skills.slot.mouse'), c: '#c8c0d8' }]) });
   }
   // the list
@@ -1308,7 +1310,9 @@ function PRG_pageBody(g, h, id, dx, dy, dw, dh, t, o = {}) {
     if (tv || fN.length * dlN <= av) PRG_clip(fN, Math.floor(av / dlN)).forEach((l, i) => row(l, descY + UI_lh(10) + i * dlN));
     else PRG_clip(fT, Math.floor(av / dlT)).forEach((l, i) => row(l, descY + UI_lh(10) + i * dlT, { font: 'tiny' }));
   } else {
-    const lh = useN ? dlN : dlT, lines = dRoom < lh && E.lang.big ? [] : PRG_clip(useN ? dN : dT, Math.floor(dRoom / lh));   // (no room for a row where the letters are taller: the page's tooltip has it)
+    // On a phone on its side the cards are a thumb tall. The art's last line needs only its ink above the divider (ry - 4), with a pixel clear.
+    const lh = useN ? dlN : dlT, fits = !useN && S.art && beside && !MOV.off ? ry - 5 - descY + lh - E.font.height(1, { font: 'tiny' }) : dRoom;
+    const lines = fits < lh && E.lang.big ? [] : PRG_clip(useN ? dN : dT, Math.floor(fits / lh));   // (no room for a row where the letters are taller: the page's tooltip has it)
     lines.forEach((l, i) => { const [lx, lo] = UI_rtl(dx + 7, tw, useN ? undefined : { font: 'tiny' }); PRG_txt(g, l, lx, descY + i * lh, '#d8d0ec', lo); });   // (right to left from the page's right edge)
     if (lines.length < (useN ? dN : dT).length) hot(dx + 4, lines.length ? descY : iy, dw - 8, lines.length ? lines.length * lh : descY - iy, { tip: [{ t: S.name, c: GOLD }, { t: desc, c: '#e8e0f8' }] });
   }
@@ -1401,7 +1405,12 @@ function PRG_install() {
       open: () => PRG_open(UI_hero()), ring: PRG_deepRing, canSpend: () => PRG_canSpend(UI_hero()), labels: () => PRG_V.labels } });
   UI.def('skills', { title: CAPS(TX('skills.title')), w: W => Math.min(W - 8, 470), h: (W, H) => Math.min(H - 8, UI_tall() ? Math.max(290, Math.round(H * .78)) : 290),
     back() { const K = PRG_K; if (K.armed !== null || K.slotRow) { K.armed = null; K.slotRow = false; sfx('cancel', { vol: .4 }); return true; } return false; },   // (○: a slot waiting for its skill, then away)
-    open(d) { const K = PRG_K, h = UI_hero(); PRG_hideHud(true, K); K.slotRow = false; K.press = null; K.armed = d && d.slot !== undefined ? d.slot : null; if (h && K.armed !== null && h.slots[K.armed]) K.sel = h.slots[K.armed]; K.follow = true; K.dirty = false; },
+    open(d) {
+      const K = PRG_K, h = UI_hero(), n = h && h.ART_new; PRG_hideHud(true, K); K.slotRow = false; K.press = null; K.armed = d && d.slot !== undefined ? d.slot : null;
+      if (h && K.armed !== null && h.slots[K.armed]) K.sel = h.slots[K.armed];
+      else if (K.armed === null && n && n.choose) { n.choose = false; K.sel = n.id; K.pageS = 0; }
+      K.follow = true; K.dirty = false;
+    },
     close() { const K = PRG_K; PRG_hideHud(false, K); K.armed = null; K.press = null; if (K.dirty && typeof saveGame === 'function') saveGame(); K.dirty = false; },
     update: PRG_skillsUpdate, draw: PRG_skillsDraw,
     wheel(dir) { const K = PRG_K; if (K.pageR && K.pageMax > 0 && PRG_inR(UI.mouse, K.pageR)) K.pageS = clamp((K.pageS || 0) + Math.sign(dir) * 16, 0, K.pageMax); else if (K.listR && PRG_inR(UI.mouse, K.listR)) K.scroll += Math.sign(dir); },   // (over a page taller than its window: the page)

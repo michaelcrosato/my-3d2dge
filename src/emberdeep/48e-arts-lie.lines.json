@@ -1,9 +1,11 @@
 {
   "lines": {
+    "art.lies.again": "No copy this visit. Try this depth again.",
     "art.lies.later": "A copy may turn up in a side room deeper down.",
     "art.lies.here": "A copy lies on this floor. Seek the little room with three candles."
   },
   "notes": {
+    "art.lies.again": "Before the description of where to find an unread art, for someone who joined too late to find its book on this visit.",
     "art.lies.later": "In the Skills panel, under a skill that is not known yet, after the sentence that says where its book is said to be found: for a player who is deeper than that already. It lies in one of the small rooms of a deeper level now and then.",
     "art.lies.here": "In Skills for an unread art. On this particular visit, its book was placed in the side room with kneeling guards."
   }

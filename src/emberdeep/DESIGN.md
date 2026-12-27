@@ -515,7 +515,9 @@ The waystone remains reachable without crossing the new chamber.
 
 Every local player reads separately, including a guest whose companion already knows the art. The first reading rouses the watch or the rank once for the party. The book stays lit for the others.
 A loose item at the reader's feet can wait for the next tap, even with a full bag. A guest's small plate shows the new skill's own key above its slot until first use. Choosing a slot in Skills moves the sign with it.
-When everyone already knows an art, the rock and the ice have a chest instead. The King still drops his own chest.
+If all six slots are full, the next direct visit to Skills selects the newly learned art. An explicit choice on the skill bar still opens that slot. Each hero remembers a separate selection.
+The notice waits until the sign has cleared. Assigning the art dismisses just its notice. The guest's key follows it if its slot changes.
+When everyone already knows an art, the rock and the ice have a chest instead. If someone then joins who missed that book, the panel tells them to return. The King still drops his own chest.
 
 On later visits and past depth 15, the book of rooms can deal a `reading` room with kneeling guards. It holds one book missed by someone here at a shallower depth.
 The first planned visits keep their original rooms. With `madeRooms` at zero there are no extra copies, and the first four lessons keep their places.
@@ -523,14 +525,14 @@ Depth 10 reserves the Brood Mother's place in the table. An entry without a skil
 
 No new books in rounds, races, versus or worlds shared over 52in1. The ordinary autopilot never reads them. A show may use an art it has. With `?moves=off` the panel and levels keep their previous behaviour.
 
-`node tools/ed-hands-test.mjs arts-lie arts-first levels` checks the places, the second chances, the first use of each skill and the guest keys. `node tools/move-film.mjs arts-lie --seed 1` shows the approaches, reading, parry, embers, first swing and ride with all three heroes in all three views.
+`node tools/ed-hands-test.mjs arts-lie arts-first arts-panel arts-watch levels` checks the places, the second chances, the first use of each skill and the guest keys. `node tools/move-film.mjs arts-lie --seed 1` shows the approaches, reading, parry, embers, first swing and ride with all three heroes in all three views.
 
 ### Hands: rooms and gates
 
 Half of a depth's rooms lie off the way. From the third depth on one or two of what is there were laid out by hand (`48c-room-book.js`: the rooms, and where they stand; `48d-gates.js`: what shuts them); the headers are the manuals.
 
 - **A page of the book** is a room of `def('rooms')` with `book: { ... }`: how often it is dealt, what it needs of a place, how its mouth stands (`gate: 'up' | 'shut'`, `works: 'lever' | 'plate'`, `seal: true`), what is done once it is dug (`after`), or its own way into a depth (`lay`: the cage over a void, the ring in a boss's side vault).
-  The first visit of each planned depth has the ones `RMB_PLAN` names, so what most players see was chosen; later visits, and depths past the plan, are dealt. `madeRooms` says how many, 0 none. Nothing he needs is in one, the way to the waystone is as it was, and the bots go by.
+  The first visit of each planned depth has the ones `RMB_PLAN` names, so what most players see was chosen; later visits, and depths past the plan, are dealt. `madeRooms` limits the rooms in this book. At zero the separate placers for the first lessons still run. Nothing he needs is in one, the way to the waystone is as it was, and the bots go by.
   It is dug beside a hall, its mouth seen from the straight way if one can be, a few steps off it, with nothing tall before it. Its floor is paved (the tag `slabs`, `runner` for a cloth), so no chest, scene or camp of another part is laid in it.
 - **The stories:** `ring` (a prize in chains; gates down; `ringWaves` waves, a chain with each: each standing hero must still be inside at the strike. If one gets out the gate rises and the waves wait for everyone to return), `cell` and `gibbet` (somebody behind a grate or in a cage over the dark who waves: let out, a bow, coins and BUS `freed`; `thing.who` is which of them:
   a part that has them come home listens there), `vault` (behind a sealed door), `barracks` (asleep; quiet down the middle), `throne`, `idol` (and the boulder it held back: over foes too), `cellar` (and the thief in one of its casks), `library` (the whole map), `gap`, `smithy` (its fire: what his blade strikes burns, till the depth ends).

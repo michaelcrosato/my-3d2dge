@@ -196,8 +196,10 @@ BUS.on('step', e => { for (const m of ED.foes) if (m.MON_rise && m.alive) MON_ri
  * ============================================================================= */
 const MON_BONE = ['#efe8d4', '#d8cfb4', '#a89c80'];
 const MON_THROW = MON_spec('throw', { reach: 7.5, hold: .35, lean: .5 }, 3.2);
+const MON_throwRange = d => d < 150 && d > 26;   // (also the test of a post across the chasm: LIE_answers)
 def('ai', 'thrower', { update(m, dt) {
-  const h = AI.target(m), a = m.ai, dx = h.x - m.x, dy = h.y - m.y, d = Math.hypot(dx, dy) || 1, toH = Math.atan2(dy, dx);
+  const a = m.ai; if (a.LIE_first && (!m.tgt || !m.tgt.alive || m.tgt.dead || !ED.heroes.includes(m.tgt))) a.LIE_first = false;
+  const h = a.LIE_first ? m.tgt : AI.target(m), dx = h.x - m.x, dy = h.y - m.y, d = Math.hypot(dx, dy) || 1, toH = Math.atan2(dy, dx);
   if (!AI.aware(m, 170)) { AI.idle(m, dt); return; }
   m.cool -= dt; let mv = [0, 0];
   if (!m.atk && a.tel) { a.tel.cancelled = true; a.tel = null; }   // a hit broke the wind-up: the warning goes too
@@ -205,15 +207,16 @@ def('ai', 'thrower', { update(m, dt) {
     const A = m.atk;
     if (A) {
       if (A.phase === 'wind') AI.face(m, toH, dt, 4);
-      if (A.update(dt * statusSpeed(m)) === 'recover') { MON_javelin(m, h, { n: m.level >= 10 && Math.random() < .35 ? 3 : 1 }); a.tel = null; }   // let go at the end of the arc
+      if (A.update(dt * statusSpeed(m)) === 'recover') { if (a.LIE_first) a.LIE_first = false; MON_javelin(m, h, { n: m.level >= 10 && Math.random() < .35 ? 3 : 1 }); a.tel = null; }   // let go at the end of the arc
       if (!A.busy) { m.atk = null; m.cool = 2 + Math.random() * 1.4; a.strafe = Math.random() < .5 ? 1 : -1; }
     } else {
       const see = MON_los(m, h);
+      if (a.LIE_first && (!see || !MON_throwRange(d))) a.LIE_first = false;
       if (d < 58) mv = [-dx / d, -dy / d];                                        // too close: backpedal, still facing him
-      else if (d > 118 || !see) mv = AI.steer(m, h.x, h.y);
+      else if (d > 118 || !see) { if (!a.LIE_first) mv = AI.steer(m, h.x, h.y); }  // from the bank, throw once before taking the long way around the chasm
       else { const s = a.strafe || 1; mv = [-dy / d * s * .55, dx / d * s * .55]; }   // in range: circle
-      AI.face(m, (d < 118 && see) || m.cool < .3 ? toH : Math.atan2(mv[1], mv[0]), dt, 6);
-      if (m.cool <= 0 && see && d < 150 && d > 26 && Math.abs(E.angDiff(m.facing, toH)) < .5 && MON_rangedOk()) {
+      AI.face(m, a.LIE_first || (d < 118 && see) || m.cool < .3 ? toH : Math.atan2(mv[1], mv[0]), dt, 6);
+      if (m.cool <= 0 && see && MON_throwRange(d) && Math.abs(E.angDiff(m.facing, toH)) < .5 && MON_rangedOk()) {
         MON_rangedUsed(); m.atk = new E.Attack(MON_THROW); m.atk.start();
         a.tel = FX.telegraph({ shape: 'line', x: m.x, y: m.y, ang: toH, len: Math.min(d + 16, 160), w: 5, dur: MON_THROW.wind, owner: m, follow: m, followAng: true });
       }

@@ -309,7 +309,7 @@ The world itself: gravity (falling, lobbed shots, loot bounce), how far knocks p
 | **Shoulder Charge: how far** (Cracked walls and the charge) | Simple | 150 (40 to 320) | How far a Shoulder Charge runs if nothing stops it (world units; 16 = one tile). |
 | **Shoulder Charge: bowled over** (Cracked walls and the charge) | Simple | 1.2× (0× to 10×) | What it does to each monster it runs through, in blows of your weapon (half of it to the one it picks up). |
 | **Shoulder Charge: into the wall** (Cracked walls and the charge) | Simple | 3× (0× to 20×) | What it does to the monster it carries when that meets a wall, in blows of your weapon. Whoever stands there is thrown off his feet. |
-| **Rooms made by hand** (Rooms and gates) | Simple | 2 (0 to 5) | How many rooms off the way a depth has, from the third on, that somebody laid out by hand: a ring with a prize, a cell with somebody in it, a barracks asleep, a sealed vault. 0: none. |
+| **Rooms made by hand** (Rooms and gates) | Simple | 2 (0 to 5) | How many side rooms to try to place from depth 3 on, including cells, barracks and sealed vaults. At zero there are no such rooms or spare copies of books. The original books of the arts keep their places. |
 | **What they hold** (Rooms and gates) | Simple | 1× (0× to 6×) | How much gold and how many items the prizes of those rooms hold. |
 | **How hard a gate comes down** (Rooms and gates) | Simple | 4× (0× to 20×) | What an iron gate does to a monster that stands under it as it falls, in blows of your weapon. You are only pushed aside. |
 | **How long a windlass takes** (Rooms and gates) | Advanced | 1.6 s (0.3 s to 8 s) | How long you hold the use button at a windlass until what hangs from it is hauled in. Let go, it runs back slowly. |
