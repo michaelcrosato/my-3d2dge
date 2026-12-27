@@ -14,7 +14,8 @@
  *   swims: true     he is in deep water; arrives: true: he drops in; felled: true: he has been knocked off his feet
  *   frail: true     any blow ends it, however light (a held use, the raise: 17-hands.js); without it only a heavy one (heroReact); interrupt: false: not
  *                   even that, only one that knocks him off his feet
- *   slots: true     a slot's press goes to the action (it reads h.slotQ: a keg is thrown, he comes up from a lip), never to the skill
+ *   slots: true     a slot's press goes to the action (it reads h.slotQ: a keg is thrown, he comes up from a lip), never to the skill; outs(i): of one that
+ *                   another skill may go off out of (a guard, a shield ridden): slot i's does so now, true if it has
  *   use(h)          what the use button does in it: [the prompt's line, its word, the press (null: it is held)], or null: nothing now
  *   holds           what he has in his hands (a keg, a foe); aims(h): where it would go: [x, y]
  *   takes(hit, amt) what a blow on him meets first (a foe held up before a bone, a guard): what is left of amt for him, 0 for nothing
@@ -277,7 +278,7 @@ function heroAutoBasic(h, md, mlen) {
   const m = nearestEnemy('hero', h.x, h.y, reach + 30); if (!m || (m.team !== 'foe' && !PTY.vs) || Math.hypot(m.x - h.x, m.y - h.y) - (m.r || 0) > reach) return;
   if (mlen > .1 && md[0] * (m.x - h.x) + md[1] * (m.y - h.y) <= 0) return;
   if (h.act && !h.act.free && h.act.skill !== id) return;
-  const k = m.arch ? exeKind(h, m) : null; if ((m.arch && m.arch.takedown && !m.alarmed) || RST_still(m) || (k && Math.hypot(m.x - h.x, m.y - h.y) <= EXE.range[k] + (m.r || 0))) return;   // (one unaware of him, or reeling within USE's reach: a takedown or an execution is the player's)
+  const k = m.arch ? exeKind(h, m) : null; if ((m.arch && m.arch.takedown && !m.alarmed) || RST_still(m) || (k && (m.boss || Math.hypot(m.x - h.x, m.y - h.y) <= EXE.range[k] + (m.r || 0)))) return;   // (one unaware of him, or reeling within USE's reach: a takedown or an execution is the player's, as is a kneeling boss at any range)
   h.aim = angTo(h, m); useSlot(h, i, true);
 }
 function updateHero(h, dt, o = {}) {

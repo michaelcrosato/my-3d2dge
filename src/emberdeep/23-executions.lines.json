@@ -20,7 +20,7 @@
     "execution.prompt.silent": "A prompt over the screen's bottom, after the key or button that does it ([E] Take down the Skeleton): the hero can kill this monster in one silent blow from behind, before it has noticed the hero. {monster} is the monster's name as its kind, sometimes with a word before it (Skeleton, Hasted Skeleton).",
     "execution.prompt.silent_named": "As execution.prompt.silent, for a rare elite: {monster} is its own made-up name (Gorak the Hollow), with no article.",
     "execution.prompt.finish": "A prompt over the screen's bottom, after the key or button that does it ([E] Execute the Skeleton): a badly wounded monster reels, and the hero can leap on it and finish it in one blow. {monster} is the monster's name as its kind, sometimes with a word before it (Skeleton, Hasted Skeleton).",
-    "execution.prompt.finish_named": "As execution.prompt.finish, for a rare elite: {monster} is its own made-up name, with no article.",
+    "execution.prompt.finish_named": "As execution.prompt.finish, for a rare elite or a boss that kneels at its last: {monster} is its own name (Gorak the Hollow, The Cinder King), with no article put before it.",
     "execution.verb.silent": "The touch screen's Use button while a silent takedown is possible (execution.prompt.silent): a short order, on a small round button.",
     "execution.verb.finish": "The touch screen's Use button while an execution is possible (execution.prompt.finish): a short order, on a small round button.",
     "execution.silent": "Floats up over the hero in capitals as a monster falls to a silent takedown from behind (it died without a sound).",

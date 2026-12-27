@@ -25,6 +25,7 @@ for (const side of ['N', 'W']) {
   q.wall.st || R.struck(q.wall, { src: h, tags: ['aoe', 'blast'] }); await G.step(2); check(q.open && heard.some(e => e[0] === 'broke') && heard.some(e => e[0] === 'opened' && e[1] === 'blast' && e[2]), 'a blast brings its wall down, and it is told', heard);
   check(q.cells.every(c => walk(q, c)) && q.made.every(o => !o.hidden) && t.solid && t.hittable, 'then all of it is floor, and what it holds is there', q.cells.filter(c => !walk(q, c))); F.update(t.x + 14, t.y); const d = F.dir(h.x, h.y, t.x + 14, t.y); check(Math.hypot(d[0], d[1]) > .5, 'and the way leads in', d);
   let i = 0; for (; i < 260 && !X.hands.useOf(h); i++) { F.update(t.x, t.y); const go = Math.hypot(t.x - h.x, t.y - h.y) < 24 ? [t.x - h.x, t.y - h.y] : F.dir(h.x, h.y, t.x, t.y), l = Math.hypot(...go) || 1; G.push(h, go[0] / l, go[1] / l); await G.step(1); } G.push(h, 0, 0); await tap(G, h); await G.step(4); check(t.taken, `he walks in and takes what is there (${(i / 120).toFixed(1)} s)`, [i, h.x / T, h.y / T, t.x / T, t.y / T]);
+  const u = q.made.find(k => k.kind === 'TRS_break'); G.put(h, u.x - (side === 'N' ? 13 : 0), u.y - (side === 'N' ? 0 : 13), 0); h.bot.input.aimAt = [u.x, u.y]; await tap(G, h, 's0'); await G.step(50); check(u.dead && u.p.hidden, 'and the urn that stood hidden with it breaks at a blow, as any does', [!!u.dead, !!u.p.hidden]);
 }
 
 // ---------- what brings it down ----------

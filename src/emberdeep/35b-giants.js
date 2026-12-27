@@ -202,7 +202,7 @@ def('giants', 'broodmother', { end: true, low: .5,
   walled: () => 2,
   /** spent in the middle of a leap, or on her thread: she drops */
   moves(m, a, dt) { m.vx = m.vy = 0; if (a.drop === undefined) { a.drop = m.bstLift || 0; a.dropV = 0; } if (a.drop <= 0) return; a.dropV += 520 * dt; a.drop = Math.max(0, a.drop - a.dropV * dt); m.z = a.drop; if (!a.drop) { P.dust(m.x, m.y, 0, 22, { speed: 90, size: 2.2 }); sfxAt('boom', m, { vol: .6 }); shake(6); } },
-  wounded(m) { if (ED.net === 'client' || m.BRD_x >= 3) return; const q = BRD_onBody(m, -6, 0, 3); m.BRD_x = (m.BRD_x || 0) + 1; BRD_sac(q[0], q[1], q[2], m.BRD_x >= 3); },
+  wounded(m, n, p) { if (ED.net === 'client' || m.BRD_x >= 3) return; const q = BRD_onBody(m, -6, 0, 3); m.BRD_x = (m.BRD_x || 0) + 1; BRD_sac(q[0], q[1], q[2], m.BRD_x >= 3); if (m.BRD_x >= 3) BRD_breaks(m, p.h); },   // (the third is the end of it, though it came in another ride and she was never down: she lays no more)
   part: { gold: 8, x: 3, pattern: () => ['broodeggs'], off(m) { if (!(m.BRD_x >= 3)) { const q = BRD_onBody(m, -6, 0, 3); BRD_sac(q[0], q[1], q[2], true); } } },
   bare(m) { const R = m.body.rig, to = m.BRD_x >= 3 ? 0 : 1 - .24 * m.BRD_x; if (R.o.egg !== to) R.o.egg = approach(R.o.egg, to, .03); },
   top(m) { const q = BRD_onBody(m, .6, 0, 0); return [q[0], q[1], q[2] + 2.1 * (m.scale || 1)]; }, under: m => [[m.x, m.y, m.r + 18]] });
@@ -266,6 +266,8 @@ def('giants', 'wyrm', { burrows: true, end: true, low: .3, peak(m) { const q = m
   bare(m) { m.body.rig.o.horns = false; },
   top(m) { const q = m.body.rig.seg[2]; return [q.x, q.y, Math.max(0, q.z) + q.r * .92]; },
   under(m, a) { const R0 = BST_R0(m); return [0, 1, 2, 3, 4].map(k => [lerp(a.x0 || m.x, m.x, k / 4), lerp(a.y0 || m.y, m.y, k / 4), R0 + 7]).concat([[m.x + Math.cos(m.facing) * R0 * 1.4, m.y + Math.sin(m.facing) * R0 * 1.4, R0 + 6]]); } });
+/** its coils are things of the level, struck wherever they are out of the floor, and its own step says where that is (33-beasts.js BST_coils): it has none while somebody rides it or is in its jaws, and they stayed behind, so that a cut at the bare floor there hurt it, and one at the coil he saw did not */
+BUS.on('step', () => { for (const m of ED.foes) if (m.bstBoxes && m.act && m.act.placed) BST_coils(m); }, 'global');
 BRD_BITS.horn = { r: 3, snd: ['hnd_bones', .8], draw(G, X, Y, sc, S) { const bt = E.tones('#e0d0b4'), c = Math.cos(S.spin), n = Math.sin(S.spin) * .55, p = (k, b) => [X + (c * k - n * b) * sc, Y + (n * k + c * b * .55) * sc], a = p(-7, 0), b = p(0, 3), d = p(8, 0); px.line(G, a[0], a[1] + 1, b[0], b[1] + 1, '#1a1210', 4); px.line(G, b[0], b[1] + 1, d[0], d[1] + 1, '#1a1210', 3); px.line(G, a[0], a[1], b[0], b[1], bt.sh, 3); px.line(G, b[0], b[1], d[0], d[1], bt.base, 2); px.line(G, a[0], a[1] - 1, b[0], b[1] - 1, bt.lt, 1); } };
 /* ---- its jaws: up under him, out of the floor, in the colour of a hold; and he is in them, high over the floor, until he has torn himself out ---- */
 def('holds', 'jaws', { kind: 'jaws' /* not words */, reach: 24, bite: .25, blow: .5, after: 1.2, wind: 1.35, lock: .5,

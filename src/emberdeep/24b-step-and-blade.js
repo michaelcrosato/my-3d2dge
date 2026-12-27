@@ -484,8 +484,8 @@ function STB_dash(h, ctx) {
 
 /* ---------- the presses, and hero h's own step ---------- */
 /** a skill's press that waits (h.slotQ) and is one of these: the sweep he rises with, the dive, asked in updateHero before the skill itself. One made before he fell, or before the pad threw him, is not: it goes off as he
- *  lands, as ever. True: it is used up */
-function STB_press(h) { if (!STB_on(h) || (h.act && h.slotQ.at < h.act.since)) return false; if (STB_lies(h)) return STB_rise(h); if (STB_mayDive(h)) { const at = STB_diveAt(h); return !!at && STB_dive(h, at[0], at[1]); } return false; }
+ *  lands, as ever. Another device's player's is none here: his own copy says when he does one (the press that set him off on his shield had the host's hero of him dive). True: it is used up */
+function STB_press(h) { if (!STB_on(h) || (h.net && !h.bot) || (h.act && h.slotQ.at < h.act.since)) return false; if (STB_lies(h)) return STB_rise(h); if (STB_mayDive(h)) { const at = STB_diveAt(h); return !!at && STB_dive(h, at[0], at[1]); } return false; }
 /** his basic attack where it is none of the chain's (each basic skill's cast asks it first): the action, or null. How the third blow goes is STB_third's */
 function STB_basic(h, ctx) { const [how, m] = STB_picks(h, false, ctx.held); if (how) { STB_did(h, how); MOV.applied = true; } if (how === 'open' && m && m.alive) return STB_lunge(h, ctx, m); return how === 'run' ? STB_dash(h, ctx) : null; }
 /** each step of his (updateHero), by the world's clock: an opening goes by, as long as he sees it in slow motion too */

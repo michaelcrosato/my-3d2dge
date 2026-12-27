@@ -5,10 +5,10 @@
  *   WHAT IS IN ITS WAY: whoever weighs less than SRD.big is bowled over (TUNE.boardHit), each once, and thrown to his own side; a pot, a crate, a keg goes as under any blow. Whoever stands beside his way, within SRD.cut of it, gets a
  *     blow in passing (TUNE.boardCut). A Brute, a boss, a wall met squarely and a pillar buck him off: over he goes and is on his feet (SRD.buck); along a wall met at a slant he goes on, scraping.
  *   OVER A GAP: at the rim of a drop, of lava, or of a hole he flies off it, and comes down on the other side if there is floor that bears him no farther than SRD.gap ahead (seven tiles: a roll is good for four). If there
- *     is none he stamps it down and stands at the brink, and the shield goes over alone. It never ends in the void by itself.
+ *     is none he stamps it down and stands at the brink, and the shield goes over alone. It never ends in the void by itself. A roll or another skill pressed on the way over waits till he is down; his attack is the plunge from there.
  *   OFF IT: his attack pressed is a spring off it, high, and the blow that follows is the plunge (24b-step-and-blade.js STB_dive) at where he aims (a press that is one of a run of them does nothing: whoever hammers it stays on); any other skill goes off out of it, a roll is a roll. It waits for a press
  *     and never for a key kept down, for it carries him off.
- *   Two runes. Runaway: the shield does not go out when he leaves it but runs on alone, through whoever is there, and comes back to him. Ricochet: walls do not stop it: it comes off them as a ball does, and no slower (the stick that still points at the wall says nothing then, until it is let go or turned).
+ *   Two runes. Runaway: the shield does not go out when he leaves it but runs on alone, through whoever is there, and comes back to him. Ricochet: walls do not stop it: it comes off them as a ball does, and no slower, nor any faster (it dies out as ever; the stick that still points at the wall says nothing then, until it is let go or turned).
  * BODIES. The Wanderer wears the engine's word board (section 30), the shield under his feet. Codex lies flat on its own back board, shut, its mask on top and its quill for a rudder; Dan stands on the flats of his scythes. The
  * words: board, boardLean, boardLow; the shield's own flight is a picture of the world's (SRD_loose, one of NET_MAKERS).
  * TUNE: Physics & world, Arts you find. Private names start with SRD_. Its words are lines (28c-shield-ride.lines.json: skill.shieldride.*).
@@ -127,15 +127,15 @@ function SRD_cast(h, ctx) {
     meets(c, s) {
       const w = STB_met(h, ang), t = w.thing; if (t && t.kind === 'keg') { const dx = h.x - t.x, dy = h.y - t.y, l = Math.hypot(dx, dy) || 1, k = Math.sign(-s * dx + c * dy) || 1; h.x += -s * k * 3 + dx / l; h.y += c * k * 3 + dy / l; return true; } if (t && t.hittable && !met.has(t)) { met.add(t); hitThing(t, Object.assign(hit(t, TUNE.boardHit, { kb: 90, ang }), { tags: ['melee', 'charge'] })); if (t.dead || !t.solid) return true; } if (!w.wall && !t) return true;
       const W = w.wall ? w : null, nx = W ? W.nx : (h.x - t.x) / (Math.hypot(h.x - t.x, h.y - t.y) || 1), ny = W ? W.ny : (h.y - t.y) / (Math.hypot(h.x - t.x, h.y - t.y) || 1), into = -(c * nx + s * ny);
-      if (bounces && into > .25) { const k = 2 * into; ang = Math.atan2(s + k * ny, c + k * nx); lean = 0; v = Math.max(v, SRD.v0 * .8); if (this.t - turned > .08) { turned = this.t; { const S = MOV_stick(h); deaf = Math.hypot(S[0], S[1]) > .3 ? Math.atan2(S[1], S[0]) : null; } met.clear(); cut.clear(); sfxAt('hnd_blade_shield', h, { pitch: 1.1 }); P.sparks(h.x - nx * 6, h.y - ny * 6, 6, 16, Math.atan2(ny, nx), { color: '#ffb04a', hot: '#fff3cc' }); P.ring(h.x, h.y, 3, 18, ART_LIGHT, .2); shake(2.4); h.rig.kick(2); } h.x += nx * 1.5; h.y += ny * 1.5; return true; }
+      if (bounces && into > .25) { const k = 2 * into; ang = Math.atan2(s + k * ny, c + k * nx); lean = 0; if (this.t - turned > .08) { turned = this.t; { const S = MOV_stick(h); deaf = Math.hypot(S[0], S[1]) > .3 ? Math.atan2(S[1], S[0]) : null; } met.clear(); cut.clear(); sfxAt('hnd_blade_shield', h, { pitch: 1.1 }); P.sparks(h.x - nx * 6, h.y - ny * 6, 6, 16, Math.atan2(ny, nx), { color: '#ffb04a', hot: '#fff3cc' }); P.ring(h.x, h.y, 3, 18, ART_LIGHT, .2); shake(2.4); h.rig.kick(2); } h.x += nx * 1.5; h.y += ny * 1.5; return true; }
       if (into < .72) { const q = Math.atan2(nx, -ny), g = Math.cos(q) * c + Math.sin(q) * s >= 0 ? q : q + Math.PI; ang = E.approachAng(ang, g, .5); v *= .985; if ((scrape -= .016) <= 0) { scrape = .06; P.sparks(h.x - nx * 5, h.y - ny * 5, 8, 4, ang + Math.PI, { color: '#ffb04a', hot: '#fff3cc' }); sfxAt('hnd_blade_stone', h, { vol: .35, pitch: 1.2 }); } h.x += nx * .8; h.y += ny * .8; return true; }
       this.thrown(c, s, t ? 'thing' : 'wall'); return false;
     },
     /** off the rim, and over */
-    launches(c, s, d) { fly = { x0: h.x, y0: h.y, d, T: d / SRD.air, c, s, H: 9 + d * .13 }; to('fly'); this.collide = false; this.placed = true; h.inv = Math.max(h.inv, fly.T); lean = 0; sfxAt('hnd_whoosh', h, { pitch: .9 }); P.sparks(h.x, h.y, 2, 12, ang + Math.PI, { color: '#ffb04a', hot: '#fff3cc' }); P.dust(h.x, h.y, 0, 6, { speed: 50 }); },
+    launches(c, s, d) { fly = { x0: h.x, y0: h.y, d, T: d / SRD.air, c, s, H: 9 + d * .13 }; to('fly'); this.collide = this.cancel = false; this.placed = true; h.inv = Math.max(h.inv, fly.T); lean = 0; sfxAt('hnd_whoosh', h, { pitch: .9 }); P.sparks(h.x, h.y, 2, 12, ang + Math.PI, { color: '#ffb04a', hot: '#fff3cc' }); P.dust(h.x, h.y, 0, 6, { speed: 50 }); },
     flies(dt) {
       const u = Math.min(1, q / fly.T); MOV_hold(h); h.x = fly.x0 + fly.c * fly.d * u; h.y = fly.y0 + fly.s * fly.d * u; this.z = 2.3 + fly.H * 4 * u * (1 - u); this.rig = { board: true, off: 'GRD_shield' /* not words */, air: true, expr: 'shout' }; if (u < 1) return true;
-      this.collide = undefined; this.placed = false; this.z = 0; v = Math.max(v * .9, 190); to('ride'); lx = h.x; ly = h.y; want = 0; sfxAt('hnd_blade_shield', h, { vol: .7, pitch: .75 }); handsEvent('landed', { h, k: .6 }); SKM_dustRing(h.x, h.y, 10, 80); P.sparks(h.x, h.y, 2, 14, null, { color: '#ffb04a', hot: '#fff3cc' }); shake(3); h.rig.kick(-4); eachEnemy('hero', h.x, h.y, 18, w => { if (!w.boss && (w.mass || 1) < SRD.big) { met.add(w); const x = hit(w, TUNE.boardHit, { kb: 200, up: 90, ang: angTo(h, w) }); x.fells = true; dealDamage(w, x); } }); return true;
+      this.collide = undefined; this.placed = false; this.cancel = true; this.z = 0; v = Math.max(v * .9, 190); to('ride'); lx = h.x; ly = h.y; want = 0; sfxAt('hnd_blade_shield', h, { vol: .7, pitch: .75 }); handsEvent('landed', { h, k: .6 }); SKM_dustRing(h.x, h.y, 10, 80); P.sparks(h.x, h.y, 2, 14, null, { color: '#ffb04a', hot: '#fff3cc' }); shake(3); h.rig.kick(-4); eachEnemy('hero', h.x, h.y, 18, w => { if (!w.boss && (w.mass || 1) < SRD.big) { met.add(w); const x = hit(w, TUNE.boardHit, { kb: 200, up: 90, ang: angTo(h, w) }); x.fells = true; dealDamage(w, x); } }); return true;
     },
     /** nowhere to come down: he stamps it down at the brink and stands, and it goes over without him */
     stamps(c, s) { h.vx = h.vy = 0; STB_still(h); P.dust(h.x + c * 5, h.y + s * 5, 0, 9, { speed: 50 }); P.sparks(h.x + c * 5, h.y + s * 5, 2, 12, ang, { color: '#ffb04a', hot: '#fff3cc' }); sfxAt('hnd_blade_stone', h); shake(1.5); this.leaves(c, s, true); to('off'); this.rig = {}; },
@@ -151,16 +151,21 @@ function SRD_cast(h, ctx) {
     },
     /** a press while he rides: his attack springs him off it, high, into the plunge; another skill goes off out of it (on the host another device's by what that says it began) */
     pressed(p) {
-      const id = h.slots[p.i], S = id && REG.skills[id]; h.slotQ = null; if (!S || id === 'shieldride') return; const c = Math.cos(ang), s = Math.sin(ang);
+      const id = h.slots[p.i], S = id && REG.skills[id]; if (st === 'fly' && S && S.kind !== 'basic' && id !== 'shieldride') return; h.slotQ = null; if (!S || id === 'shieldride') return; const c = Math.cos(ang), s = Math.sin(ang);
       if (S.kind === 'basic') { if (st === 'off') { this.free = true; useSlot(h, p.i); return; } const run = this.t - hitAt < SRD.run; hitAt = this.t; if (run) return; if (st === 'fly') { const at = STB_diveAt(h); if (at && !h.net) { dives = true; this.leaves(c, s); STB_dive(h, at[0], at[1]); } return; } this.leaves(c, s); this.placed = false; to('spring'); sfxAt('hnd_heave', h, { pitch: h.character === 'codex' ? 1.5 : h.character === 'dan' ? .65 : 1.1 }); P.dust(h.x, h.y, 0, 8, { speed: 60 }); this.cancel = false; this.collide = true; return; }
-      if (h.net || h.cds[id] > 0 || h.ember < skillCost(h, S) || st === 'fly') return; this.free = true; const z = this.z; this.z = 0; this.leaves(c, s); if (!useSlot(h, p.i)) { this.z = z; this.free = st === 'off'; left = false; }
+      if (h.net || h.cds[id] > 0 || h.ember < skillCost(h, S)) return; this.outs(p.i);
     },
+    /** slot i's skill goes off out of it: true, it has (on the host another device's player's, as his own copy says it began: 98-net.js netDone). As it begins this ends, and the shield is let go of there: one that would not begin
+     *  sent Runaway's off for nothing, again and again */
+    outs(i) { if (st === 'fly' || st === 'buck' || st === 'spring') return false; const z = this.z; this.free = true; this.z = 0; if (useSlot(h, i)) return true; this.z = z; this.free = st === 'off'; return false; },
     springs(dt) {
       const u = Math.min(1, q / SRD.spring), c = Math.cos(ang), s = Math.sin(ang); this.z = 28 * E.ease.outQuad(u); STB_go(h, c, s, STB_free(h, c, s, 120 * dt), dt); this.rig = { air: true, expr: 'shout' }; if (u < 1) return true;
       if (h.net && ED.net === 'host') return q < SRD.spring + .5;   // (his own copy says where: 98-net.js, stb_dive)
       const at = STB_diveAt(h) || (STB_floor(h, h.x, h.y) ? [h.x, h.y] : null); if (at && STB_dive(h, at[0], at[1])) return true; this.cancel = true; to('off'); this.z = 0; return true;
     },
-    end() { this.collide = undefined; if (st === 'fly' && fly && h.act === this) { h.x = fly.x0 + fly.c * fly.d; h.y = fly.y0 + fly.s * fly.d; } if (!left && st !== 'hop' && !h.dead) this.leaves(Math.cos(ang), Math.sin(ang)); } });
+    end() {   // (done: he dives from where he is on his way over: STB_dive)
+      this.collide = undefined; if (st === 'fly' && fly && h.act === this && !this.done) { h.x = fly.x0 + fly.c * fly.d; h.y = fly.y0 + fly.s * fly.d; } if (!left && st !== 'hop' && !h.dead) this.leaves(Math.cos(ang), Math.sin(ang));
+    } });
   Object.defineProperties(act, { st: { get: () => st }, far: { get: () => gone }, v: { get: () => v } });
   sfx('skmDash', { pitch: 1.1 }); sfxAt('hnd_whoosh', h, { vol: .6 }); P.dust(h.x, h.y, 0, 7, { speed: 50 }); h.rig.kick(2); return act;
 }

@@ -10,11 +10,11 @@
  * 2. UP ON IT it is a ride like the Brute's (the row's mount, in def('mounts') by the boss's id as it is made), and TUNE.bossStabs wounds bring it down: a stab is one, and so is a wall it is run into (walled(m, p) says how many) and a vent that goes off under it.
  *    Off it by his own leap costs him nothing; what throwing him is worth to it is the row's (threw). One boss, one rider: its lashes go through its own as the Brute's do.
  * 3. DOWN (BRD_topples, the act 'toppled'): it reels, goes over, the longest way there is room for (BRD_way), and comes down on whoever lies there (TUNE.bossCrush), and that costs it a share of its own life (TUNE.bossFall); Exposed, for TUNE.bossDown seconds it lies, he on top of it (BRD_atop): his attack, pressed or held, goes down
- *    into it (TUNE.bossHew); a roll, the use button or any other skill takes him off it, and so does it, as it gets up. The first time something comes off it for good (part), with gold in it, and what it did with that it does no more: a pattern is gone from
+ *    into it (TUNE.bossHew); a roll, the use button (not a press that is one of a run) or any other skill takes him off it, and so does it, as it gets up. The first time something comes off it for good (part), with gold in it, and what it did with that it does no more: a pattern is gone from
  *    its list (BRD_can), but never so many that a phase has fewer than two.
  * 4. ITS LAST. What would kill it does not, if a hero is near enough (BRD_stays, asked by killUnit): it goes down on both its knees at 1 life (the act 'last', TUNE.bossLast seconds). For BRD_K.grace no blow reaches it; then any does, and if nobody strikes it, it dies as it
  *    kneels. The use button, or his attack pressed anew (BRD_strikes: a key that is only held down carries him nowhere), is the last blow: a finisher of this boss's own (23-executions.js; 35b-giants.js has them), with the slow motion of a boss's fall, and what was in it goes up out of
- *    it once he is off it. Slain while he is up on it, or on top of it, it is his to give from there, at once: m.BRD.from says whence ('ride', 'atop', null: the floor), and there is a finisher for each.
+ *    it once he is off it. Slain while he is up on it, or on top of it, it is his to give from there, at once. Whoever was giving it gone before it has landed (slain, out of the game, home through a portal), it kneels again. m.BRD.from says whence ('ride', 'atop', null: the floor), and there is a finisher for each.
  *
  * 5. A ROW: def('giants', a boss's id or the body it wears, { ... }), all of it optional but mount:
  *      mount      the row of def('mounts'), what is not the Brute's: { onto, seat(m), pace, turn, first, every, k, heave, swerve, swing, reach, half, crash, brink, rests }. Its open and its stab are filled in
@@ -67,7 +67,7 @@ const BRD_meets = (m, amt) => { const at = BRD_next(m); return at !== null && m.
 /** its life is down to its next phase: is it to be spent first? True: the phase waits (35-bosses-core.js bossPhase asks, each step) */
 function BRD_first(m) {
   const B = m.BRD; if (!B) return false; if ((BRD_busy(m) || (m.act && m.act.name === 'hugs')) && BRD_on()) return true;   // (nor does it let go of whom it has in its jaws for that)
-  if (BRD_next(m) === null || (m.untargetable && !BRD_row(m).burrows)) return false; B.had = m.phase + 1; return BRD_spends(m);
+  if (BRD_next(m) === null) return false; if (m.untargetable && !BRD_row(m).burrows) return true; B.had = m.phase + 1; return BRD_spends(m);   // (blinked away as a burn takes it there: as it is back)
 }
 /** has it only just been down: whatever phases it has gone past by now come as one (bossPhase) */
 const BRD_leaps = m => !!m.BRD && ED.t < m.BRD.still;
@@ -88,6 +88,8 @@ function BRD_spends(m) {
 }
 /** its moment is over, whatever came of it: it stands as firm as ever, and for a while nothing shakes it */
 function BRD_over(m) { const B = m.BRD; if (!B) return; B.still = ED.t + (B.up ? BRD_K.steady : BRD_K.passed); B.up = null; m.BRD_b = 1; m.BRD_h = 0; m.patT = Math.max(.3, Math.min(m.patT || 0, .6)); }
+/** the place is left, and the world's clock begins anew in the next (ED.t): a boss that is kept for him behind a portal goes on from what was left to it. (As those moments were, it stood firm for minutes after a walk to town: no knee, and no end of a phase that a blow stopped at) */
+BUS.on('levelEnd', () => { for (const m of ED.foes) if (m.BRD) { m.BRD.still -= ED.t; m.BRD.struck -= ED.t; } }, 'global');
 /** a boss whose body its act has to move (the Wyrm's neck): its row's moves(m, a, dt), each step */
 function BRD_moves(dt, m, a) { const G = BRD_row(m); if (G && G.moves) G.moves(m, a, dt); }
 /** how much of its height it has in one of these acts (foeStands, 30-foe-falls.js): on its knees, at its last, and as it lies. And, of a body that is no person's, how high the top of it is just now (foeCrown, 30-monsters-core.js: the signs hang there) */
@@ -130,11 +132,11 @@ function BRD_way(m, a) {
 function BRD_topples(p, way = BRD_way(p.m, p.m.facing)) {
   const { h, m } = p, at = [h.x, h.y, h.z]; if (ED.net === 'client') netDid('BRD_topples' /* not words */, h, way, [p.off || 'on' /* not words */, NET.idOf(m), netR1(m.x), netR1(m.y), netR2(p.way), netR2(way)]); HLD_ends(p, 'felled' /* not words */); h.x = at[0]; h.y = at[1]; h.z = at[2];
   const Q = { kind: 'atop' /* not words */, h, m, his: true, over: null, act: null, its: null, far: p.far }, a = foeAct(m, { name: 'toppled', by: h, pair: Q, way, s: 0, rig: {} }); if (!a) return; Q.its = a; m.BRD_h = 0; BRD_atop(Q, at); handsEvent('toppled', { m, by: h });
-  if (!m.BRD.broke && ED.net !== 'client') { m.BRD.broke = true; BRD_breaks(m, h); }
+  BRD_breaks(m, h);
 }
-/** what comes off it as it goes down, the first time: G.part { off(m, h): the picture of it, pattern: what it can no longer do, gold: how much it leaves } */
+/** what comes off it as it goes down, once (or before that, where stabs alone have it off: the Brood Mother's sac): G.part { off(m, h): the picture of it, pattern: what it can no longer do, gold: how much it leaves } */
 function BRD_breaks(m, h) {
-  const G = BRD_row(m), S = G.part; if (!S) return; if (S.off) S.off(m, h); m.BRD_x = S.x || 1; m.BRD.lost = BRD_loses(m, S.pattern ? S.pattern(m) : []);
+  const G = BRD_row(m), S = G.part; if (!S || m.BRD.broke || ED.net === 'client') return; m.BRD.broke = true; if (S.off) S.off(m, h); m.BRD_x = S.x || 1; m.BRD.lost = BRD_loses(m, S.pattern ? S.pattern(m) : []);
   if (!m.noLoot && S.gold) for (let i = 0; i < 5; i++) { const a = m.facing + (Math.random() - .5) * 2.4, sp = 40 + Math.random() * 50; dropLoot('gold', m.x + Math.cos(m.facing) * 20, m.y + Math.sin(m.facing) * 20, { n: Math.max(1, Math.round(S.gold * TUNE.bossSpoils * SCALE.gold(ED.depth || 1) * (.8 + .4 * Math.random()))), z: 30, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, vz: 120 + Math.random() * 60 }, h); }
 }
 /** of the patterns ids, the first that boss m has and can spare: every phase of it keeps two */
@@ -157,7 +159,7 @@ def('foeActs', 'toppled', { rank: 5, noMind: true, noPush: true, noFall: true, n
     crawler(m, u) { const [r, g, l, up] = BRD_parts(u), t = game.time * 9 + m.ph; return up > 0 ? { flip: 1 - up, kick: up < .4 ? 1 : 0, hurt: 1, fang: 1 } : g > 0 ? { flip: E.ease.inOut(g), kick: g > .2 ? 1 : 0, hurt: 1, fang: .6 + .4 * Math.sin(t) } : { rear: r, hurt: 1, fang: 1 }; }, worm: (m, u) => BRD_wormSays(m, 'toppled', u) } });
 /** it comes down, on whoever lies in the length of it */
 function BRD_lands(m, a) {
-  if (ED.net === 'client') return; const G = BRD_row(m), S = (m.rig && m.rig.o.size) || m.scale || 1, c = Math.cos(m.facing), s = Math.sin(m.facing), h = (a.pair && a.pair.h) || heroOf(m.hitBy), set = new Set([m]); if (!h) return;
+  if (ED.net === 'client') return; const G = BRD_row(m), S = (m.rig && m.rig.o.size) || m.scale || 1, c = Math.cos(m.facing), s = Math.sin(m.facing), h = (a.pair && a.pair.h) || heroOf(m.hitBy), set = new Set([m].concat(m.bstBoxes || [])); if (!h) return;
   const under = G.under ? G.under(m, a) : [0, 1, 2, 3, 4].map(k => [m.x + c * k * 6 * S, m.y + s * k * 6 * S, 7 * S]); for (const [x, y, r] of under) hitCircle('hero', x, y, r, u => (u.boss ? null : Object.assign(heroHit(h, TUNE.bossCrush, { el: 'phys', tags: ['aoe', 'body'] }), { kb: 190, up: 60, ang: Math.atan2(u.y - m.y, u.x - m.x) })), set);
   if (TUNE.bossFall > 0 && m.alive) dealDamage(m, { src: h, amount: m.maxHp * TUNE.bossFall, el: 'phys', kb: 0, crit: false, var: 0, tags: ['body', 'ride' /* not words */] }); if (m.alive) applyStatus(m, 'vuln', 0, h);   // (all of its own weight)
 }
@@ -168,16 +170,16 @@ function BRD_back(m, k) { const R = m.rig, J = R && R.J, G = BRD_row(m); if (!J 
 const BRD_STAB = .4;   // (how long one of his blows takes, down on it)
 /** hero Q.h on boss Q.m, from where he sat (at) down to the floor on its back, and there for as long as it lies: he stabs down into it, held down or pressed; a roll, the use button or another skill takes him off it, and so does it, as it gets up */
 function BRD_atop(Q, at) {
-  const { h, m } = Q, me = { shaken: false, gone: false }; let st = -1, struck = false, off = null;
+  const { h, m } = Q, me = { shaken: false, gone: false }; let st = -1, struck = false, off = null, pressed = 0;
   const act = Q.act = startAction(h, Object.assign({}, HLD_ACT, { name: 'BRD_atop' /* not words */, tall: !!m.rig, pair: Q, holds: m, BRD: me, face: m.facing, z: at[2], rig: { air: true }, t: 0,
-    use: () => ['{key:interact} ' + TX('holds.prompt.leap'), TX('holds.verb.leap'), () => { off = 'leap' /* not words */; }],
+    use: () => ['{key:interact} ' + TX('holds.prompt.leap'), TX('holds.verb.leap'), () => { if (act.t - pressed >= HLD_K.again) off = 'leap' /* not words */; pressed = act.t; }],   // (not a press that is one of a run: HLD_used, 34a-holds.js. Whoever hammers the key was off it the moment it lay)
     takes: (hit, amt) => ((hit.tags || []).includes('proj') ? amt * .5 : 0),
     update(dt) {
       this.t += dt; h.inv = Math.max(h.inv, .05); const a = Q.its; if (!a || m.act !== a || me.gone || me.shaken || !ED.foes.includes(m)) { BRD_hops(Q, null); return h.act !== this; }
       const [r, g] = BRD_parts(a.u), G = BRD_row(m), beast = !m.rig, N = beast ? G.mount.seat(m) : (q => [q.x, q.y, q.z])(E.backOf(m, 'neck' /* not words */)), B = BRD_back(m, .8), e = E.ease.inOut(clamp(g * 1.15, 0, 1)), z = lerp(N[2] - 9, B[2], e) + (beast ? 24 * Math.sin(Math.PI * e) : 0); h.x = lerp(N[0], B[0], e); h.y = lerp(N[1], B[1], e); this.z = h.z = Math.max(0, z); this.face = h.facing = m.facing; this.over = 40;   // (it goes over on its back under him: he goes over it, and comes down on its belly)
       if (g < 1) { this.rig = g > .1 ? { balance: 1, crouch: g > .55, expr: 'shout' } : { seizing: 'neck', seat: 10.3, astride: true, fights: true, gripLeft: .3, wrench: 1, buck: .5 * r, buckDir: 0, expr: 'shout' }; h.slotQ = null; h.dodgeQ = 0; return true; }
       const I = heroInput(h), basic = h.slotQ && BRD_basic(h, h.slotQ.i), down = SLOT_ACTS.some((q, i) => BRD_basic(h, i) && I.down(q)) || (h.bot && !h.bot.manual); if (!this.landed) { this.landed = true; if (h.rig.kick) h.rig.kick(-4); handsEvent('landed', { h, k: .8 }); st = -.12; }
-      if (Q.far) h.slotQ = null; else if (off || h.dodgeQ > 0) { BRD_hops(Q, MOV_stick(h)); return h.act !== this; }   // (far: another device's player's own copy says what he does there)
+      if (Q.far) h.slotQ = null; else if (off || h.dodgeQ > 0 || (h.dodges <= 0 && I.pressed('dodge'))) { h.dodgeQ = 0; I.consume('dodge'); BRD_hops(Q, MOV_stick(h)); return h.act !== this; }   // (far: another device's player's own copy says what he does there. His roll as off its back, HLD_asks: with none left too, and the press is spent on this: kept, it was a second one, and cost him it)
       else if (h.slotQ && !basic) { const i = h.slotQ.i; h.slotQ = null; BRD_hops(Q, null, true); useSlot(h, i); return h.act !== this; }
       if (st >= 0 || (!Q.far && (basic || down))) { h.slotQ = null; if (st < 0) { st = Math.max(st, 0); struck = false; } }
       if (st < 0) { st = Math.min(0, st + dt) || -1e-9; this.rig = { pair: 'pin' /* not words */, pairU: .19, expr: 'angry' }; if (st > -.001) st = -1e-9; return true; }
@@ -243,6 +245,7 @@ BUS.on('step', ({ dt }) => {
   for (const m of ED.foes) {
     const B = m.boss && m.BRD, G = B && BRD_row(m); if (!G || !m.alive) continue; const p = m.act && m.act.pair, up = p && p.kind === 'ride' /* not words */ && !p.over ? p : null;
     if (B.due) { const Q = BRD_pairOf(B.due.h, m); if (m.exeBy) B.due = null; else if (!Q) { B.due = null; BRD_atLast(m); } else if (!Q.far) { exeStart(Q.h, m, 'finish'); continue; } else if ((B.wait -= dt) < 0) { B.due = null; BRD_atLast(m); } if (!m.alive) continue; }   // (its life is gone, and he is up on it: the last blow is his. Another device's player begins it himself, or, if he does not, it throws him and kneels)
+    if (B.last && !B.due && !m.exeBy && !BRD_busy(m)) { m.reelT = 0; BRD_atLast(m); continue; }   // (whoever was giving it its last blow is gone before it landed, slain by a burn or out of the game, or the place was left meanwhile: it does not get up from that and fight on with its one life, it kneels again)
     if (ED.net === 'client' && m.hp <= 1 && p && !p.far && p.h === netOwn() && BRD_pairOf(p.h, m) && !(up && up.E0.phase !== 'on')) { exeStart(p.h, m, 'finish'); continue; }
     const lit = !m.act ? 1 : m.act.name === 'ridden' ? m.BRD_h : m.act.name === 'toppled' ? clamp((m.act.u - .72) / .2, 0, 1) : BRD_ACTS[m.act.name] ? (m.act.name === 'spent' ? clamp((m.act.u - .8) / .2, 0, 1) : 0) : 1; m.BRD_f = approach(m.BRD_f === undefined ? 1 : m.BRD_f, lit, dt * (lit < (m.BRD_f || 0) ? 4 : 2.4)); if (m.BRD_x && G.bare) G.bare(m);
     if (up && up.E0.phase === 'on' && G.rides) G.rides(m, up, dt); if (ED.net === 'client') { if (up && !up.far && up.his && m.BRD_n > (up.wounds || 0)) BRD_wounds(up, m.BRD_n - (up.wounds || 0)); continue; }   // (the host has counted one that this copy knew nothing of: a vent)

@@ -3,14 +3,15 @@
  * comes from ahead stops on it.
  *   IT COSTS EMBER, by the weight of the blow (TUNE.guardCost for the heaviest), drives him back a little and into his knees. A blow he has not the ember for is stopped still, and beats it down:
  *     it bursts, and he stands open (GRD.open). From behind and from the sides (GRD.half off the way he faces) it does nothing, and nothing in it lets him strike: so a roll is as good as ever.
- *   A PARRY is a blow met by a shield just raised (TUNE.parryTime from the press; never by a key kept down, nor by one hammered: GRD.again since the last that met nothing). It is gold and white and a
- *     hard stop, where the perfect dodge is blue and slow: the world holds its breath for two frames, it costs no ember, whoever struck is thrown open and reels (GRD_opens; one with TUNE.parryReel
- *     of its life or less goes to its knees and can be had), and a shot goes back where it came from (GRD_returns). A Bulwark's shield goes off its arm (31a-taken-shield.js). A boss is stopped, no
- *     more: what else becomes of it is its own (BUS 'parried', 71-hands.js: m the boss, by the hero).
+ *   A PARRY is a blow met by a shield just raised (TUNE.parryTime from the press; never by a key kept down, nor by one hammered: GRD.again since the last that met nothing; and
+ *     nobody raises it, or meets anything, frozen or stunned). It is gold and white and a hard stop, where the perfect dodge is blue and slow: the world holds its breath for two frames (a shared one
+ *     never does), it costs no ember, whoever struck is thrown open and reels (GRD_opens; one with TUNE.parryReel of its life or less goes to its knees and can be had), and a shot goes back where it
+ *     came from (GRD_returns). A Bulwark's shield goes off its arm (31a-taken-shield.js). A boss is stopped, no more: what else becomes of it is its own (BUS 'parried', 71-hands.js: m the boss, by the
+ *     hero).
  *   WHAT CANNOT BE STOPPED goes through: the floor's own, a blast, a beam, a hold, and the fist of whoever weighs GRD.mass (GRD_through). It is said in the pink of the holds (34a-holds.js HLD_COLOR):
  *     the shield flares in it, and for whoever has this art in a slot every warning of such a blow is painted in it instead of red (GRD_warns, asked by FX.telegraph and telegraphArc).
  *   A BASH: his attack pressed while it is up, or in the moment it comes down (a thumb has only one button at a time): short, and it throws the first before him off its feet.
- *   Any other skill pressed goes off out of it, and a roll cuts it as it does everything.
+ *   Any other skill pressed goes off out of it, and a roll cuts it as it does everything. Its own key pressed again as he lowers it has it up anew at once, and while it is up still he keeps it (again).
  *   Two runes. Reckoning: what it stopped is kept in it and bursts out ahead of him as he lets go. Stand Fast: he goes down on a knee behind it and cannot walk, but it covers him all round.
  * BODIES. The Wanderer has it on his arm (the left hand's thing GRD_shield, a claim on that arm of rank 60); Codex whirls its book round, the covers' backs to the foe and wide, its mask behind them; Dan
  * crosses his scythes. The state's words: guarding (.3 to 1: how much ember is behind it), guardHit and guardN (a blow on it: the engine's, section 30), parry, guardBash, guardHot, guardRound.
@@ -35,8 +36,8 @@ const GRD_weight = (h, amt, hit) => (hit.src && (hit.src.boss || (hit.src.arch |
 const GRD_at = h => { const c = Math.cos(h.facing), s = Math.sin(h.facing), p = h.rig instanceof E.Humanoid && h.rigState && h.rigState.off === 'GRD_shield' /* not words */ ? h.rig.tip('L') : null; return p ? [p[0] + c * 1.5, p[1] + s * 1.5, p[2]] : [h.x + c * (h.r + 6), h.y + s * (h.r + 6), (h.z || 0) + (h.head || 26) * .56]; };
 /** has hero h the guard where he can press it (then he is told in pink what it will not stop) */
 const GRD_has = h => !!h && !MOV.off && h.slots && h.slots.includes('guard') && ART_knows(h, 'guard');
-/** is this warning, painted by r, one of a blow that no guard stops, and is whoever's view it is a hero with a guard: a circle or a ring on the floor always is; an arc or a line where a giant is behind it */
-const GRD_warns = (r, who, shape) => (shape === 'circle' || shape === 'ring' || (!!who && GRD_heavy(who))) && viewHeroes(r).some(GRD_has);
+/** is this warning, painted by r, one of a blow that no guard stops, and is whoever's view it is a hero with a guard: a circle or a ring on the floor is, but one that says otherwise (FX.telegraph's stops: a bat's dive); the lane of a beam too ('beam'); an arc or a line where a giant is behind it */
+const GRD_warns = (r, who, shape) => (shape === 'circle' || shape === 'ring' || shape === 'beam' || (!!who && GRD_heavy(who))) && viewHeroes(r).some(GRD_has);
 /** the act, while the guard is up */
 const GRD_act = h => (h && h.act && h.act.name === 'GRD_guard' /* not words */ ? h.act : null);
 
@@ -92,7 +93,7 @@ let GRD_tells = (h, what, a, w) => {
     sfxAt('hnd_guard_break', h); sfxAt('hnd_fire', h, { vol: .6, pitch: .7 }); P.impact(x, y, z, 14, '#ffb04a'); P.bits(x, y, z, 14, ['#d8a45a', '#8a5a2a', '#4a2430', '#ffb04a']); P.sparks(x, y, z, 18, null, { color: '#ff8a3a', hot: '#fff0b0' }); P.ring(h.x, h.y, 4, 30, '#ff8a3a', .35); shake(5); game.freeze(.07); knock(h, a + Math.PI, 190); if (man) h.rig.kick(-5); handsEvent('guardBroken', { h }); return;
   }
   // met in time: a star of white gold where it met, a ring, and a hard stop
-  GRD_star(x, y, z); P.ring(x, y, 3, 34, ART_PALE, .26, z); P.ring(h.x, h.y, 6, 46, ART_LIGHT, .34); P.sparks(x, y, z, 18, a, { color: '#ffe0a0', hot: '#ffffff' }); SKM_flare(x, y, z, 92, ART_PALE, .3, 1.5); sfxAt('hnd_parry', h); if (what === 'parry') sfxAt('hnd_blades', h, { vol: .7, pitch: .8 }); HITSTOP.hard(.05); shake(3.4);
+  GRD_star(x, y, z); P.ring(x, y, 3, 34, ART_PALE, .26, z); P.ring(h.x, h.y, 6, 46, ART_LIGHT, .34); P.sparks(x, y, z, 18, a, { color: '#ffe0a0', hot: '#ffffff' }); SKM_flare(x, y, z, 92, ART_PALE, .3, 1.5); sfxAt('hnd_parry', h); if (what === 'parry') sfxAt('hnd_blades', h, { vol: .7, pitch: .8 }); if (!ED.net) HITSTOP.hard(.05); shake(3.4);
   if (heroKeys(h)) heroNote(h, CAPS(TX('guard.parry')), '#ffe6a8', 1.1);
 };
 const GRD_tell = (h, ...q) => (ED.net === 'host' ? asWorld(() => GRD_tells(h, ...q)) : GRD_tells(h, ...q));
@@ -138,7 +139,8 @@ def('skills', 'guard', {
   icon: (g, x, y, s) => {   // the shield, a blade breaking on it, a star where they meet
     const Q = SKM_P(x, y, s), W = Math.max(1, Math.round(s)), o = E.tones('#d8a45a'), c = Q(9.4, 9); px.disc(g, ...c, 5.8 * s, o.deep); px.disc(g, ...c, 5.2 * s, o.base); px.disc(g, ...Q(9.1, 8.7), 4 * s, '#2a141e'); px.poly(g, [0, 1, 2, 3, 4, 5, 6, 7].flatMap(i => [[i, i % 2 ? 2.6 : 3.7], [i + .5, 1.3]]).map(([i, r]) => { const a = i / 8 * TAU; return Q(9.4 + Math.sin(a) * r, 9 - Math.cos(a) * r); }), '#e8752a'); px.disc(g, ...c, 1.2 * s, '#ffe6a0');
     px.line(g, ...Q(.6, 1), ...Q(4.6, 4.6), '#8fa0b4', W); px.line(g, ...Q(1.4, .8), ...Q(5, 4), '#e8f0f8', W); px.poly(g, [Q(5, 1.4), Q(5.7, 4), Q(8, 3.6), Q(6, 5.2), Q(6.6, 7.6), Q(4.8, 5.9), Q(2.8, 7.4), Q(3.9, 5), Q(2, 3.8), Q(4.4, 4)], '#fff3cc'); },
-  cast(h, ctx) { if (MOV.off || (ctx.held && h.ember < TUNE.guardCost)) return null; MOV.applied = true; return GRD_cast(h, ctx); }   // (a key kept down brings it up again after a roll or a blow of his own; not once it has been beaten down, before there is ember for it. A press always does: a blow met in time costs none)
+  again(h, act, ctx) { if (ctx.held) return false; if (act.free || act.st === 'down') return 'anew' /* not words */; if (act.st === 'spent') return false; act.release = false; act.hold = true; return true; },   // (pressed again in the fifth of a second in which he lowers it, the press was lost, and the blow it was meant for landed)
+  cast(h, ctx) { if (MOV.off || (!(statusSpeed(h) > 0) && !h.net) || (ctx.held && !h.net && h.ember < TUNE.guardCost)) return null; MOV.applied = true; return GRD_cast(h, ctx); }   // (none in the ice or stunned: his clock stands still there, and with it the moment to parry; another device's player raises it as his own copy did. A key kept down brings it up again after a roll or a blow of his own; not once it has been beaten down, before there is ember for it. A press always does: a blow met in time costs none)
 });
 /** the action. st: 'up', 'parry' (flung wide off a blow met in time), 'bash', 'down' (let go: he is himself again, but his attack is a bash still), 'spent' (beaten down: he stands open) */
 function GRD_cast(h, ctx) {
@@ -146,15 +148,17 @@ function GRD_cast(h, ctx) {
   const full = () => clamp(.3 + .7 * h.ember / (h.maxEmber || 1), .3, 1), to = s => { st = s; q = 0; };
   const act = SKM_act(h, { name: 'GRD_guard' /* not words */, hold: true, slots: true, interrupt: false, moveK: round ? 0 : TUNE.guardWalk, face: h.aim, rig: {},
     /** would a blow that lands now be met in time */
-    live: () => live && st === 'up' && act.t <= TUNE.parryTime,
+    live: () => live && st === 'up' && act.t <= TUNE.parryTime && statusSpeed(h) > 0,
     /** where he aims it, for the host's copy of him (98-net.js netExtra) */
     aims: () => [h.x + Math.cos(h.facing) * 60, h.y + Math.sin(h.facing) * 60],
-    /** does it cover the way a (ago: a blow that fell so long ago is judged as it was then) */
+    /** does it cover the way a */
     covers: a => (st === 'up' || st === 'bash' || st === 'parry' || (st === 'down' && q < .06)) && (round || (a !== null && Math.abs(E.angDiff(h.facing, a)) <= GRD.half)),
     takes(hit, amt) {
       const a = GRD_from(h, hit); if (!this.covers(a)) return amt; if (GRD_through(hit)) { if (!MON_tag(hit, 'dot')) GRD_tell(h, 'through' /* not words */, a === null ? h.facing : a, 1); return amt; }
       const w = GRD_weight(h, amt, hit), m = hit.src; if (this.live()) { GRD_tell(h, 'parry' /* not words */, a, w); h.inv = Math.max(h.inv, GRD.mercy); GRD_opens(h, m, a); return 0; } this.stops(a, w); return 0;
     },
+    /** a blow that fell on another device's player so long after he had pressed, before this copy had heard of his press (98-net.js netGraces): the guard has it as if it had been up by then. True: it has */
+    graced(x, amt, ago) { const t = this.t; this.t = ago; try { return !(this.takes(x, amt) > 0); } finally { this.t = t; } },
     /** a shot has reached him (10-combat.js FX.bolt): true, the guard has it. The host sends it back or stops it; on the other copies it is gone */
     meets(p) {
       const a = Math.atan2(-p.vy, -p.vx); if (!this.covers(a)) return false; if (!host) return true;
@@ -185,8 +189,10 @@ function GRD_cast(h, ctx) {
     pressed(p) {
       const id = h.slots[p.i], S = id && REG.skills[id]; h.slotQ = null; if (!S || id === 'guard') return;
       if (S.kind === 'basic') { const a = h.facing; if (ED.net === 'client') { this.told('bash', a, 1); return; } GRD_tell(h, 'bash' /* not words */, a, 1); return; }
-      if (h.net || h.cds[id] > 0 || h.ember < skillCost(h, S)) return; this.free = true; if (!useSlot(h, p.i)) this.free = st === 'parry';
+      if (h.net || h.cds[id] > 0 || h.ember < skillCost(h, S)) return; this.outs(p.i);
     },
+    /** slot i's skill goes off out of it: true, it has (on the host another device's player's, as his own copy says it began: 98-net.js netDone) */
+    outs(i) { const was = this.free; if (st === 'up' || st === 'parry' || st === 'down') this.free = true; if (useSlot(h, i)) return true; this.free = was; return false; },
     /** the shield driven out from the shoulder, a long step behind it */
     bashes(base) {
       const B = E.MOVES.shieldbash, T = B.wind + B.active + B.recover, ph = q < B.wind ? 'wind' : q < B.wind + B.active ? 'active' : 'recover', u = ph === 'wind' ? q / B.wind : ph === 'active' ? (q - B.wind) / B.active : (q - B.wind - B.active) / B.recover, a = h.facing; this.moveK = .15;
