@@ -85,32 +85,32 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - 1270 Body; E.Body: body
 - 1294 Two bodies
 - 1299 17c. Mover; E.Mover: mover
-- 1729 Catching
-- 1734 Ways
-- 1740 Ailments
-- 1746 17d. Perception; E.Suspicion: suspicion
-- 1763 Friends
-- 1769 Tools
-- 1775 The step and the blade
-- 1780 19z. Mover a seat to ride
-- 1784 Holds; E.Hold: hold, E.Ride: ride
-- 1846 Down, and up again
-- 1850 Bullets; E.Bullets: shots
-- 1870 Audio; game.audio
-- 1904 Backdrops; E.Backdrop: backdrop
-- 1912 21c. Props
-- 1917 21e. Shapes
-- 1929 21g. Solid shapes
-- 1933 Things worked by hand; E.Fixture: fixture
-- 1964 Heavy things; E.Heavy: heavy
-- 1995 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
-- 2101 21d. Shell; E.Shell: shell
-- 2130 Gpu lighting (webgpu); game.gpu
-- 2151 Sessions
-- 2161 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
-- 2196 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
-- 2202 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
-- 2211 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
+- 1732 Catching
+- 1737 Ways
+- 1743 Ailments
+- 1749 17d. Perception; E.Suspicion: suspicion
+- 1766 Friends
+- 1772 Tools
+- 1778 The step and the blade
+- 1783 19z. Mover a seat to ride
+- 1787 Holds; E.Hold: hold, E.Ride: ride
+- 1849 Down, and up again
+- 1853 Bullets; E.Bullets: shots
+- 1873 Audio; game.audio
+- 1907 Backdrops; E.Backdrop: backdrop
+- 1915 21c. Props
+- 1920 21e. Shapes
+- 1932 21g. Solid shapes
+- 1936 Things worked by hand; E.Fixture: fixture
+- 1967 Heavy things; E.Heavy: heavy
+- 1998 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
+- 2104 21d. Shell; E.Shell: shell
+- 2133 Gpu lighting (webgpu); game.gpu
+- 2154 Sessions
+- 2164 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
+- 2199 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
+- 2205 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
+- 2214 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
 
 ## The engine object (E = My3D2dge)
 
@@ -785,7 +785,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 
 ## 11c. Actions
 
-- `E.ACTIONS: bonk, stumble, slip, hotFoot, burning, hurt, offEdge, steer, kickOff, plunge, swimPitch, surface, headHit, rungs, ... (263)`: what a body or a figure can do for a while, by name: { beats, pose, mask, until, on, ... } (section 11c). Those that move the body (climbUp, climbJump, vault, hopDown, roll, getUp) are section 17b's (turnOver is section 25's), those of two bodies (takedown, boot, heave, hurl and more) section 26's. Add your own: E.ACTIONS.name = { beats, setup, at }; setup(A) and at(A, beat, u) get the action: its options A.o, A.start (where the body began), A.body; setup may change A.beats. Play one: mover.play('takedown', { other })
+- `E.ACTIONS: bonk, stumble, slip, hotFoot, burning, hurt, offEdge, steer, kickOff, plunge, swimPitch, surface, headHit, rungs, ... (267)`: what a body or a figure can do for a while, by name: { beats, pose, mask, until, on, ... } (section 11c). Those that move the body (climbUp, climbJump, vault, hopDown, roll, getUp) are section 17b's (turnOver is section 25's), those of two bodies (takedown, boot, heave, hurl and more) section 26's. Add your own: E.ACTIONS.name = { beats, setup, at }; setup(A) and at(A, beat, u) get the action: its options A.o, A.start (where the body began), A.body; setup may change A.beats. Play one: mover.play('takedown', { other })
 - `new E.Action(name, o = {}) → action`: new E.Action(name, { body, to, other, dir, dist, top, aerial, reverse, speed: 1, side, rank, until, on, loop, begin, thing, bpm, audio }): play E.ACTIONS[name] on a body (and on o.other for a paired action). One that moves the body (at) does it itself: run update(dt) every step instead of its physics, and feed rigState() to the rig. Each body ends standing where the action put it
 - `action.andState(extra)`: the same for the second one, where an action has two of them (o.and: section 26's headsTogether)
 - `action.canCancel`: true during a beat marked as one the action may be cut short in (spec.cancel)
@@ -1319,6 +1319,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.does(name)`: what it is doing by that name, or null: hero.does('lantern') (several at once, where their masks share no joint: section 11c)
 - `mover.drag(thing)`: drag a thing along the floor (section 19j's DRAGGING): a sack, a body knocked down, a heavy thing ({ x, y, z, r }, an E.Body). Both hands low on it, leaning back, it walks backward with it: the stick away from the thing drags it, slowly (dragSpeed, 26). null lets go, and so do a jump and a crouch. dragging is the thing, thing.draggedBy the body. Returns true when it took hold, or let go
 - `mover.faceTo(thing)`: turn to face a thing from where it stands, for a talk, a trade or a use: its head first, then its shoulders, then two steps of its feet; faced is true once its feet have come round, and any input takes over at once (section 19m). thing: { x, y } (with z and h, its head looks at its top) or [x, y]; null lets it go. Returns the thing
+- `mover.handspring(back = false, map = this._m)`: Begin a handspring on a clear floor, backward if back. Returns its action, true for another buffered, null if blocked (39).
 - `mover.holdShut(door, o)`: put its back to a door and hold it shut (section 34): door: a door's or a gate's E.Fixture (section 24), or any { x, y, facing }: the middle of its face and the way out from it. Asked at every step for as long as it is to hold it, as operate is of a heavy thing; E.ram(door, k) beats on it from the other side. Returns true while it does, and when it began: on its feet and free, its hands empty, within 14 of it, the door shut
 - `mover.hook(at, o = {})`: throw a hook on a line (section 35): hook(at, o). at: a point [x, y, z], or a body. It is whirled once and thrown, and what it has bitten is yanked to him, hauled in hand over hand, or draws him to it, by their masses or as o.by says ('yank' | 'haul' | 'reel' | 'miss'). Further than hookLen (110), or with a wall between, it bites nothing and comes back. o: { to: where he comes down when it draws him, on, ... } (E.ACTIONS.hook's). Returns the action, or null when he can throw none now. hooked says where the hook is
 - `mover.hooked()`: the hook he has thrown (hook: section 35), as E.drawHook takes it, { x, y, z, state, turn, tip, taut }, or null
@@ -1686,6 +1687,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.steep`: steep the steepest grade it walks, rise over run (.8: about 39 degrees) (section 17x)
 - `mover.stepWait`: then stepWait (.25 s) before the next (section 27)
 - `mover.stompBounce`: hero.stompBounce sets it for good (section 17k)
+- `mover.strideJump`: an ordinary jump rises out of its stride (true; section 17u) (section 17u)
 - `mover.struggled`: true on the step a press, or the stick thrown over, takes a piece of one (section 28)
 - `mover.stumble`: true has it stumble and catch itself (a curb met at a sprint, a hard landing on the move, the game's trip(): stumbling, stumbled; stumbleTime, stumbleAt, curb, stumbleLand, stumbleTurn: section 19d) (section 19d)
 - `mover.stumbleLand`: a landing on the move, harder than stumbleLand (.7 of the rig's land) and short of the roll's (1): a drop too long to run through and too short to roll out of (section 19d)
@@ -1711,6 +1713,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `mover.twirlReach`: z: its feet) whose edge is within reach of its own (twirlReach: 8, the arms' length) and level with it: the game says what a hit costs the thing (section 17l)
 - `mover.underfoot`: what slides under it, set at any time ('board', 'skates', 'sledge', numbers of the game's own over one, { on: 'board', top: 180 }, or null: its feet) (section 35)
 - `mover.underwater`: underwater is how far under the surface it is (0: at it), and hero.z is that far below the water's level (section 19i)
+- `mover.vaultStyle`: by approach speed (true, section 17b) (section 17c)
 - `mover.w`: if (S) r.queue(hero.x, hero.y, hero.z, g => { const a = r.w(h[0], h[1], h[2]), b = r.w(S.x, S.y, S.z) (section 17n)
 - `mover.walkOff`: it says when it has gone off an edge with no jump (true; section 17v: offEdge) (section 17v)
 - `mover.walkingTo`: the thing, or null (section 38)
