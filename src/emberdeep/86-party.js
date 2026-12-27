@@ -84,6 +84,10 @@ function PTY_look() {
   for (const h of at) { const D = h.act && h.act.drop, z = camUp(h) * (DWN_quick > 0 && D && !D.hurry ? DWN_K.share : 1), q = v.p(h.x, h.y, z); put(h.x, h.y, z); x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); }
   const e = at.map(RMS_eye).find(Boolean); if (e) { const k = Math.min(1, 2 * e[2]), m = i => at.reduce((s, h) => s + (i ? h.y : h.x), 0) / at.length, p = [lerp(m(0), e[0], k), lerp(m(1), e[1], k)], B = PTY_box(at.map(h => [h.x, h.y]).concat([p])), R = PTY_room(); if (B[0] <= R[0] && B[1] <= R[1]) put(p[0], p[1], 0); }   // (a wall that is about to fall by one of them: in the picture too, if there is room: 48-rooms.js)
   const [l, t, r, b] = PTY_inset(); if ((l || t || r || b) && v.inv) for (const q of [[x0 - l, y0 - t], [x1 + r, y1 + b]]) { const g = v.toGround(q[0], q[1]); put(g[0], g[1], 0); }
+  // Let the leap lead the eye without asking the zoom to follow its speed. Two riders share that lead.
+  let aim = 0, riders = 0; for (const h of at) if (h.act && h.act.BRD_cam) { aim += v.p(h.x, h.y, h.act.BRD_cam.eye)[1]; riders++; }
+  if (riders > 1) for (const h of at) if (h.act && h.act.BRD_cam) put(h.x, h.y, 0);   // (even with nobody left below them, leave room to come down)
+  if (riders) { const up = clamp(aim / riders - (y0 + y1) / 2 + 8, -game.H / 2, game.H / 2) * .55 / v.bz; for (let i = 0; i < n; i++) F[i].z += up; }
   F.length = n;
 }
 /** the camera looks at one point (a talk: the two of them above its box), as game.focus does alone; in a split player 1's

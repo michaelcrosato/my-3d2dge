@@ -927,6 +927,8 @@ def('archetypes', 'imp', { name: TX('monster.imp.name'), tags: ['demon', 'ranged
  * ============================================================================= */
 const MON_BURST_R = 42;
 const MON_PUS = [[-.62, .32, .18], [.6, .36, .16], [.08, .64, .13], [-.3, -.64, .12], [.38, -.62, .11], [-.8, -.1, .09], [.82, -.04, .1]];
+/** At the start of the swell, or part way through it on coming back from town. Only a living bloater still on its own feet keeps this fuse. */
+function MON_swellRing(m) { FX.telegraph({ shape: 'circle', x: m.x, y: m.y, r: MON_BURST_R * m.scale, dur: 1.05, t: m.ai.swell, owner: m }); }
 def('ai', 'bloater', { stops(m) { m.ai.swell = undefined; m.MON_swell = 0; }, update(m, dt) {
   const h = AI.target(m), a = m.ai, dx = h.x - m.x, dy = h.y - m.y, d = Math.hypot(dx, dy) || 1;
   a.t = (a.t || 0) + dt;
@@ -938,7 +940,7 @@ def('ai', 'bloater', { stops(m) { m.ai.swell = undefined; m.MON_swell = 0; }, up
     return;
   }
   if (!AI.aware(m, 130)) { AI.idle(m, dt); m.blobState = { look: [m.vx || 1, m.vy], walk: Math.hypot(m.vx, m.vy) > 3 ? .8 : 0 }; return; }
-  if (m.stunT <= 0 && h.alive && d < m.r + h.r + 16) { a.swell = 0; m.tok = true; sfx('monSwell', { vol: .5 }); FX.telegraph({ shape: 'circle', x: m.x, y: m.y, r: MON_BURST_R * m.scale, dur: 1.05, owner: m }); return; }
+  if (m.stunT <= 0 && h.alive && d < m.r + h.r + 16) { a.swell = 0; m.tok = true; sfx('monSwell', { vol: .5 }); MON_swellRing(m); return; }
   AI.move(m, m.stunT > 0 ? [0, 0] : AI.steer(m, h.x, h.y), dt); AI.face(m, Math.atan2(dy, dx), dt, 3);
   const w = Math.hypot(m.vx, m.vy) / Math.max(1, m.speed);
   m.blobState = { squash: .07 * Math.sin(a.t * 9) * w - .03, look: [dx, dy], walk: clamp(w * 1.4, 0, 1) };

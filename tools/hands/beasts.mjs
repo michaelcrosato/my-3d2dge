@@ -137,11 +137,16 @@ for (const [hit, way] of [[HITS.great, 'ball'], [HITS.cut, 'balloon']]) {
 }
 
 
+async function waitingPortal(heroes) {
+  const Q = await game({ depth: 1, draw: 0, heroes }), { X, ED, h, L } = Q, [x, y] = Q.open(4); await Q.step(200); Q.clear(); L.RST = null;
+  Q.hs.forEach((q, i) => { Q.put(q, x - 22, y - 22 * i, 0); q.inv = 100; }); h.bot = null; Q.page.key('keydown', 'KeyT'); await Q.step(2); Q.page.key('keyup', 'KeyT'); await Q.step(130); Q.hand(h);
+  const pt = L.portal; if (!check(!!pt, `${heroes === 1 ? 'alone' : 'in a party'}: the portal opens`)) return null; pt.t = 1;
+  return { Q, X, ED, h, L, x, y, pt };
+}
 console.log('10. home and back while a fuse burns');
 for (const heroes of [1, 2]) {
-  const Q = await game({ depth: 1, draw: 0, heroes }), { X, ED, h, L } = Q, [x, y] = Q.open(4), ice = Q.page.window.__edFalls.FAL; await Q.step(200); Q.clear(); L.RST = null;
-  Q.hs.forEach((q, i) => { Q.put(q, x - 22, y - 22 * i, 0); q.inv = 100; }); h.bot = null; Q.page.key('keydown', 'KeyT'); await Q.step(2); Q.page.key('keyup', 'KeyT'); await Q.step(130); Q.hand(h);
-  const pt = L.portal; if (!check(!!pt, `${heroes === 1 ? 'alone' : 'in a party'}: the portal opens`)) continue; pt.t = 1;
+  const run = await waitingPortal(heroes); if (!run) continue;
+  const { Q, X, ED, h, L, x, y, pt } = run, ice = Q.page.window.__edFalls.FAL;
   const slain = (dx, dy, el, z = 0) => { const m = Q.foe('bloater', x + dx, y + dy, { hp: 100 }); m.hp = 1; m.ph = 6.08; m.facing = Math.PI; m.z = z; X.dealDamage(m, { src: h, amount: 5, el, kb: el === 'phys' ? 50 : 0, ang: 0, tags: ['melee'] }); return m; };
   const moving = slain(18, 0, 'phys'), frozen = slain(32, -46, 'frost'), broken = slain(-35, -44, 'frost', 18), all = [moving, frozen, broken], ages = () => all.map(m => m.lies.t), go = async (p, q) => { const was = ED.L; Q.put(q, p.x + 8, p.y); await Q.until(() => ED.L !== was, 400); };
   Q.hear('step', () => { if (ED.savedLevel && all.length === 3) all.push(slain(-44, 38, 'fire')); });   // (a last blow, after this step has gathered the dead)
@@ -157,6 +162,22 @@ for (const heroes of [1, 2]) {
   });
   check(frozen.lies.bones && moved > 10 && !lost, 'the rings follow the moving body and last through a blow on the ice', [!!frozen.lies.bones, moved, lost]);
   check(all.every(m => m.MON_popped && m.lies.t >= m.lies.boom && m.lies.t < m.lies.boom + .01) && !ED.fx.some(f => f.kind === 'tele') && ED.fx.filter(f => f.kind === 'area').length === all.length, 'each goes off once at its old deadline, leaving its pool and no ring', ages());
+}
+
+console.log('11. leaving a bloater alive on a lit fuse');
+for (const rolling of [false, true]) {
+  const run = await waitingPortal(1); if (!run) continue;
+  const { Q, ED, h, L, pt } = run; const m = Q.foe('bloater', pt.x + 22, pt.y, { hp: 100, mind: true }); m.ai.aware = true;
+  const warnings = () => ED.fx.filter(f => f.kind === 'tele' && f.owner === m && !f.cancelled), kind = rolling ? 'bowled' : 'swelling';
+  if (rolling) Q.page.window.__edBeasts.bowl(m, 0, 130, h);
+  Q.put(h, pt.x + 8, pt.y); await Q.step(15); const before = warnings()[0]; await Q.until(() => ED.L !== L, 400); await Q.step(360);
+  if (!check(before && !warnings().length && ED.mode === 'town' && m.alive, kind + ': the ring stays behind')) continue;
+  const t = m.ai.swell, p = ED.L.portal; Q.put(h, p.x + 8, p.y); await Q.until(() => ED.L === L, 400);
+  if (rolling) {   // (levelEnd releases the ball, so its warning must stay gone)
+    check(!m.act && m.ai.swell === undefined && !warnings().length, 'a cancelled roll leaves no stray ring'); continue;
+  }
+  const f = warnings()[0]; check(warnings().length === 1 && f.t >= t && f.t < t + .01 && f.dur === before.dur, kind + ': back with the same time left', [t, f && f.t]);
+  await Q.step(160); check(m.MON_popped && !warnings().length && ED.fx.filter(f => f.kind === 'area').length === 1, kind + ': one burst and no stray ring');
 }
 
 done();

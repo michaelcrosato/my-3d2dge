@@ -57,11 +57,18 @@ for (const who of ['wanderer', 'codex', 'dan']) {
 // ---------- a blow cuts their startle short: it is getting back up that matters ----------
 for (const heroes of [1, 2]) {
   const G = await game({ depth: 1, draw: 0, heroes }), { X, ED, h } = G, R = G.page.window.__edRest, [x, y] = G.open(4); await G.step(200); X.TUNE.restSpoils = 1;
-  for (const how of ['down', 'back up', 'in the air', 'landed', 'down again']) {
+  for (const how of ['down', 'back up', 'in the air', 'on landing', 'landed', 'down again']) {
     G.clear(); ED.L.RST = null; const g = Array.from({ length: 5 }, (_, i) => G.foe('husk', x + i, y, { hp: 1000 })); for (const m of g) m.pack = 77;
     R.lay(g, 'fire'); const P = R.of(ED.L).packs[0], hit = (m, o) => X.dealDamage(m, { src: h, amount: 3, kb: 240, pins: true, ang: 0, el: 'phys', tags: ['melee'], ...o });
     G.hs.forEach((q, i) => { G.put(q, P.x - 78, P.y + i * 22, 0); q.inv = 100; }); R.wakes(P, g[0], h); await G.step(4); for (const m of g) hit(m); await G.step(36);
     const flat = g.every(m => m.act && m.act.name === 'floored');
+    if (how === 'on landing') {
+      const m = g[0]; for (const v of g.slice(1)) hit(v, { kb: 0, amount: 1e9, pins: false }); hit(m, { kb: 0, up: 60, pins: false });
+      let paid; ED.fx.push({ update() {   // (a hit in updateFx, as a nova's: after the landing, before the step event)
+        if (m.air) return true; hit(m, { kb: 0, amount: 1e9, pins: false }); paid = ED.drops.filter(d => d.kind === 'item' && d.x === P.x && d.y === P.y).length; return false;
+      } });
+      await G.step(80); check(flat && P.done && paid === 0, `${heroes}: a blow on the very step that one lands finds it up`, [flat, P.done, paid]); continue;
+    }
     if (how === 'in the air' || how === 'landed') { hit(g[0], { kb: 0, up: 60, pins: false }); if (how === 'landed') await G.until(() => !g[0].air, 80); else await G.step(5); }
     if (how === 'back up' || how === 'down again') await G.step(1200);
     const up = g.some(m => m.alive && !m.act && !m.air), aloft = !!g[0].air;

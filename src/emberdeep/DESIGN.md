@@ -459,6 +459,7 @@ A pack that a cage hangs over (Hands: edges, rails and chains) has its fire righ
 - **More of them:** `def('rests', id, { on, asleep, watch, eyes, rig | blob | crawler: (m, t, P) => words, hears })` is a way to rest, `def('camps', id, { share, may(g), lay(L, R, g, W), first(P) })` a place for a pack: `lay` finds room (`RST_spot`, `RST_wall`, `RST_near`) and puts each there with `RST_put`. Nothing in `lay` may ask what view it is seen from.
   A kind of foe that is to be left out says `noPack: true` in its `def()`; one with an act of its own already is never taken.
 - **A Warden that never rang** lies there with its bell: a tap rings it (whoever hears it and knows of nobody comes to the bell, the act `called`, and finds him, or a keg), a hold drags it by the heels out of another's light, which would send that one to see, and ring.
+  An interrupted rise does not count as standing up until somebody actually recovers. Death on the floor still counts for the ambush.
   A Warden with an unused bell stays when the other bodies go. Moving away, a hit or a roll interrupts the ringing. Shattering the body silences its bell. Dragging one by the heels is quiet at any running speed, even after the bell has rung.
 - **A level laid out by hand** says how many it has: `rec.rest`, a number; the first of them lies where its first pack is met.
 - **Tests:** `node tools/ed-hands-test.mjs rest-places rest-senses rest-wakes rest-taken rest-bell rest-played rest-wire` (no browser); films: `node tools/move-film.mjs rest`.
@@ -468,6 +469,7 @@ A pack that a cage hangs over (Hands: edges, rails and chains) has its fire righ
 The smaller creatures have a use of their own in the hand, on the way through the air and where they fall (`33a-beasts-by-hand.js`). The body does not have to look like a man's for a grip to be legible.
 
 - A slain bloater turns in flight. The warning follows its body on every screen. Even when shattered its burst comes where the ice broke. A fall into the void puts it out. A held bloater's ring fills as the last of the grip runs out.
+  The town portal saves its remaining fuse. On the way back, restore its warning with just that time left.
 - Run `node tools/ed-hands-test.mjs beasts beasts-pressed beasts-wire` and see `node tools/move-film.mjs beasts`.
 
 ### Hands: rooms and arts
@@ -1243,13 +1245,16 @@ What they add to a boss's fight is written there, and nothing of it costs one wh
 - **The moment comes in every fight**: as its life comes down to each of its phases, whoever fights it and however hard (`m.onBeforeHit` holds an awake boss there through the rest of that step so simultaneous hits cannot skip it). The next phase waits for the opening.
   A boss is also spent when its balance is gone (heavy blows, blasts, bodies, vents) or it has run into a wall. A new phase of a boss needs nothing for it.
 - **It is seen from across the room**: on a knee, its light gone out, slow motion, the green line and the arrow of every ride. The King's fire says how long one has: it comes back as the grip goes.
+- **Keep him in the picture.** The camera follows the rider's motion in the chosen view. In a top-down view the long flip back from the Brood Mother can cross the life bar just as a high leap can in the side view.
+  The Wyrm's rearing neck leads its rider up. A close-up keeps room for the face and both hands. In a party on one screen, use the group's positions for the zoom and the rider's path to aim the camera.
+- **A back near the ground.** A grip at arm's length under a low neck would put the rider through the floor. `HLD_lowBack` takes him straight to the moving handholds on the Brood Mother and the Wyrm. He vaults up, plants both hands and settles into the same seat on the same beat.
 - **A reason of its own** for each to stay up there (`mounted`, `rides`, `wounded`, `walled`), and something that is off it for good once it has been down (`part`, `m.BRD_x`, drawn by its own part), with the pattern that went with it.
 - **Its last** is held in `killUnit` (`BRD_stays`): 1 life, on its knees, the finisher's key over it. The use button or a fresh press of his attack is the last blow; a held key is not (it carries him somewhere), it merely slays it a second later. A blow that must kill a boss outright says `tags: ['execute']`.
   Its own last blows are finishers with `kinds`, one for the floor, one for its back, one for on top of it (`m.BRD.from`).
 - **What asks what a boss is doing**: `BRD_busy(m)` (spent, ridden, down, at its last). A mind that has a body of its own to move (the Wyrm's `m.hz`) moves it by its row's `moves` in those acts.
 - **The autopilot's** plain fights have none of it; a show's rides. A clip or a moment that wants it says `hands: ['giants']`.
 - **The Wyrm's jaws** are a hold like the Brute's arms (`def('holds', 'jaws')`, a pattern with `may(b)`, asked before it is picked): warned of in pink, out of by force, and then it is spent. **A crawler on his back** (the act `clings`) leaves him his legs and his blade, and dies as he rolls.
-- **Tests:** `node tools/ed-hands-test.mjs boss-ride boss-ends boss-wire boss-view cling`; pictures: `node tools/move-film.mjs bosses`.
+- **Tests:** `node tools/ed-hands-test.mjs boss-ride boss-ends boss-wire boss-view boss-mount cling`; pictures: `node tools/move-film.mjs bosses`.
 
 ## Hands: the yard
 

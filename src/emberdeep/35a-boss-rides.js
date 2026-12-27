@@ -249,7 +249,29 @@ function BRD_takes(h, m) {
 const BRD_had = (h, m) => !!m.BRD && m.BRD.last && !!m.act && (m.act.name === 'last' || !!BRD_pairOf(h, m));
 
 /* ---------- each step ---------- */
+/** The camera for a boss's last blow, a climb up a giant and the ride down. Aim at his body in the picture: in the steep view a person stands taller than the ground, even under him.
+ *  Look ahead by most of the camera's lag, along the path on screen. Height alone loses the backward flip as he comes off a beast towards the far wall.
+ *  Keep the last place on the action: no carry across a cut or between riders. The Wyrm's neck has a line of its own (BRD_atop). */
+function BRD_look(h, dt) {
+  const a = h.act, m = a && a.holds; if (!m || !m.boss || !(a.name === 'execute' || (a.name === 'HLD_rides' && m.build !== 'worm') || (a.name === 'BRD_atop' && m.build !== 'worm'))) return;
+  const v = game.view, tall = MOV_tall(v), k = a.tall ? tall : 1, p = a.BRD_cam || (a.x && a.x.A.start) || h, q = a.BRD_cam || (a.BRD_cam = {});
+  const rise = v.p(h.x - p.x, h.y - p.y, (h.z - p.z) * k)[1] / v.bz, head = (h.head || 26) * tall, height = Math.max(0, h.z) * k;
+  const room = SPL.on ? game.viewports[SPL_viewOf(h)].h : game.H, short = clamp((240 - room) / 60, 0, 1);
+  q.x = h.x; q.y = h.y; q.z = h.z; q.snap = game.cam.snap; q.smooth = Math.min(game.cam.smooth, SPL.on ? lerp(.2, .04, short) : .2);
+  q.eye = height + head * lerp(v.isSide ? .22 : .44, .62, short) + clamp(rise / dt, -900 * tall, 900 * tall) * q.smooth * .86;
+  q.top = Math.max(height + head * 1.2, (q.top || 0) - dt * 120 * tall, Math.min(height + head * 1.8, q.eye + head));   // (a party frames the whole leap. Ease out of its widest view, even as he comes down fast)
+}
+/** At close zoom even the lead can leave his face in the life bar. Stop only the part of the camera's lag that would lose his face or his hands.
+ *  Its ordinary damped step follows. A party needs the whole group in view instead (PTY_look). */
+function BRD_inFrame(h, v, H) {
+  const c = game.cam, a = h && h.act; if (!a || !a.holds || !a.holds.boss || !(a.BRD_cam || a.BRD || a.name === 'HLD_rides') || c.snap || c.y === undefined) return;
+  const R = h.rig, V = E.charView(v), foot = v.p(h.x, h.y, MOV_drawZ(h, v))[1], dy = p => V.p(p[0] - R.x, p[1] - R.y, p[2] - R.z)[1];
+  const top = foot + Math.min(dy(R.head()) - 48, dy(R.hand('L')) - 37, dy(R.hand('R')) - 37), y = Math.min(top, Math.max(foot + 26 - H, c.y));
+  if ((y - c.y) * c.vy < 0) c.vy = 0;
+  c.y = y;
+}
 BUS.on('step', ({ dt }) => {
+  if (!MOV.off && dt > 0) for (const h of ED.heroes) if (!h.net) BRD_look(h, dt);
   for (const m of ED.foes) {
     const B = m.boss && m.BRD, G = B && BRD_row(m); if (!G || !m.alive) continue; const p = m.act && m.act.pair, up = p && p.kind === 'ride' /* not words */ && !p.over ? p : null;
     if (B.due) { const Q = BRD_pairOf(B.due.h, m); if (m.exeBy) B.due = null; else if (!Q) { B.due = null; BRD_atLast(m); } else if (!Q.far) { exeStart(Q.h, m, 'finish'); continue; } else if ((B.wait -= dt) < 0) { B.due = null; BRD_atLast(m); } if (!m.alive) continue; }   // (its life is gone, and he is up on it: the last blow is his. Another device's player begins it himself, or, if he does not, it throws him and kneels)

@@ -218,11 +218,13 @@ Newest last. Pull requests are of `michaelcrosato/my-3d2dge`.
 - **What was half-built, the game** (#561). B1b, B3b, B5b, B9 and what there was of A6g, joined, so that each is tested beside the others; what came out as they met is told in the pull request.
   Decided: a boss at a wall or at a phase's end is spent before anything else comes of it; a pack that has planted its banner is not laid to rest; a giant's body and a small spider's have one set of words; three arts without a book are told of to nobody; a knob named twice stops the page.
 - **The five reviews** (#564). Five reviewers played the current game before they read its code, then checked a separate build of the candidate repairs (the source branch ended at `e40094fe`). Each found cases the earlier reviews missed. All three heroes were filmed in isometric, top-down and side views.
-  - Bosses. Keep the last blow and rider together through a change of phase, hero or connection. A second blow on the same step cannot skip an awake boss's opening. The Wyrm's rider must stay clear of the boss bar. The two balance questions in HANDOFF-OWNER.md stand.
+  - Bosses. Keep the last blow and rider together through a change of phase, hero or connection. A second blow on the same step cannot skip an awake boss's opening. Track the arc across the picture on the way up, over the back and down to the finishing blow. Even a flat leap can disappear behind the boss bar.
+    Vault over a low back so that the rider never hangs below the floor. The two balance questions in HANDOFF-OWNER.md stand.
   - Rooms. A sealed door counts the bodies thrown by its own launch rune, even where they land outside the room. A webbed door in depth 10 has a source of fire for everybody. A gate is held for both players and the captive's rescue can be tried again after an interruption.
-  - At rest. A sleeping pack should wake to a player or a danger in play, never to where a placer puts it. A quiet haul stays quiet and a working bell keeps its body, even with short-lived corpses.
-  - Beasts. A slain beast can slip off a wall and the bloater's warning follows it on every screen. Its last burst has to finish even if the picture of the body goes away.
+  - At rest. A sleeping pack should wake to a player or a danger in play, never to where a placer puts it. A quiet haul stays quiet and a working bell keeps its body. If somebody gets back up after a knockdown, the chance for an ambush bonus has passed.
+  - Beasts. A slain beast can slip off a wall and the bloater's warning follows it on every screen. Its last burst has to finish even if the picture of the body goes away. Its warning comes back with it on returning from town, whether it was killed or had just begun to swell.
   - Arts. The Bash and Batter must reach their marks, the guard must give the next press back to the blade, and a shield must come to rest even in a narrow corridor. The three books still wait for their places.
+  - Testing. A single group of playground cases had taken 44 minutes. Group the growing hands, moves and station suites by their measured time. Every file still runs and a new one gets a place automatically.
 
 ## Specs of what is not built yet
 

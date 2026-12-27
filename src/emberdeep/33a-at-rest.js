@@ -322,7 +322,8 @@ BUS.on('step', ({ dt, L: L0 }) => {
 /** from the third depth on, once, it is said that they listen (94-tips.js: a tip is player 1's), as one of them comes in sight of a pack at rest: the first two depths say it by what is seen there alone. Has it been */
 function RST_taught(P) { if (!standing().some(h => Math.hypot(h.x - P.x, h.y - P.y) < 180 && ED.L.map.los(h.x, h.y, P.x, P.y))) return false; tip('rest' /* not words */, () => CAPS(TXS('tip.rest.mouse', 'tip.rest.pad', 'tip.rest.touch')), '#8fe3ff'); return true; }
 /** a blow can cut the startle short. Getting up off the floor counts at once, even if knocked down again in the same step */
-BUS.on('risen', ({ m }) => { if (m && m.alive && m.RST) m.RST.P.rose = true; }, 'global');
+function RST_rose(m) { if (m && m.alive && m.RST && m.RST.P.st === 2) m.RST.P.rose = true; }
+BUS.on('risen', ({ m }) => RST_rose(m), 'global');
 /** whoever lost the act on the way (struck, thrown) has its things all the same. Keep looking until one is on its feet: a short flight can end there without a get-up */
 function RST_ends(P) {
   let left = false; for (const m of P.all) {
