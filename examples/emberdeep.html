@@ -1280,7 +1280,7 @@
     "gallery.pose.guard_bash.desc": "Out of the guard, from the shoulder: somebody is off their feet",
     "art.lies.shieldride": "They say it lies in the Rime Deep, the sixth depth, at the end of a long run of ice.",
     "skill.shieldride.name": "Shield Ride",
-    "skill.shieldride.desc": "Leap onto your shield and ride it: push to lean into a turn. What is small is bowled over for {dmg} weapon damage, whoever stands beside your way is cut for {cut}. Twice as far on ice and water, and it flies a gap seven tiles wide. Attack to leap off into a plunge.",
+    "skill.shieldride.desc": "Ride your shield. Push to lean into a turn. Bowl over small foes for {dmg} weapon damage and cut those beside you for {cut}. Ride twice as far on ice and water. At a gap, leap up to {tiles} tiles from takeoff to landing. Attack to plunge.",
     "skill.shieldride.rune.runaway.name": "Runaway",
     "skill.shieldride.rune.runaway.desc": "Leave it and the shield runs on alone, through whoever is there, and comes back to your hand.",
     "skill.shieldride.rune.runaway.desc_short": "Left, it runs on alone and comes back.",
@@ -6522,7 +6522,7 @@
     "execution.prompt.silent": "A prompt over the screen's bottom, after the key or button that does it ([E] Take down the Skeleton): the hero can kill this monster in one silent blow from behind, before it has noticed the hero. {monster} is the monster's name as its kind, sometimes with a word before it (Skeleton, Hasted Skeleton).",
     "execution.prompt.silent_named": "As execution.prompt.silent, for a rare elite: {monster} is its own made-up name (Gorak the Hollow), with no article.",
     "execution.prompt.finish": "A prompt over the screen's bottom, after the key or button that does it ([E] Execute the Skeleton): a badly wounded monster reels, and the hero can leap on it and finish it in one blow. {monster} is the monster's name as its kind, sometimes with a word before it (Skeleton, Hasted Skeleton).",
-    "execution.prompt.finish_named": "As execution.prompt.finish, for a rare elite: {monster} is its own made-up name, with no article.",
+    "execution.prompt.finish_named": "As execution.prompt.finish, for a rare elite or a boss that kneels at its last: {monster} is its own name (Gorak the Hollow, The Cinder King), with no article put before it.",
     "execution.verb.silent": "The touch screen's Use button while a silent takedown is possible (execution.prompt.silent): a short order, on a small round button.",
     "execution.verb.finish": "The touch screen's Use button while an execution is possible (execution.prompt.finish): a short order, on a small round button.",
     "execution.silent": "Floats up over the hero in capitals as a monster falls to a silent takedown from behind (it died without a sound).",
@@ -6738,7 +6738,7 @@
     "gallery.pose.guard_bash.desc": "Under that name: what is seen, and what it does.",
     "art.lies.shieldride": "In the Skills panel, under a skill that is not known yet (Shield Ride): where its book is said to be found, as a rumour. The Rime Deep is the sixth level of the dungeon, caves of ice.",
     "skill.shieldride.name": "The name of a skill: the hero stands on his shield and slides on it as on a snowboard.",
-    "skill.shieldride.desc": "The skill's description in the Skills panel and its tooltip. {dmg} and {cut} are percentages (110%). \"Push\" is the stick or the movement keys; \"attack\" is his basic attack's key.",
+    "skill.shieldride.desc": "The skill's description in the Skills panel and its tooltip. {dmg} and {cut} are percentages (110%). {tiles} counts the whole leap, including ground on either bank. \"Push\" is the stick or the movement keys; \"attack\" is his basic attack's key.",
     "skill.shieldride.rune.runaway.name": "The name of a rune (a variant) of Shield Ride: a thing that has run away from its rider.",
     "skill.shieldride.rune.runaway.desc": "What that rune does.",
     "skill.shieldride.rune.runaway.desc_short": "The same, short, after the skill's own description.",
@@ -50863,8 +50863,8 @@ if(h)hitThing(t,h)})
 return n}const inCone=(u,x,y,facing,half)=>{const dx=u.x-x,dy=u.y-y
 return Math.abs(E.angDiff(facing,Math.atan2(dy,dx)))<=half||dx*dx+dy*dy<(u.r+3)*(u.r+3)}
 let CONE=null
-function hitCone(team,x,y,facing,range,half,mk,set){let n=0
-const was=CONE,out=u=>set&&set.has(u)||!inCone(u,x,y,facing,half)
+function hitCone(team,x,y,facing,range,half,mk,set,reaches){let n=0
+const was=CONE,out=u=>set&&set.has(u)||!inCone(u,x,y,facing,half)||reaches&&!reaches(u)
 CONE=[x,y,facing,range,half]
 try{eachEnemy(team,x,y,range,u=>{if(out(u))return
 if(set)set.add(u)
@@ -51028,7 +51028,7 @@ if(f.follow&&f.follow.alive){f.x=f.follow.x
 f.y=f.follow.y
 if(f.followAng)f.ang=f.follow.facing}if(f.t>=f.dur){if(!f.cancelled&&(!f.owner||f.owner.alive)){teleNearMiss(f)
 if(f.then)f.then(f)}return false}return!f.cancelled&&(!f.owner||f.owner.alive)}
-f.draw=r=>{const u=clamp(f.t/f.dur,0,1),c=f.color==="#ff4a3a"&&GRD_warns(r,f.owner||f.src,f.shape)?HLD_COLOR[0]:f.color,a=.2+.5*u
+f.draw=r=>{const u=clamp(f.t/f.dur,0,1),c=f.color==="#ff4a3a"&&GRD_warns(r,f.owner||f.src,f.beam?"beam":f.stops?"arc":f.shape)?HLD_COLOR[0]:f.color,a=.2+.5*u
 r.decal(()=>{if(f.shape==="circle"){r.groundDisc(f.x,f.y,f.r*u,c,a*.8)
 r.groundRing(f.x,f.y,f.r,c,.5+.4*u)}else if(f.shape==="arc"&&f.arms){const q=f.half*(1-u),band=(a0,a1,k,al)=>{const n=Math.max(3,Math.ceil((a1-a0)/.12)),out=[],back=[]
 for(let i=0;i<=n;i++){const d=lerp(a0,a1,i/n),R=teleReach(f,d),ca=Math.cos(f.ang+d),sa=Math.sin(f.ang+d)
@@ -51123,7 +51123,7 @@ if(f.team==="hero"){const mid=Lx/2
 eachEnemy("hero",f.x+ca*mid,f.y+sa*mid,mid+10,u=>{if(test(u))dealDamage(u,mkHit(f,{ang:f.ang,kb:10,tags:["beam","spell"]}))})}else for(const u of targets)if(test(u))dealDamage(u,mkHit(f,{ang:f.ang,kb:30,tags:["beam","spell"]}))}return f.t<f.dur}
 f.draw=r=>{const warm=f.warm&&f.t<f.warm,Lx=f.reach||f.len,ca=Math.cos(f.ang),sa=Math.sin(f.ang),zm=r.view.zoom||1
 if(warm){r.decal(()=>{const g=r.tgt,a0=r.w(f.x,f.y,0),b0=r.w(f.x+ca*Lx,f.y+sa*Lx,0)
-px.blend(g,.5,"normal",()=>px.line(g,a0[0],a0[1],b0[0],b0[1],"#ff4a3a",1))})
+px.blend(g,.5,"normal",()=>px.line(g,a0[0],a0[1],b0[0],b0[1],f.team!=="hero"&&GRD_warns(r,f.src,"beam")?HLD_COLOR[0]:"#ff4a3a",1))})
 return}r.queue(f.x+ca*Lx*.5,f.y+sa*Lx*.5,f.z,g=>{const[x0,y0]=r.w(f.x,f.y,f.z),[x1,y1]=r.w(f.x+ca*Lx,f.y+sa*Lx,f.z),wob=Math.sin(game.time*40)*.6
 px.glow(g,1)
 px.blend(g,.5,"add",()=>px.line(g,x0,y0,x1,y1,e.color,Math.round((f.w+2+wob)*zm)))
@@ -52010,7 +52010,7 @@ if(!m||m.team!=="foe"&&!PTY.vs||Math.hypot(m.x-h.x,m.y-h.y)-(m.r||0)>reach)retur
 if(mlen>.1&&md[0]*(m.x-h.x)+md[1]*(m.y-h.y)<=0)return
 if(h.act&&!h.act.free&&h.act.skill!==id)return
 const k=m.arch?exeKind(h,m):null
-if(m.arch&&m.arch.takedown&&!m.alarmed||RST_still(m)||k&&Math.hypot(m.x-h.x,m.y-h.y)<=EXE.range[k]+(m.r||0))return
+if(m.arch&&m.arch.takedown&&!m.alarmed||RST_still(m)||k&&(m.boss||Math.hypot(m.x-h.x,m.y-h.y)<=EXE.range[k]+(m.r||0)))return
 h.aim=angTo(h,m)
 useSlot(h,i,true)}function updateHero(h,dt,o={}){const inp=heroInput(h),town=!!o.town
 SPL.at=h
@@ -53408,7 +53408,7 @@ if((m.arch.takedown?!m.alarmed:m.build==="rig"&&RST_still(m))&&(EXE_turned(h,m)|
 return m.reelT>game.time||m.st.freeze&&m.hp<=m.maxHp*TUNE.exeFrozen*(m.elite?.6:1)?"finish":null}const EXE_cuts=h=>{const a=h.act
 return!MOV.off&&!!a.skill&&a.cancel===true&&(!a.hold||HND_hand(h))&&!(h.z>2)&&!(h.bot&&!h.bot.manual)}
 function exeTarget(h){if(!h||!h.alive||h.dead||h.dodgeT>0||h.act&&!h.act.free&&!EXE_cuts(h)||h.potionT>0)return null
-const L0=ED.L,old=h.bot&&!h.bot.manual&&!h.bot.show,reach=m=>{const d=Math.hypot(m.x-h.x,m.y-h.y),k=d<=EXE.range.finish+m.r?exeKind(h,m):null
+const L0=ED.L,old=h.bot&&!h.bot.manual&&!h.bot.show,reach=m=>{const d=Math.hypot(m.x-h.x,m.y-h.y),k=d<=(m.boss?BRD_K.reach:EXE.range.finish)+m.r?exeKind(h,m):null
 return!!k&&!(old&&(m.boss||m.build!=="rig"||RST_still(m)||k==="finish"&&!!m.st.freeze))&&d<=(m.boss?BRD_K.reach:EXE.range[k])+m.r}
 const near=E.targets(h,ED.foes,{range:ED.boss?BRD_K.reach:EXE.range.finish,sight:L0&&L0.map,filter:reach})
 return near.length?{m:near[0].target,kind:exeKind(h,near[0].target)}:null}function hearNoise(o,noise,k){if(o.hear){o.hear(k,noise)
@@ -53708,16 +53708,15 @@ if(h.bot&&!h.bot.manual){if(THR_show(h,t))return
 exeStart(h,t.m,t.kind)
 h.exeCur=null
 return}THR_offer(h,t.m)
-const silent=t.kind==="silent",named=t.m.elite===2
+const silent=t.kind==="silent",named=t.m.elite===2||!!t.m.boss
 if(!EXE.told[t.kind]&&!PTY.vs&&!tipHush()&&!(silent&&(ED.depth||1)<3)){EXE.told[t.kind]=true
 if(silent||!EXE.done)tip(t.kind,silent?CAPS(TX("tip.silent.behind")):CAPS(TXS("tip.finish.reels","tip.finish.execute")),"#ffb04a")}heroPrompt(h,"{key:interact} "+TX(silent?named?"execution.prompt.silent_named":"execution.prompt.silent":named?"execution.prompt.finish_named":"execution.prompt.finish",{monster:t.m.name}),TX(silent?"execution.verb.silent":"execution.verb.finish"),null)
 const inp=[heroKeys(h),h.bot?heroInput(h):null].find(I=>I&&(I.pressed("interact")||!MOV.off&&I.buffered&&I.buffered("interact",EXE.wait)))
 if(inp){inp.consume("interact")
 EXE_press(h,t)
-h.exeCur=null}}function EXE_press(h,t){if(t.kind==="silent")exeStart(h,t.m,t.kind)
-else if(THR_may(h,t.m))THR_grab(h,t.m)
-else if(HLD_climbs(h,t.m))HLD_springs(h,t.m)
-else exeStart(h,t.m,t.kind)}const EXE_cap=h=>{const I=h.net?null:heroKeys(h)
+h.exeCur=null}}function EXE_press(h,t){if(t.kind!=="silent"&&THR_may(h,t.m))THR_grab(h,t.m)
+else if(t.kind!=="silent"&&HLD_climbs(h,t.m))HLD_springs(h,t.m)
+else if(MOV.off||!THR_far(h))exeStart(h,t.m,t.kind)}const EXE_cap=h=>{const I=h.net?null:heroKeys(h)
 return!I||h.bot&&!h.bot.manual?null:ctlDevice(I)==="touch"?"":keyLabel("interact",true,undefined,I)||null}
 function EXE_caps(g,x,y,C,pic){const wide=c=>c.s?Math.max(9,E.font.width(c.s)+4):15,many=C.length>1
 let at=x-C.reduce((n,c)=>n+wide(c)+6,-6)/2
@@ -55212,7 +55211,7 @@ def("moves","step_in",{word:"stepIn",entry:"stepIn",state:{stepIn:.4},secs:.2,in
 return{quick:3,shut:.35*k,L:[4-7*k,10+2*k,20],R:[4-6*k,10+3*k,19+3*k],quill:[-.4+.8*(1-k),.6,.5],nod:-.2*k,leaves:[3*k,3,0],add:{tilt:[.6*k,0],z:-3*k}}},dan(x){const k=STD_arc(x)
 return{arms:[-2.5*k+2,5,-4.5-k,-10-40*(1-k),150*k+20],nod:-.35*k,jaw:.4*k,add:{z:-4.5*k,tilt:[.55*k,0],footL:[5*k,0,0],footR:[-5*k,0,0],tail:[3*k,0,0]}}}})
 def("moves","kick_off",{word:"kickOff",state:{kickOff:.9,air:true,z:14},vs:{air:true,z:14},secs:.12,instead:["air"],rate:[30,7],rank:2,much:x=>clamp(x*3,0,1),like:{air:true},codex:x=>({quick:3,shut:.9*x,wide:.6*(1-x),tilt:[.45-.9*x,0],L:[1-8*x,6+7*(1-x),20+5*(1-x)],R:[1-8*x,6+7*(1-x),19+5*(1-x)],quill:[.4-.8*x,.6,.5],palm:[-.6*x,-.4,.5],nod:-.2,leaves:[5*(1-x)-2,4,0],halo:[0,4,0]}),dan:x=>({tilt:[.9+.2*x,0],arms:[5-6*x,7,2,12,60+40*x],footL:[-10+5*x,4,4+4*x],footR:[-7+3*x,4.4,2.5+4*x],heel:60,nod:-.35,jaw:.5,tail:[4,0,.2]})})
-def("moves","parry",{state:{pose:"block",parry:.3},vs:{pose:"block"},secs:.2,rate:[40,8],rank:3,like:{pose:"cheer"},codex:x=>rowAt([[0,{quick:4,shut:.75,wide:.2,tilt:[-.05,0],L:[8,6,21],R:[8,6,21],quill:[.4,.5,.8],palm:[.6,.3,.7],gripL:.6,nod:.1,mask:[0,0,-1],halo:[1,5,0],leaves:[-2,6,0]}],[.16,{quick:4,shut:-.42,wide:1.1,tilt:[-.26,0],L:[5,17,27],R:[6,17,25],quill:[.2,.95,.35],palm:[.3,-.9,.4],gripL:0,nod:-.35,mask:[0,0,1],halo:[4,9,0],leaves:[9,8,2]},E.ease.outQuad],[.5,{quick:4,shut:-.34,wide:.8,tilt:[-.16,0],L:[4,16,24],R:[5,16,23],quill:[.3,.9,.4],palm:[.3,-.8,.5],gripL:0,nod:-.25,mask:[0,0,.5],halo:[2.5,5,0],leaves:[7,5,1]}],[1,{quick:4,shut:.3,wide:.2,tilt:[-.08,0],L:[6,9,20],R:[6,9,20],quill:[.4,.5,.8],palm:[.5,.2,.6],gripL:.4,nod:0,mask:[0,0,0],halo:[.5,2,0],leaves:[0,2,0]}]],x),dan:x=>rowAt([[0,{z:11,tilt:[.6,0],arms:[6.5,-.5,-1,41,-70],nod:.1,jaw:.3,tail:[1,0,0]}],[.16,{z:14,tilt:[.12,0],arms:[3,9.5,3.5,18,78],nod:-.55,jaw:1,tail:[6,0,.6]},E.ease.outQuad],[.5,{z:13.4,tilt:[.2,0],arms:[3,9.2,2,6,82],nod:-.4,jaw:.8,tail:[4,0,.5]}],[1,{z:12.4,tilt:[.45,0],arms:[4,5,-3,-8,30],nod:-.1,jaw:.2,tail:[1,0,0]}]],x)})
+def("moves","parry",{state:{pose:"block",parry:.3},vs:{pose:"block"},secs:.2,rate:[40,8],rank:3,like:{pose:"cheer"},codex:x=>rowAt([[0,{quick:4,shut:.75,wide:.2,tilt:[-.05,0],L:[8,6,21],R:[8,6,21],quill:[.4,.5,.8],palm:[.6,.3,.7],gripL:.6,nod:.1,mask:[0,0,-1],halo:[1,5,0],leaves:[-2,6,0]}],[.16,{quick:4,shut:-.42,wide:1.1,tilt:[-.26,0],L:[5,17,27],R:[6,17,25],quill:[.2,.95,.35],palm:[.3,-.9,.4],gripL:0,nod:-.35,mask:[0,0,1],halo:[4,9,0],leaves:[9,8,2]},E.ease.outQuad],[.5,{quick:4,shut:-.34,wide:.8,tilt:[-.16,0],L:[4,16,24],R:[5,16,23],quill:[.3,.9,.4],palm:[.3,-.8,.5],gripL:0,nod:-.25,mask:[0,0,.5],halo:[2.5,5,0],leaves:[7,5,1]}],[1,{quick:4,shut:.3,wide:.2,tilt:[-.08,0],L:[6,9,20],R:[6,9,20],quill:[.4,.5,.8],palm:[.5,.2,.6],gripL:.4,nod:0,mask:[0,0,0],halo:[.5,2,0],leaves:[0,2,0]}]],x),dan:(x,t,s)=>rowAt([[0,{z:11,tilt:[.6,0],arms:s.guarding?[9,-4.4,.6,42,-100]:[6.5,-.5,-1,41,-70],nod:.1,jaw:.3,tail:[1,0,0]}],[s.guarding?.36:.16,{z:14,tilt:[.12,0],arms:[3,9.5,3.5,18,78],nod:-.55,jaw:1,tail:[6,0,.6]},s.guarding?E.ease.outSine:E.ease.outQuad],[.5,{z:13.4,tilt:[.2,0],arms:[3,9.2,2,6,82],nod:-.4,jaw:.8,tail:[4,0,.5]}],[1,{z:12.4,tilt:[.45,0],arms:[4,5,-3,-8,30],nod:-.1,jaw:.2,tail:[1,0,0]}]],x)})
 def("moves","guard_hit",{word:"guardHit",state:{pose:"block",guardHit:.8,frame:true},vs:{pose:"block",frame:true},secs:.15,much:()=>1,rate:[40,8],rank:2,like:{hurt:true},codex:x=>({quick:3,mask:[-1.5*x-.5,0,-2-1.5*x],leaves:[3*x-4,5,0],shake:.5*x,add:{at:[-3*x,0],tilt:[-.28*x,0],z:-2*x}}),dan:x=>({jaw:.5*x,shake:.4*x,add:{z:-3*x,at:[-3*x,0],tilt:[-.12*x,0],nod:.3*x,footL:[-2*x,1.2*x,0],footR:[1*x,1.2*x,0],tail:[2*x,0,0]}})})
 def("moves","slip",{state:{slip:.5},secs:.2,instead:["sit"],rate:[20,8],rank:3,like:{teeter:-1},codex(x,t,s,rig){const k=clamp(x/.5,0,1),d=clamp((x-.7)/.3,0,1),a=rig.t*15
 return{quick:2,tilt:[-.55*k-.3*d,.15*Math.sin(a*.5)],shut:-.12,wide:.3*k,L:[4*Math.cos(a),12,23+5*Math.sin(a)-15*d],R:[4*Math.cos(a+2.4),12,23+5*Math.sin(a+2.4)-15*d],palm:[.2,-.6,.7],gripL:0,nod:.4,leaves:[3,5,1],add:{at:[3*k,0],z:-3*k-7.5*d}}},dan(x,t,s,rig){const k=clamp(x/.5,0,1),d=clamp((x-.7)/.3,0,1),a=rig.t*15,arm=q=>[3*Math.cos(q),7.5,2+4*Math.sin(q)-5*d,20+28*Math.sin(q),72]
@@ -55903,7 +55902,7 @@ this.ghost=null
 this.through=false
 this.cancel=true
 P.dust(h.x,h.y,0,8,{speed:40})}this.free=t>LOW+GO+SKID*.7
-return t<all}})}function STB_press(h){if(!STB_on(h)||h.act&&h.slotQ.at<h.act.since)return false
+return t<all}})}function STB_press(h){if(!STB_on(h)||h.net&&!h.bot||h.act&&h.slotQ.at<h.act.since)return false
 if(STB_lies(h))return STB_rise(h)
 if(STB_mayDive(h)){const at=STB_diveAt(h)
 return!!at&&STB_dive(h,at[0],at[1])}return false}function STB_basic(h,ctx){const[how,m]=STB_picks(h,false,ctx.held)
@@ -59606,7 +59605,7 @@ const GRD_weight=(h,amt,hit)=>hit.src&&(hit.src.boss||(hit.src.arch||{}).bossBod
 const GRD_at=h=>{const c=Math.cos(h.facing),s=Math.sin(h.facing),p=h.rig instanceof E.Humanoid&&h.rigState&&h.rigState.off==="GRD_shield"?h.rig.tip("L"):null
 return p?[p[0]+c*1.5,p[1]+s*1.5,p[2]]:[h.x+c*(h.r+6),h.y+s*(h.r+6),(h.z||0)+(h.head||26)*.56]}
 const GRD_has=h=>!!h&&!MOV.off&&h.slots&&h.slots.includes("guard")&&ART_knows(h,"guard")
-const GRD_warns=(r,who,shape)=>(shape==="circle"||shape==="ring"||!!who&&GRD_heavy(who))&&viewHeroes(r).some(GRD_has)
+const GRD_warns=(r,who,shape)=>(shape==="circle"||shape==="ring"||shape==="beam"||!!who&&GRD_heavy(who))&&viewHeroes(r).some(GRD_has)
 const GRD_act=h=>h&&h.act&&h.act.name==="GRD_guard"?h.act:null
 const GRD_ring=(r,n=14,a=0)=>Array.from({length:n},(_,i)=>[r*Math.sin((i+a)/n*TAU),r*Math.cos((i+a)/n*TAU)]),GRD_RIM=GRD_ring(5.5),GRD_FIELD=GRD_ring(4.4),GRD_SUN=Array.from({length:16},(_,i)=>{const r=i%4===0?3.9:i%2===0?2.6:1.4,a=i/16*TAU
 return[r*Math.sin(a),r*Math.cos(a)]})
@@ -59644,7 +59643,7 @@ return x>0&&!s.attack?1:0},pose:(h,s,J)=>[J.handL,E.V3.norm(E.V3.sub(J.elbowL,E.
 const GRD_shock=(s,rig,m)=>{if(s.guardN!==m.n){m.n=s.guardN
 m.t=s.guardN?rig.t:-9}const q=rig.t-(m.t===undefined?-9:m.t)
 return q<.5?(+s.guardHit||.5)*(q<.05?q/.05:Math.exp(-(q-.05)*9)):0}
-def("moves","guarding",{state:{guarding:1,pose:"shield",off:"GRD_shield"},vs:{},secs:.3,gives:"none",instead:["hurt"],much:()=>1,rate:[26,11],rank:2.4,like:{pose:"block"},gallery:t=>t%3<2.2?{guarding:1,pose:"shield",off:"GRD_shield",guardN:t%3>1?1:0,guardHit:t%3>1?.9:0}:{},stage:{name:"guard",depth:1,act:"GRD_guard",secs:1.2,begin(h,L0){if(MOV.off||!STB_open4(h,L0,4,40))return false
+def("moves","guarding",{state:{guarding:1,pose:"shield",off:"GRD_shield"},vs:{},secs:.3,gives:"none",instead:["hurt"],much:()=>1,rate:{codex:[26,11],dan:[17,11]},rank:2.4,like:{pose:"block"},gallery:t=>t%3<2.2?{guarding:1,pose:"shield",off:"GRD_shield",guardN:t%3>1?1:0,guardHit:t%3>1?.9:0}:{},stage:{name:"guard",depth:1,act:"GRD_guard",secs:1.2,begin(h,L0){if(MOV.off||!STB_open4(h,L0,4,40))return false
 h.aim=h.facing
 const a=GRD_cast(h,Object.assign(skillCtx(h,"guard",2),{rank:1}))
 a.skill="guard"
@@ -59697,7 +59696,7 @@ P.sparks(x,y,z,18,a,{color:"#ffe0a0",hot:"#ffffff"})
 SKM_flare(x,y,z,92,ART_PALE,.3,1.5)
 sfxAt("hnd_parry",h)
 if(what==="parry")sfxAt("hnd_blades",h,{vol:.7,pitch:.8})
-HITSTOP.hard(.05)
+if(!ED.net)HITSTOP.hard(.05)
 shake(3.4)
 if(heroKeys(h))heroNote(h,CAPS(TX("guard.parry")),"#ffe6a8",1.1)}
 const GRD_tell=(h,...q)=>ED.net==="host"?asWorld(()=>GRD_tells(h,...q)):GRD_tells(h,...q)
@@ -59737,12 +59736,12 @@ px.glow(g,1)
 px.blend(g,.8*(1-u),"add",()=>px.line(g,A[0],A[1],B[0],B[1],ART_PALE,2))},{emissive:true})})}
 const GRD_return=(...q)=>ED.net==="host"?asWorld(()=>GRD_returns(...q)):GRD_returns(...q)
 function GRD_threat(h){let best=null,least=1e9
-const say=(x,y,w)=>{const dx=x-h.x,dy=y-h.y,d=Math.hypot(dx,dy),a=Math.atan2(dy,dx),s=d*w*(1+.45*Math.abs(E.angDiff(h.facing,a)))
-if(d<GRD.near&&s<least){least=s
+const say=(u,w)=>{const dx=u.x-h.x,dy=u.y-h.y,d=Math.hypot(dx,dy),a=Math.atan2(dy,dx),s=d*w*(1+.45*Math.abs(E.angDiff(h.facing,a)))
+if(d<GRD.near&&s<least&&HNA_clear(h,u)){least=s
 best=a}}
-for(const m of ED.foes)if(m.alive&&!m.dormant&&!(m.spawnT>0)&&aimable(m)&&!(m.stunT>.3)&&(!m.ai||m.ai.aware||m.boss))say(m.x,m.y,m.atk&&m.atk.busy?.45:1)
+for(const m of ED.foes)if(m.alive&&!m.dormant&&!(m.spawnT>0)&&aimable(m)&&!(m.stunT>.3)&&(!m.ai||m.ai.aware||m.boss))say(m,m.atk&&m.atk.busy?.45:1)
 for(const p of ED.fx)if(p.kind==="bolt"&&p.team==="foe"){const dx=h.x-p.x,dy=h.y-p.y,d=Math.hypot(dx,dy)||1,v=Math.hypot(p.vx,p.vy)||1
-if((dx*p.vx+dy*p.vy)/(d*v)>.9)say(p.x,p.y,.35)}return best}def("skills","guard",{name:TX("skill.guard.name"),kind:"core",tags:["melee","attack","guard"],el:"phys",cost:0,cd:0,unlock:1,color:"#7a4a1e",noAuto:true,noRank:true,art:{lies:TX("art.lies.guard"),waits:true},stands:"husk",runes:[{id:"reckoning",name:TX("skill.guard.rune.reckoning.name"),desc:TX("skill.guard.rune.reckoning.desc")},{id:"stand_fast",name:TX("skill.guard.rune.stand_fast.name"),desc:TX("skill.guard.rune.stand_fast.desc")}],desc:(rank,rune)=>TX("skill.guard.desc",{dmg:SKM_pct(TUNE.guardBash,rank),back:SKM_pct(TUNE.parryBack,rank)})+(rune==="reckoning"?" "+TX("skill.guard.rune.reckoning.desc_short"):rune==="stand_fast"?" "+TX("skill.guard.rune.stand_fast.desc_short"):""),icon:(g,x,y,s)=>{const Q=SKM_P(x,y,s),W=Math.max(1,Math.round(s)),o=E.tones("#d8a45a"),c=Q(9.4,9)
+if((dx*p.vx+dy*p.vy)/(d*v)>.9)say(p,.35)}return best}def("skills","guard",{name:TX("skill.guard.name"),kind:"core",tags:["melee","attack","guard"],el:"phys",cost:0,cd:0,unlock:1,color:"#7a4a1e",noAuto:true,noRank:true,art:{lies:TX("art.lies.guard"),waits:true},stands:"husk",runes:[{id:"reckoning",name:TX("skill.guard.rune.reckoning.name"),desc:TX("skill.guard.rune.reckoning.desc")},{id:"stand_fast",name:TX("skill.guard.rune.stand_fast.name"),desc:TX("skill.guard.rune.stand_fast.desc")}],desc:(rank,rune)=>TX("skill.guard.desc",{dmg:SKM_pct(TUNE.guardBash,rank),back:SKM_pct(TUNE.parryBack,rank)})+(rune==="reckoning"?" "+TX("skill.guard.rune.reckoning.desc_short"):rune==="stand_fast"?" "+TX("skill.guard.rune.stand_fast.desc_short"):""),icon:(g,x,y,s)=>{const Q=SKM_P(x,y,s),W=Math.max(1,Math.round(s)),o=E.tones("#d8a45a"),c=Q(9.4,9)
 px.disc(g,...c,5.8*s,o.deep)
 px.disc(g,...c,5.2*s,o.base)
 px.disc(g,...Q(9.1,8.7),4*s,"#2a141e")
@@ -59751,14 +59750,20 @@ return Q(9.4+Math.sin(a)*r,9-Math.cos(a)*r)}),"#e8752a")
 px.disc(g,...c,1.2*s,"#ffe6a0")
 px.line(g,...Q(.6,1),...Q(4.6,4.6),"#8fa0b4",W)
 px.line(g,...Q(1.4,.8),...Q(5,4),"#e8f0f8",W)
-px.poly(g,[Q(5,1.4),Q(5.7,4),Q(8,3.6),Q(6,5.2),Q(6.6,7.6),Q(4.8,5.9),Q(2.8,7.4),Q(3.9,5),Q(2,3.8),Q(4.4,4)],"#fff3cc")},cast(h,ctx){if(MOV.off||ctx.held&&h.ember<TUNE.guardCost)return null
+px.poly(g,[Q(5,1.4),Q(5.7,4),Q(8,3.6),Q(6,5.2),Q(6.6,7.6),Q(4.8,5.9),Q(2.8,7.4),Q(3.9,5),Q(2,3.8),Q(4.4,4)],"#fff3cc")},again(h,act,ctx){if(ctx.held)return false
+if(act.free||act.st==="down")return"anew"
+if(act.st==="spent")return false
+act.release=false
+act.hold=true
+return true},cast(h,ctx){if(MOV.off||!(statusSpeed(h)>0)&&!h.net||ctx.held&&!h.net&&h.ember<TUNE.guardCost)return null
 MOV.applied=true
 return GRD_cast(h,ctx)}})
 function GRD_cast(h,ctx){const round=ctx.rune==="stand_fast",keeps=ctx.rune==="reckoning",host=ED.net!=="client",soon=game.time-(h.GRD_was===undefined?-9:h.GRD_was)<GRD.again,set=new Set
-let st="up",q=0,n=0,weight=0,kept=0,met=false,struck=false,live=!ctx.held&&!soon,bashed=false
+let st="up",q=0,n=0,weight=0,kept=0,met=false,struck=false,live=!ctx.held&&!soon
+const reaches=u=>HNA_clear(h,u)
 const full=()=>clamp(.3+.7*h.ember/(h.maxEmber||1),.3,1),to=s=>{st=s
 q=0}
-const act=SKM_act(h,{name:"GRD_guard",hold:true,slots:true,interrupt:false,moveK:round?0:TUNE.guardWalk,face:h.aim,rig:{},live:()=>live&&st==="up"&&act.t<=TUNE.parryTime,aims:()=>[h.x+Math.cos(h.facing)*60,h.y+Math.sin(h.facing)*60],covers:a=>(st==="up"||st==="bash"||st==="parry"||st==="down"&&q<.06)&&(round||a!==null&&Math.abs(E.angDiff(h.facing,a))<=GRD.half),takes(hit,amt){const a=GRD_from(h,hit)
+const act=SKM_act(h,{name:"GRD_guard",hold:true,slots:true,interrupt:false,moveK:round?0:TUNE.guardWalk,face:h.aim,rig:{},live:()=>live&&st==="up"&&act.t<=TUNE.parryTime&&statusSpeed(h)>0,aims:()=>[h.x+Math.cos(h.facing)*60,h.y+Math.sin(h.facing)*60],covers:a=>(st==="up"||st==="bash"||st==="parry"||st==="down"&&q<.06)&&(round||a!==null&&Math.abs(E.angDiff(h.facing,a))<=GRD.half),takes(hit,amt){const a=GRD_from(h,hit)
 if(!this.covers(a))return amt
 if(GRD_through(hit)){if(!MON_tag(hit,"dot"))GRD_tell(h,"through",a===null?h.facing:a,1)
 return amt}const w=GRD_weight(h,amt,hit),m=hit.src
@@ -59766,7 +59771,9 @@ if(this.live()){GRD_tell(h,"parry",a,w)
 h.inv=Math.max(h.inv,GRD.mercy)
 GRD_opens(h,m,a)
 return 0}this.stops(a,w)
-return 0},meets(p){const a=Math.atan2(-p.vy,-p.vx)
+return 0},graced(x,amt,ago){const t=this.t
+this.t=ago
+try{return!(this.takes(x,amt)>0)}finally{this.t=t}},meets(p){const a=Math.atan2(-p.vy,-p.vx)
 if(!this.covers(a))return false
 if(!host)return true
 if(!this.live()){this.stops(a,GRD_weight(h,(p.hit&&p.hit.amount||0)*DIFF.foeDmg,p.hit||{}))
@@ -59794,7 +59801,7 @@ live=false
 to("parry")
 this.free=true}},update(dt){this.t+=dt
 q+=dt
-if(h.slotQ&&(st==="up"||st==="parry"||st==="down"))this.pressed(h.slotQ)
+if(h.slotQ&&this.slots&&(st==="up"||st==="parry"||st==="down"))this.pressed(h.slotQ)
 if(h.act!==this)return true
 if(st!=="spent")this.turns(dt)
 const base={guarding:full(),pose:"shield"}
@@ -59816,8 +59823,9 @@ if(q>GRD.loose)this.cancel=true
 if(q>GRD.open*.85)this.free=true
 return q<GRD.open},lets(){this.hold=false
 to("down")
-if(kept>.05){const a=h.facing
-if(host){hitCone("hero",h.x,h.y,a,GRD_BURST.r*ctx.area,GRD_BURST.half,u=>ctx.hit(TUNE.guardBash*(.6+2.6*kept),{el:"fire",kb:210,tags:["aoe","fire"],extra:{ang:Math.atan2(u.y-h.y,u.x-h.x),up:70,statusChance:.7}}),new Set)
+if(struck){this.slots=false
+this.free=true}if(kept>.05){const a=h.facing
+if(host){hitCone("hero",h.x,h.y,a,GRD_BURST.r*ctx.area,GRD_BURST.half,u=>ctx.hit(TUNE.guardBash*(.6+2.6*kept),{el:"fire",kb:210,tags:["aoe","fire"],extra:{ang:Math.atan2(u.y-h.y,u.x-h.x),up:70,statusChance:.7}}),new Set,reaches)
 GRD_tell(h,"bursts",a,kept)}kept=0}},pressed(p){const id=h.slots[p.i],S=id&&REG.skills[id]
 h.slotQ=null
 if(!S||id==="guard")return
@@ -59825,8 +59833,11 @@ if(S.kind==="basic"){const a=h.facing
 if(ED.net==="client"){this.told("bash",a,1)
 return}GRD_tell(h,"bash",a,1)
 return}if(h.net||h.cds[id]>0||h.ember<skillCost(h,S))return
-this.free=true
-if(!useSlot(h,p.i))this.free=st==="parry"},bashes(base){const B=E.MOVES.shieldbash,T=B.wind+B.active+B.recover,ph=q<B.wind?"wind":q<B.wind+B.active?"active":"recover",u=ph==="wind"?q/B.wind:ph==="active"?(q-B.wind)/B.active:(q-B.wind-B.active)/B.recover,a=h.facing
+this.outs(p.i)},outs(i){const was=this.free
+if(st==="up"||st==="parry"||st==="down")this.free=true
+if(useSlot(h,i))return true
+this.free=was
+return false},bashes(base){const B=E.MOVES.shieldbash,T=B.wind+B.active+B.recover,ph=q<B.wind?"wind":q<B.wind+B.active?"active":"recover",u=ph==="wind"?q/B.wind:ph==="active"?(q-B.wind)/B.active:(q-B.wind-B.active)/B.recover,a=h.facing
 this.moveK=.15
 this.rig=h.rig instanceof E.Humanoid?{guarding:base.guarding,off:"GRD_shield",attack:SKM_st(B,ph,u),expr:"shout"}:Object.assign(base,{guardBash:clamp(q/T,.001,1)})
 if(ph!=="wind"&&!struck){struck=true
@@ -59842,12 +59853,12 @@ if(this.release)this.lets()
 return true},strikes(a){let first=null,d1=1e9
 const K=GRD.bash,R=K.r+(h.character==="dan"?5:0)
 eachEnemy("hero",h.x,h.y,R,u=>{const d=Math.hypot(u.x-h.x,u.y-h.y)
-if(d<d1&&inCone(u,h.x,h.y,a,K.half)){d1=d
+if(d<d1&&inCone(u,h.x,h.y,a,K.half)&&reaches(u)){d1=d
 first=u}})
 hitCone("hero",h.x,h.y,a,R,K.half,u=>{const lead=u===first,x=SKM_hit(ctx,u,TUNE.guardBash*(lead?1:.5),{kb:lead?K.kb:110,up:lead?K.up:0,ang:lead?a:undefined,stun:lead?.5:0,nojug:true,lift:false})
 if(lead){x.fells=true
 x.heavy=true}if(u.team==="foe"||u.r)SKM_impact(u,a,lead?2.4:1,"phys",lead?"kick":"hit")
-return x},set)
+return x},set,reaches)
 if(first){const[x,y,z]=GRD_at(h)
 P.impact(x,y,z*MOV_tall(game.view),12,"#ffd9a0")
 sfxAt("hnd_body_body",h)}},turns(dt){const I=heroInput(h),own=!I||I.aimSource==="bot"||I.aimSource==="mouse"||I.aimSource==="pad"&&I.padAim,T=own?null:GRD_threat(h),want=T===null?h.aim:T
@@ -59957,7 +59968,7 @@ px.glow(g,1)
 px.poly(g,at(GRD_SUN,.8),"#e8752a")
 const[a,b]=r.w(x,y,z+1)
 px.disc(g,a,b,1.3*k*(r.view.zoom||1),"#ffe6a0")
-px.glow(g,0)},{bias:.2})}def("skills","shieldride",{name:TX("skill.shieldride.name"),kind:"mobility",tags:["melee","attack","aoe","movement"],el:"phys",cost:14,cd:5,unlock:1,color:"#7a4a1e",noAuto:true,noRank:true,art:{lies:TX("art.lies.shieldride"),waits:true},stands:"husk",runes:[{id:"runaway",name:TX("skill.shieldride.rune.runaway.name"),desc:TX("skill.shieldride.rune.runaway.desc")},{id:"ricochet",name:TX("skill.shieldride.rune.ricochet.name"),desc:TX("skill.shieldride.rune.ricochet.desc")}],desc:(rank,rune)=>TX("skill.shieldride.desc",{dmg:SKM_pct(TUNE.boardHit,rank),cut:SKM_pct(TUNE.boardCut,rank)})+(rune==="runaway"?" "+TX("skill.shieldride.rune.runaway.desc_short"):rune==="ricochet"?" "+TX("skill.shieldride.rune.ricochet.desc_short"):""),icon:(g,x,y,s)=>{const Q=SKM_P(x,y,s),W=Math.max(1,Math.round(s)),t=E.tones("#2f8f86"),b="#3b3552",k="#f1c7a0",o=E.tones("#d8a45a")
+px.glow(g,0)},{bias:.2})}def("skills","shieldride",{name:TX("skill.shieldride.name"),kind:"mobility",tags:["melee","attack","aoe","movement"],el:"phys",cost:14,cd:5,unlock:1,color:"#7a4a1e",noAuto:true,noRank:true,art:{lies:TX("art.lies.shieldride"),waits:true},stands:"husk",runes:[{id:"runaway",name:TX("skill.shieldride.rune.runaway.name"),desc:TX("skill.shieldride.rune.runaway.desc")},{id:"ricochet",name:TX("skill.shieldride.rune.ricochet.name"),desc:TX("skill.shieldride.rune.ricochet.desc")}],desc:(rank,rune)=>TX("skill.shieldride.desc",{dmg:SKM_pct(TUNE.boardHit,rank),cut:SKM_pct(TUNE.boardCut,rank),tiles:SRD.gap/T16})+(rune==="runaway"?" "+TX("skill.shieldride.rune.runaway.desc_short"):rune==="ricochet"?" "+TX("skill.shieldride.rune.ricochet.desc_short"):""),icon:(g,x,y,s)=>{const Q=SKM_P(x,y,s),W=Math.max(1,Math.round(s)),t=E.tones("#2f8f86"),b="#3b3552",k="#f1c7a0",o=E.tones("#d8a45a")
 for(const[a,c,d,e,f]of[[1,14.6,4.6,12.6,"#ffb04a"],[.6,12.2,3.6,11.4,"#ffd36a"],[2.4,15.4,5.4,13.8,"#fff3cc"]])px.line(g,...Q(a,c),...Q(d,e),f,W)
 px.poly(g,[Q(4,12.6),Q(6,11.4),Q(13,11.8),Q(15.4,13),Q(13,14.4),Q(6.4,14)],o.deep)
 px.poly(g,[Q(4.6,12.4),Q(6.4,11.5),Q(12.8,11.9),Q(14.4,12.8),Q(12.6,13.4),Q(6.6,13.2)],o.base)
@@ -60092,7 +60103,6 @@ const W=w.wall?w:null,nx=W?W.nx:(h.x-t.x)/(Math.hypot(h.x-t.x,h.y-t.y)||1),ny=W?
 if(bounces&&into>.25){const k=2*into
 ang=Math.atan2(s+k*ny,c+k*nx)
 lean=0
-v=Math.max(v,SRD.v0*.8)
 if(this.t-turned>.08){turned=this.t
 {const S=MOV_stick(h)
 deaf=Math.hypot(S[0],S[1])>.3?Math.atan2(S[1],S[0]):null}met.clear()
@@ -60113,7 +60123,7 @@ h.y+=ny*.8
 return true}this.thrown(c,s,t?"thing":"wall")
 return false},launches(c,s,d){fly={x0:h.x,y0:h.y,d:d,T:d/SRD.air,c:c,s:s,H:9+d*.13}
 to("fly")
-this.collide=false
+this.collide=this.cancel=false
 this.placed=true
 h.inv=Math.max(h.inv,fly.T)
 lean=0
@@ -60128,6 +60138,7 @@ this.rig={board:true,off:"GRD_shield",air:true,expr:"shout"}
 if(u<1)return true
 this.collide=undefined
 this.placed=false
+this.cancel=true
 this.z=0
 v=Math.max(v*.9,190)
 to("ride")
@@ -60185,6 +60196,7 @@ this.cancel=true
 to("off")
 STB_lands(h,.5,0)
 return true},pressed(p){const id=h.slots[p.i],S=id&&REG.skills[id]
+if(st==="fly"&&S&&S.kind!=="basic"&&id!=="shieldride")return
 h.slotQ=null
 if(!S||id==="shieldride")return
 const c=Math.cos(ang),s=Math.sin(ang)
@@ -60203,14 +60215,15 @@ sfxAt("hnd_heave",h,{pitch:h.character==="codex"?1.5:h.character==="dan"?.65:1.1
 P.dust(h.x,h.y,0,8,{speed:60})
 this.cancel=false
 this.collide=true
-return}if(h.net||h.cds[id]>0||h.ember<skillCost(h,S)||st==="fly")return
-this.free=true
+return}if(h.net||h.cds[id]>0||h.ember<skillCost(h,S))return
+this.outs(p.i)},outs(i){if(st==="fly"||st==="buck"||st==="spring")return false
 const z=this.z
+this.free=true
 this.z=0
-this.leaves(c,s)
-if(!useSlot(h,p.i)){this.z=z
+if(useSlot(h,i))return true
+this.z=z
 this.free=st==="off"
-left=false}},springs(dt){const u=Math.min(1,q/SRD.spring),c=Math.cos(ang),s=Math.sin(ang)
+return false},springs(dt){const u=Math.min(1,q/SRD.spring),c=Math.cos(ang),s=Math.sin(ang)
 this.z=28*E.ease.outQuad(u)
 STB_go(h,c,s,STB_free(h,c,s,120*dt),dt)
 this.rig={air:true,expr:"shout"}
@@ -60222,7 +60235,7 @@ this.cancel=true
 to("off")
 this.z=0
 return true},end(){this.collide=undefined
-if(st==="fly"&&fly&&h.act===this){h.x=fly.x0+fly.c*fly.d
+if(st==="fly"&&fly&&h.act===this&&!this.done){h.x=fly.x0+fly.c*fly.d
 h.y=fly.y0+fly.s*fly.d}if(!left&&st!=="hop"&&!h.dead)this.leaves(Math.cos(ang),Math.sin(ang))}})
 Object.defineProperties(act,{st:{get:()=>st},far:{get:()=>gone},v:{get:()=>v}})
 sfx("skmDash",{pitch:1.1})
@@ -60247,12 +60260,12 @@ netFile({makers:{SRD_loose:[()=>SRD_loose,f=>{SRD_loose=f}]}})
 window.__edRide={SRD:SRD,slick:SRD_slick,over:SRD_over}
 const BTR={wind:.14,swing:.11,home:.26,reach:31,half:1.15,shots:40,slow:92,full:.55,walk:.5,most:3,mass:2.05,man:2.05,ball:310,far:170,finds:.3}
 const BTR_goes=(h,m,full)=>(m.build==="rig"?!!m.st.freeze||full:true)&&!holdNot(m,h,{act:"hurled",mass:m.build==="rig"?BTR.man:BTR.mass})
-function BTR_at(h,a,full=false){const on=(x,y,r=5,R=BTR.reach)=>{const dx=x-h.x,dy=y-h.y,d=Math.hypot(dx,dy)
-return d<R+r&&(d<h.r+r+4||Math.abs(E.angDiff(a,Math.atan2(dy,dx)))<BTR.half)},L0=ED.L,by=(q,w)=>Math.hypot(q.x-h.x,q.y-h.y)-Math.hypot(w.x-h.x,w.y-h.y),out={shots:[],kegs:[],rimes:[],skulls:[],foes:[],n:0}
-for(const p of ED.fx)if(p.kind==="bolt"&&p.team==="foe"&&!p.ended&&(p.z||0)<(h.z||0)+(h.head||26)+10&&on(p.x,p.y,p.r||3,BTR.shots))out.shots.push(p)
-if(L0)for(const t of L0.things)if(!t.dead&&!t.hidden&&on(t.x,t.y,t.r||6)){if(t.kind==="keg"&&!t.heldBy&&!t.MOV_fly)out.kegs.push(t)
-else if(t.kind==="rime"&&t.grow>=1)out.rimes.push(t)}for(const m of ED.corpses)if(m.lies&&m.lies.parts&&Math.hypot(m.x-h.x,m.y-h.y)<BTR.reach+40)for(const p of m.lies.parts)if(p.kind==="skull"&&!p.gone&&p.z<12&&on(p.x,p.y,3))out.skulls.push([m,p])
-for(const m of ED.foes)if(m.alive&&!(m.spawnT>0)&&!m.untargetable&&!(m.act&&m.act.noHit)&&(m.z||0)<30&&on(m.x,m.y,m.r))out.foes.push(m)
+function BTR_at(h,a,full=false){const on=(p,r=5,R=BTR.reach)=>{const dx=p.x-h.x,dy=p.y-h.y,d=Math.hypot(dx,dy)
+return d<R+r&&(d<h.r+r+4||Math.abs(E.angDiff(a,Math.atan2(dy,dx)))<BTR.half)&&HNA_clear(h,p)},L0=ED.L,by=(q,w)=>Math.hypot(q.x-h.x,q.y-h.y)-Math.hypot(w.x-h.x,w.y-h.y),out={shots:[],kegs:[],rimes:[],skulls:[],foes:[],n:0}
+for(const p of ED.fx)if(p.kind==="bolt"&&p.team==="foe"&&!p.ended&&(p.z||0)<(h.z||0)+(h.head||26)+10&&on(p,p.r||3,BTR.shots))out.shots.push(p)
+if(L0)for(const t of L0.things)if(!t.dead&&!t.hidden&&on(t,t.r||6)){if(t.kind==="keg"&&!t.heldBy&&!t.MOV_fly)out.kegs.push(t)
+else if(t.kind==="rime"&&t.grow>=1)out.rimes.push(t)}for(const m of ED.corpses)if(m.lies&&m.lies.parts&&Math.hypot(m.x-h.x,m.y-h.y)<BTR.reach+40)for(const p of m.lies.parts)if(p.kind==="skull"&&!p.gone&&p.z<12&&on(p,3))out.skulls.push([m,p])
+for(const m of ED.foes)if(m.alive&&!(m.spawnT>0)&&!m.untargetable&&!(m.act&&m.act.noHit)&&(m.z||0)<30&&on(m,m.r))out.foes.push(m)
 out.kegs.sort(by)
 out.foes.sort(by)
 out.skulls.sort((q,w)=>by(q[1],w[1]))
@@ -60266,7 +60279,10 @@ if(!points){const S=MOV_stick(h),push=Math.hypot(S[0],S[1])>.3,a=push?Math.atan2
 if(t){x=t[0]
 y=t[1]}else{x=h.x+Math.cos(a)*BTR.far*.8
 y=h.y+Math.sin(a)*BTR.far*.8}}const a=Math.atan2(y-h.y,x-h.x),d=clamp(Math.hypot(x-h.x,y-h.y),60,BTR.far)
-return[h.x+Math.cos(a)*d,h.y+Math.sin(a)*d,a]}function BTR_finds(x,y,w,had){let best=null,least=BTR.finds
+return[h.x+Math.cos(a)*d,h.y+Math.sin(a)*d,a]}function BTR_turns(h,m){const T=BTR_at(h,h.aim),go=[...T.shots,...T.kegs,...T.rimes,...T.skulls.map(q=>q[1]),...T.foes.filter(f=>BTR_goes(h,f,false))],all=go.length?go:T.foes,far=q=>Math.hypot(q.x-h.x,q.y-h.y)
+if(!all.length)return m[2]
+const near=all.reduce((a,q)=>far(q)<far(a)?q:a),b=Math.atan2(near.y-h.y,near.x-h.x),o=E.angDiff(b,m[2]),most=BTR.half*.8
+return Math.abs(o)<=most?m[2]:b+Math.sign(o)*most}function BTR_finds(x,y,w,had){let best=null,least=BTR.finds
 const M=ED.L&&ED.L.map
 for(const m of ED.foes){if(had.has(m)||!aimable(m))continue
 const dx=m.x-x,dy=m.y-y,d=Math.hypot(dx,dy)
@@ -60375,7 +60391,7 @@ q+=dt
 if(st==="back"){held+=dt
 const m=BTR_mark(h,BTR_first(h))
 this.mark=m
-h.facing=E.approachAng(h.facing,m[2],dt*14)
+h.facing=E.approachAng(h.facing,BTR_turns(h,m),dt*14)
 this.face=h.facing
 const u=Math.min(1,q/BTR.wind),w=u<1?u:.97+.03*Math.sin(q*9)
 this.rig=this.looks(Math.max(.01,w))
@@ -60425,7 +60441,7 @@ crack(x,y,.7)}let men=0
 for(const m of T.foes){const big=m.boss||m.arch.bossBody||(m.mass||1)>=3
 if(BTR_goes(h,m,full)){if(n>8)continue
 const[w,d]=way(m.x,m.y),x=m.x+Math.cos(w)*d,y=m.y+Math.sin(w)*d,burst=(m.arch.tags||[]).includes("volatile"),own=burst?9:0
-dealDamage(m,SKM_hit(ctx,m,TUNE.batHit*.4,{kb:0,ang:w,nojug:true,lift:false}))
+dealDamage(m,Object.assign(SKM_hit(ctx,m,TUNE.batHit*.4,{kb:0,ang:w,nojug:true,lift:false}),{leaves:1}))
 crack(m.x,m.y,1)
 if(!m.alive)continue
 if(THR_fling(h,m,{to:[x,y],up:58,hits:burst?{wall:{own:own},foe:{own:own},floor:{own:own},thing:{own:own}}:null}))handsEvent("hurled",{m:m,by:h,how:"bat",ang:w})
@@ -60455,9 +60471,9 @@ if(!T.n)continue
 r.decal(()=>{for(const q of T.kegs.concat(T.rimes,T.foes.filter(m=>BTR_goes(h,m,full))))ring(q.x,q.y,(q.r||5)+4)
 for(const[,q]of T.skulls)ring(q.x,q.y,6)
 for(const q of T.shots)ring(q.x,q.y,6)
-const d=Math.hypot(at[0]-h.x,at[1]-h.y),c=Math.cos(at[2]),s=Math.sin(at[2])
+const end=ED.L.map.ray({x:h.x,y:h.y,z:14},{x:at[0],y:at[1],z:14}),d=Math.hypot(end.x-h.x,end.y-h.y),c=Math.cos(at[2]),s=Math.sin(at[2])
 for(let k=26+game.time*40%10;k<d-6;k+=10)r.groundDisc(h.x+c*k,h.y+s*k,1.6,"#ffd36a",.7)
-ring(at[0],at[1],8)},{emissive:.6})}})
+if(end.clear)ring(at[0],at[1],8)},{emissive:.6})}})
 def("shows","batter",{step(h,I,B,dt){const i=h.slots.indexOf("batter")
 if(i<0||!ART_knows(h,"batter")||MOV.off)return false
 const A=h.act&&h.act.name==="BTR_bats"?h.act:null
@@ -61316,7 +61332,13 @@ else if(!L0.bones&&!L0.thrown&&FAL_fells(hit,m.mass))FAL_hop(m,.95)}else if(L0.i
 else FAL_hop(m,.95)}else{m.vx*=.3
 m.vy*=.3
 if(m.z<2){m.z=0
-m.vz=0}}}function corpseLife(m){if(m.lies&&m.lies.melts)return m.lies.broke+m.lies.melts
+m.vz=0}}}const corpseKept=m=>RST_kept(m)||!!m.MON_dying&&!!m.lies&&!!m.lies.way&&!m.gone
+function foeLiesBack(m){const L0=m.lies
+if(MOV.off||!L0||m.gone||L0.dark!==undefined)return
+if(L0.ice&&m.deadT<corpseLife(m)-.5&&!FAL.ice.some(t=>!t.dead&&t.m===m))FAL_freeze(m)
+if(m.MON_dying&&L0.boom>L0.t&&L0.ring&&!L0.ring.cancelled){L0.ring.t=L0.t
+addFx(L0.ring)}}function corpseLife(m){if(corpseKept(m))return Infinity
+if(m.lies&&m.lies.melts)return m.lies.broke+m.lies.melts
 if(m.lies&&m.lies.way)return TUNE.corpseTime
 const own=m.arch.body==="wisp"?POP_T:m.arch.corpseT
 return m.lies&&!(own<.5||own>20)?Math.max(own||DEAD_T,TUNE.corpseTime):own||DEAD_T}function FAL_words(L0,air){if(L0.says)return L0.says()
@@ -61543,7 +61565,7 @@ continue}}}p.lies=false
 on=true}let X=0,Y=0,n=0
 for(const p of L0.parts)if(!p.gone){X+=p.x
 Y+=p.y
-n++}if(n){m.x=X/n
+n++}if(n&&!m.MON_dying){m.x=X/n
 m.y=Y/n}if(!on){L0.busy=false
 L0.rest=true
 L0.key={}}}function FAL_drawBones(m,r,alpha){const L0=m.lies
@@ -62101,7 +62123,7 @@ if(M){m.x=clamp(m.x,1,M.w*M.T-1)
 m.y=clamp(m.y,1,M.h*M.T-1)}if(on)foeOffTop(m,on)
 if(m.z<=0)foeLands(m)
 collideUnit(m)
-animFoe(m,dt)}function foeLands(m){const a=m.act,v=m.vz,land=a&&(a.land||a.spec.land)
+animFoe(m,dt)}function foeLands(m){const a=m.act,v=m.vz,own=!m.air&&!m.rig&&!MOV.off,land=a&&(a.land||a.spec.land)
 m.z=0
 m.air=false
 m.vz=0
@@ -62110,13 +62132,14 @@ m.hops=0
 if(foeOverPit(m)){m.kbT=Math.max(m.kbT,.05)
 if(a)endFoeAct(m,"fell")
 return}if(a&&m.canFly&&foeOverVoid(m)){endFoeAct(m,"flew")
-return}if(v<-140){m.vz=-v*.25
+return}if(v<-140&&!own){m.vz=-v*.25
 m.air=true}if(foeInWater(m.x,m.y))P.ring(m.x,m.y,2,12,MOV_WATER[0],.35)
 else P.dust(m.x,m.y,0,5)
 if(m.rig)m.rig.kick(-4)
 m.stunT=Math.max(m.stunT,.35)
 if(land)land.call(a,m,a)
-else if(!a)foeCameDown(m,v)}const foeClock=u=>u&&u.team==="foe"?(u.timeK===undefined?1:u.timeK)*DIFF.foeSpeed:1
+else if(!a&&!own)foeCameDown(m,v)
+if(m.RST&&!m.air&&!m.act)RST_rose(m)}const foeClock=u=>u&&u.team==="foe"?(u.timeK===undefined?1:u.timeK)*DIFF.foeSpeed:1
 function animFoe(m,dt){const vis=!OPT.lod||isVisible(m)
 if(m.st.freeze){if(m.act&&m.rig&&vis){const w=foeWears(m)
 m.rig.downW=approach(m.rig.downW||0,w.down||0,dt*6)
@@ -62147,14 +62170,14 @@ const d=Math.sqrt(dx*dx+dy*dy)
 if(d<mm&&d>.01){const k=(mm-d)/d*.5*(b.mass||1)/((e.mass||1)+(b.mass||1))*2
 e.x+=dx*k
 e.y+=dy*k}}}}}const DEAD_T=1.6,POP_T=.35
-function updateCorpses(dt){const C=ED.corpses
-while(C.length>(PERF.low?60:160))C.shift()
-for(let i=C.length-1;i>=0;i--){const m=C[i]
+function updateCorpses(dt){const C=ED.corpses,cap=PERF.low?60:160
+for(let i=0;C.length>cap&&i<C.length;){if(corpseKept(C[i]))i++
+else C.splice(i,1)}for(let i=C.length-1;i>=0;i--){const m=C[i]
 m.deadT+=dt
 m.flash-=dt
 if(m.deadT>corpseLife(m)||m.gone){C.splice(i,1)
 continue}if(m.EXE_x&&EXE_falls(m,dt))continue
-if(m.lies&&m.lies.way&&!m.lies.bones){beastLies(m,dt)
+if(m.lies&&m.lies.way&&(!m.lies.bones||m.MON_dying)){beastLies(m,dt)
 continue}if(m.lies&&m.lies.bones){FAL_bonesStep(m,dt)
 continue}if(m.lies&&m.lies.still&&!(m.vx||m.vy||m.z))continue
 const airborne=m.z>0
@@ -63073,7 +63096,7 @@ m.tok=true
 a.tx=h.x
 a.ty=h.y
 sfx("monScreech",{vol:.55})
-FX.telegraph({shape:"circle",x:h.x,y:h.y,r:11,dur:.42,owner:m})}return}if(a.s==="wind"){a.st+=dt*k
+FX.telegraph({shape:"circle",stops:true,x:h.x,y:h.y,r:11,dur:.42,owner:m})}return}if(a.s==="wind"){a.st+=dt*k
 m.vx*=.9
 m.vy*=.9
 m.z=approach(m.z,27,45*dt)
@@ -63173,7 +63196,7 @@ if(u>.5)px.dot(g,x-1,y-1,"#ffffff")},{emissive:foeGlowSeen(m.x,m.y,z),bias:.4})
 L.add(m.x,m.y,z,30+30*u,.9,{color:e.glow})}})
 const MON_BURST_R=42
 const MON_PUS=[[-.62,.32,.18],[.6,.36,.16],[.08,.64,.13],[-.3,-.64,.12],[.38,-.62,.11],[-.8,-.1,.09],[.82,-.04,.1]]
-def("ai","bloater",{stops(m){m.ai.swell=undefined
+function MON_swellRing(m){FX.telegraph({shape:"circle",x:m.x,y:m.y,r:MON_BURST_R*m.scale,dur:1.05,t:m.ai.swell,owner:m})}def("ai","bloater",{stops(m){m.ai.swell=undefined
 m.MON_swell=0},update(m,dt){const h=AI.target(m),a=m.ai,dx=h.x-m.x,dy=h.y-m.y,d=Math.hypot(dx,dy)||1
 a.t=(a.t||0)+dt
 if(a.swell!==undefined){a.swell+=dt
@@ -63190,7 +63213,7 @@ m.blobState={look:[m.vx||1,m.vy],walk:Math.hypot(m.vx,m.vy)>3?.8:0}
 return}if(m.stunT<=0&&h.alive&&d<m.r+h.r+16){a.swell=0
 m.tok=true
 sfx("monSwell",{vol:.5})
-FX.telegraph({shape:"circle",x:m.x,y:m.y,r:MON_BURST_R*m.scale,dur:1.05,owner:m})
+MON_swellRing(m)
 return}AI.move(m,m.stunT>0?[0,0]:AI.steer(m,h.x,h.y),dt)
 AI.face(m,Math.atan2(dy,dx),dt,3)
 const w=Math.hypot(m.vx,m.vy)/Math.max(1,m.speed)
@@ -63213,7 +63236,7 @@ game.freeze(.05)
 sfx("monSplat")
 sfx("explode",{vol:.5})}function MON_bloatBody(m){const b=m.blob,draw0=b.draw,upd0=b.update,C0=Object.assign({},b.C)
 b.update=function(dt,s){if(!m.alive&&m.MON_dying){m.MON_swell=Math.min(1.25,(m.MON_swell||0)+dt*1.7)
-s={squash:.12*Math.sin(this.t*40),squint:true,look:this.look}}return upd0.call(this,dt,s)}
+s=Object.assign({squash:.12*Math.sin(this.t*40),squint:true,look:this.look},m.lies&&m.lies.way?s:null)}return upd0.call(this,dt,s)}
 b.draw=function(g,ox,oy,view){const sw=Math.min(1.25,m.MON_swell||0),fl=sw>0&&Math.sin(game.time*(14+sw*24))>0
 this.scale=(m.scale||1)*(1+.38*E.ease.outQuad(Math.min(1,sw)))
 if(sw>0){const k=.45*Math.min(1,sw)
@@ -63473,7 +63496,7 @@ px.glow(g,1)
 zig(g,x0,y0,x1,y1,"#b070ff",2,4,m.ph*99|0)
 zig(g,x0,y0,x1,y1,"#e8d0ff",1,4,m.ph*99|0)},{emissive:true,bias:1})
 L.add(m.x,m.y,10,50,.6,{color:"#b070ff"})}})
-const SHD={blocks:3,half:1.15,lies:60,far:200,speed:390,snatch:.24,leaves:.17,up:.4,run:.5,near:14,wide:9}
+const SHD={blocks:3,half:1.15,lies:60,far:200,speed:390,snatch:.24,leaves:.17,up:.4,near:14,wide:9,brings:.12}
 const SHD_FORM=[[-4.3,5.6],[-2.15,6.3],[2.15,6.3],[4.3,5.6],[4.1,-1.4],[0,-7.4],[-4.1,-1.4]],SHD_IRON="#b9c1cf",SHD_TRIM="#d0a85a",SHD_HUE="#2e4a78"
 function SHD_paint(g,at,front,hue,n,w=1){const rim=E.tones(SHD_IRON),t=E.tones(hue),b=E.tones(SHD_TRIM),wood=E.tones("#6a4a30"),all=(k,o)=>SHD_FORM.map(([u,v])=>at(u*k,v*k,o))
 px.poly(g,all(1,-.5),rim.deep)
@@ -63494,14 +63517,15 @@ px.dot(g,m[0]-.5,m[1]-.5,"#ffffff")
 if(n<3){l([-3.6,4.6],[-1.2,2.6],"#160f18")
 l([-1.2,2.6],[-1.9,.4],"#160f18")}if(n<2){l([3.4,-1],[.8,-2.2],"#160f18")
 l([.8,-2.2],[1.4,-4.6],"#160f18")
-l([2.8,4.8],[1.5,3.2],"#160f18")}}function SHD_draws(r,x,y,z,yaw,lay,roll,hue,n,alpha=1){if(!r.visible(x,y,z,24,24,24))return
+l([2.8,4.8],[1.5,3.2],"#160f18")}}function SHD_draws(r,x,y,z,yaw,lay,roll,hue,n,alpha=1,top){if(!r.visible(x,y,z,24,24,24))return
 const l=lay*Math.PI/2,cy=Math.cos(yaw),sy=Math.sin(yaw),cl=Math.cos(l),sl=Math.sin(l),cr=Math.cos(roll),sr=Math.sin(roll),U=[-sy,cy,0],V=[-sl*cy,-sl*sy,cl],N=[cl*cy,cl*sy,sl]
 const at=(u,v,out=0)=>{const a=u*cr-v*sr,b=u*sr+v*cr
 return r.w(x+U[0]*a+V[0]*b+N[0]*out,y+U[1]*a+V[1]*b+N[1]*out,z+V[2]*b+N[2]*out)},A=at(0,0),B=at(6,0),C=at(0,6),front=(B[0]-A[0])*(C[1]-A[1])-(B[1]-A[1])*(C[0]-A[0])>0
 r.shadow(x,y,4+2*lay,.42)
 r.actor(x,y,z,(g,ox,oy)=>{const[X,Y]=r.w(x,y,z)
 SHD_paint(g,(u,v,c)=>{const p=at(u,v,c)
-return[ox+p[0]-X,oy+p[1]-Y]},front,hue,n,Math.max(1,Math.round((r.view.zoom||1)*.9)))},{outline:OPT.outlines!==false,rim:false,alpha:alpha})}E.Humanoid.off("SHD_kite",Object.assign({},E.Humanoid.offs.kite,{draw(w){const n=w.rig.SHD_n||3,hue=w.rig.SHD_hue||SHD_HUE,C=Object.assign({},w.C,{field:w.rig.SHD_hit>0?"#f0ece0":hue,trim:SHD_TRIM,steel:SHD_IRON})
+return[ox+p[0]-X,oy+p[1]-Y]},front,hue,n,Math.max(1,Math.round((r.view.zoom||1)*.9)))},{outline:OPT.outlines!==false,rim:false,alpha:alpha,top:top})}const SHD_brings=t=>!!t&&t.t<SHD.brings
+E.Humanoid.off("SHD_kite",Object.assign({},E.Humanoid.offs.kite,{draw(w){const n=w.rig.SHD_n||3,hue=w.rig.SHD_hue||SHD_HUE,C=Object.assign({},w.C,{field:w.rig.SHD_hit>0?"#f0ece0":hue,trim:SHD_TRIM,steel:SHD_IRON})
 E.Humanoid.offs.kite.draw(Object.assign(Object.create(w),{C:C}))
 if(!w.front||w.edge||n>2)return
 w.push(w.mid+.05,()=>{const l=(a,b)=>{const p=w.at(a[0],a[1],.6),q=w.at(b[0],b[1],.6)
@@ -63515,7 +63539,7 @@ if(t){s.shieldOn=t.n
 s.shieldHue=t.hue
 if(h.SHD_upT>0&&!h.act&&h.rig instanceof E.Humanoid){s.pose="shield"
 s.guardN=h.SHD_blows
-s.guardHit=h.SHD_hard}}if(s.shieldOn>0&&!s.off)s.off="SHD_kite"},want(h,s){const R=h.rig
+s.guardHit=h.SHD_hard}}if(s.shieldOn>0&&!s.off&&!SHD_brings(t))s.off="SHD_kite"},want(h,s){const R=h.rig
 if(!(s.shieldOn>0))return 0
 R.SHD_n=s.shieldOn
 if(typeof s.shieldHue==="string"&&/^#[0-9a-f]{6}$/i.test(s.shieldHue))R.SHD_hue=s.shieldHue
@@ -63524,15 +63548,14 @@ R.SHD_hit=.06}R.SHD_hit=Math.max(0,(R.SHD_hit||0)-1/60)
 return s.swim||s.hang||s.hold||s.swing||h.dodgeT>0||s.pose==="shield"?null:1},pose:(h,s,J,o)=>{const k=o.size||1
 return[[J.shL[0]+5.6*k,J.shL[1]+1.2*k,J.shL[2]-3.4*k],[-.2,-1,-.5]]}})
 def("moves","shield_on",{word:"shieldOn",state:{shieldOn:3,shieldHue:SHD_HUE},secs:.3,much:()=>1,rate:[14,9],rank:1.5,gives:"hand",like:{pose:"block"},codex:(x,t,s,rig)=>({L:[9,3.5,20+.3*Math.sin(rig.t*3)],gripL:1,palm:[.7,.5,.4]}),dan:()=>({armL:[6.5,1.5,-.5,34,-30]})})
-function SHD_make(L0,o){const t=addThing(L0,Object.assign({kind:"SHD_shield",x:0,y:0,z:0,vx:0,vy:0,vz:0,r:5,st:0,n:SHD.blocks,hue:SHD_HUE,by:null,yaw:0,roll:0,lay:0,t:0,solid:false,hittable:false,ph:0,pressed:-9,mapColor:SHD_TRIM,update(dt,L1){SHD_step(this,dt,L1)},draw(r){SHD_drawThing(this,r)}},o))
+function SHD_make(L0,o){const t=addThing(L0,Object.assign({kind:"SHD_shield",x:0,y:0,z:0,vx:0,vy:0,vz:0,r:5,st:0,n:SHD.blocks,hue:SHD_HUE,by:null,yaw:0,roll:0,lay:0,t:0,solid:false,hittable:false,ph:0,mapColor:SHD_TRIM,update(dt,L1){SHD_step(this,dt,L1)},draw(r){SHD_drawThing(this,r)}},o))
 addUse(L0,{thing:t,fight:true,sight:false,get rank(){return t.st===2?-2:0},near(h,more){if(t.st===2)return t.by===h?0:null
 if(t.st!==1||h.SHD_on||h.HNA_l)return null
 const d=Math.hypot(t.x-h.x,t.y-h.y)
-return d<h.r+SHD.near+more?d:null},can:h=>t.st===2?t.by===h&&!(h.act&&!h.act.free&&(h.act.holds||h.act.hold)):t.st===1&&!h.SHD_on&&!h.HNA_l&&!(h.act&&!h.act.free&&h.act.holds),text:()=>t.st===1?TX("shield.prompt.take"):t.t<4?TX("shield.prompt.throw"):"",verb:()=>TX(t.st===1?"shield.verb.take":"shield.verb.throw"),press(h){if(t.st===1)return SHD_snatch(h,t)
-const run=game.time-t.pressed<SHD.run
-t.pressed=game.time
-return run?false:SHD_throws(h,t)},bot:()=>t.st===1})
-return t}function SHD_offArm(m,h,a,hard=1){if(MOV.off||ED.net==="client"||!m||!m.arch||!(m.arch.tags||[]).includes("shield")||m.SHD_off||!ED.L||!ED.L.map||!mayPlace("shields"))return null
+return d<h.r+SHD.near+more?d:null},can:h=>t.st===2?t.by===h&&!(h.act&&!h.act.free&&(h.act.holds||h.act.hold)):t.st===1&&!h.SHD_on&&!h.HNA_l&&!(h.act&&!h.act.free&&h.act.holds),text:()=>t.st===1?TX("shield.prompt.take"):t.t<4?TX("shield.prompt.throw"):"",verb:()=>TX(t.st===1?"shield.verb.take":"shield.verb.throw"),press(h){const R=HNA_presses(h),ran=R.did&&!h.net
+R.did=true
+return t.st===1?SHD_snatch(h,t):ran?false:SHD_throws(h,t)},bot:()=>t.st===1})
+return t}function SHD_offArm(m,h,a,hard=1){if(MOV.off||ED.net==="client"||!m||!m.arch||!(m.arch.tags||[]).includes("shield")||m.SHD_off||m.MON_decoy||!ED.L||!ED.L.map||!mayPlace("shields"))return null
 m.SHD_off=true
 const w=(a===undefined?m.facing+Math.PI:a)+(Math.random()-.5)*.7,v=(55+45*Math.random())*hard
 const t=SHD_make(ED.L,{x:m.x+Math.cos(m.facing)*5,y:m.y+Math.sin(m.facing)*5,z:(m.z||0)+14,vx:Math.cos(w)*v,vy:Math.sin(w)*v,vz:95+40*hard,yaw:m.facing,hue:m.pal&&m.pal.cloth||SHD_HUE})
@@ -63544,7 +63567,8 @@ if(m&&m.team==="foe"&&m.arch&&!m.SHD_off&&(m.arch.tags||[]).includes("shield"))S
 function SHD_step(t,dt,L0){t.t+=dt
 const M=L0&&L0.map
 if(t.st===2){const h=t.by
-if(!h||h.dead||!h.alive||h.SHD_on!==t){SHD_drops(t)
+if(h&&h.SHD_kept&&!h.SHD_on){h.SHD_kept=null
+h.SHD_on=t}if(!h||h.dead||!h.alive||h.SHD_on!==t||!ED.heroes.includes(h)){SHD_drops(t)
 return}t.x=h.x
 t.y=h.y
 t.z=10
@@ -63584,15 +63608,17 @@ t.vx=(Math.random()-.5)*50
 t.vy=(Math.random()-.5)*50
 t.lay=.2
 t.mapColor=SHD_TRIM}function SHD_drawThing(t,r){if(t.st===2){const h=t.by
-if(h&&h.rig&&!(h.rig instanceof E.Humanoid)&&!h.dead)SHD_carried(r,h,t.hue,t.n)
-return}const fade=t.st===4?clamp((7-t.t)/1.5,0,1):t.st===1?clamp((SHD.lies-t.t)/2,0,1):1
+if(!h||!h.rig||h.dead)return
+if(!(h.rig instanceof E.Humanoid))SHD_carried(r,h,t.hue,t.n)
+else if(SHD_brings(t)){const u=E.ease.inOut(t.t/SHD.brings),p=h.rig.hand("L")
+SHD_draws(r,p[0],p[1],p[2]*MOV_tall(r.view),E.lerpAng(t.yaw,h.facing,u),1-u,E.lerpAng(t.roll,0,u),t.hue,t.n,1,-99)}return}const fade=t.st===4?clamp((7-t.t)/1.5,0,1):t.st===1?clamp((SHD.lies-t.t)/2,0,1):1
 if(t.st===1){const b=.5+.5*Math.sin(game.time*3+t.x),near=nearestHero(t.x,t.y),on=near&&!near.SHD_on&&Math.hypot(near.x-t.x,near.y-t.y)<90
-if(on)r.decal(()=>{r.groundRing(t.x,t.y,9+b,ART_LIGHT,.35+.3*b)},{emissive:.5})}SHD_draws(r,t.x,t.y,t.z,t.yaw,t.lay,t.roll,t.hue,t.st===4?0:t.n,fade)}function SHD_carried(r,h,hue,n){const s=h.rigState
+if(on)r.decal(()=>{r.groundRing(t.x,t.y,9+b,ART_LIGHT,.35+.3*b)},{emissive:.5})}SHD_draws(r,t.x,t.y,t.z,t.yaw,t.lay,t.roll,t.hue,t.st===4?0:t.n,fade,t.st===1||t.st===4?-99:undefined)}function SHD_carried(r,h,hue,n){const s=h.rigState
 if(!s||h.dodgeT>0||s.guarding>0||!r.visible(h.x,h.y,0,30,30,50))return
 const V=E.charView?E.charView(r.view):r.view,f=h.facing,c=Math.cos(f),q=Math.sin(f),p=h.rig.hand("L"),m=h.SHD_upT>0?.75:.35,X=lerp(p[0]-h.x,c*11,m)+c*3,Y=lerp(p[1]-h.y,q*11,m)+q*3,Z=lerp(p[2]-(h.z||0),17,m)
 const at=(u,v,o=0)=>V.p(X-q*u+c*o,Y+c*u+q*o,Z+v),A=at(0,0),B=at(6,0),C=at(0,6),front=(B[0]-A[0])*(C[1]-A[1])-(B[1]-A[1])*(C[0]-A[0])>0
 r.actor(h.x,h.y,h.z||0,(g,ox,oy)=>SHD_paint(g,(u,v,o)=>{const w=at(u,v,o)
-return[ox+w[0],oy+w[1]]},front,hue,n,Math.max(1,Math.round((r.view.zoom||1)*.9))),{outline:OPT.outlines!==false,rim:false,bias:V.depth(X,Y,0)>0?.8:-.8,flash:h.SHD_upT>SHD.up-.06?"#ffffff":undefined})}function SHD_snatch(h,t){MOV.applied=true
+return[ox+w[0],oy+w[1]]},front,hue,n,Math.max(1,Math.round((r.view.zoom||1)*.9))),{outline:OPT.outlines!==false,rim:false,top:-99,bias:V.depth(X,Y,0)>0?.8:-.8,flash:h.SHD_upT>SHD.up-.06?"#ffffff":undefined})}function SHD_snatch(h,t){MOV.applied=true
 const u=t.use
 let has=false
 sfxAt("hnd_grip",h)
@@ -63605,7 +63631,6 @@ sfxAt("hnd_blade_shield",h,{vol:.35,pitch:1.3})}return this.t<SHD.snatch}})}func
 t.st=2
 t.by=h
 t.t=0
-t.pressed=game.time
 t.mapColor=null
 h.SHD_on=t
 h.SHD_upT=.3
@@ -63690,7 +63715,7 @@ if(Math.random()<dt*60)P.add({kind:"spark",x:t.x,y:t.y,z:t.z,vx:-t.vx*.2,vy:-t.v
 if(!wall){t.x=x
 t.y=y
 if(ED.net!=="client"&&h){if(!t.met)t.met=new Set
-eachEnemy("hero",t.x,t.y,SHD.wide,u=>{if(t.met.has(u)||(u.z||0)>24)return
+asHero(h,()=>eachEnemy("hero",t.x,t.y,SHD.wide,u=>{if(t.met.has(u)||(u.z||0)>24)return
 t.met.add(u)
 const q=heroHit(h,TUNE.shieldThrow,{el:"phys",tags:["proj","body"],kb:210,extra:{ang:a,up:72,stun:.5}})
 q.fells=true
@@ -63699,7 +63724,7 @@ dealDamage(u,q)
 P.impact(u.x,u.y,12,11,"#fff2c4")
 sfxAt("hnd_blade_shield",u,{vol:.9,pitch:1.1})
 shake(2.4)
-game.freeze(.04)})
+game.freeze(.04)}))
 eachThing(t.x,t.y,SHD.wide-2,o=>{if(t.met.has(o))return
 t.met.add(o)
 if(o.soft)softHit(o,t.x,t.y)
@@ -64834,7 +64859,7 @@ AI.face(m,Math.atan2(dir[1],dir[0]),dt,6)
 if(d<30&&m.cool<=0&&h.alive&&AI.takeTurn(m)){a.state="mark"
 a.t=1
 m.tok=true
-a.tel=FX.telegraph({shape:"circle",x:h.x,y:h.y,r:14*(m.scale||1),dur:1,owner:m,follow:h})
+a.tel=FX.telegraph({shape:"circle",stops:true,x:h.x,y:h.y,r:14*(m.scale||1),dur:1,owner:m,follow:h})
 sfx("bst_rumble",{vol:.35,pitch:1.6})}break}case"mark":{m.hz=-D
 if(a.t<.45&&a.tel&&a.tel.follow)a.tel.follow=null
 const tx=a.tel?a.tel.x:h.x,ty=a.tel?a.tel.y:h.y,ddx=tx-m.x,ddy=ty-m.y,dd=Math.hypot(ddx,ddy)
@@ -65077,11 +65102,11 @@ a.fire=1.5}}
 def("archetypes","eye",{name:TX("monster.eye.name"),tags:["aberration","ranged","flying"],themes:["abyss","cavern","clockwork","crypt","ossuary","fungal"],minDepth:8,weight:6,hp:24,dmg:11,speed:30,r:5.5,xp:14,head:12,mass:.9,el:"fire",flies:true,hover:22,corpseT:2,stagger:true,body:BST_eyeBody({}),elKeys:["iris"],palettes:[{flesh:"#8a4a6a",iris:"#ffb03a",sclera:"#f0e2d4",vein:"#c84a5a",pupil:"#1a0a10",tendril:"#6a3a5a"},{flesh:"#4a5a80",iris:"#ff6a4a",sclera:"#e8ecf0",vein:"#8a5ac8",pupil:"#0a0a1a",tendril:"#3a4a6a"},{flesh:"#7a6446",iris:"#ffe05a",sclera:"#f4ecd8",vein:"#b84a3a",pupil:"#1a1008",tendril:"#5a4a32"}],ai:BST_eyeAI,onDie(m){sfx("bst_squelch",{vol:.5,pitch:.9})
 P.glints(m.x,m.y,m.z,6,"#ffb03a")},draw(m,r,a){BST_drawBeast(m,r,a)
 const f=m.alive&&m.ai.beam
-if(f&&f.t<f.warm){const u=f.t/f.warm,ln=f.reach||f.len,ca=Math.cos(f.ang),sa=Math.sin(f.ang)
+if(f&&f.t<f.warm){const u=f.t/f.warm,ln=f.reach||f.len,ca=Math.cos(f.ang),sa=Math.sin(f.ang),C=GRD_warns(r,m,"beam")?HLD_COLOR:["#ff4a3a","#ff8a6a"]
 r.decal(()=>{const g=r.tgt,pts=[[0,-3],[ln,-3],[ln,3],[0,3]].map(([a0,b0])=>r.w(f.x+ca*a0-sa*b0,f.y+sa*a0+ca*b0,0))
-px.polyDither(g,pts,"#ff4a3a",.25+.45*u,r.ix,r.iy)
+px.polyDither(g,pts,C[0],.25+.45*u,r.ix,r.iy)
 const[x0,y0]=r.w(f.x,f.y,0),[x1,y1]=r.w(f.x+ca*ln,f.y+sa*ln,0)
-px.line(g,x0,y0,x1,y1,"#ff8a6a")},{emissive:.4+.4*u})}}})
+px.line(g,x0,y0,x1,y1,C[1])},{emissive:.4+.4*u})}}})
 function BST_rock(o){const f=Object.assign({team:"foe",r:15,delay:1,size:.9},o),seed=Math.random()*9
 const mt=FX.meteor({team:f.team,src:f.src||null,x:f.x,y:f.y,r:f.r,delay:f.delay,el:"phys",size:f.size,hit:{amount:f.amount||10,kb:140,stun:f.stun},then(ff){P.bits(f.x,f.y,3,10,["#6a5a4a","#8a7a64","#4a3a2a","#a89a80"])
 P.dust(f.x,f.y,0,8,{speed:50,color:"#8a7a64",size:2})
@@ -65616,7 +65641,7 @@ x0=x1
 y0=y1}})}}})
 REG.rests={}
 REG.camps={}
-const RST={near:330,out:540,look:.15,quiet:50,full:84,most:1.4,rise:4.4,rush:1.15,calm:.28,stir:.3,heed:2.6,fov:1.3,turn:.95,off:170,seat:5.4,ring:20,strike:62,blow:90,clatter:80,lid:130,runes:60}
+const RST={near:330,out:540,look:.15,quiet:50,full:84,most:1.4,rise:4.4,rush:1.15,calm:.28,stir:.3,heed:2.6,fov:1.3,turn:.95,off:170,seat:5.4,ring:20,strike:62,blow:90,clatter:80,lid:130,runes:60,shift:4}
 const RST_of=L0=>L0.RST||(L0.RST={packs:[],look:0,rings:[],laid:[]})
 const RST_still=m=>!!m.act&&m.act.name==="rests"
 const RST_way=m=>m.RST?REG.rests[m.RST.as]||null:null,RST_sleeps=m=>RST_still(m)&&!!(RST_way(m)||{}).asleep,RST_sits=m=>RST_still(m)?(RST_way(m)||{}).on||null:null
@@ -65702,10 +65727,11 @@ def("rests","watch",{watch:true,rig:()=>({carryHand:-1,heldL:"torch"})})
 def("rests","puddles",{on:"floor",asleep:true,blob:(m,t)=>({squash:-.2+.07*Math.sin(t*2.1),squint:true,flap:0,look:[0,0]}),crawler:(m,t)=>({crouch:1,curl:.5+.04*Math.sin(t*2.1),shut:true}),hears(m,P,q,dt){if(P.all.indexOf(m)%3===1)RST_dreams(14,.4)(m,P,q,dt)}})
 def("rests","hangs",{asleep:true,blob:(m,t)=>({hang:true,squash:.06*Math.sin(t*2.2),squint:true,flap:0,look:[0,0]})})
 const RST_t=m=>game.time+(m.ph||0)*3
-def("foeActs","rests",{rank:1,noMind:true,noPush:true,noFall:true,update(dt,m,a){const P=m.RST&&m.RST.P
+def("foeActs","rests",{rank:1,noMind:true,noPush:true,noFall:true,update(dt,m,a){const q=m.RST,P=q&&q.P
 if(!P||P.st>1)return false
 m.drift=null
-a.u=Math.round(clamp(P.lvl,0,1)*50)/50
+if(m.st.fear||Math.hypot(m.x-q.x,m.y-q.y)>RST.shift){RST_wakes(P,m,nearestHero(m.x,m.y))
+return true}a.u=Math.round(clamp(P.lvl,0,1)*50)/50
 if(P.near&&RST_way(m).watch)RST_sweeps(m,P,dt)
 return true},end(why,m){RST_dress(m)},show:(dt,m)=>{const q=m.RST
 if(!q||!q.P.near)return
@@ -65738,7 +65764,8 @@ m.z=m.arch.flies?lerp(z0,13,E.ease.inOut(a.u)):a.u>0?9*Math.sin(Math.PI*clamp((a
 m.ai.aware=!K
 m.cool=Math.max(m.cool||0,RST_r(.3,.6))
 if(!m.arch.flies&&!m.air)m.z=0
-if(m.RST){m.RST.armed=m.RST.open=true
+if(m.RST){if(why==="done"&&m.alive)m.RST.P.rose=true
+m.RST.armed=m.RST.open=true
 RST_dress(m)}if(K&&why==="done"&&m.alive)foeAct(m,{name:"called",K:K,wait:0})
 else m.ai.aware=true},show:(dt,m,a)=>{const q=m.RST
 if(!q||!(a.u>0))return
@@ -65805,8 +65832,9 @@ const c=Math.cos(T.f+Math.PI/2),s=Math.sin(T.f+Math.PI/2),x=T.x+c*17,y=T.y+s*17
 TRS_pieces(x,y,5,[...TRS_BITS.wood(9,TRS_OAK,11,2.6),...TRS_BITS.wood(4,TRS_OAK,7,1.8)],T.f+Math.PI/2,75)
 P.dust(x,y,1,9,{speed:46})
 sfxAt("hnd_burst_wood",{x:x,y:y},{})
-shake(2)}function RST_paces(h,dt){const v=Math.hypot(h.vx||0,h.vy||0)
-h.RST_v=lerp(h.RST_v===undefined?v:h.RST_v,v,Math.min(1,dt*5))}const RST_loud=h=>!h.alive||h.dead||h.act&&(h.act.arrives||h.act.quiet)||h.z>20?0:TUNE.restEar*clamp(((h.RST_v||0)-RST.quiet)/(RST.full-RST.quiet),0,RST.most)
+shake(2)}function RST_paces(h,dt){const v=Math.hypot(h.vx||0,h.vy||0),push=v>RST.quiet&&!h.act&&!(h.hurtT>0)&&!heroDodges(h,0)?Math.hypot(...MOV_stick(h)):0
+if(h.act&&h.act.haul||push>0&&(push<=.51||h.RST_soft)){h.RST_v=0
+return}h.RST_v=lerp(h.RST_v===undefined?v:h.RST_v,v,Math.min(1,dt*5))}const RST_loud=h=>!h.alive||h.dead||h.act&&(h.act.arrives||h.act.quiet)||h.z>20?0:TUNE.restEar*clamp(((h.RST_v||0)-RST.quiet)/(RST.full-RST.quiet),0,RST.most)
 function RST_minds(P,H,dt){const up=P.all.filter(m=>m.alive&&RST_still(m)),map=ED.L.map
 if(!up.length){P.st=2
 return}if(P.all.some(m=>m.alive&&m.ai.aware))return RST_wakes(P,null,H[0])
@@ -65899,11 +65927,12 @@ continue}if(P.near&&!theirs){if(look)RST_burns(P)
 RST_minds(P,H,dt)}}},"global")
 function RST_taught(P){if(!standing().some(h=>Math.hypot(h.x-P.x,h.y-P.y)<180&&ED.L.map.los(h.x,h.y,P.x,P.y)))return false
 tip("rest",()=>CAPS(TXS("tip.rest.mouse","tip.rest.pad","tip.rest.touch")),"#8fe3ff")
-return true}function RST_ends(P){let left=false
+return true}function RST_rose(m){if(m&&m.alive&&m.RST&&m.RST.P.st===2)m.RST.P.rose=true}BUS.on("risen",({m:m})=>RST_rose(m),"global")
+function RST_ends(P){let left=false
 for(const m of P.all){const q=m.RST
-if(!m.alive||q.armed&&q.open)continue
-if(m.act){left=true
-continue}q.armed=q.open=true
+if(!m.alive||P.rose&&q.armed&&q.open)continue
+if(m.act||m.air||m.falling||m.fallT>0||foeOverPit(m)){left=true
+continue}P.rose=q.armed=q.open=true
 RST_dress(m)}P.over=!left}function RST_mirror(P,dt){const m=P.all.find(q=>q.alive&&RST_still(q)),h=(PTY.all||ED.heroes).filter(q=>q.alive&&!q.dead).sort((a,b)=>Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(b.x-P.x,b.y-P.y))[0]
 if(h)P.at=[h.x,h.y,14]
 if(!m){if(P.told){P.st=2
@@ -65928,7 +65957,7 @@ for(const h of lootHeroes()){if(rnd()<TUNE.restSpoils)dropLoot("item",P.x,P.y,{i
 for(let i=0;i<3;i++)dropLoot("gold",P.x,P.y,{n:Math.max(1,Math.round((5+rnd()*8)*TUNE.goldDrop*SCALE.gold(d)))},h)}notify(CAPS(TX("rest.spoils")),"#8fe3ff",2.4)
 sfx("chime",{vol:.5})}BUS.on("kill",e=>{const m=e.m||e.tgt,P=m&&m.RST&&m.RST.P
 if(!P||P.done||P.all.some(q=>q!==m&&q.alive))return
-if(P.woke===undefined||game.time-P.woke<.45)RST_spoils(P,m)
+if(!P.rose)RST_spoils(P,m)
 else P.done=true},"global")
 const RST_softly=h=>h.RST_soft?Math.min(.62,(RST.quiet-4)/Math.max(1,characterOf(h).speed*TUNE.heroRun*(h.speedMul||1))):1
 function RST_keys(h){const K=useKeys(h)
@@ -65986,14 +66015,21 @@ for(const p of L0.props)if(!p.hidden&&!p.rst&&!(p.z>0))put(p.x,p.y,6)
 for(const b of L0.torches)put(b.x,b.y,8)
 for(const t of L0.things)if(!t.dead&&t.kind!=="TRS_break"&&t.kind!=="HNB_cage"&&!(t.kind==="deco"&&!t.solid))put(t.x,t.y,Math.min(t.r||5,30)+2)
 RST_of(L0).of=of
+L0.RST.tide=new Set(L0.MKB_fl&&L0.MKB_fl.band||[])
 L0.RST.risks=L0.things.filter(t=>!t.dead&&Object.hasOwn(RST_RISKS,t.kind))
 L0.RST.kegs=L0.things.filter(t=>t.kind==="keg"&&!t.dead)
-L0.RST.hoard=L0.TRS?L0.TRS.chests.filter(t=>!t.st):[]}function RST_free(L0,x,y,r){if(L0.map.floorTags[Math.floor(y/T16)*L0.w+Math.floor(x/T16)])return false
+L0.RST.hoard=L0.TRS?L0.TRS.chests.filter(t=>!t.st):[]}const RST_dry=(L0,x,y)=>!L0.RST.tide.has(Math.floor(y/T16)*L0.w+Math.floor(x/T16))
+function RST_free(L0,x,y,r){const cell=Math.floor(y/T16)*L0.w+Math.floor(x/T16)
+if(L0.map.floorTags[cell]||L0.RST.tide.has(cell))return false
 const of=L0.RST.of,a=Math.floor((x-40)/64),b=Math.floor((x+40)/64),c=Math.floor((y-40)/64),d=Math.floor((y+40)/64)
 for(let j=c;j<=d;j++)for(let i=a;i<=b;i++){const l=of.get(i+1e3*j)
 if(l)for(const q of l){const dx=q[0]-x,dy=q[1]-y,R0=r+q[2]
 if(dx*dx+dy*dy<R0*R0)return false}}return botWalkable(L0,x,y)&&botWalkable(L0,x+r,y)&&botWalkable(L0,x-r,y)&&botWalkable(L0,x,y+r)&&botWalkable(L0,x,y-r)}function RST_near(L0,P,a,d,r=5){for(const dd of[0,5,-4,10])for(const da of[0,.18,-.18,.36,-.36,.6,-.6,.9,-.9]){const x=P.x+Math.cos(a+da)*(d+dd),y=P.y+Math.sin(a+da)*(d+dd)
-if(RST_free(L0,x,y,r)&&!P.all.some(m=>Math.hypot(m.x-x,m.y-y)<13)&&!RST_risky(L0,x,y))return[x,y]}return null}const RST_RISKS={vent:36,galevent:24,windmark:20,MKB_pad:16,MKB_well:0,nest:30,bst_cocoon:20,HNB_chain:40,HNB_cage:40},RST_risky=(L0,x,y)=>L0.RST.risks.some(t=>Math.hypot(t.x-x,t.y-y)<RST_RISKS[t.kind]+(t.kind==="MKB_well"?(t.rad||40)+8:0))
+if(RST_free(L0,x,y,r)&&!P.all.some(m=>Math.hypot(m.x-x,m.y-y)<13)&&!RST_risky(L0,x,y)&&L0.map.los(P.x,P.y,x,y))return[x,y]}return null}function RST_else(L0,P,a,d,r,by){const seek=(ds,n)=>{for(const dd of ds)for(let i=0;i<n;i++){const b=a+(i%2?-1:1)*Math.ceil(i/2)*TAU/n,x=P.x+Math.cos(b)*(d+dd),y=P.y+Math.sin(b)*(d+dd)
+if(!EXE_open(L0,x,y,r))continue
+const q=RST_set({x:x,y:y,r:r,z:0,team:"foe"})
+if(RST_dry(L0,q.x,q.y)&&botWalkable(L0,q.x,q.y)&&L0.map.floorAt(q.x,q.y)!=="gear"&&!P.all.some(m=>Math.hypot(m.x-q.x,m.y-q.y)<13)&&L0.map.los(P.x,P.y,q.x,q.y))return[q.x,q.y]}return null}
+return seek(by||[0,6,12,18,-5],24)||(by?null:seek([16,22,28,34,40,46,52,58,64,70,76].map(v=>v-d),48))}const RST_RISKS={vent:36,galevent:24,windmark:20,MKB_pad:16,MKB_well:0,nest:30,bst_cocoon:20,HNB_chain:40,HNB_cage:40},RST_risky=(L0,x,y)=>L0.RST.risks.some(t=>Math.hypot(t.x-x,t.y-y)<RST_RISKS[t.kind]+(t.kind==="MKB_well"?(t.rad||40)+8:0))
 function RST_open(L0,x,y,R0=31){let n=0,no=0
 for(const[d,k]of[[1,10],[.72,8],[.45,6]])for(let i=0;i<k;i++){const a=i/k*TAU+d
 if(RST_free(L0,x+Math.cos(a)*d*R0,y+Math.sin(a)*d*R0,3))n++
@@ -66021,7 +66057,7 @@ for(let i=0;i<Math.min(32,W.path.length);i++){const dx=x-W.path[i][0],dy=y-W.pat
 if(d<70||d>190)continue
 n++
 if(dx+dy>-190&&dx+dy<-32&&Math.abs(dx-dy)<150||dy>-100&&dy<-16&&Math.abs(dx)<90)t++}return n?1-.7*t/n:1}const RST_met=(L0,W,x,y)=>W.off(x,y)<11&&W.path.some(([a,b])=>Math.hypot(a-x,b-y)<105&&L0.map.los(a,b,x,y))
-function RST_spot(L0,R,g,W,R0=31,far=g.must||90){const[gx,gy]=RST_mid(g)
+function RST_spot(L0,R,g,W,R0=31,fits=null){const[gx,gy]=RST_mid(g),far=g.must||90
 let best=null,bs=0
 for(let k=0;k<240;k++){const a=R()*TAU,d=Math.sqrt(R())*far,x=gx+Math.cos(a)*d,y=gy+Math.sin(a)*d
 if(!RST_free(L0,x,y,9))continue
@@ -66030,7 +66066,7 @@ if(s<=bs)continue
 const o=RST_open(L0,x,y,R0)
 s*=o
 if(s<=bs)continue
-if(RST_risky(L0,x,y)||TRS_room(L0,x,y,9)!==true||L0.RST.kegs.some(t=>Math.hypot(t.x-x,t.y-y)<30)||g.must&&!RST_met(L0,W,x,y))continue
+if(RST_risky(L0,x,y)||TRS_room(L0,x,y,9)!==true||L0.RST.kegs.some(t=>Math.hypot(t.x-x,t.y-y)<30)||g.must&&!RST_met(L0,W,x,y)||fits&&!fits(x,y))continue
 bs=s
 best=[x,y]}return best}function RST_under(L0,C,must,W){if(must&&!RST_met(L0,W,C.x,C.y)||L0.RST.packs.some(P=>P.cage===C||Math.hypot(P.x-C.x,P.y-C.y)<110)||Math.hypot(C.x-L0.start.x,C.y-L0.start.y)<RST.off||!RST_free(L0,C.x,C.y,9)||!RST_open(L0,C.x,C.y,27))return null
 L0.RST.risks=L0.RST.risks.filter(t=>t!==C)
@@ -66057,15 +66093,17 @@ m.facing=f
 const W=REG.rests[as],w=m.rig&&m.rig.o.weapon
 m.RST={P:P,as:as,x:x,y:y,f:f,face:f,z0:z,laid:W.on&&(w==="sword"||w==="staff")?w:null}
 P.all.push(m)
-MON_guard(m,RST_caught)
-m.hear=(k,at)=>RST_hears(P,m,k,at,(at.loud||0)>60?at.loud:0)
+{const own=m.onBeforeHit
+m.onBeforeHit=own?function(hit,amt){return own.call(this,hit,RST_caught.call(this,hit,amt))}:RST_caught}m.hear=(k,at)=>RST_hears(P,m,k,at,(at.loud||0)>60?at.loud:0)
 if(ED.net!=="client")foeAct(m,{name:"rests"})
 else RST_stands_in(m)
 m.ai.aware=false
-m.MON_roost=false}function RST_stills(P){for(const m of P.all){for(let k=0;k<6;k++)collideUnit(m)
+m.MON_roost=false}function RST_stills(P){for(const m of P.all){RST_set(m)
 const q=m.RST
 q.x=m.homeX=m.x
-q.y=m.homeY=m.y}}function RST_settles(P){const k=P.sat=P.sat||0,m=P.all[k]
+q.y=m.homeY=m.y}}function RST_set(m){for(let k=0;k<6;k++){const x=m.x,y=m.y
+collideUnit(m)
+if(m.x===x&&m.y===y)break}return m}function RST_settles(P){const k=P.sat=P.sat||0,m=P.all[k]
 if(++P.sat>=P.all.length)P.settled=true
 if(!m||!m.alive||!RST_still(m))return
 const W=RST_way(m),s={x:m.x,y:m.y,z:m.z,facing:m.facing},n=7+9*(m.ph*7%1)
@@ -66084,12 +66122,12 @@ return p}
 const RST_pack=(L0,g,kind,x,y,o)=>{const P=Object.assign({id:g[0].pack,kind:kind,x:x,y:y,all:[],lvl:0,st:0,near:false,at:null},o)
 RST_of(L0).packs.push(P)
 return P}
-function RST_post(L0,W,x,y,far=44){let best=null,bd=1e9
+function RST_post(L0,W,x,y,all=[],far=44){let best=null,bd=1e9
 for(let q=0;q<24;q++){const b=q/24*TAU,X=x+Math.cos(b)*far,Y=y+Math.sin(b)*far
-if(!RST_free(L0,X,Y,5)||RST_risky(L0,X,Y)||!L0.map.los(x,y,X,Y)||Math.hypot(X-L0.start.x,Y-L0.start.y)<TUNE.restEye+34&&L0.map.los(X,Y,L0.start.x,L0.start.y))continue
+if(!RST_free(L0,X,Y,5)||RST_risky(L0,X,Y)||all.some(m=>Math.hypot(m.x-X,m.y-Y)<9)||!L0.map.los(x,y,X,Y)||Math.hypot(X-L0.start.x,Y-L0.start.y)<TUNE.restEye+34&&L0.map.los(X,Y,L0.start.x,L0.start.y))continue
 const v=W.at(X,Y)
 if(v>=0&&v<bd){bd=v
-best=b}}return best===null?null:[best,far]}function RST_bed(L0,R,P,m,as,a,d){const q=RST_near(L0,P,a,d,6)||RST_near(L0,P,a+Math.PI,d+8,5)||[P.x+Math.cos(a)*d,P.y+Math.sin(a)*d],f=Math.atan2(q[1]-P.y,q[0]-P.x)+Math.PI/2+(R()-.5)*.3
+best=b}}return best===null?null:[best,far]}function RST_bed(L0,R,P,m,as,a,d){const q=RST_near(L0,P,a,d,6)||RST_near(L0,P,a+Math.PI,d+8,5)||RST_else(L0,P,a,d,m.r)||[P.x,P.y],f=Math.atan2(q[1]-P.y,q[0]-P.x)+Math.PI/2+(R()-.5)*.3
 RST_put(P,m,as,q[0],q[1],f)
 if(as==="sleeps")RST_mat(L0,R,q[0],q[1],f+Math.PI/2)}const RST_guard=(P,m,R,x,y,[a,far])=>RST_put(P,m,"watch",x+Math.cos(a)*far,y+Math.sin(a)*far,a+(R()<.5?-.75:.75))
 const RST_SEATS=[225,165,285,120,330].map(RST_deg),RST_BEDS=[[22,29],[92,30],[250,36],[190,40]].map(([a,d])=>[RST_deg(a),d])
@@ -66099,7 +66137,7 @@ def("camps","fire",{share:5,may:g=>g.filter(m=>m.build==="rig").length>2,lay(L0,
 if(!at)return false
 const[x,y]=at,P=RST_pack(L0,g,"fire",x,y,{fire:TRS_putFire(x,y),cage:g.cage||null}),seats=RST_SEATS.slice(),beds=RST_BEDS.slice(),as0=RST_EVENINGS[(L0.depth||1)<3&&L0.RST.packs.length<2?0:Math.floor(R()*RST_EVENINGS.length)].slice()
 {const u=P.fire.use,can=u.can
-u.can=(h,q)=>!P.all.some(m=>m.alive&&(RST_still(m)||Math.hypot(m.x-x,m.y-y)<70))&&can(h,q)}for(const m of g.slice().sort((a,b)=>(a.build==="rig"?0:1)-(b.build==="rig"?0:1))){let as=RST_as(m,as0),post=as==="watch"?RST_post(L0,W,x,y):null
+u.can=(h,q)=>!P.all.some(m=>m.alive&&(RST_still(m)||Math.hypot(m.x-x,m.y-y)<70))&&can(h,q)}for(const m of g.slice().sort((a,b)=>(a.build==="rig"?0:1)-(b.build==="rig"?0:1))){let as=RST_as(m,as0),post=as==="watch"?RST_post(L0,W,x,y,P.all):null
 if(as==="watch"&&!post)as=as0.shift()||"dozes"
 const S=REG.rests[as]
 if(post){RST_guard(P,m,R,x,y,post)
@@ -66116,20 +66154,21 @@ if(!at)return false
 const[x,y]=at,P=RST_pack(L0,g,"beds",x,y,{fire:TRS_putFire(x,y)}),post=RST_post(L0,W,x,y),n=g.length-1
 P.fire.st=2
 g.forEach((m,i)=>{if(!i){if(post)RST_guard(P,m,R,x,y,post)
-else RST_put(P,m,"warms",x+Math.cos(3.9)*22,y+Math.sin(3.9)*22,3.9+Math.PI)
-return}RST_bed(L0,R,P,m,"sleeps",(i-.5)/n*TAU+.35,25+i%2*3)})
+else{const[X,Y]=RST_else(L0,P,3.9,22,m.r)||at
+RST_put(P,m,"warms",X,Y,Math.atan2(y-Y,x-X))}return}RST_bed(L0,R,P,m,"sleeps",(i-.5)/n*TAU+.35,25+i%2*3)})
 return true}})
 def("camps","cards",{share:9,may:g=>g.filter(m=>["knight","bulwark","duelist"].includes(m.kind)).length>2&&g.every(m=>m.build==="rig"),lay(L0,R,g,W){const at=RST_spot(L0,R,g,W,28)
 if(!at)return false
 const[x,y]=at,P=RST_pack(L0,g,"cards",x,y,{table:{x:x,y:y,f:0,body:addThing(L0,{kind:"deco",deco:"table",x:x,y:y,z:0,r:8.5,solid:true,hittable:false})}}),seats=[235,160,310].map(RST_deg),as0=["bets","bets","bets","watch","sleeps","looks","dozes","sleeps"],beds=[[95,32],[18,36],[200,40]].map(([a,d])=>[RST_deg(a),d])
-for(const m of g){let as=as0.shift()||"dozes",post=as==="watch"?RST_post(L0,W,x,y):null
+for(const m of g){let as=as0.shift()||"dozes",post=as==="watch"?RST_post(L0,W,x,y,P.all):null
 if(as==="watch"&&!post)as=as0.shift()||"looks"
 if(post){RST_guard(P,m,R,x,y,post)
-continue}if(as==="bets"){const a=seats.shift(),X=x+Math.cos(a)*17.5,Y=y+Math.sin(a)*17.5
+continue}const seat=as==="bets"?seats.shift():0,at1=as==="bets"?RST_else(L0,P,seat,17.5,m.r,[0]):null
+if(at1){const[X,Y]=at1,a=seat+E.angDiff(seat,Math.atan2(Y-y,X-x))
 RST_put(P,m,as,X,Y,a+Math.PI)
 addThing(L0,TRS_fragile(RST_prop(L0,"rst:stool",X,Y,a),null))
 continue}if(as!=="looks"){RST_bed(L0,R,P,m,"sleeps",...beds.shift()||[R()*TAU,40])
-continue}const q=RST_near(L0,P,RST_deg(272),31)||[x,y-31]
+continue}const q=RST_near(L0,P,RST_deg(272),31)||RST_else(L0,P,RST_deg(272),31,m.r)||at
 RST_put(P,m,as,...q,Math.atan2(y-q[1],x-q[0]))}return true},first:P=>{const m=P.table.t===undefined?RST_across(P,P.x,P.y):null
 return m&&[m,"flip"]}})
 def("camps","wall",{share:9,may:g=>g.every(m=>m.build==="rig"&&m.rig.o.skeleton),lay(L0,R,g,W){const w=RST_wall(L0,R,g,W,g.length,13)
@@ -66140,11 +66179,15 @@ if(!botWalkable(L0,X,Y))continue
 P.candles.push([X,Y])
 RST_prop(L0,"rst:candle",X,Y,i)}g.forEach((m,i)=>RST_put(P,m,i===2&&g.length>4?"dozes":"slumps",w.x+w.dx*13*i+w.dy*R()*1.5,w.y+w.dy*13*i+w.dx*R()*1.5,w.f+(R()-.5)*.5))
 return true}})
-def("camps","heap",{share:4,may:g=>g.every(m=>m.build==="blob"&&!m.arch.flies||m.build==="crawler"),lay(L0,R,g,W){const at=RST_spot(L0,R,g,W,20)
+def("camps","heap",{share:4,may:g=>g.every(m=>m.build==="blob"&&!m.arch.flies||m.build==="crawler"),lay(L0,R,g,W){const n=g.length,r=Math.max(...g.map(m=>m.r*(m.scale||1))),ring=n>4?n-1:n,d=Math.max(r*1.05,r*.95/Math.sin(Math.PI/Math.max(3,ring)))
+const feet=g.map((m,i)=>{const a=i/ring*TAU+.6
+return i<ring?[Math.cos(a)*d,Math.sin(a)*d,a]:[0,0,null]})
+const at=RST_spot(L0,R,g,W,20,(x,y)=>feet.every(([dx,dy,a],i)=>{const q=RST_set({x:x+dx,y:y+dy,r:g[i].r,z:a===null?r*.9:0,team:"foe"})
+return RST_dry(L0,q.x,q.y)&&botWalkable(L0,q.x,q.y)&&L0.map.floorAt(q.x,q.y)!=="gear"&&L0.map.los(x,y,q.x,q.y)&&!RST_risky(L0,q.x,q.y)}))
 if(!at)return false
-const[x,y]=at,P=RST_pack(L0,g,"heap",x,y),n=g.length,r=Math.max(...g.map(m=>m.r*(m.scale||1))),top=n>4?1:0,ring=n-top,d=Math.max(r*1.05,r*.95/Math.sin(Math.PI/Math.max(3,ring)))
-g.forEach((m,i)=>{const up=i>=ring,a=i/ring*TAU+.6
-RST_put(P,m,"puddles",up?x:x+Math.cos(a)*d,up?y:y+Math.sin(a)*d,up?RST_deg(70):a+.9,up?r*.9:0)
+const[x,y]=at,P=RST_pack(L0,g,"heap",x,y)
+g.forEach((m,i)=>{const[dx,dy,a]=feet[i],up=a===null
+RST_put(P,m,"puddles",x+dx,y+dy,up?RST_deg(70):a+.9,up?r*.9:0)
 m.RST.out=up?R()*TAU:a})
 return true}})
 def("camps","vigil",{share:9,may:g=>g.every(m=>m.kind==="cultist"||m.kind==="monk"),lay(L0,R,g,W){const at=RST_spot(L0,R,g,W,28)
@@ -66152,8 +66195,8 @@ if(!at)return false
 const[x,y]=at,P=RST_pack(L0,g,"vigil",x,y,{candles:[]}),n=g.length,d=Math.max(20,n*3.4)
 for(let i=0;i<6;i++){const a=i/6*TAU+.3,X=x+Math.cos(a)*9,Y=y+Math.sin(a)*9
 P.candles.push([X,Y])
-RST_prop(L0,"rst:candle",X,Y,a)}g.forEach((m,i)=>{const a=(i+.5)/n*TAU
-RST_put(P,m,"prays",x+Math.cos(a)*d,y+Math.sin(a)*d,a+Math.PI)})
+RST_prop(L0,"rst:candle",X,Y,a)}g.forEach((m,i)=>{const a=(i+.5)/n*TAU,[X,Y]=RST_else(L0,P,a,d,m.r)||at
+RST_put(P,m,"prays",X,Y,Math.atan2(y-Y,x-X))})
 return true}})
 def("camps","roost",{share:9,may:g=>g.every(m=>m.kind==="bat"),lay(L0,R,g,W){const w=RST_wall(L0,R,g,W,g.length,10,26)
 if(!w)return false
@@ -66185,17 +66228,19 @@ n--}}for(const g of all.map(g=>[R()*(g[0].build==="rig"?1:1.8),g]).sort((a,b)=>a
 if(RST_lays(L0,R,g,W))n--}},start(L0,back){if(back&&L0.RST)for(const P of L0.RST.packs)if(P.st<2){P.st=P.lvl=0
 P.settled=false
 P.sat=0
-for(const m of P.all)if(m.alive&&!m.act){m.ai.aware=false
-foeAct(m,{name:"rests"})}}}})
+for(const m of P.all)if(m.alive&&!m.act){foeAct(m,{name:"rests"})
+m.ai.aware=false}}}})
 const RST_BELL={strokes:[.2,.42,.64],secs:.86,slow:.56,gap:19.5,stay:3.2,see:112,wide:2.5,beside:22,near:30}
 E.gesture("rstHauled",{rank:"hit",word:true,fade:.001,out:.1,loop:true,keep:["one","two"],beats:[["falls",.02],["one",.34],["two",.34]],poses:{falls:{hips:[0,0,-.88],bend:[-1.58,0,0],footL:[.8,.1,.62],footR:[.8,.1,.62],handL:[-1,.3,-.1],handR:[-1,.36,-.1],head:[.2,-.5],ease:"inOut"},one:{hips:[0,.03,-.86],bend:[-1.56,.08,.06],footL:[.8,.1,.66],footR:[.8,.1,.58],handL:[-.95,.25,-.06],handR:[-.98,.42,-.12],head:[.35,-.5],ease:"inOut"},two:{hips:[0,-.03,-.88],bend:[-1.58,-.08,-.06],footL:[.8,.1,.58],footR:[.8,.1,.66],handL:[-.98,.42,-.12],handR:[-.95,.25,-.06],head:[-.25,-.5],ease:"inOut"}}})
+const RST_kept=m=>!MOV.off&&ED.mode==="level"&&m.kind==="warden"&&!!m.lies&&!m.lies.bones&&!m.gone&&!(m.ai.wd&&m.ai.wd.rung)
 function RST_laid(L0,m){const B={m:m,seen:false,u:null}
 RST_of(L0).laid.push(B)
 m.RST_laid=B
-B.u=addUse(L0,{of:m,r:13,can:()=>!m.EXE_x&&!(m.z>1)&&!m.gone,text:()=>TX(B.u.at<1?"rest.prompt.bell":"rest.prompt.drag"),verb:()=>TX(B.u.at<1?"rest.verb.bell":"rest.verb.drag"),press:h=>B.u.at<1?RST_rings(h,B):false,hold:(h,u)=>RST_hauls(B)})}function RST_rings(h,B){MOV.applied=true
+B.u=addUse(L0,{of:m,r:13,can:()=>!m.EXE_x&&!(m.z>1)&&RST_kept(m),text:()=>TX(B.u.at<1?"rest.prompt.bell":"rest.prompt.drag"),verb:()=>TX(B.u.at<1?"rest.verb.bell":"rest.verb.drag"),press:h=>B.u.at<1?RST_rings(h,B):false,hold:(h,u)=>RST_hauls(B)})}function RST_rings(h,B){MOV.applied=true
 let n=0
 const T=RST_BELL,a=angTo(h,B.m)
-return startAction(h,{name:"RST_ring",atUse:B.u,cancel:true,frail:true,moveK:0,face:a,rig:{pose:"kneel"},update(dt){this.t+=dt
+return startAction(h,{name:"RST_ring",atUse:B.u,cancel:true,frail:true,moveK:0,face:a,rig:{pose:"kneel"},update(dt){if(useGone(B.u)||!useMine(B.u,h)||!useHeld(B.u,h)||Math.hypot(...MOV_stick(h))>.1)return false
+this.t+=dt
 h.vx=h.vy=0
 this.rig={pose:"kneel",work:clamp((this.t-.06)/.22%1,.001,1)}
 if(n<3&&this.t>=T.strokes[n]){n++
@@ -66245,7 +66290,7 @@ m.vy=approach(m.vy,uy/l*v,380*dt)
 if(Math.hypot(m.vx,m.vy)>6)m.facing=E.approachAng(m.facing,Math.atan2(m.vy,m.vx),dt*8)
 return true},struck(hit,m){m.ai.aware=true
 endFoeAct(m)},wear:{rig:(m,u)=>u>0?{act:"wait"}:{},blob:m=>({walk:true,squash:.08*Math.sin(RST_t(m)*9),flap:m.arch.flies?1:0,look:[Math.cos(m.facing)*30,Math.sin(m.facing)*30]}),crawler:()=>({})}})
-const RST_hauls=B=>({secs:Infinity,ring:0,bare:true,act:{moveK:RST_BELL.slow,haul:B},tick(h){if(h.act&&h.act.haul)h.act.face=angTo(h,B.m)},rig(h){const m=B.m,a=angTo(h,m),c=Math.cos(a),s=Math.sin(a),d=clamp(Math.hypot(m.x-h.x,m.y-h.y)-6,5,10),z=(h.z||0)+7,at=q=>[h.x+c*d-s*q,h.y+s*d+c*q,z]
+const RST_hauls=B=>({secs:Infinity,ring:0,bare:true,act:{moveK:RST_BELL.slow,haul:B,quiet:true},tick(h){if(h.act&&h.act.haul)h.act.face=angTo(h,B.m)},rig(h){const m=B.m,a=angTo(h,m),c=Math.cos(a),s=Math.sin(a),d=clamp(Math.hypot(m.x-h.x,m.y-h.y)-6,5,10),z=(h.z||0)+7,at=q=>[h.x+c*d-s*q,h.y+s*d+c*q,z]
 return Object.assign(Math.hypot(h.vx,h.vy)>6&&characterOf(h).id==="dan"?{pose:"crouch",expr:"grit"}:{pull:d,gripZ:z,expr:"grit"},E.contact("handL",at(-2.2)),E.contact("handR",at(2.2)))}})
 const RST_HAULED=()=>({rstHauled:true})
 function RST_follows(B,dt){const m=B.m,h=B.u.who,on=!!h&&!!h.act&&h.act.atUse===B.u&&h.act.name==="HND_hold"&&!h.dead
@@ -66255,8 +66300,8 @@ m.lies.still=false
 sfxAt("hnd_body_stone",m,{vol:.4})}return}if(!B.on){B.on=true
 const q=n=>m.rig.worldOffset(m.rig.J[n]),H=q("head"),F1=q("footL"),F2=q("footR")
 m.facing=Math.atan2((F1[1]+F2[1])/2-H[1],(F1[0]+F2[0])/2-H[0])
-m.lies={lie:"back",says:RST_HAULED,t:9}}m.lies.still=false
-m.deadT=Math.min(m.deadT,2)
+const L0=m.lies||{}
+m.lies={lie:"back",says:RST_HAULED,t:9,el:L0.el,char:L0.char,ice:L0.ice}}m.lies.still=false
 const dx=h.x-m.x,dy=h.y-m.y,d=Math.hypot(dx,dy)||1
 m.facing=E.approachAng(m.facing,Math.atan2(dy,dx),dt*10)
 if(d<=RST_BELL.gap)return
@@ -66266,13 +66311,12 @@ const went=Math.hypot(x-m.x,y-m.y)
 m.x=x
 m.y=y
 if(sfxRun(B,"hnd_slide",went,15,.25,m))TRS_quiet(()=>P.dust(m.x,m.y,0,2,{speed:12,size:1}))}function RST_bodies(L0,dt){const S=L0.RST
-for(const m of ED.corpses)if(m.kind==="warden"&&m.lies&&!m.RST_laid&&!(m.ai.wd&&m.ai.wd.rung))RST_laid(L0,m)
+for(const m of ED.corpses)if(!m.RST_laid&&RST_kept(m))RST_laid(L0,m)
 if(!S||!S.laid.length)return
 for(let i=S.laid.length;i-- >0;){const B=S.laid[i],m=B.m
-if(m.gone||!ED.corpses.includes(m)){B.u.dead=true
+if(!RST_kept(m)||!ED.corpses.includes(m)){B.u.dead=true
 S.laid.splice(i,1)
-continue}m.deadT=Math.min(m.deadT,4)
-RST_follows(B,dt)
+continue}RST_follows(B,dt)
 if(B.by){const W=B.by.ai.wd
 if(B.by.alive&&!W.rung){WDN_told(B.by,m)
 W.mind.level=1.2}else B.by=null}if(ED.net==="client"||B.seen||(B.look=(B.look||0)-dt)>0)continue
@@ -66434,7 +66478,8 @@ px.disc(g,ox+lx*u+wx*w,oy+ly*u+wy*w-u*1.5*zm,Math.max(.4,R),u>.6?e.dark:body)}}e
 px.disc(g,ox,oy,3.2*S,m.flash>0?"#ffffff":body)
 px.disc(g,ox-.5,oy-.5,1.8*S,hot)
 if(W.dim<.5)for(let i=0;i<3;i++){const an=t*4+i*TAU/3
-px.dot(g,ox+Math.cos(an)*6*S,oy+Math.sin(an)*3*S,e.light)}}function BHD_moves(m,dt,{g:g=520,e:e=0,w:w=.4,f:f=480,low:low=0,drag:drag=.8}={}){let met=""
+px.dot(g,ox+Math.cos(an)*6*S,oy+Math.sin(an)*3*S,e.light)}}const BHD_SLIPS=170
+function BHD_moves(m,dt,{g:g=520,e:e=0,w:w=.4,f:f=480,low:low=0,drag:drag=.8}={}){let met=""
 const M=ED.L&&ED.L.map,v=Math.hypot(m.vx,m.vy)
 if(m.z>low+.01||m.vz>0){m.vz=(m.vz||0)-g*TUNE.gravity*dt
 m.z+=m.vz*dt
@@ -66455,8 +66500,12 @@ if(ax)m.vx*=-w
 else m.vy*=-w
 met="wall"}m.x+=m.vx*dt
 m.y+=m.vy*dt
+const x=m.x,y=m.y
 collideUnit(m)
-return met}const BHD_rests=(m,low=0)=>m.z<=low+.05&&!(m.vz>0)&&Math.hypot(m.vx,m.vy)<2
+const dx=m.x-x,dy=m.y-y,d=Math.hypot(dx,dy)
+if(d>v*dt+1){const k=Math.min(1,BHD_SLIPS*dt/d)
+m.x=x+dx*k
+m.y=y+dy*k}return met}const BHD_rests=(m,low=0)=>m.z<=low+.05&&!(m.vz>0)&&Math.hypot(m.vx,m.vy)<2
 const BHD_down=s=>!!s&&(s.plane==="side"&&s.a1<=-1&&s.blade!==0||!!s.kick&&s.z0-s.z1>1)
 function BHD_how(hit){const T=hit.tags||[],h=heroOf(hit.src),at=h&&h.act&&h.act.rig&&h.act.rig.attack,s=at&&at.spec
 if(hit.pins||T.includes("stomp")||T.includes("body")&&T.includes("aoe"))return"down"
@@ -66474,8 +66523,8 @@ if(el==="fire")L0.char=true
 if(big&&L0.dieBy===E.lieBy(L0.from))L0.thrown=true
 if(how==="cut")L0.cut=true
 if(how==="hole")L0.holed=true
-if(m.act&&m.act.name==="hurled"){L0.hurled=L0.thrown=true
-if(m.kind==="bloater")L0.boom=.04}return L0}function BHD_way(m,L0){if(L0.as)return L0.as
+if(m.act&&m.act.name==="hurled"||m.build==="worm"&&m.z>4)L0.hurled=L0.thrown=true
+return L0}function BHD_way(m,L0){if(L0.as)return L0.as
 const by=L0.dieBy,hard=by==="blown"||!!L0.thrown,B=m.build,k=m.kind
 if(k==="mireslime"&&(m.MON_tier||0)<2)return"splat"
 if(L0.ice)return"ice"
@@ -66489,6 +66538,8 @@ m.vz=up
 if(up)m.z=Math.max(m.z,.5)}
 L0.t=0
 L0.a=a
+m.kbT=1
+if(m.kind==="bloater"&&L0.boom===undefined)L0.boom=L0.thrown&&way==="swells"?.04:BHD_WAYS[way].boom||.6
 if(!hit)return
 const kb=clamp((hit.kb||0)/w,0,260)
 if(L0.hurled){if(way==="flung"||way==="hauled")go(58,74)
@@ -66518,7 +66569,8 @@ return sg.map((q,k)=>{const d=((head?0:mid)-k)*gap,p=q.r*(bend*1.5*Math.sin(k*.9
 return[m.x+c*d-s*p,m.y+s*d+c*p,Math.max(q.r*.78,(m.z||0)+q.r*.78-hang*((k-mid)/mid)**2)]})}
 const BHD_column=(m,z)=>(sg,gap)=>sg.map((q,k)=>[m.x,m.y,z-k*gap])
 const BHD_WAYS={splat:{goo:.06,body:.07,lies:.3,say:()=>({flat:1,eyes:"x",flap:0}),start(m){sfxAt("monSplat",m,{vol:.7})
-BHD_drops(m,9,70)}},halves:{goo:.52,body:.56,lies:.9,go(m,L0,dt,t){BHD_moves(m,dt)
+BHD_drops(m,9,70)
+m.z=0}},halves:{goo:.52,body:.56,lies:.9,go(m,L0,dt,t){BHD_moves(m,dt)
 if(t-dt<.3&&t>=.3){sfxAt("hnd_body_soft",m,{vol:.7,pitch:1.5})
 BHD_drops(m,5,40)}},start(m){sfxAt("monSplat",m,{vol:.55,pitch:1.5})
 BHD_drops(m,6,90,BHD_along(m))},draw:(m,r,g,ox,oy,view)=>BHD_drawHalves(m,g,ox,oy,view)},bursts:{goo:0,body:0,lies:1.2,start(m,L0){sfxAt("monSplat",m,{vol:.9,pitch:.85})
@@ -66545,7 +66597,7 @@ m.z=Math.max(0,m.z-80*dt)}},ball:{boom:1.05,start:(m,L0)=>BHD_turns(m,L0,1),say:
 const met=BHD_moves(m,dt,{e:.5,f:60,w:.6})
 if(met==="floor")sfxAt("hnd_body_soft",m,{vol:.5,pitch:1.3})
 if(L0.t>.12&&Math.hypot(m.vx,m.vy)>60)eachEnemy("hero",m.x,m.y,m.r+3,u=>{if(u!==m)L0.boom=0})}},balloon:{boom:1.15,start(m,L0){sfxAt("bhd_pfft",m)
-L0.s=m.ph>Math.PI?1:-1},say:(m,L0,t)=>({roll:BHD_balloonAt(m,L0,t)[2],squash:.22+.1*Math.sin(t*44),eyes:"wince",mouth:"o",run:1,wane:clamp(t/1.15,0,1)*.3}),go:(m,L0,dt,t)=>BHD_balloon(m,L0,dt,t)},rolls:{lies:1.6,low:m=>BHD_R(m),say:(m,L0,t)=>{const v=Math.hypot(m.vx,m.vy),way=Math.atan2(m.vy,m.vx),D=game.view
+L0.s=m.ph>Math.PI?1:-1},say:(m,L0,t)=>({roll:L0.roll||0,squash:.22+.1*Math.sin(t*44),eyes:"wince",mouth:"o",run:1,wane:clamp(t/1.15,0,1)*.3}),go:(m,L0,dt,t)=>BHD_balloon(m,L0,dt,t)},rolls:{lies:1.6,low:m=>BHD_R(m),say:(m,L0,t)=>{const v=Math.hypot(m.vx,m.vy),way=Math.atan2(m.vy,m.vx),D=game.view
 return{rolls:v>6?[way,v]:null,limp:1,dull:t>.3,look:v>6?null:[m.x+D.dx*40,m.y+D.dy*40,m.z+(D.dz+.25)*40]}},start(m){sfxAt("bst_squelch",m,{vol:.5,pitch:.9})
 BHD_drops(m,7,60)},go(m,L0,dt){const met=BHD_moves(m,dt,{e:.46,f:62,w:.62,low:BHD_R(m),drag:.9})
 if(met==="floor"){sfxAt("hnd_body_soft",m,{vol:L0.down?.3:.6,pitch:1.25})
@@ -66557,6 +66609,7 @@ BHD_drops(m,10,70)},go(m,L0,dt){BHD_moves(m,dt,{f:900})
 m.vx=m.vy=0}},curls:{lies:1.3,say:(m,L0,t)=>({over:1,curl:clamp(t*3,0,1),kick:t<.3?1:0}),start(m){sfxAt("hnd_fire",m,{vol:.5,pitch:1.3})},go(m,L0,dt){BHD_moves(m,dt,{f:300})}},rigid:{lies:1.2,say:(m,L0,t)=>({stiff:1,over:t>.42?1:0,fang:1}),start(m){sfxAt("zap",m,{vol:.4})},go(m,L0,dt,t){BHD_moves(m,dt,{f:300})
 if(t-dt<.6&&t>=.6)BHD_landed(m,L0,.3)}},sinks:{goo:.6,lies:1.7,say:(m,L0,t)=>({crouch:1,splay:clamp(t*1.6,0,.75)*(t<.9?1:0),curl:t<.9?0:clamp((t-.9)*1.6,0,.9),over:t>.85?1:0}),go(m,L0,dt){BHD_moves(m,dt,{f:400})}},topples:{goo:.5,lies:1.6,start(m,L0){L0.hz=m.hz
 sfxAt("bst_hiss",m,{vol:.4,pitch:.6})},say:(m,L0,t)=>({hz:L0.hz,jaw:t<.9?.9:.5,writhe:L0.dieBy==="heap"&&t<.35?1.4:t>.45&&t<.9?.35*(.9-t):0,sway:null,facing:L0.a,lay:BHD_topple(L0.a,clamp((t-(L0.dieBy==="heap"?.34:.05))/.44,0,1.2),L0.dieBy==="heap"||L0.dieBy==="burnt")}),go(m,L0,dt,t){m.vx=m.vy=0
+m.z=Math.max(0,m.z-80*dt)
 const at=L0.dieBy==="heap"?.76:.47
 if(t-dt<at&&t>=at){L0.down=t
 sfxBody(m,{hard:.5})
@@ -66616,38 +66669,45 @@ P.sparks(m.x,m.y,z,14,null,{color:e.color,hot:e.light})})
 return}BHD_flames(m,m.x,m.y,z,5,3.2,30)
 TRS_quiet(()=>{P.ring(m.x,m.y,3,26,e.color,.3)
 P.sparks(m.x,m.y,(m.z||0)+6,10,null,{color:e.color,hot:e.light})})}function BHD_balloonAt(m,L0,t){const p=m.ph||0,a=L0.a+L0.s*(5.2*t+1.9*Math.sin(t*6.1+p)-1.9*Math.sin(p)+1.1*Math.sin(t*13+p*2))
-return[225*(1-.3*t),a,game.view.p(Math.cos(a),Math.sin(a),0)[0]>=0?-t*9:t*9]}function BHD_balloon(m,L0,dt,t){const[v,a]=BHD_balloonAt(m,L0,t),el=m.MON_bel||"venom"
+return[225*(1-.3*t),a]}function BHD_balloon(m,L0,dt,t){const[v,a]=BHD_balloonAt(m,L0,t),el=m.MON_bel||"venom"
 m.vx=Math.cos(a)*v
 m.vy=Math.sin(a)*v
 m.vz=0
 const z=9+7*Math.sin(t*11+(m.ph||0))
 m.z=Math.max(1,lerp(m.z,z,Math.min(1,dt*9)))
 if(BHD_moves(m,dt,{g:0,w:.9})==="wall"){L0.a=L0.a*2-a+Math.PI*.8
-sfxAt("hnd_body_soft",m,{vol:.5,pitch:1.5})}if(BHD_dice()<dt*46)TRS_quiet(()=>{const e=EL(el)
+sfxAt("hnd_body_soft",m,{vol:.5,pitch:1.5})}L0.roll=(L0.roll||0)+dt*(game.view.p(m.vx,m.vy,0)[0]>=0?-9:9)
+if(BHD_dice()<dt*46)TRS_quiet(()=>{const e=EL(el)
 P.add({kind:"dust",x:m.x-Math.cos(a)*8,y:m.y-Math.sin(a)*8,z:m.z+6,vx:-Math.cos(a)*60+BHD_pm(20),vy:-Math.sin(a)*60+BHD_pm(20),vz:BHD_pm(14),drag:3,max:.5,size:1.6+BHD_dice(),color:BHD_dice()<.5?e.color:e.light})})}function beastFalls(m,hit){const L0=m.lies
 if(!L0||!BHD_is(m))return false
 BHD_sent(m,hit)
 const W=BHD_WAYS[L0.way]
 if(W.start)W.start(m,L0)
-return true}function BHD_lieWords(m){const L0=m.lies,W=BHD_WAYS[L0.way]
+if(m.kind==="bloater"&&!m.MON_selfBurst&&!m.gone){m.MON_dying=true
+m.MON_swell=Math.max(.3,m.MON_swell||0)
+if(L0.ice)m.MON_bel="frost"}return true}function BHD_lieWords(m){const L0=m.lies,W=BHD_WAYS[L0.way]
 return W&&W.say?W.say(m,L0,L0.t||0):m.build==="worm"?{hz:m.hz,jaw:.4}:{}}function beastLies(m,dt){const L0=m.lies
 if(!L0.way){if(!beastFalls(m,null))return}const W=BHD_WAYS[L0.way]
 if(m.EXE_flat!==undefined&&L0.way!=="splat"&&L0.way!=="ice"){L0.way="splat"
 L0.t=0
 L0.boots=m.EXE_flat}if(L0.still||m.gone)return
 if(L0.dark!==undefined){L0.dark+=dt
-m.z=-L0.dark*L0.dark*260
+m.z=L0.z0-L0.dark*L0.dark*260
 m.fade=clamp(1-L0.dark*2.2,0,1)
 if(L0.dark>.46)m.gone=true
 return}const t=L0.t=(L0.t||0)+dt,low=typeof W.low==="function"?W.low(m):0
-if(W.go)W.go(m,L0,dt,t)
+if(L0.bones)FAL_bonesStep(m,dt)
+else if(W.go)W.go(m,L0,dt,t)
 if(m.gone)return
-if(m.z<=low+.05&&m.build!=="wisp"&&foeOverVoid(m)){L0.dark=0
+if(m.z<=low+.05&&(m.build!=="wisp"||L0.ice)&&foeOverVoid(m)){L0.dark=0
+L0.z0=m.z
+if(L0.ring)L0.ring.cancelled=true
 return}const boom=L0.boom===undefined?W.boom:L0.boom
 if(boom!==undefined&&t>=boom){if(L0.ring)L0.ring.cancelled=true
 if(ED.net!=="client")MON_burst(m,L0.src||null)
 else m.gone=true
-return}if(!(W.body!==undefined&&t>W.body)&&(!OPT.lod||isVisible(m))){const w=BHD_lieWords(m)
+return}if(L0.bones)return
+if(!(W.body!==undefined&&t>W.body)&&(!OPT.lod||isVisible(m))){const w=BHD_lieWords(m)
 if(L0.ice){}else if(m.blob)m.blob.update(dt,w)
 else if(m.body&&m.body.update){if(L0.way==="crushed"){const R=m.body.rig
 R.sq=-.35
@@ -66770,13 +66830,11 @@ r.queue(o[0],o[1],o[2],g=>{for(const f of back)f(g)},{bias:-1.03})
 r.queue(o[0],o[1],o[2],g=>{for(const f of fore)f(g)},{bias:-.97})}function BHD_lumps(m,ang){const S=(m.r||5)*(m.scale||1),n=clamp(Math.round(S*1.1),3,9),q=(a,b)=>a+BHD_dice()*(b-a),out=[]
 for(let i=0;i<n;i++){const t=i*2.4+q(0,1),d=S*q(.1,.8),v=q(22,74),on=ang===null?0:q(8,52)
 out.push({kind:"ice",x:m.x+Math.cos(t)*d,y:m.y+Math.sin(t)*d,z:(m.z||0)+S*q(.2,1.4),l:S*q(.28,.5),yaw:q(0,TAU),tip:0,w:S*q(.2,.36),s:Array.from({length:8},()=>q(.62,1.12)),vx:Math.cos(t)*v+(ang===null?0:Math.cos(ang)*on),vy:Math.sin(t)*v+(ang===null?0:Math.sin(ang)*on),vz:q(40,130),wy:q(-8,8),wt:0})}Object.assign(m.lies,{ice:false,bones:true,parts:out,busy:true,key:null,melts:5.2,broke:m.deadT,still:false})
-m.vx=m.vy=m.vz=m.z=0}function BHD_bloats(m,src){const L0=m.lies,W=BHD_WAYS[L0.way]
+m.vx=m.vy=m.vz=m.z=0}function BHD_bloats(m,src){const L0=m.lies
 L0.src=src
-m.MON_dying=true
-m.MON_swell=Math.max(.3,m.MON_swell||0)
-if(L0.ice){L0.boom=.6
-m.MON_bel="frost"}L0.ring=FX.telegraph({shape:"circle",x:m.x,y:m.y,r:MON_BURST_R*m.scale,dur:L0.boom||W.boom||.6,follow:{alive:true,get x(){return m.x},get y(){return m.y}}})
-sfx("monSwell",{vol:.4,pitch:1.6})}function beastFlinch(m,ang,kb){if(!BHD_is(m)||!m.alive||m.st.freeze)return
+L0.ring=BHD_warn(m,L0.boom)
+sfx("monSwell",{vol:.4,pitch:1.6})}function BHD_warn(m,dur){if(!m||m.kind!=="bloater"||m.gone||!(dur>0))return
+return FX.telegraph({shape:"circle",x:m.x,y:m.y,r:MON_BURST_R*m.scale,dur:dur,follow:{alive:true,get x(){return m.x},get y(){return m.y}}})}function beastFlinch(m,ang,kb){if(!BHD_is(m)||!m.alive||m.st.freeze)return
 m.BHD_hit=ED.t
 const k=clamp((kb||0)/90,.35,2)
 if(m.build==="worm"&&(kb||0)>20&&m.ai.state!=="dive"){m.BHD_out=true
@@ -66784,7 +66842,7 @@ MOV.applied=true}if(m.blob)BHD_wobble(m,ang,kb||30)
 else if(m.body&&m.body.jolt)m.body.jolt(ang,m.build==="crawler"?46*k*m.body.rig.o.size:m.build==="eye"?.55+.4*k:m.build==="worm"?4+4*k:12*k)}BUS.on("hit",e=>{const m=e.tgt,h=e.hit
 if(MOV.off||m.team!=="foe"||(h.tags||[]).includes("dot"))return
 beastFlinch(m,h.ang!==undefined?h.ang:h.src&&h.src.x!==undefined?angTo(h.src,m):m.facing+Math.PI,h.kb)},"global")
-const BHD_smarts=m=>ED.t-(m.BHD_hit===undefined?-9:m.BHD_hit)<.2
+const BHD_smarts=m=>Math.abs(ED.t-(m.BHD_hit===undefined?-9:m.BHD_hit))<.2
 def("foeWears","smarts",{rank:45,when:m=>BHD_is(m)&&m.alive&&!m.act&&BHD_smarts(m),blob:()=>({eyes:"wince"}),eye:()=>({wide:1}),wisp:()=>({gut:1})})
 function BHD_aloft(m){let F=m.BHD_air
 const g=520*TUNE.gravity,vz=m.vz||0
@@ -66834,7 +66892,9 @@ sfxAt("monSwell",m,{vol:.6,pitch:1.3})}sfxAt("kick",m,{vol:.7})
 sfxAt("hnd_whoosh",m,{vol:.5,pitch:1.2})
 foeTold("hurled",{m:m,by:by,ang:ang,speed:v})
 return a}def("foeActs","bowled",{rank:4,noMind:true,noFall:true,noFlinch:true,update(own,m,a,dt){const bloat=m.kind==="bloater",low=0,by=a.thrower,near=m.r+3
-if(foeOverPit(m)&&!(m.z>1)&&!m.canFly){m.kbT=.1
+if(!(m.z>1)&&foeOverVoid(m)){if(a.last)return BHD_spent(m,by)
+if(m.canFly)endFoeAct(m,"flew")
+m.kbT=Math.max(m.kbT,.1)
 return false}a.vz-=520*TUNE.gravity*dt
 m.z+=a.vz*dt
 if(m.z<=low){m.z=low
@@ -66867,10 +66927,7 @@ m.MON_swell=.35+.9*a.u
 if(a.u>=1)BHD_pops(m,by)
 return true}a.u=clamp(1-a.v/a.v0,0,1)
 if(a.v>16)return true
-if(!a.last)return false
-m.BHD_left="rolls"
-killUnit(m,{src:heroOf(by)||by,amount:m.hp,el:"phys",tags:["body"]})
-return true},struck(hit,m,a){if(!hit||!((hit.kb||0)>40)||hit.ang===undefined)return
+return a.last?BHD_spent(m,by):false},struck(hit,m,a){if(!hit||!((hit.kb||0)>40)||hit.ang===undefined)return
 a.way=hit.ang
 a.v=Math.max(a.v,BHD_speed(hit))
 a.vz=Math.max(a.vz,60)
@@ -66879,14 +66936,16 @@ const h=heroOf(hit.src)
 if(h)a.thrower=m.flungBy=h
 sfxAt("kick",m,{vol:.5})},end(why,m,a){if(a.ring)a.ring.cancelled=true
 m.flungBy=null
-if(!m.alive||why==="fell"||why==="dead")return
+if(!m.alive||why==="fell"||why==="dead"||why==="flew")return
 m.MON_swell=0
 if(m.kind!=="bloater"){foeFloor(m,{lie:"back",landed:true})
 if(m.act)m.act.len*=.6}},wear:{blob:m=>({roll:BHD_rollBy(m),run:1,eyes:"wide",mouth:"o",out:.6,flap:0}),eye:m=>({rolls:[Math.atan2(m.vy,m.vx),Math.hypot(m.vx,m.vy)],limp:.7,wide:1,charge:0,look:null}),crawler:()=>({curl:1,hurt:1})},show(dt,m){const v=Math.hypot(m.vx,m.vy)
 m.BHD_d=(m.BHD_d||0)+v*dt*(game.view.p(m.vx,m.vy,0)[0]>=0?1:-1)
 if(!(m.z>1)){sfxRun(m,"bhd_roll",v*dt,15,clamp(v/200,0,1))
 if(BHD_dice()<dt*14)TRS_quiet(()=>P.dust(m.x,m.y,0,1,{speed:22}))}}})
-const BHD_rollBy=m=>(m.BHD_d||0)/Math.max(5,m.r*1.15),BHD_speed=hit=>clamp(105+(hit.kb||0)*.62,130,265)
+function BHD_spent(m,by){m.BHD_left="rolls"
+killUnit(m,{src:heroOf(by)||by,amount:m.hp,el:"phys",tags:["body"]})
+return true}const BHD_rollBy=m=>(m.BHD_d||0)/Math.max(5,m.r*1.15),BHD_speed=hit=>clamp(105+(hit.kb||0)*.62,130,265)
 function BHD_pops(m,by){m.MON_selfBurst=true
 killUnit(m,{src:heroOf(by)||by||null,el:m.MON_bel,amount:0,tags:["burst"]})}function BHD_bumpFx(m){sfxAt("hnd_body_wall",m,{vol:.6,pitch:1.3})
 shake(1.2)
@@ -66896,7 +66955,7 @@ if(!by||(hit.tags||[]).includes("dot"))return false
 if(m.kind==="bloater"?!(kb>=(m.BHD_swelled?45:125)):!(m.kind==="eye"&&kb>=45&&(m.act?m.act.rank===3:m.z<9&&!(m.floorT>game.time))))return false
 return!!BHD_bowl(m,hit.ang,BHD_speed(hit),by)}function beastBraced(m){m.BHD_was=BHD_poised(m)
 m.BHD_swelled=m.kind==="bloater"&&m.ai.swell!==undefined}const beastAnswers=(m,hit)=>!MOV.off&&(beastBowls(m,hit)||beastFlips(m,hit))
-netFile({makers:{BHD_flipFx:[()=>BHD_flipFx,f=>{BHD_flipFx=f}],BHD_bumpFx:[()=>BHD_bumpFx,f=>{BHD_bumpFx=f}],BHD_splashFx:[()=>BHD_splashFx,f=>{BHD_splashFx=f}],BHD_novaFx:[()=>BHD_novaFx,f=>{BHD_novaFx=f}]},local:{foe:["BHD_hit","BHD_out","BHD_air","BHD_d","BHD_c","BHD_flung","BHD_left","BHD_was","BHD_swelled","BHD_ring","wisp","ai.low"]}})
+netFile({makers:{BHD_warn:[()=>BHD_warn,f=>{BHD_warn=f}],BHD_flipFx:[()=>BHD_flipFx,f=>{BHD_flipFx=f}],BHD_bumpFx:[()=>BHD_bumpFx,f=>{BHD_bumpFx=f}],BHD_splashFx:[()=>BHD_splashFx,f=>{BHD_splashFx=f}],BHD_novaFx:[()=>BHD_novaFx,f=>{BHD_novaFx=f}]},local:{foe:["BHD_hit","BHD_out","BHD_air","BHD_d","BHD_c","BHD_flung","BHD_left","BHD_was","BHD_swelled","wisp","ai.low"]}})
 function BHD_dress(name,rows){const W=REG.foeActs[name].wear
 for(const K in rows){const was=W[K],own=rows[K]
 W[K]=(m,u,a)=>BHD_is(m)?own(m,u,a||m.act):was?was(m,u,a):null}}const BHD_lolls=(t,k,v=2.7)=>[Math.cos(t*v)*k,Math.sin(t*v)*k]
@@ -66948,15 +67007,22 @@ m.air=false
 m.z=0
 const b=BHD_bowl(m,way,clamp(v*.8,130,210),h)
 if(b)b.last=true
-return!!b}function beastSwells(m,h,k){if(!BHD_is(m)||m.kind!=="bloater")return false
-const was=m.MON_swell||0
+return!!b}function BHD_gripRing(m,a){const f=a.ring=FX.telegraph({shape:"circle",x:m.x,y:m.y,r:MON_BURST_R*m.scale,dur:.35*TUNE.foeGrip,owner:m,follow:m}),step=f.update
+f.update=()=>{f.t=f.dur*clamp(((m.MON_swell||0)-.8)/.35,0,1)
+return m.act===a&&step(0)}
+sfxAt("monSwell",m,{vol:.6})}function beastSwells(m,h,k){if(!BHD_is(m)||m.kind!=="bloater")return false
+const a=m.act,was=m.MON_swell||0
 m.MON_swell=clamp(1.15-k,.15,1.15)
-if(k<.35&&!m.BHD_ring){m.BHD_ring=FX.telegraph({shape:"circle",x:m.x,y:m.y,r:MON_BURST_R*m.scale,dur:Math.max(.2,k*TUNE.foeGrip),owner:m,follow:m})
-sfxAt("monSwell",m,{vol:.6})}if(Math.floor(was*6)!==Math.floor(m.MON_swell*6))sfxAt("monSwell",m,{vol:.25,pitch:1+m.MON_swell})
+if(a&&!a.end)a.end=()=>{if(a.ring)a.ring.cancelled=true
+if(m.alive)m.MON_swell=0}
+if(k<.35&&a&&!a.ring)BHD_gripRing(m,a)
+if(Math.floor(was*6)!==Math.floor(m.MON_swell*6))sfxAt("monSwell",m,{vol:.25,pitch:1+m.MON_swell})
 if(k>0||ED.net==="client")return false
 m.MON_selfBurst=true
 killUnit(m,{src:null,el:m.MON_bel,amount:0,tags:["burst"]})
-return true}REG.foeActs.aloft.show=(dt,m)=>{if(!BHD_is(m)||!m.blob||m.blob.o.feet||m.blob.o.wings||BHD_dice()>dt*9)return
+return true}REG.foeActs.aloft.show=(dt,m,a)=>{if(!BHD_is(m)||!m.blob)return
+if(a.net&&m.kind==="bloater"&&m.MON_swell>.8&&!a.ring)netMake(()=>BHD_gripRing(m,a))
+if(m.blob.o.feet||m.blob.o.wings||BHD_dice()>dt*9)return
 const c=BHD_colors(m)
 TRS_quiet(()=>P.add({kind:"bit",x:m.x+BHD_pm(m.r),y:m.y+BHD_pm(m.r),z:m.z-1,vz:-8,g:300,max:.8,size:BHD_dice()<.4?2:1,color:BHD_dice()<.5?c.base:c.lt}))}
 A.define("bhd_pfft",[{wave:"saw",freq:290,to:120,dur:1.05,vol:.07,vib:[38,.3],hold:true},{wave:"square",freq:150,to:74,dur:1.05,vol:.045,vib:[31,.34],hold:true},{wave:"noise",freq:2600,to:900,dur:1.1,vol:.13,attack:.02,q:1.3}])
@@ -67755,7 +67821,25 @@ if(p.fist)p.its.rig.attack=p.fist.state
 if(p.brink>0)Object.assign(p.its.rig,{tottering:clamp(1.05-p.brink/S.brink,.3,1),totterDir:0})
 m.vz=0
 animFoe(m,own)
-p.its.posed=ED.t}function HLD_ridden(p,dt){if(p.over)return false
+p.its.posed=ED.t}function HLD_lowBack(p){const{h:h,act:act,E0:r}=p,a=r.action
+if(r.phase==="on"){if(h.z<0){act.rig=Object.assign({},act.rig,{z:0,seat:Math.max(0,act.rig.seat+h.z)})
+act.z=h.z=0}return}if(r.phase!=="leap"||!a)return
+if(a.beat==="gather"){p.fromX=h.x
+p.fromY=h.y
+return}const[,leap,grip,climb]=a.beats,t=a.t-a.beats[0][1],u=clamp(t/leap[1],0,1),s=act.rig=Object.assign({},act.rig)
+const[x,y,top]=p.seat(),sit=Math.min(top,s.seat||Infinity,(h.head||26)*.3),z=top-sit,arc=12
+act.z=s.z=h.z=z*E.ease.outQuad(u)+arc*4*u*(1-u)
+if(u<1){const k=E.ease.inOut(u)
+s.x=h.x=lerp(p.fromX??a.start.x,x,k)
+s.y=h.y=lerp(p.fromY??a.start.y,y,k)
+s.vz=(2*z*(1-u)+arc*4*(1-2*u))/leap[1]}else{delete s.hang
+delete s.hangZ
+delete s.pair
+s.astride=true
+s.seizing="astride"
+s.seat=sit
+s.ridePush=1-E.ease.inOut(clamp((t-leap[1]-grip[1])/climb[1],0,1))
+s.vz=0}if(u>.5)act.over=40}function HLD_ridden(p,dt){if(p.over)return false
 const{h:h,m:m,S:S,E0:R,far:far}=p
 p.t+=dt
 if(p.its)HLD_runs(p,dt,dt*foeClock(m))
@@ -67777,6 +67861,7 @@ HLD_jolts(p,h.hitA===undefined?h.facing:h.hitA+Math.PI)}if((q.dodge||q.use)&&!fa
 if(R.phase==="out"&&!p.off){p.off=R.why
 HLD_isOff(p)}HLD_told(p)
 if(!on)HLD_down(p)
+else if(m.boss&&!m.rig&&R.onto==="astride"&&typeof p.seat==="function")HLD_lowBack(p)
 return on}const HLD_lands=(u,a)=>{const M=ED.L.map,c=Math.cos(a),s=Math.sin(a),free=d=>[-5,5].every(n=>!M.solidAt(u.x+c*d-s*n,u.y+s*d+c*n))
 let d=0
 while(d<HLD_K.thrown+8&&free(d+4))d+=4
@@ -68020,7 +68105,7 @@ if(HLD_lash(p,side))m.HLD_n=side*(Math.abs(m.HLD_n||0)%9+1)}function HLD_lash(p,
 if(R.phase!=="on"||!R.buck(S.k*(1+.12*p.swings),{dir:p.way-side*Math.PI/2}))return false
 p.swings++
 p.slung=-side*Math.PI/2
-p.fist={side:side,from:p.v,t:0,T:.85*Math.sqrt(m.rig&&m.rig.o&&m.rig.o.size||1),met:new Set([m]),went:false,spec:S.swing[side>0?1:0],state:null}
+p.fist={side:side,from:p.v,t:0,T:.85*Math.sqrt(m.rig&&m.rig.o&&m.rig.o.size||1),met:new Set([m].concat(m.bstBoxes||[])),went:false,spec:S.swing[side>0?1:0],state:null}
 sfxAt("hnd_growl",m,{vol:.8,pitch:1.05})
 return true}function HLD_sweeps(x,y,a,r0,half,side,shown=null){if(shown&&ED.net==="client"&&NET_making&&shown===netOwn())return
 P.ring(x,y,8,r0+4,"#fff2c4",.22)
@@ -68384,12 +68469,16 @@ m.onBeforeHit=function(hit,amt){return BRD_meets(m,own?own.call(this,hit,amt):am
 const BRD_busy=m=>!!m.act&&!!BRD_ACTS[m.act.name]
 const BRD_next=m=>{const P0=m.bossDef.phases,q=P0&&P0[m.phase+1],B=m.BRD
 return!q||!B||B.had>m.phase||BRD_busy(m)||ED.t<B.still||!BRD_on()?null:Math.floor(q.at*m.maxHp)}
-const BRD_meets=(m,amt)=>{const at=BRD_next(m)
-return at!==null&&m.hp>at&&m.hp-amt<at?Math.max(1,m.hp-at):amt}
-function BRD_first(m){const B=m.BRD
+function BRD_meets(m,amt){const at=BRD_next(m)
+if(at===null||!(amt>0))return amt
+if(m.hp<=at)return m.BRD.edge===PTY.step?0:amt
+if(m.hp-Math.max(1,amt)>at)return amt
+if(!m.dormant&&!(m.introT>0))m.BRD.edge=PTY.step
+return Math.max(1,m.hp-at)}function BRD_first(m){const B=m.BRD
 if(!B)return false
 if((BRD_busy(m)||m.act&&m.act.name==="hugs")&&BRD_on())return true
-if(BRD_next(m)===null||m.untargetable&&!BRD_row(m).burrows)return false
+if(BRD_next(m)===null)return false
+if(m.untargetable&&!BRD_row(m).burrows)return true
 B.had=m.phase+1
 return BRD_spends(m)}const BRD_leaps=m=>!!m.BRD&&ED.t<m.BRD.still
 function BRD_wears(m,k){const B=m.BRD
@@ -68423,7 +68512,9 @@ B.still=ED.t+(B.up?BRD_K.steady:BRD_K.passed)
 B.up=null
 m.BRD_b=1
 m.BRD_h=0
-m.patT=Math.max(.3,Math.min(m.patT||0,.6))}function BRD_moves(dt,m,a){const G=BRD_row(m)
+m.patT=Math.max(.3,Math.min(m.patT||0,.6))}BUS.on("levelEnd",()=>{for(const m of ED.foes)if(m.BRD){m.BRD.still-=ED.t
+m.BRD.struck-=ED.t}},"global")
+function BRD_moves(dt,m,a){const G=BRD_row(m)
 if(G&&G.moves)G.moves(m,a,dt)}function BRD_stoops(m,a){const G=BRD_row(m),low=G&&G.low!==undefined?G.low:.56
 if(a.name!=="toppled")return a.name==="spent"?lerp(low,1,clamp((a.u-.88)/.12,0,1)):low
 const[,g,,up]=BRD_parts(a.u)
@@ -68477,9 +68568,9 @@ Q.its=a
 m.BRD_h=0
 BRD_atop(Q,at)
 handsEvent("toppled",{m:m,by:h})
-if(!m.BRD.broke&&ED.net!=="client"){m.BRD.broke=true
-BRD_breaks(m,h)}}function BRD_breaks(m,h){const G=BRD_row(m),S=G.part
-if(!S)return
+BRD_breaks(m,h)}function BRD_breaks(m,h){const G=BRD_row(m),S=G.part
+if(!S||m.BRD.broke||ED.net==="client")return
+m.BRD.broke=true
 if(S.off)S.off(m,h)
 m.BRD_x=S.x||1
 m.BRD.lost=BRD_loses(m,S.pattern?S.pattern(m):[])
@@ -68512,7 +68603,7 @@ game.freeze(.07)}},wear:{rig(m,u){const[r,g,,up]=BRD_parts(u)
 return up>0?{getUp:Math.max(.001,up),lie:"face",expr:"angry"}:g>0?{down:g*g*g*.3+.7*Math.pow(g,2.2),lie:"face",expr:"shout"}:{hurt:true,hitFrom:Math.PI,hitK:1-r,tottering:.4+.6*r,totterDir:0,expr:"shout"}},crawler(m,u){const[r,g,l,up]=BRD_parts(u),t=game.time*9+m.ph
 return up>0?{flip:1-up,kick:up<.4?1:0,hurt:1,fang:1}:g>0?{flip:E.ease.inOut(g),kick:g>.2?1:0,hurt:1,fang:.6+.4*Math.sin(t)}:{rear:r,hurt:1,fang:1}},worm:(m,u)=>BRD_wormSays(m,"toppled",u)}})
 function BRD_lands(m,a){if(ED.net==="client")return
-const G=BRD_row(m),S=m.rig&&m.rig.o.size||m.scale||1,c=Math.cos(m.facing),s=Math.sin(m.facing),h=a.pair&&a.pair.h||heroOf(m.hitBy),set=new Set([m])
+const G=BRD_row(m),S=m.rig&&m.rig.o.size||m.scale||1,c=Math.cos(m.facing),s=Math.sin(m.facing),h=a.pair&&a.pair.h||heroOf(m.hitBy),set=new Set([m].concat(m.bstBoxes||[]))
 if(!h)return
 const under=G.under?G.under(m,a):[0,1,2,3,4].map(k=>[m.x+c*k*6*S,m.y+s*k*6*S,7*S])
 for(const[x,y,r]of under)hitCircle("hero",x,y,r,u=>u.boss?null:Object.assign(heroHit(h,TUNE.bossCrush,{el:"phys",tags:["aoe","body"]}),{kb:190,up:60,ang:Math.atan2(u.y-m.y,u.x-m.x)}),set)
@@ -68522,17 +68613,19 @@ if(!J||!J.shC)return G&&G.top?G.top(m):[m.x,m.y,8]
 const o=R.o,q=E.V3.lerp(J.hipC,J.shC,k),p=R.worldOffset(q)
 return[m.x+p[0],m.y+p[1],(m.z||0)+p[2]+o.torsoW*.5*(o.size||1)]}const BRD_STAB=.4
 function BRD_atop(Q,at){const{h:h,m:m}=Q,me={shaken:false,gone:false}
-let st=-1,struck=false,off=null
-const act=Q.act=startAction(h,Object.assign({},HLD_ACT,{name:"BRD_atop",tall:!!m.rig,pair:Q,holds:m,BRD:me,face:m.facing,z:at[2],rig:{air:true},t:0,use:()=>["{key:interact} "+TX("holds.prompt.leap"),TX("holds.verb.leap"),()=>{off="leap"}],takes:(hit,amt)=>(hit.tags||[]).includes("proj")?amt*.5:0,update(dt){this.t+=dt
+let st=-1,struck=false,off=null,pressed=0
+const act=Q.act=startAction(h,Object.assign({},HLD_ACT,{name:"BRD_atop",tall:!!m.rig,pair:Q,holds:m,BRD:me,face:m.facing,z:at[2],rig:{air:true},t:0,use:()=>["{key:interact} "+TX("holds.prompt.leap"),TX("holds.verb.leap"),()=>{if(act.t-pressed>=HLD_K.again)off="leap"
+pressed=act.t}],takes:(hit,amt)=>(hit.tags||[]).includes("proj")?amt*.5:0,update(dt){this.t+=dt
 h.inv=Math.max(h.inv,.05)
 const a=Q.its
 if(!a||m.act!==a||me.gone||me.shaken||!ED.foes.includes(m)){BRD_hops(Q,null)
-return h.act!==this}const[r,g]=BRD_parts(a.u),G=BRD_row(m),beast=!m.rig,N=beast?G.mount.seat(m):(q=>[q.x,q.y,q.z])(E.backOf(m,"neck")),B=BRD_back(m,.8),e=E.ease.inOut(clamp(g*1.15,0,1)),z=lerp(N[2]-9,B[2],e)+(beast?24*Math.sin(Math.PI*e):0)
+return h.act!==this}const[r,g]=BRD_parts(a.u),G=BRD_row(m),beast=!m.rig,N=beast?G.mount.seat(m):(q=>[q.x,q.y,q.z])(E.backOf(m,"neck")),B=BRD_back(m,.8),e=E.ease.inOut(clamp(g*1.15,0,1)),hop=beast?24*Math.sin(Math.PI*e):0,z=lerp(N[2]-9,B[2],e)+hop
 h.x=lerp(N[0],B[0],e)
 h.y=lerp(N[1],B[1],e)
 this.z=h.z=Math.max(0,z)
 this.face=h.facing=m.facing
 this.over=40
+if(m.build==="worm")me.eye=g<1?m.hz+hop+BST_R0(m)*MOV_tall(game.view)*(1-g**4):0
 if(g<1){this.rig=g>.1?{balance:1,crouch:g>.55,expr:"shout"}:{seizing:"neck",seat:10.3,astride:true,fights:true,gripLeft:.3,wrench:1,buck:.5*r,buckDir:0,expr:"shout"}
 h.slotQ=null
 h.dodgeQ=0
@@ -68541,7 +68634,9 @@ if(!this.landed){this.landed=true
 if(h.rig.kick)h.rig.kick(-4)
 handsEvent("landed",{h:h,k:.8})
 st=-.12}if(Q.far)h.slotQ=null
-else if(off||h.dodgeQ>0){BRD_hops(Q,MOV_stick(h))
+else if(off||h.dodgeQ>0||h.dodges<=0&&I.pressed("dodge")){h.dodgeQ=0
+I.consume("dodge")
+BRD_hops(Q,MOV_stick(h))
 return h.act!==this}else if(h.slotQ&&!basic){const i=h.slotQ.i
 h.slotQ=null
 BRD_hops(Q,null,true)
@@ -68640,7 +68735,24 @@ h.y=at[1]
 h.z=at[2]}if(m.act)endFoeAct(m,"ended")
 m.BRD.due=null
 m.BRD.from=Q?Q.kind:null}const BRD_had=(h,m)=>!!m.BRD&&m.BRD.last&&!!m.act&&(m.act.name==="last"||!!BRD_pairOf(h,m))
-BUS.on("step",({dt:dt})=>{for(const m of ED.foes){const B=m.boss&&m.BRD,G=B&&BRD_row(m)
+function BRD_look(h,dt){const a=h.act,m=a&&a.holds
+if(!m||!m.boss||!(a.name==="execute"||a.name==="HLD_rides"&&m.build!=="worm"||a.name==="BRD_atop"&&m.build!=="worm"))return
+const v=game.view,tall=MOV_tall(v),k=a.tall?tall:1,p=a.BRD_cam||a.x&&a.x.A.start||h,q=a.BRD_cam||(a.BRD_cam={})
+const rise=v.p(h.x-p.x,h.y-p.y,(h.z-p.z)*k)[1]/v.bz,head=(h.head||26)*tall,height=Math.max(0,h.z)*k
+const room=SPL.on?game.viewports[SPL_viewOf(h)].h:game.H,short=clamp((240-room)/60,0,1)
+q.x=h.x
+q.y=h.y
+q.z=h.z
+q.snap=game.cam.snap
+q.smooth=Math.min(game.cam.smooth,SPL.on?lerp(.2,.04,short):.2)
+q.eye=height+head*lerp(v.isSide?.22:.44,.62,short)+clamp(rise/dt,-900*tall,900*tall)*q.smooth*.86
+q.top=Math.max(height+head*1.2,(q.top||0)-dt*120*tall,Math.min(height+head*1.8,q.eye+head))}function BRD_inFrame(h,v,H){const c=game.cam,a=h&&h.act
+if(!a||!a.holds||!a.holds.boss||!(a.BRD_cam||a.BRD||a.name==="HLD_rides")||c.snap||c.y===undefined)return
+const R=h.rig,V=E.charView(v),foot=v.p(h.x,h.y,MOV_drawZ(h,v))[1],dy=p=>V.p(p[0]-R.x,p[1]-R.y,p[2]-R.z)[1]
+const top=foot+Math.min(dy(R.head())-48,dy(R.hand("L"))-37,dy(R.hand("R"))-37),y=Math.min(top,Math.max(foot+26-H,c.y))
+if((y-c.y)*c.vy<0)c.vy=0
+c.y=y}BUS.on("step",({dt:dt})=>{if(!MOV.off&&dt>0)for(const h of ED.heroes)if(!h.net)BRD_look(h,dt)
+for(const m of ED.foes){const B=m.boss&&m.BRD,G=B&&BRD_row(m)
 if(!G||!m.alive)continue
 const p=m.act&&m.act.pair,up=p&&p.kind==="ride"&&!p.over?p:null
 if(B.due){const Q=BRD_pairOf(B.due.h,m)
@@ -68648,7 +68760,9 @@ if(m.exeBy)B.due=null
 else if(!Q){B.due=null
 BRD_atLast(m)}else if(!Q.far){exeStart(Q.h,m,"finish")
 continue}else if((B.wait-=dt)<0){B.due=null
-BRD_atLast(m)}if(!m.alive)continue}if(ED.net==="client"&&m.hp<=1&&p&&!p.far&&p.h===netOwn()&&BRD_pairOf(p.h,m)&&!(up&&up.E0.phase!=="on")){exeStart(p.h,m,"finish")
+BRD_atLast(m)}if(!m.alive)continue}if(B.last&&!B.due&&!m.exeBy&&!BRD_busy(m)){m.reelT=0
+BRD_atLast(m)
+continue}if(ED.net==="client"&&m.hp<=1&&p&&!p.far&&p.h===netOwn()&&BRD_pairOf(p.h,m)&&!(up&&up.E0.phase!=="on")){exeStart(p.h,m,"finish")
 continue}const lit=!m.act?1:m.act.name==="ridden"?m.BRD_h:m.act.name==="toppled"?clamp((m.act.u-.72)/.2,0,1):BRD_ACTS[m.act.name]?m.act.name==="spent"?clamp((m.act.u-.8)/.2,0,1):0:1
 m.BRD_f=approach(m.BRD_f===undefined?1:m.BRD_f,lit,dt*(lit<(m.BRD_f||0)?4:2.4))
 if(m.BRD_x&&G.bare)G.bare(m)
@@ -68985,10 +69099,11 @@ a.drop=Math.max(0,a.drop-a.dropV*dt)
 m.z=a.drop
 if(!a.drop){P.dust(m.x,m.y,0,22,{speed:90,size:2.2})
 sfxAt("boom",m,{vol:.6})
-shake(6)}},wounded(m){if(ED.net==="client"||m.BRD_x>=3)return
+shake(6)}},wounded(m,n,p){if(ED.net==="client"||m.BRD_x>=3)return
 const q=BRD_onBody(m,-6,0,3)
 m.BRD_x=(m.BRD_x||0)+1
-BRD_sac(q[0],q[1],q[2],m.BRD_x>=3)},part:{gold:8,x:3,pattern:()=>["broodeggs"],off(m){if(!(m.BRD_x>=3)){const q=BRD_onBody(m,-6,0,3)
+BRD_sac(q[0],q[1],q[2],m.BRD_x>=3)
+if(m.BRD_x>=3)BRD_breaks(m,p.h)},part:{gold:8,x:3,pattern:()=>["broodeggs"],off(m){if(!(m.BRD_x>=3)){const q=BRD_onBody(m,-6,0,3)
 BRD_sac(q[0],q[1],q[2],true)}}},bare(m){const R=m.body.rig,to=m.BRD_x>=3?0:1-.24*m.BRD_x
 if(R.o.egg!==to)R.o.egg=approach(R.o.egg,to,.03)},top(m){const q=BRD_onBody(m,.6,0,0)
 return[q[0],q[1],q[2]+2.1*(m.scale||1)]},under:m=>[[m.x,m.y,m.r+18]]})
@@ -69064,6 +69179,7 @@ P.bits(q.x,q.y,q.z+q.r,10,["#5a1410","#ff7a2a","#4e3c38"])},part:{gold:8,pattern
 for(const s of[-1,1])BRD_flies("horn",q.x,q.y,q.z+q.r,m.facing+s*(1+Math.random()*.6),undefined,66)}},bare(m){m.body.rig.o.horns=false},top(m){const q=m.body.rig.seg[2]
 return[q.x,q.y,Math.max(0,q.z)+q.r*.92]},under(m,a){const R0=BST_R0(m)
 return[0,1,2,3,4].map(k=>[lerp(a.x0||m.x,m.x,k/4),lerp(a.y0||m.y,m.y,k/4),R0+7]).concat([[m.x+Math.cos(m.facing)*R0*1.4,m.y+Math.sin(m.facing)*R0*1.4,R0+6]])}})
+BUS.on("step",()=>{for(const m of ED.foes)if(m.bstBoxes&&m.act&&m.act.placed)BST_coils(m)},"global")
 BRD_BITS.horn={r:3,snd:["hnd_bones",.8],draw(G,X,Y,sc,S){const bt=E.tones("#e0d0b4"),c=Math.cos(S.spin),n=Math.sin(S.spin)*.55,p=(k,b)=>[X+(c*k-n*b)*sc,Y+(n*k+c*b*.55)*sc],a=p(-7,0),b=p(0,3),d=p(8,0)
 px.line(G,a[0],a[1]+1,b[0],b[1]+1,"#1a1210",4)
 px.line(G,b[0],b[1]+1,d[0],d[1]+1,"#1a1210",3)
@@ -69283,7 +69399,7 @@ fired++
 if(fired<rings)warn(fired,gap)}return t<endT+.5}}}})
 def("patterns","sweepbeam",{name:TX("pattern.sweepbeam.name"),role:"zone",range:[40,230],start(b){const h=AI.target(b),el=b.el,dir=rnd.chance(.5)?1:-1,arc=1.8+.25*Math.min(2,b.phase),dur=1.6+.25*Math.min(2,b.phase),warm=.85,len=200
 const a0=angTo(b,h)-dir*arc*.5
-FX.telegraph({shape:"arc",x:b.x,y:b.y,r:len*.8,ang:a0+dir*arc*.5,half:arc*.5,dur:warm,owner:b})
+FX.telegraph({shape:"arc",beam:true,x:b.x,y:b.y,r:len*.8,ang:a0+dir*arc*.5,half:arc*.5,dur:warm,owner:b})
 let beam=null
 return{t:0,rig:{pose:"cast"},update(dt){this.t+=dt
 b.vx=b.vy=0
@@ -69297,7 +69413,7 @@ function BOS_whirl(b,R,dur){const c=BOS_tones(b.el)
 return FX.visual(dur,(r,u)=>{const a=Math.min(1,u*8,(1-u)*8),sp=game.time*14
 r.decal(()=>{for(let k=0;k<3;k++)r.groundArc(b.x,b.y,R*(.55+k*.15),R*(.55+k*.15)+2.5,sp+k*2.1,sp+k*2.1+1.7,c[1+k%2],.55*a)
 r.groundRing(b.x,b.y,R,c[1],.45*a)},{emissive:.6})})}def("patterns","spinattack",{name:TX("pattern.spinattack.name"),role:"close",range:[0,140],start(b){const h=AI.target(b),el=b.el,z=BOS_sz(b),R=b.r+16*z,spinT=2.2+.5*Math.min(2,b.phase),sp=E.move("spin").spec,set=new Set
-FX.telegraph({shape:"circle",x:b.x,y:b.y,r:R,dur:.6,owner:b,follow:b})
+FX.telegraph({shape:"circle",stops:true,x:b.x,y:b.y,r:R,dur:.6,owner:b,follow:b})
 let hitT=0,dir=angTo(b,h),fx=null
 return{t:0,rig:{pose:"crouch"},update(dt){this.t+=dt
 const t=this.t
@@ -69412,7 +69528,7 @@ k++
 if(k<n)BOS_gapWarn(b,plan[k],gw,max,every)}return t<fireT(n-1)+.7}}}})
 def("patterns","spiral",{name:TX("pattern.spiral.name"),role:"zone",range:[0,220],start(b){const el=b.el,arms=Math.min(5,3+b.phase),dur=2+.4*Math.min(2,b.phase),dir=rnd.chance(.5)?1:-1,z0=(b.head||28)*.42,charge=.75,col=EL(el).color
 let a=rnd()*TAU,next=0,vol=0
-FX.telegraph({shape:"circle",x:b.x,y:b.y,r:22*BOS_sz(b),dur:charge,owner:b,follow:b})
+FX.telegraph({shape:"circle",stops:true,x:b.x,y:b.y,r:22*BOS_sz(b),dur:charge,owner:b,follow:b})
 return{t:0,rig:{pose:"cast"},update(dt){this.t+=dt
 b.vx=b.vy=0
 if(this.t<charge){if(Math.random()<.7){const q=rnd()*TAU,d=26+rnd()*10
@@ -70721,6 +70837,7 @@ for(let y=cy-4;y<=cy+4;y++)for(let x=cx-4;x<=cx+4;x++)if(map.walkable(x,y)){cons
 if(dd<bd){bd=dd
 best=[x,y]}}if(best){d.x=(best[0]+.3+Math.random()*.4)*T16
 d.y=(best[1]+.3+Math.random()*.4)*T16}}const labelShown=(d,I)=>d.kind!=="item"||d.item.rarity>=OPT.labels||(I===undefined?playerKeys().some(K=>K.down("labels")):!!I&&I.down("labels"))
+const LOT_bubbles=[]
 function drawDrops(r){const labels=[],I=viewKeys(r),waits=!MOV.off&&viewHeroes(r).some(h=>h&&h.act&&h.act.clear)
 for(const d of ED.drops){if(!r.visible(d.x,d.y,d.z,20,20,20))continue
 r.shadow(d.x,d.y,3,.4)
@@ -70742,14 +70859,15 @@ r.queue(d.x,d.y,0,g=>{const[x,y]=r.w(d.x,d.y,0),[,ty]=r.w(d.x,d.y,tall)
 px.glow(g,1)
 px.blend(g,.35*pulse,"add",()=>{px.rect(g,x-2,ty,4,y-ty,rc.beam)
 px.rect(g,x-1,ty,2,y-ty,"#ffffff")})},{emissive:true,bias:-.1})
-L.add(d.x,d.y,6,it.rarity>=3?60:36,.7,{color:rc.beam})}if((d.rest||!waits)&&r.shows(d.x,d.y,d.z))labels.push(d)}}if(!UI_bare())r.overlay(g=>{const placed=[],nf=UI_tf({outline:false}),lh=nf.font?9:11,so=nf.font?0:1
+L.add(d.x,d.y,6,it.rarity>=3?60:36,.7,{color:rc.beam})}if((d.rest||!waits)&&r.shows(d.x,d.y,d.z))labels.push(d)}}if(!UI_bare())r.overlay(g=>{const placed=LOT_bubbles.splice(0),nf=UI_tf({outline:false}),lh=nf.font?9:11,so=nf.font?0:1
 const card=UI.card&&UI.cardT>0&&!UI.modal&&!UI.hideHud&&!r.viewport?UI.cardBox:null,over=viewOver(r)
 for(const d of labels){let[x,y]=r.w(d.x,d.y,d.z+16)
 const it=d.item,gs=!!(it.affixes&&it.affixes.some(a=>a.g)),w=E.font.width(it.name,nf)+6+(gs?6:0)
 x=Math.round(x-w/2)
 y=Math.round(y)
-for(let k=0;k<8;k++){if(placed.some(p=>x<p[0]+p[2]&&x+w>p[0]&&Math.abs(y-p[1])<lh))y-=lh
-else break}placed.push([x,y,w])
+for(let k=0;k<8;k++){const p=placed.find(p=>x<p[0]+p[2]&&x+w>p[0]&&y+lh>p[1]&&y<p[1]+(p[3]||lh))
+if(!p)break
+y=p[3]?p[1]-lh-1:y-lh}placed.push([x,y,w])
 d.lab=[x,y,w,lh]
 const hov=over&&UI.mouse.x>=x&&UI.mouse.x<x+w&&UI.mouse.y>=y&&UI.mouse.y<y+lh
 const k=card&&!hov&&x<card.x1&&x+w>card.x0&&y<card.y1&&y+lh>card.y0?1-.85*card.a:1
@@ -74334,9 +74452,10 @@ m.brood=n
 n.kids.push(m)
 m.z=n.H*.8
 m.vz=120+Math.random()*40
-m.air=true
 m.vx=Math.cos(a)*60
 m.vy=Math.sin(a)*60
+if(MOV.off)m.air=true
+else MOV.applied=true
 n.sqV-=12
 P.bits(n.x,n.y,n.H,14,MKA_GORE)
 P.add({kind:"dust",x:n.x,y:n.y,z:n.H,vz:14,max:.6,size:2.5,color:"#c86a7a"})
@@ -75054,12 +75173,14 @@ m.z=Math.max(m.z||0,.5)
 m.kbT=T
 m.stunT=Math.max(m.stunT||0,T+.3)
 m.MKB_lt=game.time+3
+m.MKB_off=p
 L0.MKB_fly.push(f)
 p.flash=Math.max(p.flash,.7)
 P.ring(p.x,p.y,3,24,p.col,.3)
 sfx("jump",{vol:.25,pitch:.7})
 FX.telegraph({shape:"circle",x:q.x,y:q.y,r:16,dur:T/Math.max(.3,m.timeK===undefined?1:m.timeK),color:"#ff8a3a"})}function MKB_crash(m){const by=foeCredit(m),away=u=>Math.atan2(u.y-m.y,u.x-m.x)
-foeCrash(m,{into:"floor",by:by,keep:.25,own:{src:by,amount:flungHit(by,1.4)+m.maxHp*.12,el:"phys",kb:0,stun:.6,tags:["MKB_crash"]},round:[20,u=>({src:by,amount:flungHit(by,.8),el:"phys",kb:150,up:60,ang:away(u),tags:["aoe","MKB_crash"]})],heroes:[11,q=>({src:m,amount:m.dmg*.8,el:"phys",kb:150,ang:away(q)})]})}function MKB_drawPad(p,r){const t=game.time,c=p.col,T0=p.T,fl=p.flash,ang=Math.atan2(p.to.y-p.y,p.to.x-p.x),ca=Math.cos(ang),sa=Math.sin(ang)
+foeCrash(m,{into:"floor",by:by,keep:.25,own:{src:by,amount:flungHit(by,1.4)+m.maxHp*.12,el:"phys",kb:0,stun:.6,tags:["MKB_crash"]},round:[20,u=>({src:by,amount:flungHit(by,.8),el:"phys",kb:150,up:60,ang:away(u),tags:["aoe","MKB_crash"]})],heroes:[11,q=>({src:m,amount:m.dmg*.8,el:"phys",kb:150,ang:away(q)})]})
+m.MKB_off=null}function MKB_drawPad(p,r){const t=game.time,c=p.col,T0=p.T,fl=p.flash,ang=Math.atan2(p.to.y-p.y,p.to.x-p.x),ca=Math.cos(ang),sa=Math.sin(ang)
 L.add(p.x,p.y,8,44+36*fl,.5+.9*fl,{color:c})
 if(!r.visible(p.x,p.y,0,50,90,40))return
 r.decal(()=>{const g=r.tgt,W=(d,s)=>r.w(p.x+ca*d-sa*s,p.y+sa*d+ca*s,0)
@@ -76238,9 +76359,11 @@ let done=false
 for(const k of way.map((_,k)=>k).filter(k=>Math.abs(k-at)<9&&k>6).sort((a,b)=>Math.abs(a-at)-Math.abs(b-at)))for(const off of[13,15,17,20])for(const s of[1,-1]){if(done)continue
 const[x,y,q]=way[k],low=q[0]<q[1]?-s:s,X=Math.round(x-q[1]*off*low),Y=Math.round(y+q[0]*off*low)
 if(Math.hypot(X-L0.start.x,Y-L0.start.y)>40&&way.every(p=>Math.hypot(p[0]-X,p[1]-Y)>11.5)&&free(X,Y)&&L0.map.los(x,y,X,Y)){L0.torches.push({x:X,y:Y,t:3,kind:kind,color:color,r:4.5,solid:true,radius:th.lightR,i:th.lightI})
-done=true}}}}def("placers","brands",{proving:true,place(L0){HNA_firstFires(L0)
-for(const b of L0.torches||[])if(HNA_FIRES[b.kind]!==undefined&&HNA_warm(b.color)){const t=addThing(L0,HNA_light("torch",b,HNA_FIRES[b.kind]))
-addUse(L0,HNA_lightUse(t))}}})
+done=true}}}}const HNA_brand=(L0,b)=>addUse(L0,HNA_lightUse(addThing(L0,HNA_light("torch",b,HNA_FIRES[b.kind]))))
+function HNA_fire(L0,x,y){const b={x:x,y:y,t:E.hash2(x,y)*9,kind:"brazier",color:"#ff9a4a",r:4.5,solid:true,radius:96,i:1.1}
+L0.torches.push(b)
+HNA_brand(L0,b)}def("placers","brands",{proving:true,place(L0){HNA_firstFires(L0)
+for(const b of L0.torches||[])if(HNA_FIRES[b.kind]!==undefined&&HNA_warm(b.color))HNA_brand(L0,b)}})
 BUS.on("step",e=>{for(const h of ED.heroes){HNA_runs(h)
 if(h.HNA_go>0)h.HNA_go=Math.max(0,h.HNA_go-e.dt)
 if(h.HNA_dn>0)h.HNA_dn=Math.max(0,h.HNA_dn-e.dt)
@@ -77791,7 +77914,7 @@ changeFloor(L0,gone.map(j=>({cx:j%W,cy:j/W|0,tag:"pit"})),{paint:false,force:tru
 if(to&&!h.dead){HNB_lets(B,to.e,L0)
 MOV_hang(h,to)}}window.__edEdge={CH:HNB_CH,CG:HNB_CG,chains:()=>ED.L.things.filter(t=>t.kind==="HNB_chain"),cages:()=>ED.L.things.filter(t=>t.kind==="HNB_cage"),whirl:HNB_whirl,ring:HNB_ringStruck,BR:HNB_BR,CT:HNB_CT,carts:()=>ED.L.things.filter(t=>t.kind==="HNB_cart"),ride:HNB_ride,off:HNB_offCart,railWays:HNB_railWays,railRun:HNB_railRun,FG:HNB_FG,hang:HNB_hang,loose:HNB_loose,catches:HNB_catches,stamp:HNB_stamp,ashore:(x,y,r)=>MOV_ashore(ED.L,x,y,r),spans:HNB_spans,snap:HNB_snap,bridges:()=>ED.L.things.filter(t=>t.kind==="HNB_bridge"),low:HNB_low,along:HNB_along,point:HNB_point}
 const RMB_PLAN={3:["gibbet"],4:["ring","vault","gap"],5:["ring_vault","smithy","library"],6:["vault","cellar","idol","cell"],7:["cell","vault"],8:["idol","barracks","vault"],9:["smithy","library"],10:["ring_vault","vault"],11:["barracks","vault"],12:["throne","gap","vault"],13:["gibbet"],14:["cellar","cell"],15:["ring_vault","idol","barracks","cell"]}
-const RMB_K={from:3,far:130,apart:150,off:[46,12],keep:20}
+const RMB_K={from:3,far:130,apart:150,off:[46,12],keep:20,kept:8}
 const RMB_of=L0=>L0.RMB||(L0.RMB={rooms:[]})
 const RMB_iron={deep:"#1c1a24",sh:"#3e4250",base:"#646a7a",lt:"#8e95a6",hi:"#c4cad8"}
 E.addAssets({set:"rmb",format:1,shapes:{post:{mats:{a:"#6a6280 speck amount=.1",b:"#4a4460 speck amount=.1",i:"#565b6b metal"},parts:[["box","b",[0,0,0],[9,9,3]],["box","a",[0,0,3],[6,6,11]],["box","b",[0,0,14],[8,8,2]],["cyl","i",[0,0,16],3.6,1.6],["box","i",[0,3.4,9],[2.6,1.2,3]]]},dais:{params:{r:20},mats:{a:"#7a7290 speck amount=.1",b:"#4a4460 speck amount=.1"},make:({r:r})=>[["cyl","b",[0,0,0],r,1.4,{seg:20}],["cyl","a",[0,0,1.4],r-2.4,1.2,{seg:20}]]}}})
@@ -77851,7 +77974,11 @@ for(const p of L0.props)if(!(p.z>0)&&near(p))p.hidden=true
 for(const t of L0.things)if(t.kind==="deco"&&!t.hidden&&!(t.z>0)&&near(t)){t.hidden=true
 t.solid=false}}function RMB_pave(L0,cells){const m=L0.map,W=L0.w
 changeFloor(L0,cells.filter(c=>m.cells[c.cy*W+c.cx]===0&&!m.floorTags[c.cy*W+c.cx]).map(c=>({cx:c.cx,cy:c.cy,tag:"slabs"})),{force:true})}const RMB_mechs=L0=>(L0.mechs||[]).filter(id=>REG.deeds[id])
-function RMB_places(L0,W,far=[]){if(W.RMB_at)return W.RMB_at.filter(a=>far.every(q=>Math.hypot(q[0]-a.x,q[1]-a.y)>=RMB_K.apart))
+function RMB_lets(L0,dt){if(ED.net==="client")return
+for(const q of L0.RMB.rooms){const g=q.gate
+q.kept=g&&GAT_shut(g)&&!g.fast&&ED.heroes.some(h=>h.bot&&!h.bot.manual&&h.alive&&!h.dead&&RMB_in(q,h))?(q.kept||0)+dt:0
+if(q.kept>RMB_K.kept){MOV.applied=true
+GAT_opens(g)}}}function RMB_places(L0,W,far=[]){if(W.RMB_at)return W.RMB_at.filter(a=>far.every(q=>Math.hypot(q[0]-a.x,q[1]-a.y)>=RMB_K.apart))
 const m=L0.map,out=W.RMB_at=[],w=L0.w,K=RMB_K
 for(const side of["N","W"]){const[ox,oy]=RMS_OUT[side]
 for(let cy=2;cy<L0.h-2;cy++)for(let cx=2;cx<w-2;cx++){if(m.cells[cy*w+cx]!==1||!m.walkable(cx+ox,cy+oy)||!m.walkable(cx+2*ox,cy+2*oy))continue
@@ -77900,14 +78027,14 @@ function RMB_ring(L0,x,y,q,turn=Math.PI/2){const n=clamp(Math.round(TUNE.ringWav
 return[x+Math.cos(a)*far,y+Math.sin(a)*far*.9]})
 const t=addThing(L0,{kind:"RMB_ring",x:x,y:y,r:9,top:13,solid:true,hittable:true,keep:true,mapColor:"#ffd36a",q:q,facing:turn,st:0,n:0,gone:0,posts:posts,foes:[],wait:0,t:0,lid:0,lidV:0,wob:0,by:null,snap:posts.map(()=>9),lamp:posts.map(()=>0),onHit(hit){const h=heroOf(hit&&hit.src)
 if(this.st||!h)return
-if(RMB_all(this.q))RMB_ringBegins(this,h)
-else RMB_ringRattles(this)},update(dt,L1){RMB_ringStep(this,dt,L1||ED.L)},draw(r){RMB_drawRing(this,r)}})
+RMB_ringBegins(this,h)},update(dt,L1){RMB_ringStep(this,dt,L1||ED.L)},draw(r){RMB_drawRing(this,r)}})
 for(const[a,b]of posts)addThing(L0,{kind:"RMB_post",x:a,y:b,r:4,top:18,solid:true,hittable:false,keep:true,mats:GAT_stone(.04),draw(r){r.shape("rmb:post",this.x,this.y,0,{facing:Math.PI/2,mats:this.mats})}})
 addUse(L0,{thing:t,r:12,text:()=>TX(RMB_all(q)?"chamber.prompt.ring":"chamber.prompt.ring.all"),verb:()=>TX("chamber.verb.ring"),can:()=>!t.st,get press(){return RMB_all(q)?h=>{RMB_strikesOff(h,t)
 return true}:undefined}})
 q.ring=t
-return t}const RMB_all=q=>standing().length>0&&standing().every(h=>RMB_in(q,h))
-function RMB_strikesOff(h,t){const face=angTo(h,t),atk=new E.Attack("overhead",{wind:.12,active:.06,recover:.16})
+return t}function RMB_all(q){let any=false
+for(const h of PTY.all||ED.heroes)if(h.alive&&!h.dead){if(!RMB_in(q,h))return false
+any=true}return any}function RMB_strikesOff(h,t){const face=angTo(h,t),atk=new E.Attack("overhead",{wind:.12,active:.06,recover:.16})
 let done=false
 atk.start()
 startAction(h,{name:"RMB_strike",atUse:t.use,cancel:true,moveK:0,face:face,rig:{attack:atk.state},update(dt){this.t+=dt
@@ -77921,6 +78048,7 @@ return this.t<.34}})}const RMB_ringRattles=t=>{t.wob=1
 sfxAt("hnd_chain",t)
 TRS_quiet(()=>P.sparks(t.x,t.y,9,4,null,{color:"#ffd9a0"}))}
 function RMB_ringBegins(t,h){if(t.st)return
+if(!RMB_all(t.q))return RMB_ringRattles(t)
 t.st=1
 t.t=0
 t.n=t.gone=0
@@ -77991,10 +78119,9 @@ t.lamp[i]=approach(t.lamp[i],on,dt*4)}const to=t.st===2?RMB_RING.lid:0
 t.lidV+=((to-t.lid)*190-t.lidV*13)*dt
 t.lid=clamp(t.lid+t.lidV*dt,0,122)
 if(t.st!==1||ED.net==="client")return
-if(!standing().some(h=>RMB_in(t.q,h))){t.left=(t.left||0)+dt
-if(t.left>RMB_RING.left)for(const g of RMB_gates(t.q))if(!g.to){g.fast=false
-GAT_opens(g)}return}if(t.left>RMB_RING.left&&!RMB_all(t.q))return
-if(t.left>RMB_RING.left)for(const g of RMB_gates(t.q)){g.fast=true
+if(!RMB_all(t.q)){t.left=(t.left||0)+dt
+if(t.left>RMB_RING.left||standing().some(h=>RMB_in(t.q,h)))for(const g of RMB_gates(t.q))if(!g.to){g.fast=false
+GAT_opens(g)}return}if(t.left)for(const g of RMB_gates(t.q))if(g.to){g.fast=true
 GAT_drops(g,t.by)}t.left=0
 for(const m of t.foes){if(!m.alive||RMB_in(t.q,m)||m.act){m.RMB_out=0
 continue}if((m.RMB_out=(m.RMB_out||0)+dt)>1.6)RMB_backIn(t,m)}if(t.n>t.gone){if(!t.foes.every(m=>!m.alive&&!(m.falling&&!m.gone)))return
@@ -78113,7 +78240,7 @@ return[q.who]},j:(L0,x,y)=>{const p=RMB_prop(L0,"candle",x,y,{size:1.5})
 addThing(L0,{kind:"RMB_glow",x:x,y:y,r:3,solid:false,hittable:false,keep:true,draw(r){if(r.visible(this.x,this.y,0,60,60,60))L.add(this.x,this.y,10,62+3*Math.sin(game.time*7+this.x),.8,{color:"#ffc070"})}})
 return[p]}},book:{share:3,gate:"shut",like:"gibbet",after(L0,q){const t=q.who,g=q.gate
 t.bars=[g.x-11*g.out[0]-7*g.out[1],g.y-11*g.out[1]-7*g.out[0]]
-g.stays=true
+Object.defineProperty(g,"stays",{get:()=>!t.st})
 g.waits=()=>!t.st||t.st>1
 g.borne=h=>{const[x,y]=RMB_at(q,0,-34)
 t.duck=true
@@ -78180,7 +78307,9 @@ if(d>170)return
 const at=q=>Math.floor(was-q)<Math.floor(k-q)
 if(at(0)&&(m.ph*7|0)%2===0)sfxAt("hnd_breath_in",m,{pitch:.5,vol:.55})
 if(at(.42)){if((m.ph*7|0)%2===0)sfxAt("hnd_breath_out",m,{pitch:.55,vol:.5})
-TRS_quiet(()=>P.add({kind:"text",x:m.x+3,y:m.y,z:12,vx:3,vz:9,g:0,max:1.7,text:"z",color:"#a9c4ff",scale:1}))}}BUS.on("step",e=>{if(e.L&&e.L.RMB)for(const m of ED.foes)if(m.RMB_eyes&&!(m.act&&m.act.name==="abed"))RMB_shuts(m,false)},"global")
+TRS_quiet(()=>P.add({kind:"text",x:m.x+3,y:m.y,z:12,vx:3,vz:9,g:0,max:1.7,text:"z",color:"#a9c4ff",scale:1}))}}BUS.on("step",e=>{if(!e.L||!e.L.RMB)return
+for(const m of ED.foes)if(m.RMB_eyes&&!(m.act&&m.act.name==="abed"))RMB_shuts(m,false)
+RMB_lets(e.L,e.dt)},"global")
 function RMB_again(q){for(const m of q.foes||[])if(m.alive&&!m.act&&!m.ai.aware&&!OPN_hurt(m)&&m.RMB_was){[m.x,m.y,m.facing]=m.RMB_was.slice(2)
 if(foeAct(m,{name:m.RMB_was[0],near:m.RMB_was[1]}))m.hear=OPN_deaf}}function RMB_rouse(m){if(ED.net==="client")return
 for(const q of ED.foes){if(q.pack!==m.pack||!q.alive)continue
@@ -78224,7 +78353,9 @@ function RMB_idol(L0,x,y,q){const[ox,oy]=RMS_OUT[q.side],t=addThing(L0,{kind:"RM
 if(!this.st&&h)RMB_taken(this,h)},update(dt,L1){RMB_idolStep(this,dt,L1||ED.L)},draw(r){RMB_drawIdol(this,r)}})
 addUse(L0,{thing:t,r:12,text:()=>TX("chamber.prompt.idol"),verb:()=>TX("chamber.verb.idol"),can:()=>!t.st,bot:()=>false,press:h=>{RMB_grabs(h,t)
 return true}})
-return t}function RMB_grabs(h,t){const face=angTo(h,t)
+return t}function RMB_lies(L0,t,on){const b=t.rock,C=t.q.cells.filter(c=>Math.hypot((c.cx+.5)*T16-b.x,(c.cy+.5)*T16-b.y)<RMB_ROCK.r).map(c=>({cx:c.cx,cy:c.cy,block:on}))
+HND.told++
+try{changeFloor(L0,C,{paint:false,force:true})}finally{HND.told--}}function RMB_grabs(h,t){const face=angTo(h,t)
 let done=false
 startAction(h,{name:"RMB_grab",atUse:t.use,cancel:true,moveK:0,face:face,rig:{},update(dt){this.t+=dt
 h.vx*=.5
@@ -78264,7 +78395,8 @@ const K=RMB_ROCK,b=t.rock,[ox,oy]=t.out
 if(t.st===0||t.st>2){if(t.st===3)b.gone=(b.gone||0)+dt
 return}if(t.st===1){b.on=clamp(t.t/K.wait,0,1)
 TRS_quiet(()=>{if(Math.random()<dt*30)P.dust(b.x+TRS_r(-12,12),b.y+TRS_r(-12,12),TRS_r(10,34),1,{speed:12})})
-if(t.t>=K.wait){t.st=2
+if(t.t>=K.wait){RMB_lies(L0,t,false)
+t.st=2
 t.solid=false
 t.hittable=false
 b.v=30
@@ -78316,7 +78448,7 @@ HNA_spark(r,t.x+2,t.y+2,24*MOV_tall(r.view),T,1.6)}}const[mx,my]=RMB_at(t.q,0,4)
 r.decal(()=>{for(const s of[-9,9]){const p=r.w(b.x0===undefined?t.x+oy*s:b.x0,t.y+ox*s),e=r.w(mx+oy*s,my+ox*s)
 px.blend(r.tgt,.45,"normal",()=>px.line(r.tgt,p[0],p[1],e[0],e[1],"#0e0a14",2))}})
 if(t.st<3&&r.visible(b.x,b.y,0,60,80,50)){const jog=t.st===1?Math.sin(T*60)*b.on*.8:0
-r.shape("boulder",b.x+ox*jog,b.y+oy*jog,0,{facing:t.a,scale:K.scale,params:{a:(Math.round(b.went/(9*K.scale)/Math.PI*180/15)*15%360+360)%360}})}else if(t.st===3&&b.fell&&b.gone<.8)r.shape("boulder",b.x,b.y,-b.gone*b.gone*160,{facing:t.a,scale:K.scale,params:{a:0},shadow:false})}def("rooms","idol",{rows:[" ... "," ... "," ... "," .I. "," ... ","....."," ... "," b.. ","....."," ..k "," ... "," MMM "],put:{I:(L0,x,y,q)=>[RMB_idol(L0,x,y,q)]},book:{share:3}})
+r.shape("boulder",b.x+ox*jog,b.y+oy*jog,0,{facing:t.a,scale:K.scale,params:{a:(Math.round(b.went/(9*K.scale)/Math.PI*180/15)*15%360+360)%360}})}else if(t.st===3&&b.fell&&b.gone<.8)r.shape("boulder",b.x,b.y,-b.gone*b.gone*160,{facing:t.a,scale:K.scale,params:{a:0},shadow:false})}def("rooms","idol",{rows:[" ... "," ... "," ... "," .I. "," ... ","....."," ... "," b.. ","....."," ..k "," ... "," MMM "],put:{I:(L0,x,y,q)=>[q.idol=RMB_idol(L0,x,y,q)]},book:{share:3,after(L0,q){RMB_lies(L0,q.idol,true)}}})
 const RMB_CASK={secs:15,near:17,broken:3}
 function RMB_caskThing(L0,x,y,q){return addThing(L0,{kind:"RMB_cask",x:x,y:y,r:6,top:15,solid:false,hittable:true,keep:true,q:q,st:0,t:0,shiver:0,onHit(hit){if(!this.st)RMB_caskUp(this,heroOf(hit&&hit.src))},update(dt){this.t+=dt
 this.shiver=Math.max(0,this.shiver-dt)
@@ -78329,7 +78461,7 @@ if(this.n0===undefined)this.n0=RMB_whole(this)
 if(d<RMB_CASK.near||this.n0-RMB_whole(this)>=RMB_CASK.broken)RMB_caskUp(this,h)},draw(r){if(this.st||!r.visible(this.x,this.y,0,20,30,20))return
 const j=this.shiver>0?Math.sin(this.shiver*60)*1.1:0
 r.shadow(this.x,this.y,6,.5)
-r.actor(this.x+j,this.y,0,(g,ox,oy)=>RMB_paintCask(g,ox,oy,r.view,0,this.shiver>0?1:0),{outline:OPT.outlines!==false})}})}const RMB_whole=t=>ED.L.things.reduce((n,k)=>n+(k.kind==="TRS_break"&&!k.dead&&RMB_in(t.q,k)?1:0),0)
+r.actor(this.x+j,this.y,0,(g,ox,oy)=>RMB_paintCask(g,ox,oy,r.view,0,this.shiver>0?1:0),{outline:OPT.outlines!==false})}})}const RMB_whole=t=>t.q.made.reduce((n,k)=>n+(k.kind==="TRS_break"&&!k.dead?1:0),0)
 function RMB_paintCask(g,x,y,view,up,eyes,ang=0){const z=view.zoom||1,W=5.6*z,H=13.4*z*(view.pitchDeg>=70?.8:1),Y=y-up*z,X=x,bulge=k=>W*(.84+.2*Math.sin(Math.PI*k))
 const at=(k,s)=>[X+s*bulge(k)+ang*(k-.3)*3*z,Y-H*k]
 for(let i=0;i<6;i++){const a=-1+i/3,b=-1+(i+1)/3,L1=[],L2=[]
@@ -78572,7 +78704,7 @@ const RMB_UP={top:13,hop:.24,off:.22,many:2,near:[34,110]}
 function RMB_plinth(L0,x,y,face=Math.PI/2){const t=addThing(L0,{kind:"RMB_plinth",x:x,y:y,r:8.5,top:RMB_UP.top,solid:true,hittable:false,keep:true,face:face,mats:GAT_stone(.1),draw(r){if(!r.visible(this.x,this.y,0,30,50,30))return
 r.shape("rmb:plinth",this.x,this.y,0,{facing:this.face,mats:this.mats,bias:this.use&&this.use.who?-7:0})
 if(!(this.use&&this.use.who))HNA_spark(r,this.x+4,this.y+4,(RMB_UP.top+2)*MOV_tall(r.view),game.time+this.x,1.5)}})
-addUse(L0,{thing:t,r:9,rank:-1,fight:true,text:()=>TX("chamber.prompt.climb"),verb:()=>TX("chamber.verb.climb"),bot:()=>false,press:h=>RMB_climbs(h,t)})
+addUse(L0,{thing:t,r:9,rank:-1,fight:true,text:()=>TX("chamber.prompt.climb"),verb:()=>TX("chamber.verb.climb"),bot:()=>false,press:h=>!GAT_ran(h,t)&&RMB_climbs(h,t)})
 return t}function RMB_climbs(h,t){const L0=ED.L,x0=h.x,y0=h.y,K=RMB_UP
 let part="up",u=0,held=0,way=Math.atan2(y0-t.y,x0-t.x),from=null,still=true
 MOV.applied=true
@@ -78585,7 +78717,7 @@ part="off"
 u=0
 from=[h.x,h.y,foot(b)]
 way=b}
-return!!startAction(h,{name:"RMB_perch",atUse:t.use,up:t,k:5e-4,ring:0,cancel:false,collide:false,placed:true,quiet:true,moveK:0,face:h.facing,z:0,rig:{air:true},dives:()=>part==="stand",use:()=>part==="stand"&&u>.12?[TX("chamber.prompt.down"),TX("chamber.verb.down"),()=>{if(part==="stand")down(way)}]:null,update(dt){this.t+=dt
+return!!startAction(h,{name:"RMB_perch",atUse:t.use,up:t,k:5e-4,ring:0,cancel:false,collide:false,placed:true,quiet:true,moveK:0,face:h.facing,z:0,rig:{air:true},dives:()=>part==="stand",use:()=>part==="stand"&&u>.12?[TX("chamber.prompt.down"),TX("chamber.verb.down"),()=>{if(part==="stand"&&!GAT_ran(h,t))down(way)}]:null,update(dt){this.t+=dt
 h.vx=h.vy=0
 if(ED.L!==L0)return false
 const s=MOV_stick(h),on=Math.hypot(s[0],s[1])>.4
@@ -78658,7 +78790,8 @@ let line=[]
 for(const d of[64,52,78]){const cx=Math.floor((x+c*d)/T16),cy=Math.floor((y+s*d)/T16),l=[]
 for(const k of[-5,-4,-2,-1,1,2,4,5])if(free(cx+ax*k,cy+ay*k))l.push({cx:cx+ax*k,cy:cy+ay*k,wall:3})
 if(l.length>line.length)line=l}if(line.length>2&&changeFloor(L0,line,{rooms:true})){n++;(L0.RMB_cover||(L0.RMB_cover=[])).push(line)}}if(n)L0.map.floors={}}})
-netFile({local:{thing:["RMB_ring.lid","RMB_ring.lidV","RMB_ring.wob","RMB_ring.t","RMB_ring.wait","RMB_captive.x","RMB_captive.y","RMB_captive.z","RMB_captive.facing","RMB_captive.t","RMB_captive.call","RMB_captive.said","RMB_captive.seen","RMB_captive.vx","RMB_captive.vy","RMB_idol.t","RMB_cask.t","RMB_cask.shiver","RMB_atlas.t","RMB_forge.t","RMB_forge.flare","RMB_cage.t","RMB_cage.at","RMB_cage.sway","RMB_cage.open"]},makers:{RMB_caskGone:[()=>RMB_caskGone,f=>{RMB_caskGone=f}]},things:{RMB_keep:{still:true},RMB_post:{still:true},RMB_glow:{still:true},RMB_ring:{read:t=>[t.st,t.n,t.gone],put(t,r){if(r[0]===1&&!t.st){t.st=1
+netFile({local:{thing:["RMB_ring.lid","RMB_ring.lidV","RMB_ring.wob","RMB_ring.t","RMB_ring.wait","RMB_captive.x","RMB_captive.y","RMB_captive.z","RMB_captive.facing","RMB_captive.t","RMB_captive.call","RMB_captive.said","RMB_captive.seen","RMB_captive.vx","RMB_captive.vy","RMB_idol.t","RMB_cask.t","RMB_cask.shiver","RMB_atlas.t","RMB_forge.t","RMB_forge.flare","RMB_cage.t","RMB_cage.at","RMB_cage.sway","RMB_cage.open"]},makers:{RMB_caskGone:[()=>RMB_caskGone,f=>{RMB_caskGone=f}]},things:{RMB_keep:{still:true},RMB_post:{still:true},RMB_glow:{still:true},RMB_ring:{read:t=>[t.st,t.n,t.gone],put(t,r){if(!r[0]&&t.st===1)t.st=0
+if(r[0]===1&&!t.st){t.st=1
 RMB_ringShuts(t)}t.n=r[1]
 while(t.gone<r[2]){t.gone++
 RMB_ringParts(t,t.gone-1)}if(r[0]===2&&t.st<2)RMB_ringYields(t)},step(t,dt,L0){RMB_ringStep(t,dt,L0||ED.L)}},RMB_throne:{still:true},RMB_anvil:{still:true},RMB_plinth:{still:true},RMB_idol:{read:t=>[t.st,t.by?1+t.by.pid:0,Math.round(t.rock.went)],put(t,r){if(r[1])t.by=netHero(r[1]-1)
@@ -78719,7 +78852,7 @@ return{a:E.shade(c,.16+k)+" speck amount=.1",b:E.shade(c,-.18+k)+" speck amount=
 const GAT_under=(t,u,deep=7)=>Math.abs(GAT_side(t,u))<deep&&Math.abs(GAT_off(t,u))<t.half+2
 const GAT_shut=t=>t.shut
 function GAT_gate(L0,cells,side="N",o={}){const[ox,oy]=GAT_OUT[side],n=cells.length,x=cells.reduce((s,c)=>s+c[0]+.5,0)/n*T16+ox*(8-GAT.deep),y=cells.reduce((s,c)=>s+c[1]+.5,0)/n*T16+oy*(8-GAT.deep)
-const t=addThing(L0,{kind:"GAT_gate",x:x,y:y,r:6,top:30,solid:false,hittable:true,keep:true,cells:cells,out:[ox,oy],face:oy?Math.PI/2:0,half:n*8,to:o.up?1:0,z:o.up?GAT.top:0,v:0,shut:false,fast:!!o.fast,by:null,wob:0,t:0,mapColor:"#b8bccc",onHit(hit){GAT_struck(this,hit)},update(dt,L1){GAT_step(this,dt,L1||ED.L)},draw(r){GAT_draw(this,r)}})
+const t=addThing(L0,{kind:"GAT_gate",x:x,y:y,r:6,top:30,solid:false,hittable:true,through:true,keep:true,cells:cells,out:[ox,oy],face:oy?Math.PI/2:0,half:n*8,to:o.up?1:0,z:o.up?GAT.top:0,v:0,shut:false,fast:!!o.fast,by:null,wob:0,t:0,mapColor:"#b8bccc",onHit(hit){GAT_struck(this,hit)},update(dt,L1){GAT_step(this,dt,L1||ED.L)},draw(r){GAT_draw(this,r)}})
 if(!o.up){t.shut=true
 changeFloor(L0,cells.map(([cx,cy])=>({cx:cx,cy:cy,block:true})),{paint:false,force:true})}addUse(L0,GAT_heaveUse(t))
 return t}function GAT_bars(t,L0,on){if(t.shut===on)return
@@ -78744,7 +78877,13 @@ t.z-=t.v*dt
 if(t.z<=0){const hard=clamp(t.v/150,.2,1)
 t.z=t.v=0
 GAT_lands(t,L0,hard)}}if(ED.net!=="client"){if(!t.shut&&t.z<GAT.man&&t.v>0)GAT_crushes(t)
-GAT_bars(t,L0,t.z<GAT.man)}}function GAT_lands(t,L0,hard=1){t.wob=1
+GAT_bars(t,L0,t.z<GAT.man)}if(t.shut)GAT_stops(t)}function GAT_stops(t){const[ox,oy]=t.out,a=GAT.deep,b=GAT.deep-16,stop=u=>{const r=u.r||5,s=GAT_side(t,u)
+if(s>=a+r||s<=b-r||Math.abs(GAT_off(t,u))>t.half+r||(u.z||0)>GAT.top||actPlaced(u.act))return
+const to=s>(a+b)/2?a+r:b-r
+u.x+=ox*(to-s)
+u.y+=oy*(to-s)}
+for(const h of ED.heroes)if(!h.dead)stop(h)
+if(ED.net!=="client")for(const m of ED.foes)if(m.alive&&!(m.spawnT>0))stop(m)}function GAT_lands(t,L0,hard=1){t.wob=1
 const[ox,oy]=t.out
 TRS_quiet(()=>{for(let s=-1;s<=1;s+=.4){const x=t.x+oy*t.half*s,y=t.y+ox*t.half*s
 P.dust(x,y,0,hard>.5?3:1,{speed:46*hard})}if(hard>.5){P.sparks(t.x,t.y,2,9,null,{color:"#ffd9a0"})
@@ -78782,7 +78921,10 @@ r.shape("gat:gate",x,y,0,{facing:face,params:{w:w,u:Math.round(clamp(t.z+jog,0,2
 const v=r.view,at=v.order(t.x,t.y)
 for(const h of viewHeroes(r))if(h&&v.order(h.x,h.y)<at)a=Math.min(a,clamp((Math.hypot(h.x-t.x,h.y-t.y)-t.half-14)/14,.4,1))
 return a<1?Math.round(a*10)/10:undefined}const GAT_heaveUse=t=>({thing:t,sight:false,fight:true,text:()=>TX(t.stays&&t.line?t.line:"gate.prompt.heave"),verb:()=>TX(t.stays&&t.verb?t.verb:"gate.verb.heave"),near:(h,more)=>{const s=Math.abs(GAT_side(t,h)),a=Math.abs(GAT_off(t,h))
-return s<25+more&&a<t.half+4+more?Math.max(0,s-8)*.5:null},can:h=>h.act&&h.act.gate===t||t.shut&&!t.fast&&!t.to&&t.z<1,bot:h=>!!t.stays||!t.went||GAT_side(t,h)<0,press:h=>GAT_heaves(h,t)})
+return s<25+more&&a<t.half+4+more?Math.max(0,s-8)*.5:null},can:h=>h.act&&h.act.gate===t||t.shut&&!t.fast&&!t.to&&t.z<1,bot:h=>!!t.stays||!t.went||GAT_side(t,h)<0,press:h=>!GAT_ran(h,t)&&GAT_heaves(h,t)})
+const GAT_ran=(h,t)=>{const R=HNA_presses(h),on=R.on===t&&!h.net
+R.on=t
+return on}
 function GAT_heaves(h,t){MOV.applied=true
 const L0=ED.L,[ox,oy]=t.out,s=GAT_side(t,h)>=0?1:-1,face=Math.atan2(-oy*s,-ox*s),a0=GAT_off(t,h),a1=clamp(a0,-Math.max(0,t.half-7),Math.max(0,t.half-7)),d0=Math.abs(GAT_side(t,h)),K=GAT,back=!!t.stays
 let v=0,borne=0,told=false
@@ -78815,7 +78957,6 @@ this.k=Math.min(1,v/2)
 if(v>1.6){this.free=true
 this.cancel=true}if(v>=2)return false}return true},end(){const d=GAT_side(t,h)
 if(v>1.3)t.went=true
-if(back&&v>=1)t.stays=false
 if(Math.abs(d)<14)GAT_put(t,h,v>1.3&&!back?-s:s)}})}function GAT_groove(r,a,b,u,on,color="#ffd36a"){const m=[b[0],a[1]],l1=Math.abs(m[0]-a[0]),l2=Math.abs(b[1]-m[1]),all=l1+l2
 if(all<4)return
 const run=(from,to,c,w,al)=>{let x=0
@@ -78826,12 +78967,13 @@ const A0=r.w(lerp(p[0],q[0],s),lerp(p[1],q[1],s)),B0=r.w(lerp(p[0],q[0],e),lerp(
 px.blend(r.tgt,al,"normal",()=>px.line(r.tgt,A0[0],A0[1],B0[0],B0[1],c,w))}}
 r.decal(()=>{run(0,1,"#120e1a",2,.5)})
 if(on||u>0)r.decal(()=>{run(0,u,color,1,on?.95:.4)
-if(on&&u<1)run(Math.max(0,u-.16),u,"#fff6d8",2,.9)},{emissive:.9})}function GAT_lever(L0,x,y,face,o){const t=addThing(L0,{kind:"GAT_lever",x:x,y:y,r:5,top:18,solid:true,hittable:true,keep:true,face:face,o:o,st:0,a:-34,by:null,t:9,mapColor:"#ffd36a",onHit(hit){if(!this.st||o.back){const by=heroOf(hit&&hit.src)
-if(by)GAT_throws(this,by)}},update(dt){this.t+=dt
+if(on&&u<1)run(Math.max(0,u-.16),u,"#fff6d8",2,.9)},{emissive:.9})}function GAT_lever(L0,x,y,face,o){const t=addThing(L0,{kind:"GAT_lever",x:x,y:y,r:5,top:18,solid:true,hittable:true,keep:true,face:face,o:o,st:0,a:-34,by:null,t:9,mapColor:"#ffd36a",onHit(hit){const by=heroOf(hit&&hit.src)
+if(by&&(!this.st||o.back)&&GAT_reaches(hit,this))GAT_throws(this,by)},update(dt){this.t+=dt
 const to=this.st?40:-34
 this.a+=(to-this.a)*Math.min(1,dt*22)},draw(r){GAT_drawLever(this,r)}})
-addUse(L0,{thing:t,r:11,rank:1,fight:true,text:()=>TX(o.text||"gate.prompt.lever"),verb:()=>TX("gate.verb.lever"),can:h=>h.act&&h.act.lever===t||(!t.st||!!o.back)&&(!o.may||o.may(h,t)),bot:()=>!o.back,press:h=>GAT_pulls(h,t)})
-return t}function GAT_throws(t,h){t.st=t.st?0:1
+addUse(L0,{thing:t,r:11,rank:1,fight:true,text:()=>TX(o.text||"gate.prompt.lever"),verb:()=>TX("gate.verb.lever"),can:h=>h.act&&h.act.lever===t||(!t.st||!!o.back)&&(!o.may||o.may(h,t)),bot:()=>!o.back,press:h=>!GAT_ran(h,t)&&GAT_pulls(h,t)})
+return t}const GAT_reaches=(hit,t)=>hit.src.x===undefined||(hit.tags||[]).some(k=>k==="proj"||k==="body"||k==="blast")||HNA_clear(hit.src,t)
+function GAT_throws(t,h){t.st=t.st?0:1
 t.by=h
 t.t=0
 MOV.applied=true
@@ -78901,6 +79043,7 @@ if(!t.st&&!(t.use&&t.use.who))HNA_spark(r,t.x+Math.cos(t.face)*3,t.y+Math.sin(t.
 function GAT_seal(q,mech){const[ox,oy]=RMS_OUT[q.side],M=q.mouth,mx=M.reduce((s,c)=>s+c.cx+.5,0)/M.length*T16,my=M.reduce((s,c)=>s+c.cy+.5,0)/M.length*T16,D=REG.deeds[mech]
 return{kind:"GAT_seal",x:mx+ox*11,y:my+oy*11,r:8,top:34,solid:false,hittable:true,keep:true,q:q,mech:mech,need:D&&D.need||3,n:0,got:0,st:0,t:0,pulse:0,down:0,by:null,face:[mx+ox*8,my+oy*8],out:[ox,oy],half:M.length*8,mapColor:"#ffd36a",onHit(hit){GAT_sealHit(this,hit)},update(dt,L0){GAT_sealStep(this,dt,L0||ED.L)},draw(r){GAT_drawSeal(this,r)},kindle(h){const S=REG.deeds[mech]
 if(S&&S.kindle&&!this.st)GAT_feeds(this,h,this.need,h)}}}function GAT_listens(L0,t){const D=REG.deeds[t.mech]
+if(t.got>t.n)GAT_burns(t,t.got)
 if(D&&D.start)D.start(L0,t)}function GAT_feeds(t,from,n=1,h=null){if(t.st||t.got>=t.need||ED.net==="client"||Math.hypot(from.x-t.x,from.y-t.y)>((REG.deeds[t.mech]||{}).near||GAT_SEAL.near))return false
 if(h){t.by=h
 MOV.applied=true}for(let i=0;i<n&&t.got<t.need;i++){t.got++
@@ -78978,9 +79121,11 @@ if(fn(L0,X,Y))return true}return false}
 const GAT_STREAK=10
 const GAT_kills=(test,line,need=3,may)=>({need:need,line:line,may:may,start(L0,t){BUS.on("kill",e=>{const m=e.tgt
 if(!t.st&&m&&m.team==="foe"&&test(e,L0,m))GAT_feeds(t,m,1,heroOf(e.src)||nearestHero(m.x,m.y))},"level")}})
-const GAT_hits=(tag,line,need=3,may)=>({need:need,line:line,may:may,start(L0,t){const had=new Set
+const GAT_hits=(tag,line,need=3,may,also=()=>null)=>({need:need,line:line,may:may,start(L0,t){const had=new Set
 BUS.on("hit",e=>{const m=e.tgt
-if(!t.st&&m&&m.team==="foe"&&!had.has(m)&&(e.hit&&e.hit.tags||[]).includes(tag)&&GAT_feeds(t,m,1,heroOf(e.src)||nearestHero(m.x,m.y)))had.add(m)},"level")}})
+if(t.st||!m||m.team!=="foe"||had.has(m)||!(e.hit&&e.hit.tags||[]).includes(tag))return
+const by=heroOf(e.src)||nearestHero(m.x,m.y)
+if([m,also(m)].some(q=>q&&GAT_feeds(t,q,1,by)))had.add(m)},"level")}})
 def("deeds","wards",GAT_kills((e,L0,m)=>(L0.mkaWards||[]).some(w=>(w.on>.5||(e.hit&&e.hit.tags||[]).includes("rune"))&&Math.hypot(w.x-m.x,w.y-m.y)<w.r+6),"gate.deed.wards",3,(L0,x,y)=>(L0.mkaWards||[]).some(w=>Math.hypot(w.x-x,w.y-y)<220)))
 def("deeds","chasm",GAT_kills((e,L0,m)=>(e.hit&&e.hit.tags||[]).includes("fall"),"gate.deed.chasm",2,GAT_round(180,(L0,x,y)=>L0.map.floorAt(x,y)==="pit")))
 def("deeds","gale",GAT_kills((e,L0,m)=>{const w=REG.mechanics.gale.wind(L0,m.x,m.y)
@@ -78988,13 +79133,11 @@ return!!w&&Math.hypot(w[0],w[1])>.3},"gate.deed.gale",3,GAT_round(200,(L0,x,y)=>
 return!!w&&Math.hypot(w[0],w[1])>.3})))
 def("deeds","magma",GAT_hits("magma","gate.deed.magma",2,GAT_has("vent",200)))
 def("deeds","quake",GAT_hits("quake","gate.deed.quake",3))
-def("deeds","launch",GAT_hits("MKB_crash","gate.deed.launch",2,GAT_has("MKB_pad",220)))
+def("deeds","launch",GAT_hits("MKB_crash","gate.deed.launch",2,GAT_has("MKB_pad",220),m=>m.MKB_off))
 def("deeds","timewell",GAT_kills((e,L0,m)=>(L0.MKB_wells||[]).some(w=>Math.hypot(w.x-m.x,w.y-m.y)<(w.rad||w.r)+4),"gate.deed.timewell",3,GAT_has("MKB_well",210)))
-def("deeds","ice",{need:1,near:90,line:"gate.deed.ice",brings(L0,t){if(GAT_has("rime",56)(L0,t.x,t.y))return
-for(const[a,b]of[[34,20],[34,-20],[40,30],[40,-30],[48,0],[28,36],[28,-36]]){const x=t.x+t.out[0]*a+t.out[1]*b,y=t.y+t.out[1]*a+t.out[0]*b
-if(!botWalkable(L0,x,y)||L0.things.some(q=>!q.dead&&!q.hidden&&q.kind!=="deco"&&Math.hypot(q.x-x,q.y-y)<12+Math.min(q.r||5,12)))continue
-addThing(L0,REG.mechanics.ice.rime(x,y,rnd))
-return}},start(L0,t){BUS.on("thingHit",e=>{if(!t.st&&e.thing&&e.thing.kind==="rime"&&e.thing.grow<1)GAT_feeds(t,e.thing,1,heroOf(e.hit&&e.hit.src))},"level")}})
+function GAT_beside(L0,t){for(const[a,b]of[[34,20],[34,-20],[40,30],[40,-30],[48,0],[28,36],[28,-36]]){const x=t.x+t.out[0]*a+t.out[1]*b,y=t.y+t.out[1]*a+t.out[0]*b
+if(botWalkable(L0,x,y)&&!L0.things.some(q=>!q.dead&&!q.hidden&&q.kind!=="deco"&&Math.hypot(q.x-x,q.y-y)<12+Math.min(q.r||5,12)))return[x,y]}return null}def("deeds","ice",{need:1,near:90,line:"gate.deed.ice",brings(L0,t){const at=!GAT_has("rime",56)(L0,t.x,t.y)&&GAT_beside(L0,t)
+if(at)addThing(L0,REG.mechanics.ice.rime(...at,rnd))},start(L0,t){BUS.on("thingHit",e=>{if(!t.st&&e.thing&&e.thing.kind==="rime"&&e.thing.grow<1)GAT_feeds(t,e.thing,1,heroOf(e.hit&&e.hit.src))},"level")}})
 def("deeds","brood",{need:2,near:1e9,line:"gate.deed.brood",may:L0=>(L0.mkaNests||[]).filter(n=>!n.dead).length>2,step(t,dt,L0){for(const n of L0.mkaNests||[])if(n.dead&&!n.GAT_fed){n.GAT_fed=true
 GAT_feeds(t,n,1,nearestHero(n.x,n.y))}}})
 def("deeds","pylons",{need:3,line:"gate.deed.pylons",may:GAT_has("pylon",380,3),step(t,dt,L0){const on=(L0.mkaPylons||L0.things.filter(q=>q.kind==="pylon")).filter(p=>p.charge>=.3&&Math.hypot(p.x-t.x,p.y-t.y)<420)
@@ -79006,11 +79149,12 @@ if(!S)return
 const u=1-clamp((S.level-MKB_FL.low)/Math.max(.01,MKB_FL.high-MKB_FL.low),0,1)
 t.GAT_dry=u>.9?(t.GAT_dry||0)+dt:0
 GAT_shows(t,S.want===0||t.GAT_dry>.4?3:u>.9?2:u>.5?1:0,nearestHero(t.x,t.y))}})
-def("deeds","webs",{need:1,near:90,line:"gate.deed.webs",kindle:true,hit(t,hit){if(hit.el!=="fire"&&!(hit.tags||[]).includes("blast"))return false
+def("deeds","webs",{need:1,near:90,line:"gate.deed.webs",kindle:true,brings(L0,t){const at=!L0.things.some(q=>!q.dead&&(q.kind==="keg"||q.kind==="HNA_light"&&q.what==="torch"))&&GAT_beside(L0,t)
+if(at)HNA_fire(L0,...at)},hit(t,hit){if(hit.el!=="fire"&&!(hit.tags||[]).includes("blast"))return false
 GAT_feeds(t,t,1,heroOf(hit.src))
 return true}})
 def("deeds","dark",{need:3,line:"gate.deed.dark",step(t,dt,L0){let lit=0
-for(const q of L0.things)if((q.kind==="HNA_light"&&q.fuel>0&&q.st!==0||q.kind==="MKB_lantern"&&q.fuel>0)&&Math.hypot(q.x-t.x,q.y-t.y)<52)lit=1
+for(const q of L0.things)if((q.kind==="HNA_light"||q.kind==="MKB_lantern")&&q.fuel>0&&Math.hypot(q.x-t.x,q.y-t.y)<52)lit=1
 t.GAT_lit=clamp((t.GAT_lit||0)+(lit?dt/.9:-dt/2),0,1)
 GAT_shows(t,t.GAT_lit*3,nearestHero(t.x,t.y))}})
 {const at=v=>{const T=[[0,5.5,3],[.12,5.4,3.4],[.2,5,5],[.3,4.8,10.5],[.45,4.4,15.4],[.6,3.8,17.3],[.8,1.8,24.3],[1,1.2,27.4]]
@@ -81309,7 +81453,7 @@ for(const t of S.breaks)if(!t.dead&&Math.abs(t.x-h.x)<24&&Math.hypot(t.x-h.x,t.y
 for(const t of S.chests)if((!t.st||t.st===1&&t.t>.6)&&Math.hypot(t.x-h.x,t.y-h.y)<t.r+h.r+2.5&&(h.z||0)<t.top)hitThing(t,{src:h,amount:0,el:"phys",kb:0,ang:ang,tags:["roll"]})}if(own||!S.breaks.length)return
 for(const m of ED.foes)if(m.alive&&!(m.spawnT>0)&&m.vx*m.vx+m.vy*m.vy>TRS_FAST*TRS_FAST)for(const t of S.breaks)if(!t.dead&&Math.abs(t.x-m.x)<26&&Math.hypot(t.x-m.x,t.y-m.y)<t.r+m.r&&(m.z||0)<t.top)hitThing(t,{src:foeCredit(m),amount:0,el:"phys",kb:0,ang:Math.atan2(m.vy,m.vx),tags:["body"]})
 for(let i=S.breaks.length-1;i>=0;i--)if(S.breaks[i].dead)S.breaks.splice(i,1)}BUS.on("step",e=>{if(e.L&&e.L.TRS)TRS_sweep(e.L)},"global")
-BUS.on("floor",({L:L0})=>{if(L0&&L0.TRS)for(const t of L0.TRS.breaks)if(t.p.hidden&&!t.dead)t.dead=true},"global")
+BUS.on("floor",({L:L0})=>{if(L0&&L0.TRS)for(const t of L0.TRS.breaks)if(t.p.hidden&&!t.hidden&&!t.dead)t.dead=true},"global")
 const TRS_TUGS=[["caught",.1,.3],["in1",.15,1],["out1",.25,0],["in2",.15,1],["out2",.2,0],["in3",.15,1]]
 function TRS_tug(x){let was=0,n=0
 for(const[,d,to]of TRS_TUGS){if(to===1)n++
@@ -83083,6 +83227,7 @@ if(!UI_bare()&&(n.near&&!UI.modal&&!n.TWL_crowd||n.bubble)&&(!r.viewport||r.visi
 const nf=UI_tf({align:"center",outline:false}),tv=!nf.font
 if(n.bubble){const B=n.bubble,lines=B.lines&&B.tv===tv?B.lines:(B.tv=tv,B.lines=E.font.wrap(B.text,tv?150:118,nf)),lh=UI_lh(tv?9:7,nf),w=Math.max(...lines.map(l=>E.font.width(l,nf)))+8,hh=lines.length*lh+4
 const age=B.max-B.t,pop=age<.12?age/.12:1,[vx,,vw]=viewBox(r),bx=Math.round(clamp(x-w/2,vx+2,vx+vw-w-2)),by=Math.round(y-11-hh+(1-pop)*3)
+if(!MOV.off)LOT_bubbles.push([bx,by,w,hh+4])
 E.ui.box(g,bx,by,w,hh,{bg:"#f0e8d8",border:"#3a2a3a",shadow:false,gradient:false})
 const tx=Math.round(clamp(x,bx+4,bx+w-5))
 px.poly(g,[[tx-2,by+hh-1],[tx+2,by+hh-1],[tx,by+hh+3]],"#3a2a3a")
@@ -87412,7 +87557,8 @@ if(c.half){const L0=c.goldR+4+w/2,R0=Math.min(c.W,K[1])-3-w/2
 if(L0<=R0)x=Math.max(x,L0)
 else{x=clamp(x,w/2+3,Math.max(w/2+3,R0))
 UI.overBar=c.over=Math.min(c.over,c.goldY-st)}}if((c.half||c.view&&HUD_tight(r))&&(h.character==="codex"||h.character==="dan")&&x+w/2>c.W-46)UI.overBar=c.over=Math.min(c.over,c.H-62-st)
-R.forEach((l,i)=>UI_say(g,l,x,c.over-(R.length-1-i)*st,down?"#ff9a8a":"#ffffff",{align:"center",shadow:"#05040a",outline:"#0c0818"}))
+if(!MOV.off&&c.touch&&UI_tall()&&r.view.id==="side"){const[hx,feet]=r.w(h.x,h.y,MOV_drawZ(h,r.view)),head=feet+E.charView(r.view).p(0,0,Math.max(34,h.head||0))[1],over=Math.floor(head-5*st)
+if(Math.abs(hx-x)<w/2+16&&c.over+st>=head&&c.over-R.length*st<=feet&&over-R.length*st>HUD_under()+60)UI.overBar=c.over=over}R.forEach((l,i)=>UI_say(g,l,x,c.over-(R.length-1-i)*st,down?"#ff9a8a":"#ffffff",{align:"center",shadow:"#05040a",outline:"#0c0818"}))
 if(R.length>1)UI.overBar=c.over=c.over-(R.length-1)*st}const HUD_tops=()=>!E.lang.big||SPL.on?0:PTY.vs?27+UI_up()+VS_under()+(UI.vsDown||0):ED.round?Math.max(0,HUB_G.band-UI.frame.t):0
 function HUD_card(g,r,h,c){if(!UI.card||!(UI.cardT>0)||UI.modal||c.view&&(PTY.vs||SPL_cardOver())||ED.round&&ED.round.done)return
 if(!c.view)UI.card.keep=ED.heroes.length>HUD_heroes(r).length?[PTY_right(),PTY_platesTop(r)]:null
@@ -89707,7 +89853,11 @@ y1=Math.max(y1,q[1])}const e=at.map(RMS_eye).find(Boolean)
 if(e){const k=Math.min(1,2*e[2]),m=i=>at.reduce((s,h)=>s+(i?h.y:h.x),0)/at.length,p=[lerp(m(0),e[0],k),lerp(m(1),e[1],k)],B=PTY_box(at.map(h=>[h.x,h.y]).concat([p])),R=PTY_room()
 if(B[0]<=R[0]&&B[1]<=R[1])put(p[0],p[1],0)}const[l,t,r,b]=PTY_inset()
 if((l||t||r||b)&&v.inv)for(const q of[[x0-l,y0-t],[x1+r,y1+b]]){const g=v.toGround(q[0],q[1])
-put(g[0],g[1],0)}F.length=n}function PTY_lookAt(x,y,z){if(SPL.on){game.viewports[SPL_viewOf(ED.heroes[0])].focus(x,y,z)
+put(g[0],g[1],0)}let aim=0,riders=0
+for(const h of at)if(h.act&&h.act.BRD_cam){aim+=v.p(h.x,h.y,h.act.BRD_cam.eye)[1]
+riders++}if(riders>1)for(const h of at)if(h.act&&h.act.BRD_cam)put(h.x,h.y,0)
+if(riders){const up=clamp(aim/riders-(y0+y1)/2+8,-game.H/2,game.H/2)*.55/v.bz
+for(let i=0;i<n;i++)F[i].z+=up}F.length=n}function PTY_lookAt(x,y,z){if(SPL.on){game.viewports[SPL_viewOf(ED.heroes[0])].focus(x,y,z)
 return}const F=PTY.frame
 if(ED.heroes.length<2||!F.length)return
 F.length=1
@@ -90071,7 +90221,7 @@ if(!TOUCH.el||!(F.actT>0)||S.y+S.h-F.actT<40||r<=0||l>=S.w)return null
 return l>S.w-r?[0,l-4]:[r+4,S.w]}function SPL_cams(snap){if(!SPL.on)return
 for(const v of game.viewports){const h=SPL_heroAt(v.i),[l,t,r,b]=SPL_inset(v),g=(l||t||r||b)&&game.view.inv?game.view.toGround((r-l)/2,(b-t)/2):[0,0],at=lookFor(h)
 v.focus(at[0]+g[0],at[1]+g[1],at[2])
-v.cam.smooth=game.cam.smooth
+v.cam.smooth=h.act&&h.act.BRD_cam?h.act.BRD_cam.smooth:game.cam.smooth
 if(snap||game.cam.snap||SPL.who[v.i]!==h)v.cam.snap=true
 SPL.who[v.i]=h}}function SPL_step(dt){if(!SPL.on)return
 const pt=ED.L.portal
@@ -90474,8 +90624,11 @@ SPL_step(dt)}function lookFor(h){const k=16*TUNE.camLead,x=h.x+Math.cos(h.aim)*k
 return[e?lerp(x,e[0],e[2]):x,e?lerp(y,e[1],e[2]):y,8+camUp(h)]}function lookAfter(h){game.focus(...lookFor(h))}function sideLine(r){const own=r.viewport?SPL_heroAt(r.viewport.i):null,c=(r.viewport||game).cam.ty
 let y=-1e9
 for(const h of own?[own]:ED.heroes.length?ED.heroes:[ED.hero])if(h&&(h.alive||h===own||ED.heroes.length<2))y=Math.max(y,h.y)
-return Math.abs(y-c)<60?y+1:c}function camUp(h){const D=h.act&&h.act.drop
-return Math.max(0,(D&&D.eye!==undefined?D.eye:h.z)||0)*.7}const PICK_ROOM=26*6-1
+return Math.abs(y-c)<60?y+1:c}function camUp(h){const a=h.act,D=a&&a.drop,z=Math.max(0,(D&&D.eye!==undefined?D.eye:h.z)||0)*.7
+if(a&&a.BRD_cam){const e=a.BRD_cam.eye
+if(PTY.frame.length&&!SPL.on&&!ED.net)return a.BRD_cam.top
+const k=16*TUNE.camLead,v=game.view
+return e-8-v.p(Math.cos(h.aim)*k,Math.sin(h.aim)*k,0)[1]/v.bz}return a&&a.BRD&&a.BRD.eye>z?a.BRD.eye:z}const PICK_ROOM=26*6-1
 function pickName(s){s=String(s)
 if(E.font.width(s)<=PICK_ROOM)return s
 const a=E.lang.pieces(s,"grapheme")
@@ -90537,7 +90690,25 @@ ED.foes.length=0
 ED.allies.length=0
 ED.boss=null
 ED.t=0
-game.cam.bounds=(v,tall)=>L0.map.bounds(v,tall)
+let zoom=game.zoom,framing=false
+game.cam.bounds=(v,tall)=>{const b=L0.map.bounds(v,tall)
+if(!MOV.off&&!SPL.on&&(ED.heroes.length===1||ED.net))BRD_inFrame(ED.net?netOwn():viewHeroes(game.r)[0],v,tall)
+if(!MOV.off&&!ED.net&&PTY.frame.length&&!SPL.on){const rider=ED.heroes.find(h=>h.act&&h.act.BRD_cam),k=game.zoom/zoom,c=game.cam
+if(rider&&rider.act.BRD_cam.snap){const points=PTY.frame.map(p=>v.p(p.x,p.y,p.z)),middle=i=>{const a=points.map(p=>p[i])
+return(Math.min(...a)+Math.max(...a))/2}
+c.x=middle(0)-game.W/2
+c.y=middle(1)-game.H/2-8
+c.vx=c.vy=0
+c.snap=false}else if((rider||framing)&&k!==1){c.x=(c.x+game.W/2)*k-game.W/2
+c.y=(c.y+game.H/2)*k-game.H/2
+c.snap=false}framing=!!rider||framing&&k!==1}zoom=game.zoom
+if(!MOV.off&&v.id==="side")for(const h of ED.heroes){const a=h.act
+if(!a)continue
+if(a.BRD_cam){const up=Math.max(0,h.z)
+b.y0+=v.p(0,0,up+(h.head||26))[1]
+b.y1-=v.p(0,0,up)[1]
+break}if(a.BRD&&a.BRD.eye){b.y0+=v.p(0,0,a.BRD.eye)[1]
+break}}return b}
 L0.map.cutAt=sideLine
 if(!L0.theme&&!L0.inside&&!L0.map.air)L0.map.air="#2a2440"
 setupGPU(L0.map)
@@ -90871,8 +91042,11 @@ enterWorld(S.L)
 ED.depth=S.L.depth
 ED.foes.push(...S.foes)
 ED.drops.push(...S.drops)
+ED.corpses.push(...S.corpses||[])
 ED.boss=S.boss
-const pt=S.L.portal
+for(const m of ED.corpses)foeLiesBack(m)
+for(const m of ED.foes){if(!m.alive)foeLiesBack(m)
+else if(!MOV.off&&m.kind==="bloater"&&m.ai.swell!==undefined)MON_swellRing(m)}const pt=S.L.portal
 h.x=pt.x
 h.y=pt.y+8
 h.inv=1
@@ -90912,7 +91086,7 @@ game.cam.snap=true
 saveGame()
 BUS.emit("levelStart",{L:L0})},exit(){const S=ED.savedLevel
 BUS.emit("levelEnd",{L:ED.L})
-if(S&&S.L===ED.L)Object.assign(S,{foes:ED.foes.slice(),drops:ED.drops.slice()})
+if(S&&S.L===ED.L)Object.assign(S,{foes:ED.foes.slice(),drops:ED.drops.slice(),corpses:ED.corpses.slice()})
 slowMoReset(SLOW.raw===undefined?SLOW.base:SLOW.raw)},update(dt){if(talkStep(dt))return
 if(updateUI(dt))return
 const L0=ED.L
@@ -90937,7 +91111,7 @@ sfx("portal")
 levelCleared(on[0],L0)
 DWN_allIn(on,L0.exit,()=>descend(ED.depth+1))}}else if(L0.exit){L0.exitT=0
 if(on.length&&!L0.leaving)PTY_waiting(on,S)}const by=L0.portal&&L0.portal.t>.6&&DWN_taker(L0.portal,9)
-if(by)throughPortal(by,L0.portal,()=>{ED.savedLevel={L:L0,foes:ED.foes.slice(),drops:ED.drops.slice(),boss:ED.boss}
+if(by)throughPortal(by,L0.portal,()=>{ED.savedLevel={L:L0,foes:ED.foes.slice(),drops:ED.drops.slice(),corpses:ED.corpses.slice(),boss:ED.boss}
 if(!DWN_on())sfx("portal")
 goTown({arrive:"portal"})})},draw(r){worldDraw(r)}}
 BUS.on("levelStart",({L:L0})=>{HND_place(L0,true)
@@ -105677,7 +105851,7 @@ hushed(game,"shake")
 hushed(game,"flash")
 if(client){const use0=useSlot
 useSlot=(h,i,held)=>{h.STB_how=null
-const r=netUse(use0,h,i,held),w=r&&r<3&&STB_says(h.STB_how)
+const r=netUse(use0,h,i,held),w=r&&r<3&&(STB_says(h.STB_how)||(held&&REG.skills[h.slots[i]].kind!=="basic"?["held"]:null))
 if(r&&r<3&&h===netOwn())netDid(i,h,h.aim,w?[netR1(h.tx),netR1(h.ty),...w]:undefined)
 return!!r}
 const take0=LOT_pickup,drop0=LOT_dropGround,knock0=knock,raise0=PTY_raise
@@ -105766,8 +105940,9 @@ continue}let cast=false
 const a=h.act,again=a&&a.skill===id&&S.again,go=()=>{h.aim=d.a
 h.tx=d.x
 h.ty=d.y
-const ok=netHow(h,STB_hears(h,d.g.slice(2),"client"),()=>netAs(h,()=>useSlot(h,d.k)))
+const ok=netHow(h,STB_hears(h,d.g.slice(2),"client"),()=>netAs(h,()=>a&&a.outs&&!again?a.outs(d.k):useSlot(h,d.k,d.g[2]==="held")))
 cast=!!NET_cast&&NET_cast.h===h
+if(cast&&h.act)h.act.NET_at=(h.NET_frame?h.NET_frame.t:HUB.now)-d.late
 return ok}
 if(again){if(go()){Q.shift()
 continue}}else{const left=h.cds[id]||0,cd=left<=NET_LEND.cd?left:0,c=skillCost(h,S),short=h.ember<c&&h.ember>=c-NET_LEND.ember?c-h.ember:0
@@ -105918,7 +106093,7 @@ const netMine=m=>!!m.act&&!m.act.net||m.NET_own>game.time
 const netField=(v,deep=2)=>typeof v==="number"?isFinite(v)?netR2(v):null:typeof v==="boolean"?v?1:0:typeof v==="string"?v.slice(0,16):Array.isArray(v)&&deep?v.slice(0,12).map(x=>netField(x,deep-1)):v?1:null
 const NET_BP=["bp.crouch","bp.rear","bp.fang","bp.lunge","bp.hurt","bp.curl","bp.dash"],NET_WORM=["hz","bstJaw","bstSway","bstWrithe","bstLift"]
 const NET_GIANT=["HLD_n","BRD_b","BRD_n","BRD_x","BRD_h"]
-const NET_FOE={wisp:["ai.charge"],cinderking:NET_GIANT,boneking:NET_GIANT,colossus:NET_GIANT,fleshtitan:NET_GIANT,reaver:NET_GIANT,cultist:["ai.rite.t","ai.rite.spots"],brute:["sp.kind","sp.v","dazeK","HLD_n"],duelist:["sp.kind"],monk:["sp.kind","openK"],bulwark:["openK","SHD_off"],imp:["ai.cast.t"],crawler:NET_BP,webspinner:NET_BP,broodling:NET_BP,broodmother:NET_BP.concat(["bstLift"],NET_GIANT),burrower:NET_WORM,wyrm:NET_WORM.concat(NET_GIANT),eye:["ai.beam.t","ai.beam.warm","ai.beam.reach","ai.beam.ang","ai.beam.x","ai.beam.y","bstLook","bstCharge"],warden:{read:m=>{const W=m.ai.wd,q=W&&W.mind
+const NET_FOE={bloater:{read:m=>!MOV.off&&m.MON_swell?[netR2(m.MON_swell)]:[],put(m,v){if(!MOV.off&&!netMine(m))m.MON_swell=netNum(v[0])}},wisp:["ai.charge"],cinderking:NET_GIANT,boneking:NET_GIANT,colossus:NET_GIANT,fleshtitan:NET_GIANT,reaver:NET_GIANT,cultist:["ai.rite.t","ai.rite.spots"],brute:["sp.kind","sp.v","dazeK","HLD_n"],duelist:["sp.kind"],monk:["sp.kind","openK"],bulwark:["openK","SHD_off"],imp:["ai.cast.t"],crawler:NET_BP,webspinner:NET_BP,broodling:NET_BP,broodmother:NET_BP.concat(["bstLift"],NET_GIANT),burrower:NET_WORM,wyrm:NET_WORM.concat(NET_GIANT),eye:["ai.beam.t","ai.beam.warm","ai.beam.reach","ai.beam.ang","ai.beam.x","ai.beam.y","bstLook","bstCharge"],warden:{read:m=>{const W=m.ai.wd,q=W&&W.mind
 return W?[W.rung?1:0,netR1(W.ring||0),q.state,netR1(q.level)]:[null]},put(m,v){if(v[0]===null||v[0]===undefined)return
 const W=WDN_state(m)
 if(v[0]&&!W.rung)W.rungAt=game.time
@@ -105949,7 +106124,8 @@ for(const k in s){const v=s[k],n=HUB_RS[k]||k
 if(HUB_OWN.has(k)||v===null||v===undefined||v===false)continue
 const w=v===true?1:typeof v==="number"&&isFinite(v)?netR2(v)||Math.sign(v)/100:typeof v==="string"?v.slice(0,16):undefined
 if(w!==undefined)(o||(o={}))[n]=w}if(s.attack&&s.attack.spec)(o||(o={})).m=hubSpec(s.attack.spec)
-return o}function netFoeBorn(m){const d={k:m.kind,x:netR1(m.x),y:netR1(m.y),l:m.level,h:m.maxHp,p:m.pal}
+return o}const netPh=id=>E.hash2(id,29)*TAU
+function netFoeBorn(m){const d={k:m.kind,x:netR1(m.x),y:netR1(m.y),l:m.level,h:m.maxHp,p:m.pal}
 if(m.el!==(m.arch.el||"phys"))d.e=m.el
 if(m.elite){d.q=m.elite
 d.n=m.name}if(m.affixes.length)d.a=m.affixes
@@ -105964,6 +106140,7 @@ return d}function netFoeMake(id,d){if(!d||!Object.hasOwn(REG.archetypes,d.k))ret
 if(Number.isInteger(d.v)&&d.v>0&&d.v<1e3&&proveBoss(d.v)!==d.b)return null
 return netMake(()=>hubSeeded("spawn:"+id,()=>{const m=d.b&&Object.hasOwn(REG.bosses,d.b)?spawnBoss(d.b,netNum(d.x),netNum(d.y),{}):spawnMonster(d.k,netNum(d.x),netNum(d.y),{level:d.l,el:d.e,elite:d.q||0,name:d.n,affixes:Array.isArray(d.a)?d.a:d.q?[]:undefined,scale:d.s,pal:d.p&&typeof d.p==="object"?d.p:undefined,instant:!!d.i})
 if(!m)return null
+if(!MOV.off)m.ph=netPh(id)
 if(m.boss)ED.boss=m
 if(d.h>0)m.hp=m.maxHp=d.h
 if(d.g)m.pack=d.g
@@ -106217,6 +106394,7 @@ playSong("deep2")}netUsesPut(L0,r.u)
 if(r.m&&typeof r.m==="object")for(const id of L0.mechs||[])if(NET_MECH[id]&&NET_MECH[id].write&&r.m[id]!==undefined)NET_MECH[id].write(L0,r.m[id],dt)}const netThings=()=>ED.L&&ED.L.things&&ED.mode!=="hub"?ED.L.things:[]
 const netPid=h=>h&&h.pid!==undefined&&ED.heroes.includes(h)?h.pid:-1
 const NET=E.HubWorld.join(HUB,{game:game,places:true,kinds:{hero:{list:()=>ED.heroes,id:h=>h.pid,pack:netHeroPack,lerp:["x","y","z","vx","vy","mp","lw","pt","fd","fl","dn","uk"],angles:["f"],area:"a",first:true,apply:(h,r,dt)=>netHeroPut(h,r,dt),gone:(h,why)=>netLeft(h,why)},vit:{list:()=>ED.heroes,id:h=>h.pid,pack:netVitPack,prio:()=>8,apply:(h,r,dt)=>netVitPut(h,r,dt)},foe:{list:()=>ED.foes,pack:netFoePack,born:m=>{m.NET_id=NET.idOf(m)
+if(!MOV.off)m.ph=netPh(m.NET_id)
 return netFoeBorn(m)},why:netFoeWhy,make:netFoeMake,apply:netFoePut,gone:netFoeGone,lerp:[0,1,2,6,14],angles:[3],area:11,prio:netPrio,held:m=>!!m.exeBy&&m.exeBy===netOwn()},thing:{list:netThings,skip:t=>{const K=netThing(t)
 return!!(K&&K.still)},pack:t=>{const K=netThing(t),v=K&&K.read?K.read(t):0
 return K&&K.lerp?v:{s:v}},prio:()=>3,area:2,lerp:[0,1],born:t=>{const K=netThing(t)
@@ -106383,6 +106561,7 @@ if(c.chains)o.h=c.chains
 if(c.el!==c.S.el)o.l=c.el
 if(h.manuscript||h.brood)o.b=NET_X.resWas.get(h)||h.manuscript||h.brood
 h.NET_a=a
+h.NET_rel=false
 NET.event("cast",o)}function netTell(h){const a=h.act&&h.act.skill?h.act:null
 NET_X.resWas.set(h,h.manuscript||h.brood||0)
 if(h.NET_owes>0&&h.ember>0){const n=Math.min(h.NET_owes,h.ember)
@@ -106390,7 +106569,8 @@ h.ember-=n
 h.NET_owes-=n}if(h.net&&h.slotQ&&!(h.act&&h.act.slots))h.slotQ=null
 if(h.NET_a&&a!==h.NET_a){if(!a)NET.event("act",{p:h.pid})
 h.NET_a=a
-h.NET_rel=false}if(a&&a.release&&!h.NET_rel){h.NET_rel=true
+h.NET_rel=false}if(a&&!a.release)h.NET_rel=false
+else if(a&&!h.NET_rel){h.NET_rel=true
 NET.event("act",{p:h.pid,r:1})}const t=HUB.now,B=h.buffs.slice(0,12).map(b=>({i:b.id,n:b.n||0,u:Math.round((t+b.t)*2)/2,s:b.stats,c:b.color,w:b.name})),k=B.map(b=>[b.i,b.n,b.u,JSON.stringify(b.s)].join()).join(";")
 if(k!==(h.NET_bk||"")&&!(t-(h.NET_bt||-9)<.2)){h.NET_bk=k
 h.NET_bt=t
@@ -106443,9 +106623,12 @@ if(!f||u.inv>Math.min(NET_HEARD,HUB.now-f.t)-NET_MERCY)return deal(u,hit)
 const was=u.inv
 u.inv=0
 try{return deal(u,hit)}finally{u.inv=Math.max(was,u.inv)}}function netGraces(dt){const G=NET_X.grace
-for(let i=G.length-1;i>=0;i--){const g=G[i],f=g.h.NET_frame
+for(let i=G.length-1;i>=0;i--){const g=G[i],f=g.h.NET_frame,A=g.h.act
 g.t+=dt
-if(heroDodges(g.h,0)&&(g.h.NET_rollAt||0)<=g.at+.02){G.splice(i,1)
+if(A&&A.graced&&g.asked!==A&&A.NET_at<=g.at+.02&&!g.h.dead){g.asked=A
+if(netAs(null,()=>A.graced(g.hit,g.a,Math.max(0,g.at-A.NET_at)))){G.splice(i,1)
+NET_X.graces++
+continue}}if(heroDodges(g.h,0)&&(g.h.NET_rollAt||0)<=g.at+.02){G.splice(i,1)
 NET_X.graces++
 if(g.h.onDodgedHit)g.h.onDodgedHit(g.hit)
 continue}if(g.h.NET_rollDue&&g.h.NET_rollAt<=g.at+.02&&HUB.now-g.h.NET_rollDue<.1)continue
@@ -106653,10 +106836,11 @@ netAs(h,()=>{if(!a.update(dt*(a.speed||1)*statusSpeed(h),h)){endAction(h)
 return}const s2=a.rig&&a.rig.attack,p2=s2?s2.phase:null
 if(p2==="active"&&a._strikePh!=="active")BUS.emit("strike",{h:h,act:a,spec:s2.spec})
 a._strikePh=p2})}function netStub(h,r){const u=r.us?netUseOf(r.us):null,o=u&&(typeof u.hold==="function"?u.hold(h,u):u.hold),a={name:r.an,NET_stub:true,t:0,moveK:0,rig:{},us:r.us,dodges:STB_DODGES.has(r.an)?.05:undefined,update:()=>true}
-return u?Object.assign(a,{atUse:u,k:0,keep:!!(o&&o.keep),sound:o&&o.sound,ring:o&&o.ring}):a}function netHeroPut(h,r,dt){const G=h.NET_G||(h.NET_G={gh:h,real:true,C:characterOf(h)}),a=h.act
+return u?Object.assign(a,{atUse:u,k:0,keep:!!(o&&o.keep),sound:o&&o.sound,ring:o&&o.ring}):a}function netHeroPut(h,r,dt){const G=h.NET_G||(h.NET_G={gh:h,real:true,C:characterOf(h)}),a=h.act,O=h.NET_over
 G.rig=h.rig
 if(![r.x,r.y,r.z].every(Number.isFinite))return
-if(r.an&&typeof r.an==="string"){if(!a||!a.NET_stub||a.name!==r.an||a.us!==r.us||r.us&&!a.atUse){if(a&&!a.NET_stub)netAs(h,()=>endAction(h))
+if(O&&(r.an!==O.an||game.time-O.t>.3))h.NET_over=null
+if(h.NET_over&&a&&a.skill){}else if(r.an&&typeof r.an==="string"){if(!a||!a.NET_stub||a.name!==r.an||a.us!==r.us||r.us&&!a.atUse){if(a&&!a.NET_stub)netAs(h,()=>endAction(h))
 h.act=netStub(h,r)}else a.t+=dt}else if(a&&a.NET_stub)h.act=null
 hubPose(G,r,dt)
 const rs=G.rs
@@ -106674,7 +106858,8 @@ if(h.act.keep)h.act.atUse.at=h.act.k}}h.drawExtra=rs.hold||rs.hang||rs.swing!==u
 MOV_paintVoid(g,h.rig,ox,oy,view,rs)}:undefined
 if(!h.drawExtra&&MOV_holds(rs))h.drawExtra=(g,ox,oy,view)=>MOV_paintHeld(g,h.rig,ox,oy,view,rs,G.C.head)}function netCast(h,d){const S=Object.hasOwn(REG.skills,d.i)?REG.skills[d.i]:null
 if(!S||h===netOwn()||h.dead||S.character&&S.character!==h.character)return
-const g=Array.isArray(d.g)?d.g:[],slot=clamp(d.s|0,0,5)
+const g=Array.isArray(d.g)?d.g:[],slot=clamp(d.s|0,0,5),was=h.act
+h.NET_over=was&&was.NET_stub?{an:was.name,t:game.time}:null
 h.skills[d.i]={rank:clamp(d.r|0,1,99),rune:typeof d.u==="string"?d.u:null}
 h.aim=netNum(d.a,h.aim)
 h.tx=netNum(g[0],h.x)
