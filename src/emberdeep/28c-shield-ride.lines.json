@@ -2,7 +2,7 @@
   "lines": {
     "art.lies.shieldride": "They say it lies in the Rime Deep, the sixth depth, at the end of a long run of ice.",
     "skill.shieldride.name": "Shield Ride",
-    "skill.shieldride.desc": "Leap onto your shield and ride it: push to lean into a turn. What is small is bowled over for {dmg} weapon damage, whoever stands beside your way is cut for {cut}. Twice as far on ice and water, and it flies a gap seven tiles wide. Attack to leap off into a plunge.",
+    "skill.shieldride.desc": "Ride your shield. Push to lean into a turn. Bowl over small foes for {dmg} weapon damage and cut those beside you for {cut}. Ride twice as far on ice and water. At a gap, leap up to {tiles} tiles from takeoff to landing. Attack to plunge.",
     "skill.shieldride.rune.runaway.name": "Runaway",
     "skill.shieldride.rune.runaway.desc": "Leave it and the shield runs on alone, through whoever is there, and comes back to your hand.",
     "skill.shieldride.rune.runaway.desc_short": "Left, it runs on alone and comes back.",
@@ -15,7 +15,7 @@
   "notes": {
     "art.lies.shieldride": "In the Skills panel, under a skill that is not known yet (Shield Ride): where its book is said to be found, as a rumour. The Rime Deep is the sixth level of the dungeon, caves of ice.",
     "skill.shieldride.name": "The name of a skill: the hero stands on his shield and slides on it as on a snowboard.",
-    "skill.shieldride.desc": "The skill's description in the Skills panel and its tooltip. {dmg} and {cut} are percentages (110%). \"Push\" is the stick or the movement keys; \"attack\" is his basic attack's key.",
+    "skill.shieldride.desc": "The skill's description in the Skills panel and its tooltip. {dmg} and {cut} are percentages (110%). {tiles} counts the whole leap, including ground on either bank. \"Push\" is the stick or the movement keys; \"attack\" is his basic attack's key.",
     "skill.shieldride.rune.runaway.name": "The name of a rune (a variant) of Shield Ride: a thing that has run away from its rider.",
     "skill.shieldride.rune.runaway.desc": "What that rune does.",
     "skill.shieldride.rune.runaway.desc_short": "The same, short, after the skill's own description.",

@@ -823,7 +823,7 @@ def('ai', 'bat', { stops(m) { const a = m.ai; m.MON_roost = false; a.aware = tru
     m.z = approach(m.z, 16 + 5 * Math.sin(a.t * 3.1 + m.ph), 30 * dt); m.facing = Math.atan2(m.vy, m.vx);
     m.blobState = { flap: 1, look: [dx, dy], squash: .08 * Math.sin(a.t * 14) };
     a.cd = (a.cd === undefined ? .8 + Math.random() * 2 : a.cd) - dt;
-    if (a.cd <= 0 && d < 92 && h.alive && MON_los(m, h) && AI.takeTurn(m)) { a.s = 'wind'; a.st = 0; m.tok = true; a.tx = h.x; a.ty = h.y; sfx('monScreech', { vol: .55 }); FX.telegraph({ shape: 'circle', x: h.x, y: h.y, r: 11, dur: .42, owner: m }); }
+    if (a.cd <= 0 && d < 92 && h.alive && MON_los(m, h) && AI.takeTurn(m)) { a.s = 'wind'; a.st = 0; m.tok = true; a.tx = h.x; a.ty = h.y; sfx('monScreech', { vol: .55 }); FX.telegraph({ shape: 'circle', stops: true, x: h.x, y: h.y, r: 11, dur: .42, owner: m }); }
     return;
   }
   if (a.s === 'wind') {   // it pulls up and back, wings wide, then drops
@@ -927,6 +927,8 @@ def('archetypes', 'imp', { name: TX('monster.imp.name'), tags: ['demon', 'ranged
  * ============================================================================= */
 const MON_BURST_R = 42;
 const MON_PUS = [[-.62, .32, .18], [.6, .36, .16], [.08, .64, .13], [-.3, -.64, .12], [.38, -.62, .11], [-.8, -.1, .09], [.82, -.04, .1]];
+/** At the start of the swell, or part way through it on coming back from town. Only a living bloater still on its own feet keeps this fuse. */
+function MON_swellRing(m) { FX.telegraph({ shape: 'circle', x: m.x, y: m.y, r: MON_BURST_R * m.scale, dur: 1.05, t: m.ai.swell, owner: m }); }
 def('ai', 'bloater', { stops(m) { m.ai.swell = undefined; m.MON_swell = 0; }, update(m, dt) {
   const h = AI.target(m), a = m.ai, dx = h.x - m.x, dy = h.y - m.y, d = Math.hypot(dx, dy) || 1;
   a.t = (a.t || 0) + dt;
@@ -938,7 +940,7 @@ def('ai', 'bloater', { stops(m) { m.ai.swell = undefined; m.MON_swell = 0; }, up
     return;
   }
   if (!AI.aware(m, 130)) { AI.idle(m, dt); m.blobState = { look: [m.vx || 1, m.vy], walk: Math.hypot(m.vx, m.vy) > 3 ? .8 : 0 }; return; }
-  if (m.stunT <= 0 && h.alive && d < m.r + h.r + 16) { a.swell = 0; m.tok = true; sfx('monSwell', { vol: .5 }); FX.telegraph({ shape: 'circle', x: m.x, y: m.y, r: MON_BURST_R * m.scale, dur: 1.05, owner: m }); return; }
+  if (m.stunT <= 0 && h.alive && d < m.r + h.r + 16) { a.swell = 0; m.tok = true; sfx('monSwell', { vol: .5 }); MON_swellRing(m); return; }
   AI.move(m, m.stunT > 0 ? [0, 0] : AI.steer(m, h.x, h.y), dt); AI.face(m, Math.atan2(dy, dx), dt, 3);
   const w = Math.hypot(m.vx, m.vy) / Math.max(1, m.speed);
   m.blobState = { squash: .07 * Math.sin(a.t * 9) * w - .03, look: [dx, dy], walk: clamp(w * 1.4, 0, 1) };
@@ -960,7 +962,7 @@ function MON_burst(m, src) {
 function MON_bloatBody(m) {
   const b = m.blob, draw0 = b.draw, upd0 = b.update, C0 = Object.assign({}, b.C);
   b.update = function (dt, s) {
-    if (!m.alive && m.MON_dying) { m.MON_swell = Math.min(1.25, (m.MON_swell || 0) + dt * 1.7); s = { squash: .12 * Math.sin(this.t * 40), squint: true, look: this.look }; }
+    if (!m.alive && m.MON_dying) { m.MON_swell = Math.min(1.25, (m.MON_swell || 0) + dt * 1.7); s = Object.assign({ squash: .12 * Math.sin(this.t * 40), squint: true, look: this.look }, m.lies && m.lies.way ? s : null); }
     return upd0.call(this, dt, s);
   };
   b.draw = function (g, ox, oy, view) {

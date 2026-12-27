@@ -656,6 +656,10 @@ function HUD_prompt(g, r, h, c) {   // (none for a foe that can be had, nor for 
     const s = promptText(line, c.I), K = c.clear || [0, c.W], room = K[1] - K[0] - 6, R = E.font.width(s) <= room ? [s] : E.font.wrap(s, room), w = Math.max(...R.map(l => E.font.width(l))), st = UI_lh(10); let x = c.clear ? clamp(c.mid, K[0] + 3 + w / 2, Math.max(K[0] + 3 + w / 2, K[1] - 3 - w / 2)) : PTY_clearOf(c, w);
     if (c.half) { const L0 = c.goldR + 4 + w / 2, R0 = Math.min(c.W, K[1]) - 3 - w / 2; if (L0 <= R0) x = Math.max(x, L0); else { x = clamp(x, w / 2 + 3, Math.max(w / 2 + 3, R0)); UI.overBar = c.over = Math.min(c.over, c.goldY - st); } }   // (a half's gold stands at the line's left: beside it, or over it where the half is too narrow for both)
     if ((c.half || (c.view && HUD_tight(r))) && (h.character === 'codex' || h.character === 'dan') && x + w / 2 > c.W - 46) UI.overBar = c.over = Math.min(c.over, c.H - 62 - st);   // (his pages or his brood stand at its right)
+    if (!MOV.off && c.touch && UI_tall() && r.view.id === 'side') {   // (held upright, the touch grid lifts this line across his face. Leave room above him for whoever is calling to him, too)
+      const [hx, feet] = r.w(h.x, h.y, MOV_drawZ(h, r.view)), head = feet + E.charView(r.view).p(0, 0, Math.max(34, h.head || 0))[1], over = Math.floor(head - 5 * st);
+      if (Math.abs(hx - x) < w / 2 + 16 && c.over + st >= head && c.over - R.length * st <= feet && over - R.length * st > HUD_under() + 60) UI.overBar = c.over = over;
+    }
     R.forEach((l, i) => UI_say(g, l, x, c.over - (R.length - 1 - i) * st, down ? '#ff9a8a' : '#ffffff', { align: 'center', shadow: '#05040a', outline: '#0c0818' }));   // ('[E] Talk to Bram', '[L3] ...'; on touch the Use button says it)
     if (R.length > 1) UI.overBar = c.over = c.over - (R.length - 1) * st;
 }

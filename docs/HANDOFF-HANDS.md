@@ -1,7 +1,7 @@
 # Handoff: hands
 
-> **Status (2026-12-24): nothing half-built is left on a branch. All of it is on main** (#560, #561), and the first half of the goal is done. What is left to build, and what nobody has reviewed yet, is below, in order.
-> Whoever goes on reads [`docs/hands/builder.md`](hands/builder.md) next: the bar, the rules, how to look and how to test.
+> **Status (2026-12-27, UTC)** — The five reviews and repairs are in #564. Next is A6g, the books of the arts.
+> Read [the builder notes](hands/builder.md) for the rules of play and testing. The remaining work is listed below.
 
 ## The goal, in the owner's words
 
@@ -14,21 +14,14 @@ And its end (2026-12-23): "lets start winding what we have going on down now, ma
 
 ## Where it stands
 
-**The first half of the goal is done** (#560). Each of the engine's 425 actions, reactions, moves, fixtures and things has a place in the yard, or a reason why not, and `tools/yard-names-test.mjs` holds the two to each other. With the farm's beasts and tools, the works and the
-green the yard has 130 stations that show one.
+**The first half of the goal is done** (#560). Each of the engine's 429 actions, reactions, moves, fixtures and things has a place in the yard, or a reason why not, and `tools/yard-names-test.mjs` holds the two to each other. With the farm's beasts and tools, the works and the
+green and the Spring Court the yard has 131 stations that show one.
 
 **Of the second half** the whole first wave is out (0.186.0): foes that fall and die by what struck them, 24 finishers, the lift and the throw, a dodge and a blade that answer the room, trunks that open (and one that bites), bridges that fall, ore carts, chains and cages, the light
 carried, the blade driven into a rune, the sluice, every ailment seen on the body that has it, seven depths with a shape of their own, the first two laid out by hand with the first art and a giant to ride, a town that is glad of him, a wheel of feelings, a hound, wolves, a boar, a pack's banner.
 
-**On main since, not released** (#561). Every suite passes, their films were looked at in the three views, and the bot Codex has read them; none of it has had the independent review every package before it had:
-
-| What | Where | How far |
-|---|---|---|
-| Bosses worn down, climbed, ridden, brought down, each with an end of its own (B1b) | `35a-boss-rides.js`, `35b-giants.js` | whole |
-| Rooms and gates made by hand (B3b) | `48c-room-book.js`, `48d-gates.js` | whole |
-| Packs at rest that a careful player can take (B5b) | `33a-at-rest.js` | whole; its reviewer was stopped half way, and what they had tried is in |
-| Beasts by hand (B9) | `33a-beasts-by-hand.js` | whole for slimes, imp, bat, bloater, wisp, spiders, burrower and eye |
-| Three arts, and a Bulwark's shield for anybody (A6g) | `28b-guard.js`, `28c-shield-ride.js`, `28d-batter.js`, `31a-taken-shield.js` | each whole, with runes; **no depth has the books of the three**, so nobody is told of them (`art.waits`, `28a-arts.js`) |
+**Since the first wave** the bosses and their rides, rooms and gates, sleeping packs, beasts by hand and three arts with the Bulwark's shield (#561) have each had a new independent review in all three views with the three heroes. See Progress for the repairs.
+The Spring Court (#563) has handsprings, a handstand, a pike and a layout in the playground. Its jump and vault variations remain choices for builders. Emberdeep keeps its own roll and traversal rules.
 
 **What it costs** (`tools/bench.mjs`, this against 0.186.0, one run on a desktop, 2026-12-24): the middle frame in the town 3.2 to 3.4 ms, depth 1 3.9 to 4.6, depth 5 the same, depths 9 and 14 5.3 to 5.6 and 5.0 to 5.6, the Proving Grounds and a crowd of 150 the same. The longest frame on the way
 into a depth grew most in depth 8 (86 to 157 ms) and 12 (93 to 126): the placers of the rooms and of the packs at rest are where to look. The title is there some 40 ms later.
@@ -37,17 +30,16 @@ into a depth grew most in depth 8 (86 to 157 ms) and 12 (93 to 126): the placers
 
 ### Next, in this order
 
-1. **The five reviews.** Each of the table's rows by an agent that owes it nothing: pictures first, then played as people play, then the code; what holds up is mended, with a check that fails without the mend.
-2. **The arts, the rest:** where their books lie ([A6g](#a6g-the-arts-he-finds-where-they-lie)).
-3. **The hook** ([A9g](#a9g-the-hook-a-wall-to-run-along-bars-over-the-void)), an art like them.
-4. **Emberhold inside** ([B6](#b6-emberhold-inside-and-by-hand)).
-5. **What is heavy** ([B4c](#b4c-what-is-heavy-in-the-depths)).
-6. **The lost delvers** ([A10g](#a10g-the-lost-delvers-and-friends)), who come home to B6's tavern.
-7. **New verbs in a build** ([B8](#b8-new-verbs-in-a-build)).
-8. **The show** ([B10](#b10-the-show-last)), last of the packages.
-9. **The critics once more**, over the whole: a newcomer, a veteran, two players, by touch, by eye, from the engine room. What they find that had to be mended is, and so are the open finds that still hold.
+2. **A6g, the books of the arts.**
+3. **A9g, the hook and the ways over a chasm.**
+4. **B6, Emberhold.**
+5. **B4c, what is heavy.**
+6. **A10g, lost delvers and friends.**
+7. **B8, powers and the constellation.**
+8. **B10, the show.**
+9. **The six critics and the remaining finds.**
 
-An open find goes best with whatever of these touches the same part. Two packages that share no file can be built side by side: one at a time on a foe's body, one on the hero's, a few on the levels, the yard and the town. When all of it is done, `docs/hands/` goes, this file says so in its status, and the release and the hand-in are the owner's to say.
+An open find goes best with whatever of these touches the same part. Two packages that share no file can be built side by side: one at a time on a foe's body, one on the hero's, a few on the levels, the yard and the town. When all of it is done, `docs/hands/` goes, this file says so in its status, and the second half is done. The owner requested updates to the existing 52in1 wall and Lab entry at milestones and completion. There is no release or version bump.
 
 ### How to go on, in a cloud session
 
@@ -225,6 +217,14 @@ Newest last. Pull requests are of `michaelcrosato/my-3d2dge`.
   Decided: one button for a beast and the same again for more; nobody is hurt; each game on the green is one button and the stick, the day's bests are not saved; a stroke has one pose for Codex and Dan, the hound's; the corner that three views leave on the playground's sheet is dark, and the word of a move stands in it (three viewports in a grid: section 10j). Left out: tools for Codex and Dan.
 - **What was half-built, the game** (#561). B1b, B3b, B5b, B9 and what there was of A6g, joined, so that each is tested beside the others; what came out as they met is told in the pull request.
   Decided: a boss at a wall or at a phase's end is spent before anything else comes of it; a pack that has planted its banner is not laid to rest; a giant's body and a small spider's have one set of words; three arts without a book are told of to nobody; a knob named twice stops the page.
+- **The five reviews** (#564). Five reviewers played the current game before they read its code, then checked a separate build of the candidate repairs (the source branch ended at `e40094fe`). Each found cases the earlier reviews missed. All three heroes were filmed in isometric, top-down and side views.
+  - Bosses. Keep the last blow and rider together through a change of phase, hero or connection. A second blow on the same step cannot skip an awake boss's opening. Track the arc across the picture on the way up, over the back and down to the finishing blow. Even a flat leap can disappear behind the boss bar.
+    Vault over a low back so that the rider never hangs below the floor. The two balance questions in HANDOFF-OWNER.md stand.
+  - Rooms. A sealed door counts the bodies thrown by its own launch rune, even where they land outside the room. A webbed door in depth 10 has a source of fire for everybody. A gate is held for both players and the captive's rescue can be tried again after an interruption.
+  - At rest. A sleeping pack should wake to a player or a danger in play, never to where a placer puts it. A quiet haul stays quiet and a working bell keeps its body. If somebody gets back up after a knockdown, the chance for an ambush bonus has passed.
+  - Beasts. A slain beast can slip off a wall and the bloater's warning follows it on every screen. Its last burst has to finish even if the picture of the body goes away. Its warning comes back with it on returning from town, whether it was killed or had just begun to swell.
+  - Arts. The Bash and Batter must reach their marks, the guard must give the next press back to the blade, and a shield must come to rest even in a narrow corridor. The three books still wait for their places.
+  - Testing. A single group of playground cases had taken 44 minutes. Group the growing hands, moves and station suites by their measured time. Every file still runs and a new one gets a place automatically.
 
 ## Specs of what is not built yet
 

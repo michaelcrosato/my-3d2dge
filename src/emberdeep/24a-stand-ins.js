@@ -232,8 +232,9 @@ def('moves', 'parry', { state: { pose: 'block', parry: .3 }, vs: { pose: 'block'
     [.16, { quick: 4, shut: -.42, wide: 1.1, tilt: [-.26, 0], L: [5, 17, 27], R: [6, 17, 25], quill: [.2, .95, .35], palm: [.3, -.9, .4], gripL: 0, nod: -.35, mask: [0, 0, 1], halo: [4, 9, 0], leaves: [9, 8, 2] }, E.ease.outQuad],
     [.5, { quick: 4, shut: -.34, wide: .8, tilt: [-.16, 0], L: [4, 16, 24], R: [5, 16, 23], quill: [.3, .9, .4], palm: [.3, -.8, .5], gripL: 0, nod: -.25, mask: [0, 0, .5], halo: [2.5, 5, 0], leaves: [7, 5, 1] }],
     [1, { quick: 4, shut: .3, wide: .2, tilt: [-.08, 0], L: [6, 9, 20], R: [6, 9, 20], quill: [.4, .5, .8], palm: [.5, .2, .6], gripL: .4, nod: 0, mask: [0, 0, 0], halo: [.5, 2, 0], leaves: [0, 2, 0] }]], x),
-  dan: x => rowAt([[0, { z: 11, tilt: [.6, 0], arms: [6.5, -.5, -1, 41, -70], nod: .1, jaw: .3, tail: [1, 0, 0] }],
-    [.16, { z: 14, tilt: [.12, 0], arms: [3, 9.5, 3.5, 18, 78], nod: -.55, jaw: 1, tail: [6, 0, .6] }, E.ease.outQuad],
+  // In the Ember Guard its scythes start crossed farther over. Give them time to sweep apart.
+  dan: (x, t, s) => rowAt([[0, { z: 11, tilt: [.6, 0], arms: s.guarding ? [9, -4.4, .6, 42, -100] : [6.5, -.5, -1, 41, -70], nod: .1, jaw: .3, tail: [1, 0, 0] }],
+    [s.guarding ? .36 : .16, { z: 14, tilt: [.12, 0], arms: [3, 9.5, 3.5, 18, 78], nod: -.55, jaw: 1, tail: [6, 0, .6] }, s.guarding ? E.ease.outSine : E.ease.outQuad],
     [.5, { z: 13.4, tilt: [.2, 0], arms: [3, 9.2, 2, 6, 82], nod: -.4, jaw: .8, tail: [4, 0, .5] }], [1, { z: 12.4, tilt: [.45, 0], arms: [4, 5, -3, -8, 30], nod: -.1, jaw: .2, tail: [1, 0, 0] }]], x) });
 def('moves', 'guard_hit', { word: 'guardHit', state: { pose: 'block', guardHit: .8, frame: true }, vs: { pose: 'block', frame: true }, secs: .15, much: () => 1, rate: [40, 8], rank: 2, like: { hurt: true },
   codex: x => ({ quick: 3, mask: [-1.5 * x - .5, 0, -2 - 1.5 * x], leaves: [3 * x - 4, 5, 0], shake: .5 * x, add: { at: [-3 * x, 0], tilt: [-.28 * x, 0], z: -2 * x } }),

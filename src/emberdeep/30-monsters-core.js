@@ -369,11 +369,12 @@ function foeFlies(m, dt) {
 /** a foe in the air comes down: on its feet, staggered, a hard fall with a hop, and what has hold of it hears of it (land). Over the void there is nothing to come down on: it falls on, whoever
  *  sent it there credited (the shove that would set it back on the edge had run out by then, so a foe launched over the void came back from it), and one with wings has them again */
 function foeLands(m) {
-  const a = m.act, v = m.vz, land = a && (a.land || a.spec.land); m.z = 0; m.air = false; m.vz = 0; m.easeT = game.time + .12; m.hops = 0;
+  const a = m.act, v = m.vz, own = !m.air && !m.rig && !MOV.off, land = a && (a.land || a.spec.land); m.z = 0; m.air = false; m.vz = 0; m.easeT = game.time + .12; m.hops = 0;
   if (foeOverPit(m)) { m.kbT = Math.max(m.kbT, .05); if (a) endFoeAct(m, 'fell'); return; }
   if (a && m.canFly && foeOverVoid(m)) { endFoeAct(m, 'flew'); return; }
-  if (v < -140) { m.vz = -v * .25; m.air = true; }
-  if (foeInWater(m.x, m.y)) P.ring(m.x, m.y, 2, 12, MOV_WATER[0], .35); else P.dust(m.x, m.y, 0, 5); if (m.rig) m.rig.kick(-4); m.stunT = Math.max(m.stunT, .35); if (land) land.call(a, m, a); else if (!a) foeCameDown(m, v);
+  if (v < -140 && !own) { m.vz = -v * .25; m.air = true; }
+  if (foeInWater(m.x, m.y)) P.ring(m.x, m.y, 2, 12, MOV_WATER[0], .35); else P.dust(m.x, m.y, 0, 5); if (m.rig) m.rig.kick(-4); m.stunT = Math.max(m.stunT, .35); if (land) land.call(a, m, a); else if (!a && !own) foeCameDown(m, v);   // (own: a spider's own leap. Nobody has sent it up, and it lands on its feet)
+  if (m.RST && !m.air && !m.act) RST_rose(m);   // (a short flight ends on its feet before this step's blasts)
 }
 /** how fast a unit's clock runs against the world's: a monster's (time wells, the Monster speed slider), 1 for the rest.
  *  Effects a monster owns (its telegraphs, its shots) can run on it, so a warning always fills as its wind-up does */
@@ -412,12 +413,12 @@ function separate(list) {
 }
 const DEAD_T = 1.6, POP_T = .35;
 function updateCorpses(dt) {
-  const C = ED.corpses; while (C.length > (PERF.low ? 60 : 160)) C.shift();
+  const C = ED.corpses, cap = PERF.low ? 60 : 160; for (let i = 0; C.length > cap && i < C.length;) { if (corpseKept(C[i])) i++; else C.splice(i, 1); }
   for (let i = C.length - 1; i >= 0; i--) {
     const m = C[i]; m.deadT += dt; m.flash -= dt;
     if (m.deadT > corpseLife(m) || m.gone) { C.splice(i, 1); continue; }
     if (m.EXE_x && EXE_falls(m, dt)) continue;   // (a finisher's, on its way down: 23-executions.js)
-    if (m.lies && m.lies.way && !m.lies.bones) { beastLies(m, dt); continue; }   // (a beast, by its own way: 33a-beasts-by-hand.js)
+    if (m.lies && m.lies.way && (!m.lies.bones || m.MON_dying)) { beastLies(m, dt); continue; }   // (a beast, by its own way: 33a-beasts-by-hand.js)
     if (m.lies && m.lies.bones) { FAL_bonesStep(m, dt); continue; } if (m.lies && m.lies.still && !(m.vx || m.vy || m.z)) continue;   // (it lies there, and costs nothing: 30-foe-falls.js)
     const airborne = m.z > 0;
     if (!airborne) { const k = 480 * dt / (Math.hypot(m.vx, m.vy) || 1); m.vx = approach(m.vx, 0, Math.abs(m.vx) * k); m.vy = approach(m.vy, 0, Math.abs(m.vy) * k); }   // a body skids to a stop along its line

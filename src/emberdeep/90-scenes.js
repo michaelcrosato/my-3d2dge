@@ -82,8 +82,15 @@ function lookAfter(h) { game.focus(...lookFor(h)); }
 /** from the side: the line the world is cut open at (the engine's section 13g): under the hero whose view it is, or whoever of a party on one picture stands nearest the eye; where the camera looks at something else (a talk, a scene), there */
 function sideLine(r) { const own = r.viewport ? SPL_heroAt(r.viewport.i) : null, c = (r.viewport || game).cam.ty; let y = -1e9; for (const h of own ? [own] : ED.heroes.length ? ED.heroes : [ED.hero]) if (h && (h.alive || h === own || ED.heroes.length < 2)) y = Math.max(y, h.y); return Math.abs(y - c) < 60 ? y + 1 : c; }
 /** how far hero h lifts the camera that holds him, whichever that is (one hero's, a party's, a split's, a shared world's): it rises with his leaps and flights, not by all of it, and never sinks under the
- *  floor with him. In a fall into a depth it is a little ahead of him (D.eye: 58-way-down.js) */
-function camUp(h) { const D = h.act && h.act.drop; return Math.max(0, (D && D.eye !== undefined ? D.eye : h.z) || 0) * .7; }
+ *  floor with him. In a fall into a depth it is a little ahead of him (D.eye: 58-way-down.js). The Wyrm rears so fast it follows the head ahead of his leap (BRD_atop) */
+function camUp(h) {
+  const a = h.act, D = a && a.drop, z = Math.max(0, (D && D.eye !== undefined ? D.eye : h.z) || 0) * .7;
+  if (a && a.BRD_cam) {   // (a boss's last blow or ride: follow the leap, not a turn of his aim. A party on one screen has no lead)
+    const e = a.BRD_cam.eye; if (PTY.frame.length && !SPL.on && !ED.net) return a.BRD_cam.top;
+    const k = 16 * TUNE.camLead, v = game.view; return e - 8 - v.p(Math.cos(h.aim) * k, Math.sin(h.aim) * k, 0)[1] / v.bz;
+  }
+  return a && a.BRD && a.BRD.eye > z ? a.BRD.eye : z;
+}
 /** an item's name for the pick-up prompt, cut to its room (the width of 26 of the font's widest letters, so a name the
  *  26-letter cut it replaces showed whole still does), a '.' where it is cut */
 const PICK_ROOM = 26 * 6 - 1;
@@ -148,7 +155,27 @@ function sideMarks(r) {
 }
 function enterWorld(L0) {
   ED.L = L0; ED.fx.length = 0; ED.drops.length = 0; ED.corpses.length = 0; ED.foes.length = 0; ED.allies.length = 0; ED.boss = null; ED.t = 0;
-  game.cam.bounds = (v, tall) => L0.map.bounds(v, tall); L0.map.cutAt = sideLine; if (!L0.theme && !L0.inside && !L0.map.air) L0.map.air = '#2a2440';   // (the dusk over the town; a depth fades into its own dark, the yard into its day)
+  let zoom = game.zoom, framing = false;
+  game.cam.bounds = (v, tall) => {
+    const b = L0.map.bounds(v, tall);
+    if (!MOV.off && !SPL.on && (ED.heroes.length === 1 || ED.net)) BRD_inFrame(ED.net ? netOwn() : viewHeroes(game.r)[0], v, tall);
+    // A shared camera may zoom to fit a rider high over his friends. Its old corner is in pixels at the old zoom: keep the same centre as it widens and settles back.
+    if (!MOV.off && !ED.net && PTY.frame.length && !SPL.on) {
+      const rider = ED.heroes.find(h => h.act && h.act.BRD_cam), k = game.zoom / zoom, c = game.cam;
+      if (rider && rider.act.BRD_cam.snap) {   // (an explicit cut to this group: use its new centre, not the one before the cut)
+        const points = PTY.frame.map(p => v.p(p.x, p.y, p.z)), middle = i => { const a = points.map(p => p[i]); return (Math.min(...a) + Math.max(...a)) / 2; };
+        c.x = middle(0) - game.W / 2; c.y = middle(1) - game.H / 2 - 8; c.vx = c.vy = 0; c.snap = false;
+      } else if ((rider || framing) && k !== 1) { c.x = (c.x + game.W / 2) * k - game.W / 2; c.y = (c.y + game.H / 2) * k - game.H / 2; c.snap = false; }
+      framing = !!rider || (framing && k !== 1);
+    }
+    zoom = game.zoom;
+    if (!MOV.off && v.id === 'side') for (const h of ED.heroes) {
+      const a = h.act; if (!a) continue;
+      if (a.BRD_cam) { const up = Math.max(0, h.z); b.y0 += v.p(0, 0, up + (h.head || 26))[1]; b.y1 -= v.p(0, 0, up)[1]; break; }   // (room above a giant, and to follow him back to the floor before the blow lands)
+      if (a.BRD && a.BRD.eye) { b.y0 += v.p(0, 0, a.BRD.eye)[1]; break; }
+    }
+    return b;
+  }; L0.map.cutAt = sideLine; if (!L0.theme && !L0.inside && !L0.map.air) L0.map.air = '#2a2440';   // (the dusk over the town; a depth fades into its own dark, the yard into its day)
   setupGPU(L0.map);
   L.ambient = L0.theme && L0.theme.ambient !== undefined ? L0.theme.ambient : L0.ambient !== undefined ? L0.ambient : .14;
   game.setZoom(OPT.zoom || 1.25);
@@ -516,9 +543,14 @@ const levelScene = {
   enter(o = {}) {
     ED.mode = 'level'; UI.closeAll(); BUS.clear('level');
     const h = ED.hero; ED.heroes.forEach(reviveIfDead);   // (every hero up again; player 1 is placed, the seats round him)
-    if (o.resume) {   // back through the portal: the level exactly as it was
+    if (o.resume) {   // back through the portal: the level exactly as it was, the slain where they lay (one holds a plate down)
       const S = o.resume; ED.savedLevel = null;
-      enterWorld(S.L); ED.depth = S.L.depth; ED.foes.push(...S.foes); ED.drops.push(...S.drops); ED.boss = S.boss;
+      enterWorld(S.L); ED.depth = S.L.depth; ED.foes.push(...S.foes); ED.drops.push(...S.drops); ED.corpses.push(...S.corpses || []); ED.boss = S.boss;
+      for (const m of ED.corpses) foeLiesBack(m);
+      for (const m of ED.foes) {
+        if (!m.alive) foeLiesBack(m);   // (slain in the last step, before the dead are gathered: updateFoes)
+        else if (!MOV.off && m.kind === 'bloater' && m.ai.swell !== undefined) MON_swellRing(m);
+      }
       const pt = S.L.portal; h.x = pt.x; h.y = pt.y + 8; h.inv = 1; P.ring(pt.x, pt.y, 3, 20, '#8ab4ff', .45); P.dust(h.x, h.y, 0, 8, { speed: 34 }); S.L.portal = null; PTY_place(h); for (const q of ED.heroes) if (q !== h) q.inv = 1;
       if (DWN_on()) DWN_partyOut(pt, true);   // (and it closes behind him)
       for (const id of S.L.mechs) { const M = REG.mechanics[id]; if (M && M.start) M.start(S.L); } HND_start(S.L, true);
@@ -539,7 +571,7 @@ const levelScene = {
     BUS.emit('levelStart', { L: L0 });
   },
   exit() {
-    const S = ED.savedLevel; BUS.emit('levelEnd', { L: ED.L }); if (S && S.L === ED.L) Object.assign(S, { foes: ED.foes.slice(), drops: ED.drops.slice() });   // (what the leaving ended is in the level that is kept: a foe finished off, what it dropped)
+    const S = ED.savedLevel; BUS.emit('levelEnd', { L: ED.L }); if (S && S.L === ED.L) Object.assign(S, { foes: ED.foes.slice(), drops: ED.drops.slice(), corpses: ED.corpses.slice() });   // (what the leaving ended is in the level that is kept: a foe finished off, what it dropped)
     slowMoReset(SLOW.raw === undefined ? SLOW.base : SLOW.raw);
   },
   update(dt) {
@@ -566,7 +598,7 @@ const levelScene = {
     // the town portal: walk in to go home (the level is kept until you come back or go down elsewhere); any hero walking in
     // takes the party
     const by = L0.portal && L0.portal.t > .6 && DWN_taker(L0.portal, 9);
-    if (by) throughPortal(by, L0.portal, () => { ED.savedLevel = { L: L0, foes: ED.foes.slice(), drops: ED.drops.slice(), boss: ED.boss }; if (!DWN_on()) sfx('portal'); goTown({ arrive: 'portal' }); });
+    if (by) throughPortal(by, L0.portal, () => { ED.savedLevel = { L: L0, foes: ED.foes.slice(), drops: ED.drops.slice(), corpses: ED.corpses.slice(), boss: ED.boss }; if (!DWN_on()) sfx('portal'); goTown({ arrive: 'portal' }); });
   },
   draw(r) { worldDraw(r); }   // (an attract clip's demo line is the scene runner's: 91-attract.js)
 };

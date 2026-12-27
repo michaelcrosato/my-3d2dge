@@ -11,7 +11,7 @@ const set = (F, who, o = {}) => {
   F.ED.boss = b; Object.assign(F.h, { maxHp: 1e5, hp: 1e5, inv: 9 }); b.hp = b.maxHp * (o.life || 1); if (o.phase) { b.phase = b.bosPh = o.phase; b.BRD.had = o.phase; } if (!o.throne) F.ED.L.things = F.ED.L.things.filter(t => t.kind !== 'throne'); F.tick(4);
 };
 const hit = (F, k) => F.X.dealDamage(b, { src: F.h, amount: b.maxHp * k, el: 'phys', kb: 60, crit: false, var: 0 }), at = k => (F, t) => { if (t > .2 && F.hitB !== b) { F.hitB = b; hit(F, k); } };
-const film = (name, about, who, o = {}) => ({ name, about, at: 'depth-5', size: '220x190', secs: 5, frames: 18, set(F) { set(F, who, o); if (o.also) o.also(F); }, look: F => [b.x, b.y, who === 'brood' || who === 'wyrm' ? 22 : 30], numbers: () => ({ act: b.act ? b.act.name : '-', wounds: b.BRD_n, off: b.BRD_x }), ...o });
+const film = (name, about, who, o = {}) => ({ name, about, at: 'depth-5', size: '220x190', secs: 5, frames: 18, set(F) { set(F, who, o); if (o.also) o.also(F); }, look: F => [b.x, b.y, who === 'wyrm' ? Math.max(22, F.h.z) : who === 'brood' ? 22 : 30], numbers: () => ({ act: b.act ? b.act.name : '-', wounds: b.BRD_n, off: b.BRD_x }), ...o });
 /** he is up on it, and its life all but gone; down: it lies under him */
 const near = (F, down) => { hit(F, .1); F.tick(24); F.press('interact'); F.tick(75); if (down) { F.h.act.pair.wounds = 2; F.press('s0'); F.tick(150); } b.phase = 2; b.BRD.had = 2; b.hp = 4; F.h.inv = 9; F.zero(); };
 let m = null;

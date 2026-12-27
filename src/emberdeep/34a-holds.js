@@ -246,6 +246,28 @@ function HLD_jolts(p, from) { const h = p.h; p.slung = E.angDiff(p.way, typeof f
 function HLD_runs(p, dt, own) {
   const { m, S } = p; HLD_goes(p, dt); if (!p.its) return; HLD_told(p); if (p.fist) p.its.rig.attack = p.fist.state; if (p.brink > 0) Object.assign(p.its.rig, { tottering: clamp(1.05 - p.brink / S.brink, .3, 1), totterDir: 0 }); m.vz = 0; animFoe(m, own); p.its.posed = ED.t;
 }
+/** Astride a low beast a man cannot hang a whole arm's length below its back. Vault onto it, plant both hands at the same grips and settle over them.
+ *  Keep the ride's beats and its moving seat. Take the short way over it: the long way round a Wyrm could switch sides as it turned under him. */
+function HLD_lowBack(p) {
+  const { h, act, E0: r } = p, a = r.action;
+  if (r.phase === 'on') {
+    if (h.z < 0) { act.rig = Object.assign({}, act.rig, { z: 0, seat: Math.max(0, act.rig.seat + h.z) }); act.z = h.z = 0; }
+    return;
+  }
+  if (r.phase !== 'leap' || !a) return;
+  if (a.beat === 'gather') { p.fromX = h.x; p.fromY = h.y; return; }
+  const [, leap, grip, climb] = a.beats, t = a.t - a.beats[0][1], u = clamp(t / leap[1], 0, 1), s = act.rig = Object.assign({}, act.rig);
+  const [x, y, top] = p.seat(), sit = Math.min(top, s.seat || Infinity, (h.head || 26) * .3), z = top - sit, arc = 12;
+  act.z = s.z = h.z = z * E.ease.outQuad(u) + arc * 4 * u * (1 - u);
+  if (u < 1) {
+    const k = E.ease.inOut(u); s.x = h.x = lerp(p.fromX ?? a.start.x, x, k); s.y = h.y = lerp(p.fromY ?? a.start.y, y, k);
+    s.vz = (2 * z * (1 - u) + arc * 4 * (1 - 2 * u)) / leap[1];
+  } else {
+    delete s.hang; delete s.hangZ; delete s.pair;
+    s.astride = true; s.seizing = 'astride'; s.seat = sit; s.ridePush = 1 - E.ease.inOut(clamp((t - leap[1] - grip[1]) / climb[1], 0, 1)); s.vz = 0;
+  }
+  if (u > .5) act.over = 40;   // (draw him above the neck, as on the fallen beast)
+}
 /** a step of the ride: first the mount goes where he leans, its figure with it, then he (the engine's section 31, THE ORDER); by whichever of the two is still in it */
 function HLD_ridden(p, dt) {
   if (p.over) return false; const { h, m, S, E0: R, far } = p; p.t += dt;
@@ -255,7 +277,7 @@ function HLD_ridden(p, dt) {
   if (R.stabbed) p.wants = 0; if (R.stabbed && !far && p.its) HLD_stabs(p); if (R.phase === 'on') rumbleGrip(h, R.grip); if (p.over) return false;
   if (ED.net === 'client' && h.NET_hn !== p.hurt) { p.hurt = h.NET_hn; HLD_jolts(p, h.hitA === undefined ? h.facing : h.hitA + Math.PI); }   // (a bolt has met him: the host has said so)
   if ((q.dodge || q.use) && !far && R.phase === 'on') HLD_leaps(p); if (R.phase === 'out' && !p.off) { p.off = R.why; HLD_isOff(p); }
-  HLD_told(p); if (!on) HLD_down(p); return on;
+  HLD_told(p); if (!on) HLD_down(p); else if (m.boss && !m.rig && R.onto === 'astride' && typeof p.seat === 'function') HLD_lowBack(p); return on;
 }
 /** does a throw that way from where u is end on open floor: as far as it throws anybody (HLD_K.thrown, and he slides on), or before the first wall that he would brush */
 const HLD_lands = (u, a) => {
@@ -419,7 +441,7 @@ function HLD_lashes(p, dt) {
 /** one of them, to that side (1: its right), each harder: it throws him square over its other side, so he leans the way the blow goes, and keeps his seat. False: it is at something */
 function HLD_lash(p, side) {
   const { m, S, E0: R } = p; if (R.phase !== 'on' || !R.buck(S.k * (1 + .12 * p.swings), { dir: p.way - side * Math.PI / 2 })) return false;
-  p.swings++; p.slung = -side * Math.PI / 2; p.fist = { side, from: p.v, t: 0, T: .85 * Math.sqrt((m.rig && m.rig.o && m.rig.o.size) || 1), met: new Set([m]), went: false, spec: S.swing[side > 0 ? 1 : 0], state: null }; sfxAt('hnd_growl', m, { vol: .8, pitch: 1.05 }); return true;
+  p.swings++; p.slung = -side * Math.PI / 2; p.fist = { side, from: p.v, t: 0, T: .85 * Math.sqrt((m.rig && m.rig.o && m.rig.o.size) || 1), met: new Set([m].concat(m.bstBoxes || [])), went: false, spec: S.swing[side > 0 ? 1 : 0], state: null }; sfxAt('hnd_growl', m, { vol: .8, pitch: 1.05 }); return true;   // (bstBoxes: the Wyrm's coils, things of the level that are itself: 33-beasts.js BST_coils)
 }
 /** the way its fist goes through whoever is there: a crescent over the floor, from behind it round to the front, dust off its end (every copy sees it: one of NET_MAKERS; shown: the rider, whose own copy has) */
 function HLD_sweeps(x, y, a, r0, half, side, shown = null) {

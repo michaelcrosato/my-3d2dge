@@ -252,7 +252,7 @@ def('patterns', 'firewave', { name: TX('pattern.firewave.name'), role: 'zone', r
 def('patterns', 'sweepbeam', { name: TX('pattern.sweepbeam.name'), role: 'zone', range: [40, 230], start(b) {
   const h = AI.target(b), el = b.el, dir = rnd.chance(.5) ? 1 : -1, arc = 1.8 + .25 * Math.min(2, b.phase), dur = 1.6 + .25 * Math.min(2, b.phase), warm = .85, len = 200;
   const a0 = angTo(b, h) - dir * arc * .5;
-  FX.telegraph({ shape: 'arc', x: b.x, y: b.y, r: len * .8, ang: a0 + dir * arc * .5, half: arc * .5, dur: warm, owner: b });
+  FX.telegraph({ shape: 'arc', beam: true, x: b.x, y: b.y, r: len * .8, ang: a0 + dir * arc * .5, half: arc * .5, dur: warm, owner: b });
   let beam = null;
   return { t: 0, rig: { pose: 'cast' }, update(dt) {
     this.t += dt; b.vx = b.vy = 0;
@@ -274,7 +274,7 @@ function BOS_whirl(b, R, dur) {
 // spinattack: a crouch inside a warned circle, a whirlwind that chases the hero (slower than he runs), then a dizzy moment to punish
 def('patterns', 'spinattack', { name: TX('pattern.spinattack.name'), role: 'close', range: [0, 140], start(b) {
   const h = AI.target(b), el = b.el, z = BOS_sz(b), R = b.r + 16 * z, spinT = 2.2 + .5 * Math.min(2, b.phase), sp = E.move('spin').spec, set = new Set();
-  FX.telegraph({ shape: 'circle', x: b.x, y: b.y, r: R, dur: .6, owner: b, follow: b });
+  FX.telegraph({ shape: 'circle', stops: true, x: b.x, y: b.y, r: R, dur: .6, owner: b, follow: b });
   let hitT = 0, dir = angTo(b, h), fx = null;
   return { t: 0, rig: { pose: 'crouch' }, update(dt) {
     this.t += dt; const t = this.t;
@@ -387,7 +387,7 @@ def('patterns', 'shockring', { name: TX('pattern.shockring.name'), role: 'zone',
 def('patterns', 'spiral', { name: TX('pattern.spiral.name'), role: 'zone', range: [0, 220], start(b) {
   const el = b.el, arms = Math.min(5, 3 + b.phase), dur = 2 + .4 * Math.min(2, b.phase), dir = rnd.chance(.5) ? 1 : -1, z0 = (b.head || 28) * .42, charge = .75, col = EL(el).color;
   let a = rnd() * TAU, next = 0, vol = 0;
-  FX.telegraph({ shape: 'circle', x: b.x, y: b.y, r: 22 * BOS_sz(b), dur: charge, owner: b, follow: b });
+  FX.telegraph({ shape: 'circle', stops: true, x: b.x, y: b.y, r: 22 * BOS_sz(b), dur: charge, owner: b, follow: b });
   return { t: 0, rig: { pose: 'cast' }, update(dt) {
     this.t += dt; b.vx = b.vy = 0;
     if (this.t < charge) {
