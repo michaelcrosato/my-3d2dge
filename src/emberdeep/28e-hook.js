@@ -363,7 +363,7 @@ function HK_at(q) {
 function HK_cast(h, ctx, marks) {
   const q = marks[0], kind = q.kind, light = kind === 'light', across = kind === 'heavy' || kind === 'ring' || kind === 'lip', loose = ['keg', 'shard', 'pot', 'skull'].includes(kind),
     L0 = ED.L, host = ED.net !== 'client', d = HK_far(h, q.p), fly = clamp(d / HK.fly, .085, .255), tug = across || kind === 'friend' ? clamp(d / 325, .25, .53) : marks.length > 1 ? .42 : HK.tug, met = new Set();
-  let a = angTo(h, q.p), part = 'wind', t = 0, cast = false, hit = false, spin = false, aim = null, spool = 0, start = 0, end = null;
+  let a = angTo(h, q.p), part = 'wind', t = 0, cast = false, hit = false, spin = false, aim = null, spool = 0, start = 0, end = null, bit = 0, brace = HK.bite;
   MOV.applied = true;
   if (host && kind === 'keg') HK_bind(q);
   const go = p => { A.part = part = p; t = 0; };
@@ -387,6 +387,10 @@ function HK_cast(h, ctx, marks) {
       if (marks.length > 1 && !marks[1].had) marks.pop();
     }
     if (loose && host) HK_lift(h, q);
+    // One press may still be on its way to the host. Brace on the taut line for the age of the last word from that lip, within the round's dodge grace.
+    if (kind === 'friend' && host && q.p.net && !q.p.bot && q.p.NET_frame && HK_hanging(q.p) && q.p.act.part !== 'climb') {
+      bit = HUB.now; brace = clamp(bit - q.p.NET_frame.t, HK.bite, HK.bite + TUNE.netGrace);
+    }
     if (kind === 'shield' && host && !SHD_offArm(q.p, h, a + Math.PI, 1.3)) return false;
     for (const w of marks) { const p = HK_at(w); sfxAt('hnd_bite', w.p, { pitch: 1.26, vol: .7 }); P.impact(...p, 8, HK.silk); }
     shake(1.25); game.freeze(.032); h.rig.kick(2); return true;
@@ -409,8 +413,10 @@ function HK_cast(h, ctx, marks) {
         this.rig = HK_pose('pull', .4 + .55 * Math.min(1, t / .15), h); line(Math.max(0, 1 - t / .15), 11); return t < .15;
       }
       if (part === 'bite') {
-        this.rig = HK_pose('pull', .16 * t / HK.bite, h); line(1);
-        if (t < HK.bite) return true;
+        // Give the newly heard frame its hero's step. An automatic climb is still a catch, until his feet clear the bank.
+        if (brace > HK.bite && (q.p.NET_frame.t >= bit || (q.p.act && q.p.act.part === 'climb'))) brace = clamp(t + dt, HK.bite, brace);
+        this.rig = HK_pose('pull', .16 * t / brace, h); line(1);
+        if (t < brace) return true;
         this.from = { x: h.x, y: h.y }; this.frail = !across;
         if (across) { this.collide = this.cancel = false; this.noDown = true; }
         sfxAt('hnd_heave', h, { vol: .75, pitch: 1.16 }); h.rig.kick(-3);
