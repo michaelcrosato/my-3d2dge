@@ -4,6 +4,7 @@
 // on each copy, is there while he walks, and flies to where his own copy aimed it; it bowls over its pack on the host, and lies on both
 // where the host has it; what another has had first he lets be; a third eye sees one crash of it, not two. A slow tap, let go of as he has it by the collar, finishes on both; the two
 // copies have it lie at the same place, over his shoulder too, and a slime a splat on both; a kick he cuts short with a roll as it lands goes off on both.
+// The reel sent before a kick cannot be spent twice on the guest. A survivor may reel again, and a late death leaves a landed strike alone.
 import { check, near, done, FILE } from './lib.mjs';
 import { pageRound } from '../hub-page.mjs';
 
@@ -55,6 +56,24 @@ for (const [name, force, ms, kind] of [['a slow tap', null, 215, 'husk'], ['over
 {
   await stand(); const m = born('husk', -12, 0); await go(700); reels(m); await go(500); const q = there(m); H.ED.foes.length; const F0 = A.copy.page.window.__edFoe; h1.x = x - 12; h1.y = y - 14; h1.act = { name: 't_carry', t: 0, holds: m, on: true, moveK: 0, cancel: false, rig: {}, update() { return this.on; } }; F0.holdFoe(m, h1); own.exeCur = null; key(true); await go(30); await go(1400); key(false); await go(900);
   check(m.alive && m.act && m.act.by === h1 && (!own.act || !own.act.holds) && !(h2.act && h2.act.holds === m), 'what the host\'s hero has in hand he does not get', [m.act && m.act.name, own.act && own.act.name, h2.act && h2.act.name]); h1.act.on = false; await go(600); await clear();
+}
+/* ---------- the host's old reel reaches a body just kicked ---------- */
+{
+  await stand(); const m = born('husk', -12, 0); await go(700); reels(m); await go(500);
+  const q = there(m), K = C.net.W.o.kinds.foe, old = H.net.W.o.kinds.foe.pack(m), put = v => K.apply(v, old, 1 / 120, () => 0);
+  // One packet, taken before the strike. Try it on the floor as the guest has it, then once the host has it back.
+  const landed = () => ({ ...q, ai: { ...q.ai }, st: {}, act: null, exeBy: null, air: false, z: 0, NET_own: C.game.time + 1 });
+  const fresh = landed(); put(fresh); check(exe[1].kind(own, fresh) === 'finish', 'a predicted body still offers an unspent reel');
+  exe[1].EXE.force = 'boot'; key(true); await go(60); key(false);
+  const hit = await R.until(() => own.act?.name === 'execute' && own.act.x?.struck && q.exeBy === own, 2000, 5); exe[1].EXE.force = null;
+  if (check(hit && own.act.x.F.id === 'boot', 'the guest has landed the kick', [hit, own.act?.name, own.act?.x?.F?.id])) {
+    const v = landed(); put(v); put(v);
+    check(!exe[1].kind(own, v) && !(v.reelT > C.game.time), 'an older reel cannot offer a second finisher where the kick lands');
+    v.NET_own = 0; put(v); check(exe[1].kind(own, v) === 'finish', 'a survivor back on the host can be finished again');
+    // A late death while the guest still holds the victim: losing the pose first must not cancel the landed strike.
+    const held = own.act; q.act = null; q.NET_own = 0; put(q); K.gone(q, ['d', 0, 0, 0, 0, 1]);
+    check(own.act === held, 'a late death leaves the guest\'s landed strike alone');
+  }
 }
 const errs = R.cells.flatMap(c => R.errors(c)), S = C.net.stats; check(!errs.length && !S.faults && !S.bad && !C.HUB.stats.refused, 'no error, no fault, nothing refused', [errs.slice(0, 2), S.faults, S.bad]);
 done();

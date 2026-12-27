@@ -452,7 +452,10 @@ function netFoePut(m, r, dt, rate) {
   const f = r[5] | 0, was = m.NET_f === undefined ? f : m.NET_f, boss = m.boss; m.NET_f = f; if (!m.NET_id) m.NET_id = NET.idOf(m);
   netActPut(m, netNum(r[13]), netNum(r[14]), netNum(r[15])); const mine = netMine(m);
   if (!mine) { m.x = r[0]; m.y = r[1]; m.z = r[2]; m.facing = r[3]; m.vx = rate(0); m.vy = rate(1); m.vz = rate(2); m.air = !!(f & 8); }
-  if (m.ai) m.ai.aware = !!(f & 1); m.stunT = f & 4 ? Math.max(m.stunT, .05) : 0; m.untargetable = !!(f & 16); m.reelT = f & 64 ? game.time + .1 : 0; m.alarmed = !!(f & 512);
+  // A kick has spent its opening here. While this copy still moves the body, the host's older reel must not
+  // offer a second execution where it lands. Restore a survivor's reel without forgetting the strike (netFoeGone).
+  if (!mine && m.NET_spentReel) m.NET_spentReel = false;
+  if (m.ai) m.ai.aware = !!(f & 1); m.stunT = f & 4 ? Math.max(m.stunT, .05) : 0; m.untargetable = !!(f & 16); m.reelT = f & 64 && !m.NET_spentReel ? game.time + .1 : 0; m.alarmed = !!(f & 512);
   if (!(m.exeBy === netOwn() && m.exeBy)) m.exeBy = f & 128 ? NET_HERO : null;
   if (f & 256 && !m.bosBurning) m.bosBurning = true;
   netStPut(m, r[8]);
@@ -781,7 +784,7 @@ function netRises(h) { dropIn(h, 90, { way: true }); if (ED.net === 'client' && 
 BUS.on('dodge', e => { if (ED.net === 'host') { e.h.NET_rollDue = 0; NET.event('dodge', { p: e.h.pid, d: netR2(e.h.dodgeDir) }); if (e.h.NET_lent > 0) { e.h.dodgeRe = e.h.NET_lent + TUNE.dodgeRecharge; e.h.NET_lent = 0; } } if (ED.net === 'client' && e.h === netOwn()) { netDid(6, e.h, e.h.dodgeDir, e.h.STB_plan || undefined); netSpent({ d: 1 }, NET_X.didN); } });
 BUS.on('skill', e => { if (ED.net === 'client' && e.h === netOwn()) netSpent({ e: skillCost(e.h, e.ctx.S), id: e.id }, NET_X.didN + 1); });   // (netDid numbers it as it has begun)
 BUS.on('potion', e => { if (ED.net === 'client' && e.h === netOwn()) netSpent({ p: 1 }); });
-BUS.on('execute', e => { if (ED.net === 'client') e.m.NET_felled = true; });   // (he has done with it here: netFoeGone)
+BUS.on('execute', e => { if (ED.net === 'client') { e.m.NET_felled = true; if (!MOV.off) e.m.NET_spentReel = true; } });   // (the strike landed here: netFoeGone; its opening spent: netFoePut)
 BUS.on('perfectDodge', e => { if (ED.net === 'host') NET.event('perfect', { p: e.h.pid, m: e.hit && e.hit.src ? NET.idOf(e.hit.src) : null }); });   // (m: who struck, and lies open to him now: STB_opens)
 BUS.on('heroRaise', e => { if (ED.net === 'host') NET.event('raise', { p: e.h.pid, b: netPid(e.by) }); });
 BUS.on('levelClear', e => { if (ED.net === 'host') NET.event('clear', { d: e.L.depth, t: netR1(e.t), k: ED.stats.kills }); });
