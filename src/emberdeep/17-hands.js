@@ -42,6 +42,7 @@
  *                  THE RULE for all of them: a tap does it, a hold takes it in hand, letting go throws it. With neither press nor hold it only says its line (a barred
  *                  chest), with no key before it
  *     rank (0)     where several are in reach the higher comes first, then the nearer; fight: true: offered in a fight too (below)
+ *     beforeLoot   true: an item at his feet cannot hide this use (a book in a shower of loot, even with a full bag)
  *     first(h, u)  true: as things stand it is worth more to him than any one foe, and comes before one that could be had (a rune circle with a crowd in it): asked each step he is near
  *     foe: true    it is a foe to be had (a dazed giant to climb, fingers at a lip); by: h: it is in this hero's hands (what he carries offers to be set
  *                  down), wherever he goes, until the part sets it down itself (as the level ends too); many: true: several may hold it at once
@@ -252,7 +253,7 @@ function HND_pick(h, L0, cur, blow = false) {
   u = HND_best(h, L0, cur, q => q.by === h); if (u) return u;
   const clip = !!h.bot && !h.bot.manual && !ED.net; if (clip) { botKeg(h); botRope(h); if (h.act) return null; }   // (a show's own way with a keg and a rope: 93-autopilot.js. In a shared world he presses for them, as a player does)
   u = (!clip && !h.act && MOV_useNear(h)) || HND_best(h, L0, cur, q => !q.foe && !q.by); if (!u) return null;
-  pickupPrompt(h, true); return promptOf(h) ? null : u;   // (an item by him that only interact picks up comes first; not one the loot filter hides: a first press at a lid would take what he cannot see)
+  if (u.beforeLoot) return u; pickupPrompt(h, true); return promptOf(h) ? null : u;   // (an item by him that only interact picks up comes first; not one the loot filter hides: a first press at a lid would take what he cannot see)
 }
 /** use u's line and its word for h; how it is held, for a while after he has let one go at once */
 function HND_line(h, u) {

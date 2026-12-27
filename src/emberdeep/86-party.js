@@ -182,18 +182,20 @@ function PTY_plates(r) {
     const F = UI.frame, x = TOUCH.el && F.actT > 0 && F.actL - F.l <= f.W / 2 ? F.actR - F.l + 4 : 4, hh = PTY_plateH(); let y = f.H - 48 - hh - 4, most = 0;
     for (const h of list) {   // (a hero standing behind one shows through it)
       const over = ED.heroes.some(q => { const [a, b] = f.w(q.x, q.y, (q.z || 0) + 14); return a > x - 8 && a < x + PTY_plateW + 8 && b > y - 14 && b < y + hh + 16; });
-      px.blend(g, over ? .4 : 1, 'normal', () => { most = Math.max(most, PTY_plate(g, x, y, hh, h)); }); PTY.plates.push({ h, x: x + F.l, y: y + F.t, hh, over }); y -= hh + 4;
+      px.blend(g, over ? .4 : 1, 'normal', () => { most = Math.max(most, PTY_plate(g, x, y, hh, h, f)); }); PTY.plates.push({ h, x: x + F.l, y: y + F.t, hh, over }); y -= hh + 4 + PTY_capRoom(h);
     }
     PTY.wide = most;
   });
 }
 /** a plate's width and height (game pixels): its rows are the normal font's on a TV */
 const PTY_plateW = 106;
+/** Room above this guest's plate for the key of a new art, clear of the next guest's life bar. */
+const PTY_capRoom = h => h.alive && !h.dead && ART_caps(h) ? 18 : 0;
 const PTY_plateH = () => (UI_tv() ? 29 : 26) + UI_up(UI_tf());
 /** how far right the plates reach, and a little clear of them: the widest as last drawn (a language's longer LV) */
 const PTY_right = () => Math.max(PTY_plateW, PTY.wide) + 8;
 /** where the highest plate begins in the HUD's frame f (its foot, with none): what stands at the left over them keeps clear */
-function PTY_platesTop(f) { const n = ED.heroes.length - 1; return n > 0 ? f.H - 48 - n * (PTY_plateH() + 4) : f.H; }
+function PTY_platesTop(f) { const n = ED.heroes.length - 1; return n > 0 ? f.H - 48 - n * (PTY_plateH() + 4) - ED.heroes.slice(1).reduce((s, h) => s + PTY_capRoom(h), 0) : f.H; }
 /** where a line w wide over the skill bar is centred: the bar's middle, or right of the plates where it would run into them
  *  (c: HUD_of's). Alone, in a half, or in a split's view, the bar's middle */
 function PTY_clearOf(c, w) {
@@ -208,7 +210,7 @@ function PTY_beside(c, w, y) {
 }
 /** h's plate at (x, y), hh tall: his stripe, name and level, his six skills with their cooldowns (fallen: a skull and the
  *  word), life and ember, his potions, a mark while points wait, his pages or his brood, and his buffs beside it. Returns its width */
-function PTY_plate(g, x, y, hh, h) {
+function PTY_plate(g, x, y, hh, h, frame = null) {
   const c = seatColor(h), f = UI_tf({ outline: false }), name = seatName(h), lv = CAPS(TX('hud.lv', { level: NUM(h.level) })), tv = !f.font, ny = y + (tv ? 2 : 3) - UI_nm(name);   // (ny: his name's row, over his level's)
   const col = Math.max(E.font.width(name) + 5, E.font.width(lv, f)) + 5, w = Math.max(PTY_plateW, col + 78), ix = x + col + 4, by = y + hh - 9, down = h.dead || !h.alive;
   px.blend(g, .82, 'normal', () => px.rect(g, x, y, w, hh, '#0c0818')); px.rect(g, x, y, 2, hh, c); px.rect(g, x + 2, y, w - 2, 1, '#3a3050');
@@ -220,6 +222,7 @@ function PTY_plate(g, x, y, hh, h) {
     const id = h.slots[i], S = id && REG.skills[id], sx = ix + i * 12, sy = y + 3; px.rect(g, sx, sy, 11, 11, '#1c1830'); if (!S) continue;
     drawSkillIcon(g, id, sx, sy, .67); const cd = h.cds[id], full = S.cd ? skillCd(h, S) : 0;
     if (cd > 0 && full) px.blend(g, .7, 'normal', () => px.rect(g, sx, sy, 11, Math.max(1, Math.round(11 * Math.min(1, cd / full))), '#05040a')); else if (h.ember < skillCost(h, S)) px.blend(g, .5, 'normal', () => px.rect(g, sx, sy, 11, 11, '#101848'));
+    if (frame && h.ART_new && h.ART_new.slot === i) { const I = heroKeys(h); ART_sign(g, frame, h, i, sx, sy, 11, I && ctlDevice(I) !== 'touch' ? slotKey(i, true, I) : ''); }   // (no sign on the spare corner's duplicate of his plate)
   }
   const bar = (yy, t, u, a, b) => { px.rect(g, x + 5, yy, w - 44, t, '#2a1420'); const q = Math.round((w - 44) * clamp(u, 0, 1)); if (q > 0) { px.rect(g, x + 5, yy, q, t, a); px.rect(g, x + 5, yy, q, 1, b); } };
   bar(by, 4, down ? 0 : h.hp / h.maxHp, h.st.poison ? '#6ac03a' : '#d8303a', h.st.poison ? '#a8e070' : '#ff8a8a'); bar(by + 5, 2, down ? 0 : h.ember / h.maxEmber, '#e07a2a', '#ffb070');

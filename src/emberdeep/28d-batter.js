@@ -22,12 +22,12 @@ const BTR = { wind: .14, swing: .11, home: .26, reach: 31, half: 1.15, shots: 40
 const BTR_goes = (h, m, full) => (m.build === 'rig' ? !!m.st.freeze || full : true) && !holdNot(m, h, { act: 'hurled', mass: m.build === 'rig' ? BTR.man : BTR.mass });
 /** what is before hero h, facing a, in reach over low cover but never through rock (the turn, the rings and the blow all ask here): { shots, kegs, rimes, skulls: [[the dead one, the part]], foes, n: how many of them go } */
 function BTR_at(h, a, full = false) {
-  const on = (p, r = 5, R = BTR.reach) => { const dx = p.x - h.x, dy = p.y - h.y, d = Math.hypot(dx, dy); return d < R + r && (d < h.r + r + 4 || Math.abs(E.angDiff(a, Math.atan2(dy, dx))) < BTR.half) && HNA_clear(h, p); }, L0 = ED.L, by = (q, w) => (Math.hypot(q.x - h.x, q.y - h.y) - Math.hypot(w.x - h.x, w.y - h.y)), out = { shots: [], kegs: [], rimes: [], skulls: [], foes: [], n: 0 };
+  const on = (p, r = 5, R = BTR.reach) => { const dx = p.x - h.x, dy = p.y - h.y, d = Math.hypot(dx, dy); return d < R + r && (d < h.r + r + 4 || Math.abs(E.angDiff(a, Math.atan2(dy, dx))) < BTR.half) && HNA_clear(h, p); }, L0 = ED.L, by = (q, w) => (Math.hypot(q.x - h.x, q.y - h.y) - Math.hypot(w.x - h.x, w.y - h.y)), out = { shots: [], kegs: [], rimes: [], coals: [], skulls: [], foes: [], n: 0 };
   for (const p of ED.fx) if (p.kind === 'bolt' && p.team === 'foe' && !p.ended && (p.z || 0) < (h.z || 0) + (h.head || 26) + 10 && on(p, p.r || 3, BTR.shots)) out.shots.push(p);
-  if (L0) for (const t of L0.things) if (!t.dead && !t.hidden && on(t, t.r || 6)) { if (t.kind === 'keg' && !t.heldBy && !t.MOV_fly) out.kegs.push(t); else if (t.kind === 'rime' && t.grow >= 1) out.rimes.push(t); }
+  if (L0) for (const t of L0.things) if (!t.dead && !t.hidden && on(t, t.r || 6)) { if (t.kind === 'keg' && !t.heldBy && !t.MOV_fly) out.kegs.push(t); else if (t.kind === 'rime' && t.grow >= 1) out.rimes.push(t); else if (t.LIE_coals && t.LIE_coals.has(TRS_who(h))) out.coals.push(t); }
   for (const m of ED.corpses) if (m.lies && m.lies.parts && Math.hypot(m.x - h.x, m.y - h.y) < BTR.reach + 40) for (const p of m.lies.parts) if (p.kind === 'skull' && !p.gone && p.z < 12 && on(p, 3)) out.skulls.push([m, p]);
   for (const m of ED.foes) if (m.alive && !(m.spawnT > 0) && !m.untargetable && !(m.act && m.act.noHit) && (m.z || 0) < 30 && on(m, m.r)) out.foes.push(m);
-  out.kegs.sort(by); out.foes.sort(by); out.skulls.sort((q, w) => by(q[1], w[1])); out.kegs.length = Math.min(out.kegs.length, 1); out.rimes.length = Math.min(out.rimes.length, 1); out.skulls.length = Math.min(out.skulls.length, BTR.most); out.n = out.shots.length + out.kegs.length + out.rimes.length + out.skulls.length + out.foes.filter(m => BTR_goes(h, m, full)).length; return out;
+  out.kegs.sort(by); out.foes.sort(by); out.skulls.sort((q, w) => by(q[1], w[1])); out.kegs.length = Math.min(out.kegs.length, 1); out.rimes.length = Math.min(out.rimes.length, 1); out.skulls.length = Math.min(out.skulls.length, BTR.most); out.n = out.shots.length + out.kegs.length + out.rimes.length + out.coals.length + out.skulls.length + out.foes.filter(m => BTR_goes(h, m, full)).length; return out;
 }
 /** where it goes: [x, y, the way there]: where he points it, or, with no way of his own to point (a thumb, a pad's left stick, the keys alone), the best there is that way to strike it at; not one of `not`, whom he is about to strike */
 function BTR_mark(h, not = null) {
@@ -38,7 +38,7 @@ function BTR_mark(h, not = null) {
 /** the way hero h turns with mark m (BTR_mark): to it, but no farther round than that the nearest there is before him, the way he aims, that would go (or, where nothing would, whoever stands there) stays within his swing. (By a thumb or the keys alone the mark may lie so far to the side
  *  that he turned away from the keg at his feet, or from the shot on its way to him, and swung at nothing: one in five) */
 function BTR_turns(h, m) {
-  const T = BTR_at(h, h.aim), go = [...T.shots, ...T.kegs, ...T.rimes, ...T.skulls.map(q => q[1]), ...T.foes.filter(f => BTR_goes(h, f, false))], all = go.length ? go : T.foes, far = q => Math.hypot(q.x - h.x, q.y - h.y); if (!all.length) return m[2];
+  const T = BTR_at(h, h.aim), go = [...T.shots, ...T.kegs, ...T.rimes, ...T.coals, ...T.skulls.map(q => q[1]), ...T.foes.filter(f => BTR_goes(h, f, false))], all = go.length ? go : T.foes, far = q => Math.hypot(q.x - h.x, q.y - h.y); if (!all.length) return m[2];
   const near = all.reduce((a, q) => (far(q) < far(a) ? q : a)), b = Math.atan2(near.y - h.y, near.x - h.x), o = E.angDiff(b, m[2]), most = BTR.half * .8; return Math.abs(o) <= most ? m[2] : b + Math.sign(o) * most;
 }
 /** a thing struck from (x, y) along w finds its mark: whoever stands nearest to that line, within BTR.finds of it, in sight and not one of `had` (whom another of them is on its way to) -> [the way, how far], or null */
@@ -107,7 +107,7 @@ const BTR_tell = (k, ...q) => { const f = () => (k === 'ball' ? BTR_ball(...q) :
 
 /* ---------- the skill ---------- */
 def('skills', 'batter', {
-  name: TX('skill.batter.name'), kind: 'core', tags: ['melee', 'attack', 'aoe'], el: 'phys', cost: 6, cd: .6, unlock: 1, color: '#7a4a1e', noAuto: true, noRank: true, art: { lies: TX('art.lies.batter'), waits: true }, stands: 'slime',
+  name: TX('skill.batter.name'), kind: 'core', tags: ['melee', 'attack', 'aoe'], el: 'phys', cost: 6, cd: .6, unlock: 1, color: '#7a4a1e', noAuto: true, noRank: true, art: { lies: TX('art.lies.batter') }, stands: 'slime',
   runes: [{ id: 'full_swing', name: TX('skill.batter.rune.full_swing.name'), desc: TX('skill.batter.rune.full_swing.desc') }, { id: 'fungo', name: TX('skill.batter.rune.fungo.name'), desc: TX('skill.batter.rune.fungo.desc') }],
   desc: (rank, rune) => TX('skill.batter.desc', { dmg: SKM_pct(TUNE.batHit, rank) }) + (rune === 'full_swing' ? ' ' + TX('skill.batter.rune.full_swing.desc_short') : rune === 'fungo' ? ' ' + TX('skill.batter.rune.fungo.desc_short') : ''),
   icon: (g, x, y, s) => {   // the flat of a blade, and a skull leaving it with its jaw open
@@ -138,6 +138,7 @@ function BTR_cast(h, ctx) {
       for (const p of T.shots) { p.ended = true; p.t = 99; const [w] = way(p.x, p.y); GRD_return(h, p.x, p.y, clamp(p.z, 8, 16), w, p.el, p.look, p.r, TUNE.batBack); crack(p.x, p.y, .8); if (p.src && p.src.alive) handsEvent('parried', { m: p.src, by: h, what: 'bolt' }); }
       for (const k of T.kegs) { const [w, d] = way(k.x, k.y); BTR_tell('keg', h, k, k.x + Math.cos(w) * d, k.y + Math.sin(w) * d); crack(k.x, k.y, 1); handsEvent('hurled', { thing: k, by: h, how: 'bat', ang: w }); }
       for (const c of T.rimes) { c.grow = 0; c.hittable = c.solid = false; P.bits(c.x, c.y, 10, 12, ['#ffffff', '#dff8ff', '#9fdfff']); const [w] = way(c.x, c.y); BTR_tell('ball', h, 'shard', c.x, c.y, 14, w); crack(c.x, c.y, .9); handsEvent('hurled', { thing: c, by: h, how: 'bat', ang: w }); }
+      for (const c of T.coals) { c.LIE_coals.delete(TRS_who(h)); const [w] = way(c.x, c.y); BTR_tell('ball', h, 'coal', c.x, c.y, 18, w); crack(c.x, c.y, .8); }   // (the King's last ember, 48e-arts-lie.js)
       for (const [, p] of T.skulls) { const x = p.x, y = p.y, [w] = way(x, y); BTR_tell('ball', h, 'skull', x, y, 11, w); crack(x, y, .7); }
       let men = 0; for (const m of T.foes) {
         const big = m.boss || m.arch.bossBody || (m.mass || 1) >= 3; if (BTR_goes(h, m, full)) { if (n > 8) continue; const [w, d] = way(m.x, m.y), x = m.x + Math.cos(w) * d, y = m.y + Math.sin(w) * d, burst = (m.arch.tags || []).includes('volatile'), own = burst ? 9 : 0; dealDamage(m, Object.assign(SKM_hit(ctx, m, TUNE.batHit * .4, { kb: 0, ang: w, nojug: true, lift: false }), { leaves: 1 })); crack(m.x, m.y, 1); if (!m.alive) continue; if (THR_fling(h, m, { to: [x, y], up: 58, hits: burst ? { wall: { own }, foe: { own }, floor: { own }, thing: { own } } : null })) handsEvent('hurled', { m, by: h, how: 'bat', ang: w }); continue; }   // (leaves: it is dead there and not here: a bloater near its end burst in his face)
@@ -159,7 +160,7 @@ function BTR_swoosh(h) {
 // the player who has it drawn back sees what would go, and where: a ring under each, a line of dots to the mark or the first high wall in its way (at the height of HNA_clear)
 BUS.on('draw', ({ r }) => { if (MOV.off || UI_bare()) return; for (const h of viewHeroes(r)) {
   const A = h && h.act; if (!A || A.name !== 'BTR_bats' /* not words */ || !A.hold || !A.mark || h.dead || (h.bot && !h.bot.manual) || h.net) continue; const full = A.t >= BTR.full && h.skills.batter && h.skills.batter.rune === 'full_swing', T = BTR_at(h, h.facing, full), at = A.mark, p = game.reduceMotion ? 1 : 1 + .1 * Math.sin(game.time * 9), ring = (x, y, R) => { r.groundRing(x, y, R * p, '#ffd36a', .9); r.groundRing(x, y, (R - 2) * p, '#ffd36a', .4); };
-  if (!T.n) continue; r.decal(() => { for (const q of T.kegs.concat(T.rimes, T.foes.filter(m => BTR_goes(h, m, full)))) ring(q.x, q.y, (q.r || 5) + 4); for (const [, q] of T.skulls) ring(q.x, q.y, 6); for (const q of T.shots) ring(q.x, q.y, 6);
+  if (!T.n) continue; r.decal(() => { for (const q of T.kegs.concat(T.rimes, T.coals, T.foes.filter(m => BTR_goes(h, m, full)))) ring(q.x, q.y, (q.r || 5) + 4); for (const [, q] of T.skulls) ring(q.x, q.y, 6); for (const q of T.shots) ring(q.x, q.y, 6);
     const end = ED.L.map.ray({ x: h.x, y: h.y, z: 14 }, { x: at[0], y: at[1], z: 14 }), d = Math.hypot(end.x - h.x, end.y - h.y), c = Math.cos(at[2]), s = Math.sin(at[2]); for (let k = 26 + (game.time * 40) % 10; k < d - 6; k += 10) r.groundDisc(h.x + c * k, h.y + s * k, 1.6, '#ffd36a', .7); if (end.clear) ring(at[0], at[1], 8); }, { emissive: .6 });
 } });
 /** a show's autopilot strikes back a shot it sees coming, or whatever small or loose thing is before it with a pack beyond (93-autopilot.js); the plain one never has it */

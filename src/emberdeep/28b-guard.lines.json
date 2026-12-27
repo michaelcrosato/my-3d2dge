@@ -1,6 +1,6 @@
 {
   "lines": {
-    "art.lies.guard": "They say it lies on a rock in the Hollow Caverns, the third depth, where a bone thrower keeps watch over the chasm.",
+    "art.lies.guard": "They say it lies on a rock out over the chasm of the third depth, and a bone thrower keeps watch there.",
     "guard.parry": "Parry",
     "skill.guard.name": "Ember Guard",
     "skill.guard.desc": "Hold it up and walk behind it. Blows and shots from ahead stop on it, for ember. Raised just as one lands it parries: the striker is thrown open, a shot goes back for {back} weapon damage. Attack to bash: {dmg} weapon damage, and it is off its feet. What glows pink goes through.",
@@ -16,7 +16,7 @@
     "gallery.pose.guard_bash.desc": "Out of the guard, from the shoulder: somebody is off their feet"
   },
   "notes": {
-    "art.lies.guard": "In the Skills panel, under a skill that is not known yet (Ember Guard): where its book is said to be found, as a rumour. The Hollow Caverns are the third level of the dungeon, islands of rock over a chasm; a bone thrower is a skeleton that throws bones from afar.",
+    "art.lies.guard": "In the Skills panel, under a skill that is not known yet (Ember Guard): where its book is said to be found, as a rumour. The third level of the dungeon is islands of rock over a chasm; a bone thrower is a skeleton that throws bones from afar.",
     "guard.parry": "Shown in capitals over the hero for a second when he raised his shield at the very moment a blow landed.",
     "skill.guard.name": "The name of a skill: a shield made of the hero's own ember (his fire, the resource his skills spend), held up as long as the key is down.",
     "skill.guard.desc": "The skill's description in the Skills panel and its tooltip. {back} and {dmg} are percentages (220%). \"What glows pink\": warnings on the floor of attacks that no shield can stop are drawn in pink.",

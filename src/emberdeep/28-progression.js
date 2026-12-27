@@ -996,14 +996,15 @@ const PRG_K = { sel: null, armed: null, slotRow: false, slotFocus: 0, scroll: 0,
 function PRG_skillRows() {
   const groups = {}; for (const id in REG.skills) { if (!skillAvailable(UI_hero(), REG.skills[id]) || (REG.skills[id].art && !ART_found(UI_hero(), id))) continue; const k = REG.skills[id].art ? 'art' : REG.skills[id].kind || 'core'; (groups[k] || (groups[k] = [])).push(id); }
   const kinds = PRG_KIND_ORDER.filter(k => groups[k]).concat(Object.keys(groups).filter(k => !PRG_KIND_ORDER.includes(k)).sort()), rows = [];
-  for (const k of kinds) { rows.push({ head: k }); groups[k].sort((a, b) => (REG.skills[a].unlock || 1) - (REG.skills[b].unlock || 1) || E.lang.compare(REG.skills[a].name, REG.skills[b].name)); for (const id of groups[k]) rows.push({ id }); }
+  const comes = id => (ART_LIES[id] || {}).depth || REG.skills[id].unlock || 1;   // (the level that opens it; an art by the depth it lies in: 48e-arts-lie.js)
+  for (const k of kinds) { rows.push({ head: k }); groups[k].sort((a, b) => comes(a) - comes(b) || E.lang.compare(REG.skills[a].name, REG.skills[b].name)); for (const id of groups[k]) rows.push({ id }); }
   return rows;
 }
 const PRG_base = (h, id) => (h.skills[id] && h.skills[id].rank) || 0;
 function PRG_canRank(h, id) {
   if (!skillAvailable(h, REG.skills[id])) return { ok: false, why: TX('skills.why.signature') };
   const S = REG.skills[id], r = PRG_base(h, id), lv = S.unlock || 1;
-  if (S.art && !ART_knows(h, id)) return { ok: false, why: S.art.lies };   // (an art is found, never bought: 28a-arts.js)
+  if (S.art && !ART_knows(h, id)) return { ok: false, why: ART_says(h, id) };   // (an art is found, never bought: 28a-arts.js)
   if (!r && h.level < lv) return { ok: false, why: TX('skills.why.unlocks', { level: NUM(lv) }) };
   if ((h.pts.skill || 0) < 1) return { ok: false, why: TX('skills.why.no_points'), mastery: r >= 5 };
   if (r >= 5) return { ok: true, why: TX('skills.why.mastery', { mastery: NUM(PRG_mast(h, id) + 1) }), mastery: true };
@@ -1033,7 +1034,7 @@ function PRG_assign(h, i, id) {
   if (!id || !skillAvailable(h, REG.skills[id]) || !PRG_base(h, id)) { sfx('cancel', { vol: .5 }); return false; }
   const was = h.slots.indexOf(id); if (was === i) return true;
   if (was >= 0) { h.slots[was] = h.slots[i] || null; PRG_K.flash[was] = .5; }
-  h.slots[i] = id; PRG_K.flash[i] = .6; PRG_K.dirty = true; sfx('confirm', { vol: .6 });
+  h.slots[i] = id; if (h.ART_new) h.ART_new.slot = h.slots.indexOf(h.ART_new.id); PRG_K.flash[i] = .6; PRG_K.dirty = true; sfx('confirm', { vol: .6 });
   return true;
 }
 /* small pieces */
@@ -1267,6 +1268,17 @@ function PRG_pageBody(g, h, id, dx, dy, dw, dh, t, o = {}) {
   const kw = Math.max(...SLOT_ACTS.map((a, i) => E.font.width(slotKey(i)) + 4)), aR = Math.floor((dw - 14) / 6) - 2 >= kw ? 1 : 2;
   const thb = PRG_thumb(), bh = UI_bh(Math.max(14, thb)), ah = UI_bh(Math.max(11, thb)), aH = aR * ah + (aR - 1) * 2, beside = bh >= 24, rf = tv ? {} : { font: 'tiny' }, lf0 = UI_tf(), gapR = beside ? 4 : 13 + UI_up(lf0), gd = beside ? 7 : 10, rlh = UI_lh(tv ? 9 : 6, rf), up = UI_up();
   const runes = (S.runes || []).slice(0, 2), open = eff >= 2, descY = Math.max(y3 + UI_lh(11, bf), E.lang.big ? iy + 40 : 0), desc = typeof S.desc === 'function' ? S.desc(Math.max(1, eff), k.rune || null) : S.desc || '';
+  // An unread book has no Learn or Assign button. Its directions come first, even on a phone or with a pad that has no hover. The move and its two runes still fit on the same scrolling page.
+  if (S.art && !base && !MOV.off) {
+    let top = descY; const line = (text, color, small = false) => {
+      const font = small ? UI_tf() : undefined, [x, style] = UI_rtl(dx + 7, dw - 14, font);
+      for (const l of E.font.wrap(text, dw - 14, font)) { if (!o.measure) PRG_txt(g, l, x, top, color, style); top += UI_lh(small && !tv ? 7 : 9, font); }
+    };
+    line(cr.why, GOLD); top += 4; line(desc, '#d8d0ec', dh < 210); top += 4;
+    if (!o.measure) px.rect(g, dx + 6, top, dw - 12, 1, '#4a3a66');
+    for (const ru of runes) { top += 5; line(ru.name, '#ffb070'); line(ru.desc, '#b8b0d0', true); }
+    return top - dy + 9;
+  }
   const room = dy + dh - 10 - gd - aH - bh - gapR - descY, cw = Math.floor((dw - 16) / 2), tw = dw - 14, cardH = n => 14 + up + rlh * n, dlN = UI_lh(9), dlT = UI_lh(7, { font: 'tiny' });
   // (a name too long for its card in the normal font takes the small one, on a second row where it needs one: nmR its
   // rows off a TV, nmX the text's rows they take)

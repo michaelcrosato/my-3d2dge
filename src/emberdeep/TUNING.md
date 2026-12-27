@@ -324,6 +324,7 @@ The world itself: gravity (falling, lobbed shots, loot bounce), how far knocks p
 | **Ember Guard: walking behind it** (Arts you find) | Advanced | 0.5× (0× to 1×) | How fast you walk with the guard up, as a share of your run. |
 | **Ember Guard: bash** (Arts you find) | Simple | 0.9× (0× to 10×) | What the blow out of the guard does, in blows of your weapon. It throws the first before you off its feet. |
 | **Shield Ride: how far** (Arts you find) | Simple | 170 (40 to 600) | How far the shield carries you over stone if nothing stops it (world units; 16 = one tile). On ice, on water and down a gust it goes twice as far. |
+| **Shield Ride: foes on the ice** (Arts you find) | Simple | 5 (0 to 8) | How many foes rise in a line on the ice when somebody first reads the book of Shield Ride. Fewer if somebody stands in the way. 0 leaves the ice clear. |
 | **Shield Ride: bowled over** (Arts you find) | Simple | 1.1× (0× to 10×) | What it does to each monster you ride down, in blows of your weapon. |
 | **Shield Ride: cut in passing** (Arts you find) | Simple | 0.7× (0× to 10×) | What your blade does to whoever stands beside your way, in blows of your weapon. |
 | **Batter: what it does** (Arts you find) | Simple | 2× (0× to 15×) | What a skull, the head of a crystal or a slime does to whoever it meets when you have struck it across the room, in blows of your weapon. |

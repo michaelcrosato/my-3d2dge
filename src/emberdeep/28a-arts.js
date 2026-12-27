@@ -19,7 +19,7 @@ const ART_all = () => Object.values(REG.skills).filter(S => S.art), ART_LIGHT = 
 /** is art id hero h's */
 const ART_knows = (h, id) => !!h && ((!!h.arts && h.arts.includes(id)) || !!(h.skills && h.skills[id] && h.skills[id].rank));
 /** is it told of in his skills panel: it is his, or it lies where he may go: not in a round of 52in1, a world shared over it or versus, where no depth has it (59-opening.js), nor one that waits for its place */
-const ART_found = (h, id) => ART_knows(h, id) || !(REG.skills[id].art.waits || ED.round || ED.net || PTY.vs);
+const ART_found = (h, id) => ART_knows(h, id) || (!REG.skills[id].art.waits && (id === 'charge' ? !ED.round && !ED.net && !PTY.vs : LIE_open()));
 /** hero h has it from now on: in the first slot that is empty, the third before the others. Returns that slot, or -1: it waits in the panel */
 function ART_learn(h, id) {
   if (!h.arts) h.arts = []; if (!h.arts.includes(id)) h.arts.push(id); if (!PRG_base(h, id)) h.skills[id] = { rank: 1 };
@@ -35,7 +35,7 @@ const ART_FLY = { up: .95, home: 1.42 };
 /** where over a hero's head it stands: [its middle on screen] in the canvas r draws on (a top-down view shows the height of a body as if he were seen from lower: MOV_tall) */
 const ART_over = (r, h) => r.w(h.x, h.y, (h.z || 0) + ((h.head || 26) + 15) * MOV_tall(r.view));
 /** does the key of an art he has just read bounce over its slot now (the line of points over the bar gives way to it) */
-const ART_caps = h => !!h.ART_new && h.ART_new.slot >= 0 && h.ART_new.t >= ART_FLY.up && !(h.cds[h.ART_new.id] > 0);
+const ART_caps = h => !!h.ART_new && h.ART_new.slot >= 0 && h.slots[h.ART_new.slot] === h.ART_new.id && h.ART_new.t >= ART_FLY.up && !(h.cds[h.ART_new.id] > 0);
 /** slot i of hero h's skill bar, drawn at (x, y), w wide (60-ui-core.js HUD_vitals; r: his HUD's own frame): has it an art in it that he has not used yet. Its sign flies there from over his head; then a light goes round
  *  the slot, and its key (s; none on a phone, whose new button says it) bounces over it as a cap, like the one over a foe that can be had */
 function ART_sign(g, r, h, i, x, y, w, s) {
@@ -57,7 +57,7 @@ E.addAssets({ set: 'art', format: 1, shapes: { stand: { params: { lit: 1 }, mats
 const ART_READ = { lay: .16, take: .72, all: .96 };   // (seconds: his hand is on the page, the light goes into him, he is through with it)
 function ART_tome(L0, x, y, id, facing = Math.PI / 2) {
   const t = addThing(L0, { kind: 'ART_tome' /* not words */, x, y, r: 6.5, top: 15, solid: true, hittable: false, keep: true, opens: 'art' /* not words */, art: id, facing, read: [], glow: 1, sign: 1, whirl: 0, t: 0, ph: (x * .3 + y * .7) % TAU, mapColor: ART_LIGHT, update(dt) { ART_tomeStep(this, dt); }, draw(r) { ART_drawTome(this, r); } });
-  addUse(L0, { thing: t, r: 12, many: true, fight: true, can: h => !t.hidden && !t.read.includes(TRS_who(h)) && !ART_knows(h, t.art), text: () => TX('art.prompt.read'), verb: () => TX('art.verb.read'), press: h => { ART_read(h, t, t.use); return true; } }); return t;   // (fight: offered in the midst of his own swings too, for whoever keeps the attack down)
+  addUse(L0, { thing: t, r: 12, many: true, fight: true, beforeLoot: true, can: h => !t.hidden && !t.read.includes(TRS_who(h)) && !ART_knows(h, t.art), text: () => TX('art.prompt.read'), verb: () => TX('art.verb.read'), press: h => { ART_read(h, t, t.use); return true; } }); return t;   // (fight: offered in the midst of his own swings too, for whoever keeps the attack down)
 }
 function ART_lies(L0, x, y, id, facing = Math.PI / 2) {
   if (!ED.heroes.length || !ED.heroes.every(h => ART_knows(h, id))) return [ART_tome(L0, x, y, id, facing)];
@@ -82,6 +82,7 @@ function ART_drawTome(t, r) {
       if (S && S.icon && hv > .05) { const s = zm >= 1.7 ? 2 : 1; r.glowDisc(g, x, y2, 12 * zm, ART_LIGHT, .13 * k); px.blend(g, Math.min(1, k * 1.2) * hv, 'normal', () => S.icon(g, Math.round(x - 8 * s), Math.round(y2 - 8 * s), s)); }
     }, { emissive: seen, bias: .06 });
   }
+  if (t.LIE_coals && t.LIE_coals.size) LIE_coal(t, r);
   if (UI_bare()) return; const C = []; for (const h of viewHeroes(r)) { const s = h && useOf(h) === t.use ? EXE_cap(h) : null; if (s !== null) C.push({ h, s, col: ART_LIGHT }); } if (!C.length) return;   // (each player his own key: 23-executions.js, EXE_caps)
   r.overlay(g => { const [x, y] = top(z0 + 42), d = game.reduceMotion ? 0 : Math.round(Math.abs(Math.sin(game.time * 5)) * 2); px.poly(g, [[x - 3, y - 1 - d], [x + 3, y - 1 - d], [x, y + 3 - d]], ART_LIGHT); EXE_caps(g, x, y - 8 - d, C, 'hand' /* not words */); });
 }
