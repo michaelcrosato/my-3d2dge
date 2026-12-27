@@ -9,7 +9,7 @@
  *      GAT_shut(t)                            does it bar the way now
  *    HEAVED (its use, offered in a fight too: it is a way out). A tap: both hands under its lowest bar, up over his head, and he is through under it as it comes down again behind him: .9 s, and whoever is at
  *    his heels is under it. Held, he stands and bears it for whoever comes with him, till his knees give (GAT.hold), and goes last. A roll or a blow that shoves him lets it fall. From either side. No monster can.
- *    One that keeps somebody in (t.stays) he bears till they are out under it (t.borne(h) as he has it up, t.waits(): are they still on their way), and steps back from it; t.line, t.verb: its own words.
+ *    One that keeps somebody in (t.stays, read from the captive on every copy) he bears till they are out under it (t.borne(h) as he has it up, t.waits(): are they still on their way), and steps back from it; t.line, t.verb: its own words.
  *    E hammered does what one press does, at a gate and at a lever: he is through, and not straight back again (GAT_ran).
  *
  * 2. WHAT WORKS ONE FROM ELSEWHERE. Each says where: a groove in the floor runs from it to its gate, and light runs along that as it works (GAT_groove).
@@ -166,7 +166,7 @@ function GAT_heaves(h, t) {
       }
       return true;
     },
-    end() { const d = GAT_side(t, h); if (v > 1.3) t.went = true; if (back && v >= 1) t.stays = false; if (Math.abs(d) < 14) GAT_put(t, h, v > 1.3 && !back ? -s : s); }
+    end() { const d = GAT_side(t, h); if (v > 1.3) t.went = true; if (Math.abs(d) < 14) GAT_put(t, h, v > 1.3 && !back ? -s : s); }
   });
 }
 

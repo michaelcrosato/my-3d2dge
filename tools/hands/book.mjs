@@ -23,11 +23,41 @@ console.log('2. the ring');
   for (const h of [a, b]) { h.inv = 0; } a.x = b.x = q.door[0]; a.y = b.y = q.door[1]; await G.step(200); check(g.to === 1 && !K(G).shut(g), 'nobody left in it: the gate goes up again', [g.to, g.z]); const n = t.n; await G.step(200); check(t.n === n && t.st === 1, 'and it waits', [t.n, t.st]); for (const h of [a, b]) h.inv = 1e9; G.put(a, t.x + 20, t.y, Math.PI); G.put(b, t.x - 22, t.y, 0); await G.step(90); check(K(G).shut(g), 'both back, and it is down', [g.to, g.z]); check(!G.errs().length, 'no error', G.errs()[0]); }
 { const G = await game({ depth: 5, keep: true }), { h, L } = G, q = room(G, 'ring_vault'), t = q && q.ring; check(!!t && q.gates.length >= 1 && q.gates.every(g => g.to === 1 && !K(G).shut(g)), "a boss's hall has it in one of its side vaults", q && q.gates.length); alone(G); h.inv = 1e9; G.hand(h); G.put(h, t.x + 22, t.y, Math.PI); await G.step(4); await tap(G, h, 'interact'); await G.until(() => t.n === 1, 400); check(t.n === 1 && q.gates.every(g => K(G).shut(g)) && t.foes.length > 2 && t.foes.every(m => B(G).inside(q, m)), 'and it shuts, and they come', [t.n, t.foes.length]); check(!L.things.some(k => !k.dead && k.kind === 'vent' && Math.hypot(k.x - t.x, k.y - t.y) < 40) && L.map.floorAt(t.x, t.y) !== 'lava', 'no vent and no lava under its middle', 0); }
 
+// The second player keeps running out as the first strikes, now before the blade lands, now between it and the gate coming down.
+for (const gap of [9, 16]) {
+  const G = await game({ depth: 4, keep: true, heroes: 2, draw: 0 }), [a, b] = G.hs, q = room(G, 'ring'), t = q.ring, g = q.gate; alone(G);
+  for (const h of [a, b]) { h.inv = 1e9; G.hand(h); } G.put(a, t.x + 20, t.y, Math.PI); G.put(b, ...B(G).at(q, 0, gap), 0); await G.step(4); G.push(b, ...g.out); await tap(G, a, 'interact', 1); await G.step(54);
+  check(!B(G).inside(q, b) && t.st === (gap === 9 ? 0 : 1), gap === 9 ? 'one has gone by the strike: it never starts' : 'both at the strike, one gone by the fall of the gate', [t.st, K(G).side(g, b)]);
+  G.push(b, ...g.out.map(x => -x)); await G.step(165); G.push(b, 0, 0); check(B(G).inside(q, b), 'he can run straight back in', [g.shut, K(G).side(g, b)]);
+  if (!t.st) await tap(G, a); await G.until(() => t.n === 1, 300); check(t.n === 1 && g.shut && g.fast, 'both inside again, the gate falls and they come', [t.st, t.n, g.shut]);
+}
+
 console.log('3. somebody in a cell');
 { const G = await game({ depth: 7, keep: true }), { X, ED, h } = G, q = room(G, 'cell'), t = q.who, g = q.gate, heard = []; for (const ev of ['found', 'freed']) X.BUS.on(ev, e => heard.push([ev, e.what || e.why, e.thing === t, (e.by || e.h) === h]), 'global'); alone(G); h.inv = 1e9; G.hand(h);
   G.put(h, ...B(G).at(q, 0, -100), 0); await G.step(60); const home = t.home; G.put(h, ...B(G).at(q, 0, -24), 0); await G.step(200); check(t.seen && !!t.bubble && Math.hypot(t.x - g.x, t.y - g.y) < 20 && Math.hypot(home[0] - t.x, home[1] - t.y) > 6, 'he is seen, called, and they stand at the bars', [t.seen, t.bubble && t.bubble.text, Math.hypot(t.x - g.x, t.y - g.y)]); check(K(G).shut(g) && offered(G, h) === g, 'the gate is his to heave', 0); const gold = h.gold;
   await tap(G, h, 'interact'); let bore = 0; const n = await G.until(() => { if (g.z > 20 && name(h) === 'GAT_heave') bore++; return t.st >= 2; }, 600); check(n > 0 && bore > 20, `a tap: he bears it till they are out, ${(n / 120).toFixed(1)} s`, [n, bore]); await G.until(() => !h.act, 200); await G.step(60); check(K(G).side(g, h) > 8 && K(G).side(g, t) > 8 && K(G).shut(g), 'he has stepped back from it, and it is shut on an empty cell', [K(G).side(g, h), K(G).side(g, t)]);
   check(heard.some(e => e[0] === 'found' && e[1] === 'captive' && e[2] && e[3]) && heard.filter(e => e[0] === 'freed').length === 1 && heard.some(e => e[0] === 'freed' && e[1] === 'friend' && e[2] && e[3]), 'found, and freed, told once, to his name', heard); await G.step(300); check(t.st === 4 && t.hidden && !t.mapColor, 'thanked and gone home', t.st); check(h.gold > gold || ED.drops.length > 0, 'and some coins', [h.gold - gold, ED.drops.length]); G.put(h, ...B(G).at(q, 0, -24), 0); await G.step(4); check(offered(G, h) === g && !g.stays, 'the gate is a gate again', g.stays); check(!G.errs().length, 'no error', G.errs()[0]); }
+{ const G = await game({ depth: 7, keep: true, draw: 0 }), { h } = G, q = room(G, 'cell'), g = q.gate, t = q.who; alone(G); h.inv = 1e9;
+  const ready = async () => { G.put(h, ...B(G).at(q, 0, -24), -Math.PI / 2); await G.step(4); await tap(G, h); }; await ready();
+  const n = await G.until(() => name(h) === 'GAT_heave' && h.act.k === .5, 100); check(n > 0 && !t.st && g.stays, 'the grate is up, one step before they move', [n, t.st, g.stays]);
+  await tap(G, h, 'dodge'); await G.step(200); check(!t.st && g.shut && g.stays, 'a roll just then leaves the rescue to do', [t.st, g.shut, g.stays]);
+  await ready(); await G.step(300); check(t.st >= 2 && !g.stays && K(G).side(g, h) > 0, 'another press frees them and he steps back', [t.st, g.stays, K(G).side(g, h)]); }
 { const G = await game({ depth: 3, keep: true }), { X, ED, h } = G, q = room(G, 'gibbet'), t = q.who, w = q.cage.wind, heard = []; X.BUS.on('freed', e => heard.push([e.thing === t, e.by === h]), 'global'); alone(G); h.inv = 1e9; G.hand(h); check(G.floor(t.x, t.y) === 'pit' && t.z > 10, 'a cage out over the dark, and somebody in it', [G.floor(t.x, t.y), t.z]);
   G.put(h, w.x + Math.cos(w.face) * 14, w.y + Math.sin(w.face) * 14, w.face + Math.PI); await G.step(4); check(offered(G, h) === w, 'the windlass is his', 0); G.hold(h, 'interact'); await G.step(90); const x = q.cage.at; G.hold(h, 'interact', false); await G.step(90); check(x > .3 && q.cage.at < x && t.st === 0, 'let go too soon it swings back out', [x, q.cage.at]); G.hold(h, 'interact'); const n = await G.until(() => t.st >= 1, 500); G.hold(h, 'interact', false); await G.until(() => t.st >= 2, 400); check(n > 0 && t.st === 2 && X.botWalkable(G.L, t.x, t.y) && t.z === 0, 'wound in, they are out on the rock', [n, t.st, t.z]); check(heard.length === 1 && heard[0].every(Boolean), 'freed, by him', heard); check(!G.errs().length, 'no error', G.errs()[0]); void ED; }
+// The name of the reward comes up in the very spot they stand in to say thanks. Catch both actual boxes while it flies.
+for (const view of ['iso', 'side', 'topdown']) {
+  const G = await game({ depth: 4, keep: true, draw: 0, search: '?view=' + view, size: [1280, 720] }), { h, X, ED, E, L } = G, b = B(G), q = b.place(L, 'cell', G.page.window.__edTreasure.way(L), b.rng(5), []);
+  G.put(h, ...b.at(q, 0, -24), -Math.PI / 2); X.UI.cardT = 0; h.inv = 99; alone(G); await G.step(144); await tap(G, h);
+  let speech, labels = 0, over = 0; const box = E.ui.box; E.ui.box = (g, x, y, w, d, o) => { if (o && o.bg === '#f0e8d8') speech = [x, y, w, d]; return box(g, x, y, w, d, o); };
+  await G.step(440, i => { if (i % 4 || q.who.st !== 2) return; speech = null; X.game.advance(0, { draw: true }); if (!speech) return; const [x, y, w, d] = speech;
+    for (const it of ED.drops) if (it.lab) { const [l, t, a, b] = it.lab; labels++; if (l < x + w && x < l + a && y < t + b && t < y + d) over++; }
+  }); E.ui.box = box; check(labels > 0 && !over, view + ': the reward is named clear of their thanks', [labels, over]);
+}
+// At 390 x 844 the touch grid takes the bottom 185 pixels, putting the old line straight across Dan's face from the side.
+for (const off of [false, true]) {
+  const G = await game({ depth: 7, keep: true, draw: 0, size: [390, 844], search: '?character=dan&view=side' + (off ? '&moves=off' : '') }), { h, X } = G, g = X.game, U = X.UI, q = room(G, 'cell');
+  alone(G); await G.until(() => !h.act, 800); if (!off) G.put(h, ...B(G).at(q, 0, -24), -Math.PI / 2); h.bot = null; h.inv = 99; U.cardT = 0; g.input.lastDevice = 'touch'; await G.step(180);
+  Object.assign(U.frame, { b: 185, barB: 52 }); if (off) U.prompt = '{key:interact} Use'; g.advance(0, { draw: true });
+  const head = g.r.w(h.x, h.y, h.head)[1]; check(U.promptShown && (off ? U.overBar === 561 : offered(G, h) === q.gate && U.overBar + 10 < head && U.overBar > U.frame.barB), off ? 'moves off: the old line over the bar' : 'a phone held upright: the prompt clear of his head', [U.prompt, U.overBar, head]);
+}
 done();

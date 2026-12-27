@@ -621,6 +621,8 @@ function lootToGround(d, map) {
 /** the loot filter: 0 shows everything, 1 hides commons, 2 shows rares and better (labels held shows all: Z, Alt, d-pad ←).
  *  I: whose labels key (a hero's player's: heroKeys; null, a bot's seat); not named, the screen's labels: any player's key shows them to everyone (a split's view: viewKeys) */
 const labelShown = (d, I) => d.kind !== 'item' || d.item.rarity >= OPT.labels || (I === undefined ? playerKeys().some(K => K.down('labels')) : !!I && I.down('labels'));
+/** the speech boxes drawn before the loot in this view (55-town-core.js drawNPC). A reward in the air used to put its name across the thanks for letting somebody out */
+const LOT_bubbles = [];
 function drawDrops(r) {
   const labels = [], I = viewKeys(r), waits = !MOV.off && viewHeroes(r).some(h => h && h.act && h.act.clear);   // (waits: while he has somebody in his hands, what falls out of it says its name once it lies there: it stood before the blow that won it)
   for (const d of ED.drops) {
@@ -643,12 +645,12 @@ function drawDrops(r) {
   // name labels above items (overlapping ones stack upward). Tiny, or the normal font on a TV (each label 11 px tall, not 9);
   // none under ?noui in a scene (the beams stay: they are the picture)
   if (!UI_bare()) r.overlay(g => {
-    const placed = [], nf = UI_tf({ outline: false }), lh = nf.font ? 9 : 11, so = nf.font ? 0 : 1;   // (so: the star keeps to the taller line's middle)
+    const placed = LOT_bubbles.splice(0), nf = UI_tf({ outline: false }), lh = nf.font ? 9 : 11, so = nf.font ? 0 : 1;   // (so: the star keeps to the taller line's middle)
     const card = UI.card && UI.cardT > 0 && !UI.modal && !UI.hideHud && !r.viewport ? UI.cardBox : null, over = viewOver(r);   // (the depth's card, where the frame before drew it)
     for (const d of labels) {
       let [x, y] = r.w(d.x, d.y, d.z + 16); const it = d.item, gs = !!(it.affixes && it.affixes.some(a => a.g)), w = E.font.width(it.name, nf) + 6 + (gs ? 6 : 0);   // a star marks greater lines (worth a look deep down)
       x = Math.round(x - w / 2); y = Math.round(y);
-      for (let k = 0; k < 8; k++) { if (placed.some(p => x < p[0] + p[2] && x + w > p[0] && Math.abs(y - p[1]) < lh)) y -= lh; else break; }
+      for (let k = 0; k < 8; k++) { const p = placed.find(p => x < p[0] + p[2] && x + w > p[0] && y + lh > p[1] && y < p[1] + (p[3] || lh)); if (!p) break; y = p[3] ? p[1] - lh - 1 : y - lh; }
       placed.push([x, y, w]); d.lab = [x, y, w, lh];
       const hov = over && UI.mouse.x >= x && UI.mouse.x < x + w && UI.mouse.y >= y && UI.mouse.y < y + lh;
       // under the depth's card a name is faint, so the card's words read (it can still be picked up, and shows whole under the mouse)

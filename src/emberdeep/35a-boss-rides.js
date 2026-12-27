@@ -30,7 +30,7 @@
  *      low, peak(m)   how much of its height it has on its knees (.56), and, for such a body, how high its top is just now: what hangs over it goes by that
  *      burrows    true: it may be spent under the floor, and comes up for it
  * 6. ON THE BOSS: m.BRD_b its balance, BRD_n the wounds of this ride, BRD_x what is off it, BRD_h how much of its fire has come back (each in its record: 98-net.js NET_GIANT); BRD_f the same, eased, each copy's own (BRD_fire). m.BRD is the host's: had (the phase it has been
- *    spent for), still (until when nothing brings it down), up, broke, lost, last, due, from, own (its own end has it).
+ *    spent for), edge (on which step a blow took it to that point), still (until when nothing brings it down), up, broke, lost, last, due, from, own (its own end has it).
  * 7. A SHARED WORLD: the ride is the rider's, and so is when it goes over ('BRD_topples'), what he strikes there ('BRD_hews'), when he hops off ('BRD_hops') and its last blow (an execution, told as any); the wear of its balance, being spent, its lashes, its last and what comes
  *    off it are the host's.
  * 8. A CRAWLER ON HIS BACK (BRD_clings, the act 'clings'). A pounce in so many (TUNE.clingOdds) is for his back: its lane is pink, a hold's colour, and he may be held by HLD_may alone. It bites twice a second, and he has his legs and his blade; a roll crushes it, and gives him that dodge back; the
@@ -62,8 +62,15 @@ const BRD_ACTS = { spent: true, ridden: true, toppled: true, last: true, finishe
 const BRD_busy = m => !!m.act && !!BRD_ACTS[m.act.name];
 /** the life at which boss m's next phase comes, where it is to be spent first; else null */
 const BRD_next = m => { const P0 = m.bossDef.phases, q = P0 && P0[m.phase + 1], B = m.BRD; return !q || !B || B.had > m.phase || BRD_busy(m) || ED.t < B.still || !BRD_on() ? null : Math.floor(q.at * m.maxHp); };
-/** a blow of amt meets it: one that would go past its next phase takes it there and no further, so that the moment comes in a short fight as well */
-const BRD_meets = (m, amt) => { const at = BRD_next(m); return at !== null && m.hp > at && m.hp - amt < at ? Math.max(1, m.hp - at) : amt; };
+/** A blow that would go past its next phase takes it there and no further. Awake, blows together count as one at that edge: the next cannot take it to its last before bossPhase gets a turn.
+ * PTY.step counts steps across levels. No wait while it wakes, nor once it is spent (BRD_next then says null). Even the lightest blow takes 1 (dealDamage). */
+function BRD_meets(m, amt) {
+  const at = BRD_next(m); if (at === null || !(amt > 0)) return amt;
+  if (m.hp <= at) return m.BRD.edge === PTY.step ? 0 : amt;
+  if (m.hp - Math.max(1, amt) > at) return amt;
+  if (!m.dormant && !(m.introT > 0)) m.BRD.edge = PTY.step;
+  return Math.max(1, m.hp - at);
+}
 /** its life is down to its next phase: is it to be spent first? True: the phase waits (35-bosses-core.js bossPhase asks, each step) */
 function BRD_first(m) {
   const B = m.BRD; if (!B) return false; if ((BRD_busy(m) || (m.act && m.act.name === 'hugs')) && BRD_on()) return true;   // (nor does it let go of whom it has in its jaws for that)
@@ -176,7 +183,8 @@ function BRD_atop(Q, at) {
     takes: (hit, amt) => ((hit.tags || []).includes('proj') ? amt * .5 : 0),
     update(dt) {
       this.t += dt; h.inv = Math.max(h.inv, .05); const a = Q.its; if (!a || m.act !== a || me.gone || me.shaken || !ED.foes.includes(m)) { BRD_hops(Q, null); return h.act !== this; }
-      const [r, g] = BRD_parts(a.u), G = BRD_row(m), beast = !m.rig, N = beast ? G.mount.seat(m) : (q => [q.x, q.y, q.z])(E.backOf(m, 'neck' /* not words */)), B = BRD_back(m, .8), e = E.ease.inOut(clamp(g * 1.15, 0, 1)), z = lerp(N[2] - 9, B[2], e) + (beast ? 24 * Math.sin(Math.PI * e) : 0); h.x = lerp(N[0], B[0], e); h.y = lerp(N[1], B[1], e); this.z = h.z = Math.max(0, z); this.face = h.facing = m.facing; this.over = 40;   // (it goes over on its back under him: he goes over it, and comes down on its belly)
+      const [r, g] = BRD_parts(a.u), G = BRD_row(m), beast = !m.rig, N = beast ? G.mount.seat(m) : (q => [q.x, q.y, q.z])(E.backOf(m, 'neck' /* not words */)), B = BRD_back(m, .8), e = E.ease.inOut(clamp(g * 1.15, 0, 1)), hop = beast ? 24 * Math.sin(Math.PI * e) : 0, z = lerp(N[2] - 9, B[2], e) + hop; h.x = lerp(N[0], B[0], e); h.y = lerp(N[1], B[1], e); this.z = h.z = Math.max(0, z); this.face = h.facing = m.facing; this.over = 40;   // (it goes over on its back under him: he goes over it, and comes down on its belly)
+      if (m.build === 'worm') me.eye = g < 1 ? m.hz + hop : 0;   // (the camera follows its head, which rises before the neck, and the leap over it: camUp, 90-scenes.js)
       if (g < 1) { this.rig = g > .1 ? { balance: 1, crouch: g > .55, expr: 'shout' } : { seizing: 'neck', seat: 10.3, astride: true, fights: true, gripLeft: .3, wrench: 1, buck: .5 * r, buckDir: 0, expr: 'shout' }; h.slotQ = null; h.dodgeQ = 0; return true; }
       const I = heroInput(h), basic = h.slotQ && BRD_basic(h, h.slotQ.i), down = SLOT_ACTS.some((q, i) => BRD_basic(h, i) && I.down(q)) || (h.bot && !h.bot.manual); if (!this.landed) { this.landed = true; if (h.rig.kick) h.rig.kick(-4); handsEvent('landed', { h, k: .8 }); st = -.12; }
       if (Q.far) h.slotQ = null; else if (off || h.dodgeQ > 0 || (h.dodges <= 0 && I.pressed('dodge'))) { h.dodgeQ = 0; I.consume('dodge'); BRD_hops(Q, MOV_stick(h)); return h.act !== this; }   // (far: another device's player's own copy says what he does there. His roll as off its back, HLD_asks: with none left too, and the press is spent on this: kept, it was a second one, and cost him it)

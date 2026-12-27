@@ -19,7 +19,7 @@
  *
  * 2. THE STORIES
  *    ring       a chest in chains, as many as TUNE.ringWaves, each to a post with a lamp. The chains are struck, and the gates are down: they come up out of the floor, TUNE.ringSize of them, and one more each time; with each wave a chain parts, and with the last it is his. The prize
- *               stands there all the while. Nobody is shut out of it: it begins only with every standing hero inside. Nobody left standing in it: the gates go up, and it waits till all are back. ring_vault: the same in a boss's side vault
+ *               stands there all the while. Nobody is shut out of it: it begins only with every standing hero inside. One gets out or none left standing: the gates go up, and it waits till all are back. ring_vault: the same in a boss's side vault
  *    cell       somebody behind a grate, who has seen him and waves. He heaves it up and holds it, and out they run: a bow, a few coins, thanks, and a page that takes them home. BUS 'found' { what: 'captive' } and 'freed' { thing, by, why: 'friend' }: `thing` is whoever is let out
  *               (RMB_captive), thing.who a number that says which of them it is (its look goes by that): a part that has them come home listens there
  *    gibbet     the same over the void: a cage on a crane, out over the dark, and a windlass on the rock
@@ -157,12 +157,12 @@ const RMB_RING = { far: 36, rest: .95, first: .75, lid: 104, left: 1.2 };
 function RMB_ring(L0, x, y, q, turn = Math.PI / 2) {
   const n = clamp(Math.round(TUNE.ringWaves), 1, 9), far = q.small ? 30 : RMB_RING.far, posts = Array.from({ length: n }, (_, i) => { const a = -Math.PI / 2 + (i + .5) * TAU / n; return [x + Math.cos(a) * far, y + Math.sin(a) * far * .9]; });
   const t = addThing(L0, { kind: 'RMB_ring' /* not words */, x, y, r: 9, top: 13, solid: true, hittable: true, keep: true, mapColor: '#ffd36a', q, facing: turn, st: 0, n: 0, gone: 0, posts, foes: [], wait: 0, t: 0, lid: 0, lidV: 0, wob: 0, by: null, snap: posts.map(() => 9), lamp: posts.map(() => 0),
-    onHit(hit) { const h = heroOf(hit && hit.src); if (this.st || !h) return; if (RMB_all(this.q)) RMB_ringBegins(this, h); else RMB_ringRattles(this); }, update(dt, L1) { RMB_ringStep(this, dt, L1 || ED.L); }, draw(r) { RMB_drawRing(this, r); } });
+    onHit(hit) { const h = heroOf(hit && hit.src); if (this.st || !h) return; RMB_ringBegins(this, h); }, update(dt, L1) { RMB_ringStep(this, dt, L1 || ED.L); }, draw(r) { RMB_drawRing(this, r); } });
   for (const [a, b] of posts) addThing(L0, { kind: 'RMB_post' /* not words */, x: a, y: b, r: 4, top: 18, solid: true, hittable: false, keep: true, mats: GAT_stone(.04), draw(r) { r.shape('rmb:post', this.x, this.y, 0, { facing: Math.PI / 2, mats: this.mats }); } });
   addUse(L0, { thing: t, r: 12, text: () => TX(RMB_all(q) ? 'chamber.prompt.ring' : 'chamber.prompt.ring.all'), verb: () => TX('chamber.verb.ring'), can: () => !t.st, get press() { return RMB_all(q) ? h => { RMB_strikesOff(h, t); return true; } : undefined; } }); q.ring = t; return t;
 }
 /** does every standing hero stand in room q: nobody is shut out of it, and nobody in it alone while a friend looks on */
-const RMB_all = q => standing().length > 0 && standing().every(h => RMB_in(q, h));
+function RMB_all(q) { let any = false; for (const h of PTY.all || ED.heroes) if (h.alive && !h.dead) { if (!RMB_in(q, h)) return false; any = true; } return any; }   // (on another device only his own hero is in ED.heroes during the step)
 /** his blade on the chains (the use's press): one blow, and it begins */
 function RMB_strikesOff(h, t) {
   const face = angTo(h, t), atk = new E.Attack('overhead', { wind: .12, active: .06, recover: .16 }); let done = false; atk.start();
@@ -171,7 +171,8 @@ function RMB_strikesOff(h, t) {
 const RMB_ringRattles = t => { t.wob = 1; sfxAt('hnd_chain', t); TRS_quiet(() => P.sparks(t.x, t.y, 9, 4, null, { color: '#ffd9a0' })); };
 /** the gates are down, a gong, and every lamp goes out but the first */
 function RMB_ringBegins(t, h) {
-  if (t.st) return; t.st = 1; t.t = 0; t.n = t.gone = 0; t.by = h; t.wob = 1; t.wait = RMB_RING.first; MOV.applied = true; RMB_ringShuts(t); if (ED.net === 'client') return;
+  if (t.st) return; if (!RMB_all(t.q)) return RMB_ringRattles(t);   // (somebody could run out between the press and the strike)
+  t.st = 1; t.t = 0; t.n = t.gone = 0; t.by = h; t.wob = 1; t.wait = RMB_RING.first; MOV.applied = true; RMB_ringShuts(t); if (ED.net === 'client') return;
   for (const g of RMB_gates(t.q)) { g.fast = true; GAT_drops(g, h); } if (h) handsEvent('rang', { h, what: 'gong' /* not words */, n: 0, thing: t });
 }
 const RMB_gates = q => q.gates || (q.gate ? [q.gate] : []);
@@ -196,8 +197,8 @@ function RMB_ringStep(t, dt, L0) {
   t.t += dt; t.wob = Math.max(0, t.wob - dt * 3); for (let i = 0; i < t.snap.length; i++) { t.snap[i] += dt; const on = t.st === 1 && t.n === i + 1 && t.gone === i ? 1 : t.gone > i ? .8 : 0; t.lamp[i] = approach(t.lamp[i], on, dt * 4); }
   const to = t.st === 2 ? RMB_RING.lid : 0; t.lidV += ((to - t.lid) * 190 - t.lidV * 13) * dt; t.lid = clamp(t.lid + t.lidV * dt, 0, 122);
   if (t.st !== 1 || ED.net === 'client') return;
-  if (!standing().some(h => RMB_in(t.q, h))) { t.left = (t.left || 0) + dt; if (t.left > RMB_RING.left) for (const g of RMB_gates(t.q)) if (!g.to) { g.fast = false; GAT_opens(g); } return; }   // (nobody stands in it, whoever fought there has fallen: the gates go up, and all of it waits till everybody is back)
-  if (t.left > RMB_RING.left && !RMB_all(t.q)) return; if (t.left > RMB_RING.left) for (const g of RMB_gates(t.q)) { g.fast = true; GAT_drops(g, t.by); } t.left = 0;
+  if (!RMB_all(t.q)) { t.left = (t.left || 0) + dt; if (t.left > RMB_RING.left || standing().some(h => RMB_in(t.q, h))) for (const g of RMB_gates(t.q)) if (!g.to) { g.fast = false; GAT_opens(g); } return; }   // (even one got out as the gate fell: it goes up, and the next wave waits till everybody is back)
+  if (t.left) for (const g of RMB_gates(t.q)) if (g.to) { g.fast = true; GAT_drops(g, t.by); } t.left = 0;
   for (const m of t.foes) { if (!m.alive || RMB_in(t.q, m) || m.act) { m.RMB_out = 0; continue; } if ((m.RMB_out = (m.RMB_out || 0) + dt) > 1.6) RMB_backIn(t, m); }   // (one that blinked or was thrown out past the gates comes up inside again: he cannot get at it, nor it at him)
   if (t.n > t.gone) { if (!t.foes.every(m => !m.alive && !(m.falling && !m.gone))) return; t.gone++; RMB_ringParts(t, t.gone - 1); t.wait = RMB_RING.rest; if (t.gone >= t.posts.length) t.wait = .7; return; }
   if ((t.wait -= dt) > 0) return;
@@ -266,7 +267,7 @@ def('rooms', 'cell', { rows: ['b...j', '..P..', '.....', ' MM  '],   // (not wor
   put: {
   P: (L0, x, y, q) => { RMB_shape(L0, 'emberdeep:bedroll' /* not words */, x + (q.side === 'W' ? 0 : -18), y + (q.side === 'W' ? -18 : -8), .2, .62); q.who = RMB_captive(L0, x, y, q.side === 'W' ? 0 : Math.PI / 2); return [q.who]; },
   j: (L0, x, y) => { const p = RMB_prop(L0, 'candle' /* not words */, x, y, { size: 1.5 }); addThing(L0, { kind: 'RMB_glow' /* not words */, x, y, r: 3, solid: false, hittable: false, keep: true, draw(r) { if (r.visible(this.x, this.y, 0, 60, 60, 60)) L.add(this.x, this.y, 10, 62 + 3 * Math.sin(game.time * 7 + this.x), .8, { color: '#ffc070' }); } }); return [p]; }   // (a jailer's candle, and light enough to see who sits there)
-}, book: { share: 3, gate: 'shut', like: 'gibbet', after(L0, q) { const t = q.who, g = q.gate; t.bars = [g.x - 11 * g.out[0] - 7 * g.out[1], g.y - 11 * g.out[1] - 7 * g.out[0]]; g.stays = true; g.waits = () => !t.st || t.st > 1; g.borne = h => { const [x, y] = RMB_at(q, 0, -34); t.duck = true; RMB_frees(t, h, [x + (h.x > x ? -9 : 9) * (q.side === 'N' ? 1 : 0), y + (h.y > y ? -9 : 9) * (q.side === 'W' ? 1 : 0)]); }; g.dim = () => t.st < 2 && t.seen; g.line = 'chamber.prompt.cell'; g.verb = 'chamber.verb.cell'; } } });
+}, book: { share: 3, gate: 'shut', like: 'gibbet', after(L0, q) { const t = q.who, g = q.gate; t.bars = [g.x - 11 * g.out[0] - 7 * g.out[1], g.y - 11 * g.out[1] - 7 * g.out[0]]; Object.defineProperty(g, 'stays', { get: () => !t.st }); g.waits = () => !t.st || t.st > 1; g.borne = h => { const [x, y] = RMB_at(q, 0, -34); t.duck = true; RMB_frees(t, h, [x + (h.x > x ? -9 : 9) * (q.side === 'N' ? 1 : 0), y + (h.y > y ? -9 : 9) * (q.side === 'W' ? 1 : 0)]); }; g.dim = () => t.st < 2 && t.seen; g.line = 'chamber.prompt.cell'; g.verb = 'chamber.verb.cell'; } } });
 
 /* ---------- 4. THE VAULT ----------
  * Rock till its door has had what it asks for (48d-gates.js: def('deeds')); then a small chamber, and in it what was worth it */
@@ -614,7 +615,7 @@ netFile({
   makers: { RMB_caskGone: [() => RMB_caskGone, f => { RMB_caskGone = f; }] },
   things: {
     RMB_keep: { still: true }, RMB_post: { still: true }, RMB_glow: { still: true },
-    RMB_ring: { read: t => [t.st, t.n, t.gone], put(t, r) { if (r[0] === 1 && !t.st) { t.st = 1; RMB_ringShuts(t); } t.n = r[1]; while (t.gone < r[2]) { t.gone++; RMB_ringParts(t, t.gone - 1); } if (r[0] === 2 && t.st < 2) RMB_ringYields(t); }, step(t, dt, L0) { RMB_ringStep(t, dt, L0 || ED.L); } },
+    RMB_ring: { read: t => [t.st, t.n, t.gone], put(t, r) { if (!r[0] && t.st === 1) t.st = 0; if (r[0] === 1 && !t.st) { t.st = 1; RMB_ringShuts(t); } t.n = r[1]; while (t.gone < r[2]) { t.gone++; RMB_ringParts(t, t.gone - 1); } if (r[0] === 2 && t.st < 2) RMB_ringYields(t); }, step(t, dt, L0) { RMB_ringStep(t, dt, L0 || ED.L); } },
     RMB_throne: { still: true }, RMB_anvil: { still: true }, RMB_plinth: { still: true },
     RMB_idol: { read: t => [t.st, t.by ? 1 + t.by.pid : 0, Math.round(t.rock.went)], put(t, r) { if (r[1]) t.by = netHero(r[1] - 1); if (r[0] >= 1 && !t.st) { t.st = 1; t.t = 0; RMB_lifted(t); } const b = t.rock, far = r[2] - b.went; if (r[0] >= 2 && Math.abs(far) > 14) { b.went += far; b.x += t.out[0] * far; b.y += t.out[1] * far; } }, step(t, dt, L0) { RMB_idolStep(t, dt, L0 || ED.L); } },
     RMB_cask: { read: t => [t.st], put(t, r) { if (r[0] && !t.st) RMB_caskUp(t, null); }, step(t, dt) { t.update(dt); } },

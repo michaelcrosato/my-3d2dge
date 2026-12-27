@@ -80,6 +80,7 @@ function drawNPC(n, r) {
     if (n.bubble) {   // wrapped to a few short lines, kept on screen, with a tail down to the speaker; it rises into place as it appears
       const B = n.bubble, lines = B.lines && B.tv === tv ? B.lines : (B.tv = tv, B.lines = E.font.wrap(B.text, tv ? 150 : 118, nf)), lh = UI_lh(tv ? 9 : 7, nf), w = Math.max(...lines.map(l => E.font.width(l, nf))) + 8, hh = lines.length * lh + 4;   // (taller rows where the letters are: UI_lh)
       const age = B.max - B.t, pop = age < .12 ? age / .12 : 1, [vx, , vw] = viewBox(r), bx = Math.round(clamp(x - w / 2, vx + 2, vx + vw - w - 2)), by = Math.round(y - 11 - hh + (1 - pop) * 3);
+      if (!MOV.off) LOT_bubbles.push([bx, by, w, hh + 4]);   // (the loot labels drawn next keep off the box and its tail)
       E.ui.box(g, bx, by, w, hh, { bg: '#f0e8d8', border: '#3a2a3a', shadow: false, gradient: false });
       const tx = Math.round(clamp(x, bx + 4, bx + w - 5)); px.poly(g, [[tx - 2, by + hh - 1], [tx + 2, by + hh - 1], [tx, by + hh + 3]], '#3a2a3a'); px.rect(g, tx - 1, by + hh - 1, 2, 2, '#f0e8d8');
       lines.forEach((l, i) => E.font.text(g, l, bx + w / 2, by + 3 + i * lh, '#2a1a2a', nf));

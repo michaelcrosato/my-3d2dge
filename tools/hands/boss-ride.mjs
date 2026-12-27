@@ -59,7 +59,17 @@ console.log('4. what a review found');   // (after the rest, whose dice they wou
   check(coils().length > 3 && n > 400 && swings > 1 && off < 1 && blows.length > 0 && !blows.some(q => q.includes('aoe')), 'the Wyrm\'s coils, which can be struck, go where it goes with him on its neck; and neither its own lashes nor its own fall strike it by them', [coils().length, n, swings, off, blows]); ED.L.things.length = 0; await G.until(() => !h.act && !b.act, 700); }
 { const b = await last('cinderking', B.K.reach + 8); await G.step(110); check(X.party.promptOf(h) === '{key:interact} Execute ' + b.name, 'its name is its own: no article before it', X.party.promptOf(h)); const off = !!h.exeCur && h.exeCur.m === b; G.press(h, 's0'); const t = await G.until(() => act(h) === 'execute', 30); check(off && t >= 0, 'its last blow is his from BRD_K.reach off its side, by the key and by his attack', [off, t, Math.hypot(b.x - h.x, b.y - h.y) - b.r]); await G.until(() => !h.act, 900); }
 
+for (const id of PLANNED) for (const k of [.6, .01]) {
+  const b = await boss(id), edge = Math.floor(b.bossDef.phases[1].at * b.maxHp); b.armor = 0; b.hp = edge + 40;
+  const one = strike(b, k), two = strike(b, .91); await G.step(4);
+  check(one === 40 && !two && b.hp === edge && act(b) === 'spent' && b.phase === 0, `${id}, two blows together (first ${k === .01 ? 'exact' : 'past'}): it is spent before the second can take its life`, [one, two, b.hp, act(b), b.phase]);
+  check(strike(b, .01) > 0 && b.hp < edge, 'and as it kneels it takes a blow', b.hp);
+}
+{ const b = await boss('cinderking', { life: .61 }); b.introT = 2.2; const one = strike(b, .6), two = strike(b, .01); check(one === 40 && two > 0 && b.hp < 2400, 'while it wakes, only the first blow is stopped as ever', [one, two, b.hp]); }
+
 console.log('5. where else');
 { const P = await game({ at: 'proving', draw: 0 }), b = P.X.spawnBoss('cinderking', P.h.x + 40, P.h.y, { level: 5 }); P.ED.boss = b; Object.assign(b, { dormant: false, introT: 0, patT: 99, bosWoke: true, x: P.h.x + 40, y: P.h.y }); b.hp = b.maxHp * .61; P.X.dealDamage(b, { src: P.h, amount: b.maxHp * .2, el: 'phys', kb: 0 }); await P.step(5); check(act(b) === 'spent', 'the Proving Grounds have it, where no level starts', act(b)); }
 { const O = await game({ depth: 5, draw: 0, search: '?moves=off' }), b = O.X.spawnBoss('cinderking', O.h.x + 40, O.h.y, { level: 5 }); O.ED.boss = b; Object.assign(b, { dormant: false, introT: 0, patT: 99 }); b.hp = b.maxHp * .61; O.X.dealDamage(b, { src: O.h, amount: b.maxHp * .2, el: 'phys', kb: 0 }); await O.step(5); check(!b.act && b.phase === 1 && !b.BRD, 'with the moves off there is none of it', [act(b), b.phase]); }
+{ const O = await game({ depth: 1, draw: 0, search: '?moves=off' }), q = O.h; await O.until(() => !q.act, 700); const m = O.foe('husk', q.x + 16, q.y); O.ED.net = 'host'; q.net = true; q.bot = null; O.page.window.__edExe.press(q, { m, kind: 'finish' });
+  check(act(q) === 'execute' && m.exeBy === q && !q.act.x, 'with the moves off the press of a guest still begins the old execution on the host', act(q)); }
 note('done'); done();

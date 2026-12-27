@@ -82,8 +82,8 @@ function lookAfter(h) { game.focus(...lookFor(h)); }
 /** from the side: the line the world is cut open at (the engine's section 13g): under the hero whose view it is, or whoever of a party on one picture stands nearest the eye; where the camera looks at something else (a talk, a scene), there */
 function sideLine(r) { const own = r.viewport ? SPL_heroAt(r.viewport.i) : null, c = (r.viewport || game).cam.ty; let y = -1e9; for (const h of own ? [own] : ED.heroes.length ? ED.heroes : [ED.hero]) if (h && (h.alive || h === own || ED.heroes.length < 2)) y = Math.max(y, h.y); return Math.abs(y - c) < 60 ? y + 1 : c; }
 /** how far hero h lifts the camera that holds him, whichever that is (one hero's, a party's, a split's, a shared world's): it rises with his leaps and flights, not by all of it, and never sinks under the
- *  floor with him. In a fall into a depth it is a little ahead of him (D.eye: 58-way-down.js) */
-function camUp(h) { const D = h.act && h.act.drop; return Math.max(0, (D && D.eye !== undefined ? D.eye : h.z) || 0) * .7; }
+ *  floor with him. In a fall into a depth it is a little ahead of him (D.eye: 58-way-down.js). The Wyrm rears so fast it follows the head ahead of his leap (BRD_atop) */
+function camUp(h) { const a = h.act, D = a && a.drop, z = Math.max(0, (D && D.eye !== undefined ? D.eye : h.z) || 0) * .7; return a && a.BRD && a.BRD.eye > z ? a.BRD.eye : z; }
 /** an item's name for the pick-up prompt, cut to its room (the width of 26 of the font's widest letters, so a name the
  *  26-letter cut it replaces showed whole still does), a '.' where it is cut */
 const PICK_ROOM = 26 * 6 - 1;
@@ -148,7 +148,11 @@ function sideMarks(r) {
 }
 function enterWorld(L0) {
   ED.L = L0; ED.fx.length = 0; ED.drops.length = 0; ED.corpses.length = 0; ED.foes.length = 0; ED.allies.length = 0; ED.boss = null; ED.t = 0;
-  game.cam.bounds = (v, tall) => L0.map.bounds(v, tall); L0.map.cutAt = sideLine; if (!L0.theme && !L0.inside && !L0.map.air) L0.map.air = '#2a2440';   // (the dusk over the town; a depth fades into its own dark, the yard into its day)
+  game.cam.bounds = (v, tall) => {
+    const b = L0.map.bounds(v, tall);
+    if (!MOV.off && v.id === 'side') for (const h of ED.heroes) { const a = h.act && h.act.BRD; if (a && a.eye) { b.y0 += v.p(0, 0, a.eye)[1]; break; } }   // (headroom for the Wyrm's rise: the side view's usual ceiling cuts the rider in half)
+    return b;
+  }; L0.map.cutAt = sideLine; if (!L0.theme && !L0.inside && !L0.map.air) L0.map.air = '#2a2440';   // (the dusk over the town; a depth fades into its own dark, the yard into its day)
   setupGPU(L0.map);
   L.ambient = L0.theme && L0.theme.ambient !== undefined ? L0.theme.ambient : L0.ambient !== undefined ? L0.ambient : .14;
   game.setZoom(OPT.zoom || 1.25);
