@@ -1133,7 +1133,10 @@ function netKitFair(h, d) {
 /* ---------- drawing ---------- */
 /** a hero in a shared world (90-scenes.js worldDraw): this copy's own where a correction still has him gliding from */
 function netDrawHero(h, r) {
-  const o = ED.net === 'client' && h === netOwn() ? NET.offset() : null; if (!o || (!o[0] && !o[1])) return drawHero(h, r);
+  const o = ED.net === 'client' && h === netOwn() ? NET.offset() : null;
+  const dx = o ? o[0] : 0, dy = o ? o[1] : 0, z = h.z || 0;
+  if (h.rig && (h.pid === HUB.me || r.visible(h.x + dx, h.y + dy, z, 60))) HUB.drawn(h.pid, h.x + dx, h.y + dy, z);
+  if (!dx && !dy) return drawHero(h, r);
   const x = h.x, y = h.y; h.x += o[0]; h.y += o[1]; try { drawHero(h, r); } finally { h.x = x; h.y = y; }
 }
 BUS.on('draw', ({ r }) => { if (ED.net === 'client') for (const t of netThings()) if (t.NET_fly && !t.dead) MOV_drawKeg(r, t.x, t.y, Math.max(0, t.NET_z), t.v); });   // (a keg another player threw)

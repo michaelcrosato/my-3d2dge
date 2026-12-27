@@ -157,7 +157,7 @@ const hubCardPlay = () => HUB.mode === 'shared-world' ? String(HUB.play || 'co-o
 /** how to win, as lines (each in capitals, wrapped): the Descent; in moments the round's and the first moment's; in a
  *  shared world its play's, net.goal.<play> (98-net.lines.json: the head's hub:session-goal-<play>, word for word) */
 function hubCardGoal() {
-  if (HUB.mode === 'moments') { const id = String(HUB.moment || ''); return [TX('lineup.goal.moments')].concat(Object.hasOwn(REG.scene, id) && REG.scene[id].moment ? [TX('lineup.goal.first', { goal: momentGoal(id) })] : []); }
+  if (HUB.mode === 'moments') { const id = String(HUB.moment || ''); return [TX('lineup.goal.challenges')].concat(Object.hasOwn(REG.scene, id) && REG.scene[id].moment ? [momentGoal(id)] : []); }
   if (HUB.mode === 'shared-world') { const id = 'net.goal.' + hubCardPlay(); return E.lang.has(id) ? [TX(id)] : []; }
   return [TX('lineup.goal.descent')];
 }

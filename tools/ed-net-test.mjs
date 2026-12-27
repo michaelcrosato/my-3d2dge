@@ -113,6 +113,15 @@ const GROUPS = {
     }));
     check('he moves on the next steps of his own copy', walk.first !== null && walk.first <= 4 && walk.gone > 40, JSON.stringify(walk)); check('and never jumps (at most 3 px a step)', walk.big <= 3 && walk.snaps === 0, JSON.stringify(walk));
     const there = await ed(H, () => { const h = __ed.ED.heroes.find(q => q.net); return [h.x, h.y]; }); check('the host has him where he stopped (within 4 px)', Math.hypot(there[0] - walk.path[1], there[1] - walk.path[2]) < 4, JSON.stringify([there, walk.path]));
+    // The first picture of a shove: he still looks where he stood, away from the place his copy has put him in.
+    const picture = await ed(C, () => {
+      const W = __ed.net.W, h = __ed.ED.heroes[0], got = [];
+      W.moved(4, -3, 0); const [x, y] = W.offset(), want = [h.pid, h.x + x, h.y + y, h.z || 0];
+      AIHub.drawnTo((...p) => { if (p[0] === h.pid) got.push(p); });
+      try { __ed.game.advance(0, { draw: true }); } finally { AIHub.drawnTo(null); }
+      return { got, want, by: Math.hypot(x, y) };
+    });
+    check('the client reports its hero once where it draws him, including the glide', picture.by > 0 && JSON.stringify(picture.got) === JSON.stringify([picture.want]), JSON.stringify(picture));
     await A.done('a walk');
   },
   async 3() {

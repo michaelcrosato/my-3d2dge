@@ -119,6 +119,26 @@ export function minimumSendsForFile(file) {
   return Date.parse(date) <= SENDS.grandfatheredThrough ? 0 : SENDS.least;
 }
 
+/**
+ * The harness's newer checks (lib/hub/README.md, *Test it*): each challenge's score, target and label, a run through
+ * every challenge, a shared world hosted by another seat than 0, what the copies' messages weigh, a result from every
+ * copy in parallel and ghost, and a ghost race or a shared world played by one; and the last moment a build could be
+ * made without them, once the deploy that put them on the protocol page was live. A run started after it read them.
+ * When more such checks join, this moves on to their deploy.
+ */
+export const STRICT = Object.freeze({ grandfatheredThrough: Date.parse('2026-12-26T00:00:00Z') });
+
+/**
+ * Whether the harness holds a page to those checks (`&strict=`): not a build in the hub's games/ from before them,
+ * by its own made date, as minimumSendsForFile reads it. A game on the wall keeps its game nights, and its next build
+ * is held to them.
+ */
+export function strictForFile(file) {
+  const rel = hubPath(file);
+  if (rel === null) return true;
+  return !(Date.parse(records().made[rel] ?? records().arrivals[rel]) <= STRICT.grandfatheredThrough);
+}
+
 /** A page's path in the hub's games/, or null for one outside it. */
 function hubPath(file) {
   const rel = path.relative(hubGames, file).split(path.sep).join('/');
@@ -211,7 +231,7 @@ const NO_VALUE = /^(unknown|none|n\/?a|null|original|-|—|tbd)$/i;
 /** An id as an API writes it (claude-opus-5-5), rather than the model's name. */
 const API_ID = /^[a-z0-9.]+(?:-[a-z0-9.]+)+$/;
 
-/* --- controls: what the Couch draws as keycaps (assets/js/couch/howto.js) -- */
+/* --- controls: what the hub draws as keycaps (assets/js/ui/howto.js) -------- */
 
 const KEY_WORDS = new Set(['wasd', 'arrows', 'space', 'spacebar', 'shift', 'enter', 'return', 'esc', 'escape', 'tab', 'ctrl', 'alt', 'backspace', 'mouse', 'click', 'drag', 'scroll', 'wheel', 'pointer', 'tap', 'swipe', 'touch', 'joystick', 'gamepad', 'gamepads', 'lmb', 'rmb', 'up', 'down', 'left', 'right', 'stick', 'sticks', 'd-pad', 'dpad']);
 const KEY_PHRASES = [/^(left|right) shift$/i, /^right mouse$/i, /^mouse wheel$/i, /^right click$/i, /^left click$/i, /^arrow keys$/i, /^number keys$/i, /^movement pad$/i, /^point and click$/i, /^(left|right) (?:stick|analog|thumbstick)$/i];
@@ -233,7 +253,7 @@ function keyAt(words, i, first) {
   return word === '+' || word === '−' || (first && word === '/');
 }
 
-/** Whether a control opens with keys the Couch draws as keycaps ("WASD or arrows to move" does; "Move with WASD" doesn't). */
+/** Whether a control opens with keys the hub draws as keycaps ("WASD or arrows to move" does; "Move with WASD" doesn't). */
 export function opensWithKeys(control) {
   const words = String(control ?? '').trim().replace(/^or\s+/i, '').match(TOKENS) || [];
   if (/^(hold|the|keys)$/i.test(words[0] ?? '') && keyAt(words, 1, false)) return true;
@@ -693,7 +713,7 @@ export function checkPage(html, { folder = null, parse = true, where = 'the page
     check(controls.length <= LIMITS.controls, () => error(`hub:controls is ${controls.length} characters: at most ${LIMITS.controls}`));
     check(!/<[a-z/!]/i.test(controls), () => error('hub:controls is plain text, without HTML'));
     const plain = controls.split(';').map((c) => c.trim()).filter(Boolean).filter((c) => !opensWithKeys(c.split(',')[0]));
-    if (plain.length) warning(`the Couch shows ${list(plain.slice(0, 3).map(quoted))} as words, not keycaps: start each control with its keys`);
+    if (plain.length) warning(`52in1 shows ${list(plain.slice(0, 3).map(quoted))} as words, not keycaps: start each control with its keys`);
   }
 
   const model = one('hub:model');
@@ -784,8 +804,15 @@ export function checkPage(html, { folder = null, parse = true, where = 'the page
     }
     const twice = ids.find((id, i) => ids.indexOf(id) !== i);
     if (twice) error(`the challenge id ${twice} is given twice: each challenge's id is its own, whatever its kind`);
-    if (playsMoments) check(moments.length >= minimumMoments || others > 0, () => error(`give at least ${minimumMoments} hub:moment tags that read, or a hub:short, hub:medium or hub:long (it has ${moments.length} moments)`));
-    else error('hub:moment, hub:short, hub:medium and hub:long go with moments in hub:multiplayer, the mode that plays them');
+    if (playsMoments) {
+      const enough = check(moments.length >= minimumMoments || others > 0, () => error(`give at least ${minimumMoments} hub:moment tags that read, or a hub:short, hub:medium or hub:long (it has ${moments.length} moments)`));
+      // What reads and is dealt otherwise than its tag says (round.js momentsOf, hasMoments): a moment over 15 seconds, from
+      // before the kinds, is a short challenge, and moments too few for a round never come up. A game with either passes.
+      const slow = moments.filter((m) => m.seconds > MOMENTS.longest);
+      if (slow.length) warning(`hub:moment ${list(slow.map((m) => m.id))}: over ${MOMENTS.longest} seconds, so 52in1 plays ${slow.length === 1 ? 'it as a short challenge' : 'them as short challenges'}. A moment lasts ${MOMENTS.shortest} to ${MOMENTS.longest}; give a longer one as hub:short`);
+      const quick = moments.length - slow.length;
+      if (enough && quick && quick < minimumMoments) warning(`${quick} moment${quick === 1 ? '' : 's'} of ${MOMENTS.longest} seconds or less: 52in1 deals moments only from a game with at least ${minimumMoments}, so ${quick === 1 ? 'it never comes' : 'they never come'} up`);
+    } else error('hub:moment, hub:short, hub:medium and hub:long go with moments in hub:multiplayer, the mode that plays them');
   }
 
   // Sessions: the protocol's tags and client, and what the wall asks of a game friends play together.

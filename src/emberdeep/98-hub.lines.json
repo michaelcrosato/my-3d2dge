@@ -1,5 +1,8 @@
 {
   "lines": {
+    "round.seconds": "Seconds",
+    "round.damage": "Boss damage (%)",
+    "round.approach": "Approach (%)",
     "round.progress": { "one": "Depth {depth} · {count} kill", "other": "Depth {depth} · {count} kills" },
     "round.go": "Go",
     "round.rising": { "one": "Rising in {count}", "other": "Rising in {count}" },
@@ -22,6 +25,9 @@
     "round.failed": "Failed"
   },
   "notes": {
+    "round.seconds": "Time survived in an online challenge.",
+    "round.damage": "Percentage of the boss life removed during an online challenge.",
+    "round.approach": "Best percentage of the initial distance closed on the waystone in an online challenge.",
     "round.progress": "In an online race on 52in1 (several players, each on their own device, racing down the same depths): the line the site's scoreboard shows beside this player while the race runs, how far down they are and how many monsters they have slain. {depth} is a number (which depth: 3), {count} the monsters slain. Very little room.",
     "round.go": "In an online race: shown huge in capitals after the countdown 3, 2, 1, the moment the race starts and the players may move. A starter's order.",
     "round.rising": "In an online race: shown in capitals while the fallen hero lies dead, before he rises again at the depth's entrance by himself; {count} is the seconds left (3, 2, 1).",
@@ -44,6 +50,9 @@
     "round.failed": "In a round of moments: shown in capitals on a band across the screen when this player's moment is lost (their hero fell, or the time ran out before they did what it asked). A one-word verdict, like a referee's call."
   },
   "max": {
+    "round.seconds": 24,
+    "round.damage": 24,
+    "round.approach": 24,
     "round.progress": 24,
     "round.stat.depth": 16,
     "round.stat.kills": 16,

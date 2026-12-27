@@ -35,8 +35,8 @@
 //                     host's but for the second after a blow; no error (every copy draws a frame now and then, on a stand-in
 //                     canvas), no fault, nothing refused, the finish everyone's. First one player's throws over the shoulder
 //                     as the other's copy draws them, every frame.
-//                     At 2 (--quick: that alone, a minute for both), 3, a server at 2, 30 and 144 Hz, the host leaving at 3, twice
-//                     the same. Versus at 4 too, the hub's time running out, another leaving at 3 and at 2;
+//                     At 2 (--quick: that alone, a minute for both), 3, 4, a server at 2, 30 and 144 Hz, the host leaving at 3, twice
+//                     the same. Versus too: the hub's time running out, another leaving at 3 and at 2;
 //                     and at its end the hub's record, the host's table and every client's one and the same
 //   --page ... --show   with any of these: the autopilots play all there is (what hands find in a depth, kegs, ropes: src/emberdeep/93-autopilot.js), and what they did is said
 //   --page ... --census [--secs 10]   every effect, kind of thing, mechanic and ally the world makes at each planned depth and from each monster
@@ -113,7 +113,12 @@ function copyOf(sim, search, toBridge) {
   sb.window = sb; vm.createContext(sb);
   for (const s of [CLIENT, ENGINE, HUB, HUBWORLD, GAME]) s.runInContext(sb);
   c.sb = sb; c.fx = sb.__hubFixture; c.S = c.fx.S;
-  c.deliver = msg => later(() => { for (const fn of c.listeners.slice()) fn({ source: parent, data: msg, origin: 'null' }); }, 0);
+  // The 1.5 client measures how long start waited in this page's queue by Date.now() - posted. Give the page
+  // the bridge's date at post time and let it advance on the same virtual clock as the queue, stalls included.
+  c.deliver = msg => {
+    if (msg.type === 'start' && Number.isFinite(msg.posted)) { const epoch = msg.posted - Math.floor(sim.C.T); vm.runInContext('Date', sb).now = () => epoch + Math.floor(sim.C.T); }
+    return later(() => { for (const fn of c.listeners.slice()) fn({ source: parent, data: msg, origin: 'null' }); }, 0);
+  };
   c.press = (code, ms = 120) => { c.fx.game.input.press(code); later(() => c.fx.game.input.release(code), ms); };
   // its frames: hz with a fifth of jitter, the engine's 50 ms cap on a frame, a stall when one is due (sim.stallAt)
   c.run = (hz, rnd, stallAt) => {
@@ -204,8 +209,7 @@ async function round({ mode, play = null, n, scenario, hz }) {
   hubEnd.onMessage((from, env) => { if (env.k === 'c' && env.r === 1) coord.receive(from, env.m); });
   for (const p of [...players, ...(server ? [{ key: 'server', slot: null, name: 'Server', server: true }] : [])]) {
     const cell = { ...p, end: net.endpoint(p.key), bridge: null, copy: null, sent: 0, received: 0, past: [], progress: [], lines: [], posts: [], gone: false, stalls: [20 + 150 * rnd()] };
-    // (a stall as it boots, over before its welcome is read: a copy stalled when the hub's start reaches it starts its clock
-    // that much late, the client's own way, and its Tracks' lag shows it)
+    // (a stall as it boots, over before its welcome is read)
     cell.end.onMessage((from, env) => cell.bridge && cell.bridge.fromNet(from, env));
     cells.push(cell); mount(cell, step);
   }

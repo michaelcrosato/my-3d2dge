@@ -22,7 +22,7 @@
 //      scars, OPT, the view, the yaw, the zoom, the hidden HUD, the portal home and every storage key, the same after
 //      10 s idle started the loop and a key ended it as before it, and ED.hero the same object
 //   5. the moments (Part F; 52in1's round of moments, ?moment=ID&seed=S&limit=SECONDS, a round played offline): each a
-//      scene at a level, its verb the protocol's, 3 to 60 s, its win one the runner knows (waystone, boss, survive,
+//      scene at a level, its verb the protocol's, 3 to 15 s (the original eleven keep their times), its win one the runner knows (waystone, boss, survive,
 //      blasts:N, and Part G's tosses:N: foes slain by thrown kegs); the head's hub:moment tags
 //      read as 52in1 reads them (vendor/hub/round.js parseMoments) are the specs one for one and in order (id, verb,
 //      seconds), each GOAL its line moment.<id>.goal word for word in English, at least 5, and hub:multiplayer names
@@ -51,12 +51,14 @@ import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import { open } from './page.mjs';
 import { planned } from './ed-page.mjs';
-import { parseMoments, VERBS } from '../vendor/hub/round.js';
+import { parseMoments, resultProblems, MOMENTS as LENGTHS, VERBS } from '../vendor/hub/round.js';
 
 const self = fileURLToPath(import.meta.url), root = join(dirname(self), '..');
 const args = process.argv.slice(2), opt = n => { const i = args.indexOf('--' + n); return i >= 0 ? args[i + 1] : null; };
 const FILE = resolve(root, opt('file') || 'examples/emberdeep.html');
 const STEP = 1 / 120;
+// 52in1 deals the old tags one to a round as short challenges, still with their own clocks. A new moment fits in 15 s.
+const ORIGINAL = { 'powder-vaults': 30, 'sundered-bridges': 30, 'molten-throne': 60, 'brood-warrens': 30, 'rime-deep': 25, 'webbed-lair': 60, 'howling-galleries': 30, 'shuddering-descent': 30, 'keg-toss': 25, 'drowned-aqueduct': 40, 'spire-lines': 35 };
 /** a page of Emberdeep with Math.random seeded (mulberry32, as tools/filmstrip.mjs seeds it), booted */
 async function page(o = {}) {
   const seed = o.seed || 1;   // (Math.random's: the page's own draws, before and after)
@@ -91,6 +93,20 @@ async function momentPage(id, seed, o = {}) {
 /** the layout of a moment's depth as it stands set up: the cells, its foes and its things, not the hero */
 const fnv = s => { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(16); };
 const layoutOf = X => X.hub.fingerprint(false) + ':' + fnv(JSON.stringify((X.ED.L.things || []).filter(t => !t.dead).map(t => [t.kind, t.x | 0, t.y | 0].join(',')).sort()));
+/** A fall after making some headway: what was done still counts after a monster heals or the hero retreats. */
+async function partial({ P, X, c }, bad) {
+  const want = { 'molten-throne': [50, 100], 'sundered-bridges': [50, 100], 'powder-vaults': [4, 6], 'keg-toss': [2, 6], 'brood-warrens': [1, 30] };
+  if (!Object.hasOwn(want, c.id)) return;
+  for (let i = 0; i < 800 && !(X.HUB.now >= .2); i++) await P.step(1, 0);
+  const h = X.ED.hero, exit = X.ED.L.exit, [score, target] = want[c.id];
+  if (c.id === 'molten-throne') { c.boss.hp = .5 * c.boss.maxHp; await P.step(2, 0); c.boss.hp = .9 * c.boss.maxHp; }
+  if (c.id === 'sundered-bridges') { h.x = (exit.x + c.stand.x) / 2; h.y = (exit.y + c.stand.y) / 2; await P.step(2, 0); h.x = c.stand.x; h.y = c.stand.y; }
+  if (c.id === 'powder-vaults') c.blasts = score;
+  if (c.id === 'keg-toss') X.MOV.tossKills = score;
+  if (c.id === 'brood-warrens') await P.step(175, 0);
+  h.hp = 0; h.alive = false; h.dead = true; await P.step(4, 0);
+  const r = X.HUB.outcome; if (!r || r.won !== false || r.score !== score || r.target !== target || resultProblems(r).length) bad(`a fall with ${score} of ${target}: ${JSON.stringify(r)}`);
+}
 if (opt('moment')) {
   const id = opt('moment'), seed = +opt('seed') || 1, how = opt('how') || 'setup', out = { id, seed, how, problems: [] }, bad = s => out.problems.push(s), t0 = Date.now();
   try {
@@ -112,6 +128,7 @@ if (opt('moment')) {
           if (near) bad(near + ' foe(s) within 190 of its stands at the start (a foe sees a hero standing still at 150, and strolls 34 from its post)');
           if (far < 96) bad(`its stands lie within ${Math.round(far)} units of each other (the round's seed hardly moves him)`);
         }
+        if (sd === 1 && rs === 1) await partial(M, bad);
       }
       out.runs = runs;
       if (new Set(runs.map(r => r.layout)).size !== 1) bad('its layout differs with the round\'s seed: ' + runs.map(r => r.layout).join(' '));
@@ -131,6 +148,7 @@ if (opt('moment')) {
       if (id === 'drowned-aqueduct' && o && o.won && !(swum > 2.2)) bad('won with ' + swum.toFixed(1) + ' s afloat: its canals are crossed some other way');   // (three of them, three cells wide)
       if (id === 'spire-lines' && o && o.won && rides < 2) bad('won with ' + rides + ' line(s) ridden: there is another way across');
       if (!o || typeof o.won !== 'boolean') bad('no result with won: ' + JSON.stringify(o));
+      if (o) for (const p of resultProblems(o)) bad('challenge result: ' + p);
       if (full && M.results.filter(r => r[1]).length !== 1) bad('results sent: ' + JSON.stringify(M.results));
       if (o && !(o.time >= 0 && o.time <= secs * 1000 + 50)) bad('its time ' + o.time + ' ms is not within its ' + secs + ' s');
       if (M.P.errs().length) bad('errors: ' + M.P.errs().slice(0, 3).join(' | '));
@@ -268,7 +286,7 @@ if (opt('one')) {
     if (S.clip && !['fight', 'exit', 'path'].includes(S.clip.plan)) bad1.push(id + ': plan ' + S.clip.plan);
     if (S.moment && S.at !== 'level') bad1.push(id + ': a moment not at a level');
     const M = S.moment;
-    if (M && (!VERBS.includes(M.verb) || !(Number.isInteger(M.secs) && M.secs >= 3 && M.secs <= 60) || !/^(waystone|boss|survive|blasts:\d+|tosses:\d+)$/.test(M.win) || (M.verb === 'survive') !== (M.win === 'survive'))) bad1.push(id + ': a moment ' + JSON.stringify([M.verb, M.secs, M.win]));
+    if (M && (!VERBS.includes(M.verb) || !(Number.isInteger(M.secs) && M.secs >= LENGTHS.shortest && (Object.hasOwn(ORIGINAL, id) ? M.secs === ORIGINAL[id] : M.secs <= LENGTHS.longest)) || !/^(waystone|boss|survive|blasts:\d+|tosses:\d+)$/.test(M.win) || (M.verb === 'survive') !== (M.win === 'survive'))) bad1.push(id + ': a moment ' + JSON.stringify([M.verb, M.secs, M.win]));
   }
   const A = P.W.attract, order = ids.filter(id => REG.scene[id].clip);
   check(!bad1.length, 'the specs: ' + ids.length + ' scenes, ids, places, depths and lengths', bad1.join('; '));

@@ -377,6 +377,13 @@ async function ghosts() {
   await until(() => ed(fa, () => __ed.HUB.now > .3), 8000);
   const g0 = await until(() => ed(fa, () => { const g = __ed.hub.ghosts(); return g.length === 1 && Object.assign({}, g[0], { gh: undefined, own: __ed.ED.hero.rig.constructor.name, depth: __ed.ED.depth }); }), 3000);
   check('A draws B\'s hero as a ghost on depth 1, his own body, named and coloured as the hub says', !!g0 && g0.id === 1 && g0.character === 'wanderer' && g0.body === g0.own && g0.name === 'Blue Otter' && g0.a === '1' && g0.fade === 1, JSON.stringify(g0));
+  const drawn = await Promise.all([fa, fb].map(f => ed(f, () => {
+    const got = [], h = __ed.ED.hero; AIHub.drawnTo((...a) => got.push(a));
+    try { __ed.game.advance(0, { draw: true }); } finally { AIHub.drawnTo(null); }
+    const g = __ed.hub.ghosts()[0];
+    return { got, want: [[__ed.HUB.me, h.x, h.y, h.z || 0], g && [g.id, g.x, g.y, g.z || 0]] };
+  })));
+  check('the harness hears each copy\'s own place and its ghost\'s, once apiece in world coordinates', drawn.every(({ got, want }) => JSON.stringify(got) === JSON.stringify(want)), JSON.stringify(drawn));
   // B walks (each way in turn, so a wall stops him for part of it at most); A records where its ghost of him is drawn,
   // frame by frame, in pixels of the game's picture (world units at the view's zoom: A's camera may drift as it settles)
   // (steadily: from .45 s of his own steps after each key goes down, his turn done, to its key's release or a wall; a turn
@@ -458,7 +465,7 @@ async function ghosts() {
   const sends = await A.tab.evaluate(() => host.cells[1].posts.filter(m => m.type === 'send').map(m => ({ at: m.at, size: JSON.stringify(m.data && m.data.d).length, swing: !!(m.data && m.data.d && m.data.d.m !== undefined) })));
   const last = sends.filter(m => m.at >= sends.at(-1).at - 3000), rate = (last.length - 1) / ((last.at(-1).at - last[0].at) / 1000), big = Math.max(...sends.map(m => m.size)), mean = sends.reduce((a, m) => a + m.size, 0) / sends.length;
   const sw = sends.filter(m => m.swing), swBig = Math.max(0, ...sw.map(m => m.size)), walkBig = Math.max(0, ...sends.filter(m => !m.swing).map(m => m.size));
-  check('B sends its hero about 30 times a second, each frame compact, mid-swing too (at most 600 B: well under the hub\'s 16 KB and a packet\'s 1,200 B)', rate >= 27 && rate <= 33 && sw.length >= 5 && big <= 600 && mean <= 200,
+  check('B sends its hero about 30 times a second, each frame compact, mid-swing too (at most 600 B: well under the hub\'s 16 KB and a packet\'s 1,100 B)', rate >= 27 && rate <= 33 && sw.length >= 5 && big <= 600 && mean <= 200,
     `${rate.toFixed(1)} a second, ${mean.toFixed(0)} B on average, ${big} B at most; ${sw.length} frames mid-swing, the largest ${swBig} B (the others at most ${walkBig} B)`);
   // a frame B's body cannot take (another build's, or a page someone changed: here A's Humanoid throws on a field of it)
   // hides that ghost for a moment and never stops A's world; frames it can take bring the ghost back
@@ -596,7 +603,7 @@ async function moments() {
   check('the scripted hub readies both copies of the first moment', A.ready);
   const frames = async () => Promise.all((await A.tab.$$('iframe')).map(h => h.contentFrame()));
   const shot = (f, name) => A.tab.screenshot({ path: join(root, `check-output/${name}.png`) }).catch(() => {});   // (the hub's page: both copies side by side)
-  const results = i => A.tab.evaluate(i => host.cells[i].posts.filter(m => m.type === 'result').map(m => ({ won: m.won, time: m.time })), i);
+  const results = i => A.tab.evaluate(i => host.cells[i].posts.filter(m => m.type === 'result').map(m => ({ won: m.won, time: m.time, score: m.score, target: m.target, label: m.label })), i);
   const state = f => ed(f, () => { const c = __ed.ED.staged, h = __ed.ED.hero, R = __ed.ED.round; return { scene: __ed.game.sceneName, id: c && c.id, moment: c && c.moment, fp: c && c.fp, stand: !!(c && c.stands && c.stands.some(q => Math.abs(q.x - h.x) < .5 && Math.abs(q.y - h.y) < .5)), level: h.level, character: h.character, foes: __ed.ED.foes.length, boss: !!__ed.ED.boss, phase: __ed.HUB.phase, now: __ed.HUB.now, round: R && { moment: R.moment, done: R.done, won: R.won, at: R.at }, x: h.x, y: h.y, dead: h.dead, errs: window.__errs.slice() }; });
   // the Cinder King: the same set-up on both copies, readied with no key; the card and the 3-2-1 hold him
   let [fa, fb] = await frames(); let a = await state(fa), b = await state(fb);
@@ -630,6 +637,8 @@ async function moments() {
   await shot(fb, 'ed-moment-done');
   const rb = await results(1);
   check('B slays the King: one result, won true', rb.length === 1 && rb[0].won === true && rb[0].time > 0, JSON.stringify(rb));
+  check('the spent life of the boss is scored on both copies, the last point only for its death',
+    ra[0]?.target === 100 && ra[0]?.score >= 0 && ra[0].score < 100 && rb[0]?.score === 100 && rb[0]?.target === 100 && !!rb[0].label && ra[0].label === rb[0].label, JSON.stringify({ ra, rb }));
   // the brood: loaded afresh, welcomed with its id; time-up with him standing clears a moment to survive
   await until(async () => { const f = await frames(); const s = await ed(f[0], () => __ed.ED.round && __ed.ED.round.moment).catch(() => null); return s === 'brood-warrens'; }, 20000, 200);
   [fa, fb] = await frames();
@@ -641,8 +650,9 @@ async function moments() {
   await A.tab.evaluate(() => host.timeUpMoment());
   await until(() => A.tab.evaluate(n => host.cells.every((c, i) => c.posts.filter(m => m.type === 'result').length > n[i]), p0), 10000, 20);
   await shot(fa, 'ed-moment-survived');
-  const rs = await A.tab.evaluate(n => host.cells.map((c, i) => c.posts.filter(m => m.type === 'result').slice(n[i]).map(m => m.won)), p0);
-  check('time-up: a moment to survive is cleared by a hero who stands (one result each, won true)', rs.every(r => r.length === 1 && r[0] === true), JSON.stringify(rs));
+  const rs = (await Promise.all(p0.map((_, i) => results(i)))).map((a, i) => a.slice(p0[i]));
+  check('time-up: a moment to survive is cleared by a hero who stands (one result each, won true)', rs.every(r => r.length === 1 && r[0].won === true), JSON.stringify(rs));
+  check('when the hub calls time early, both scores count the seconds actually survived against the full goal', rs.every(([r]) => r?.target === 30 && r.label && r.label === rs[0][0].label && r.score >= 0 && Math.abs(r.score - r.time / 1000) <= 1), JSON.stringify(rs));
   // the Sundered Bridges: A takes the waystone, B is still on his way at time-up (failed); once done a dodge is dropped
   await until(async () => { const f = await frames(); const s = await ed(f[0], () => __ed.ED.round && __ed.ED.round.moment).catch(() => null); return s === 'sundered-bridges'; }, 20000, 200);
   [fa, fb] = await frames();
@@ -715,7 +725,7 @@ async function card() {
   // how to win: each of the card's goal lines is its head tag, word for word, where the head has the tag (the card and the wall never drift)
   const linesOf = f => JSON.parse(readFileSync(join(root, 'src/emberdeep/' + f), 'utf8')).lines, LN = Object.assign(linesOf('98-hub-card.lines.json'), linesOf('98-net.lines.json')), HEAD = readFileSync(join(root, 'examples/emberdeep.html'), 'utf8').slice(0, 600000);
   const tag = k => (new RegExp('<meta name="' + k + '" content="([^"]*)">').exec(HEAD) || [])[1], plays = [...new Set((tag('hub:multiplayer') || '').split(',').map(m => (/^\s*shared-world ([a-z-]+)/.exec(m) || [])[1]).filter(Boolean))];
-  const goals = [['lineup.goal.descent', 'hub:session-goal'], ['lineup.goal.moments', 'hub:session-goal-moments'], ...plays.map(w => ['net.goal.' + w.replace(/-/g, '_'), 'hub:session-goal-' + w])];
+  const goals = [['lineup.goal.descent', 'hub:session-goal'], ['lineup.goal.challenges', 'hub:session-goal-moments'], ...plays.map(w => ['net.goal.' + w.replace(/-/g, '_'), 'hub:session-goal-' + w])];
   check(`the card's goal lines are the head's tags word for word (${goals.map(g => g[1]).join(', ')}), and it names each way a shared world is played`, plays.length >= 1 && goals.every(([id, k]) => LN[id] && LN[id] === tag(k)) && plays.every(w => LN['lineup.mode.' + w.replace(/-/g, '_')]), JSON.stringify(goals.map(([id, k]) => [id, LN[id], tag(k)])));
   const A = await host(13, 2, PAGE, 'parallel', { init: padStub }), [f0, f1] = A.frames;
   check('the scripted hub readies both copies (the hello says card: true)', A.ready && (await A.tab.evaluate(() => host.round.seats().every(s => s.caps && s.caps.card === true))));

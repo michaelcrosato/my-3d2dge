@@ -1366,6 +1366,10 @@ async function hubs() {
     const cyc = {}; cyc.self = cyc; SM.result({ won: 1, stats: cyc, awards: [{ title: 'Quick', detail: 'under 2 s' }] }); const mr = M.sent('result')[0] || {};
     check(name('a moment\'s result: won made true, the time filled in (ms of play), a field that is not JSON left out, no client warning'), mr.won === true && Number.isFinite(mr.time) && Math.abs(mr.time - 1500) < 60 && !('stats' in mr) && mr.awards.length === 1 && !M.warned().length, JSON.stringify(mr));
     done(M);
+    const A = hubPage(), ag = hubGame(A), SA = A.E.Hub.join({ game: ag }); A.welcome({ mode: 'moments', moment: 'collect' }); SA.ready(); A.hub('start', { in: 3000 }); await A.play(ag, 60, 4);
+    SA.result({ score: 12, target: 10, label: 'gems' }); const ar = A.sent('result')[0] || {};
+    check(name('a Most challenge reports a score, target and label with no won'), ar.score === 12 && ar.target === 10 && ar.label === 'gems' && !('won' in ar), JSON.stringify(ar));
+    done(A);
   }
   // 10. finish: a non-host refused with no post and no warning; the host refused in the 3-2-1; standings made whole
   {
@@ -1438,7 +1442,7 @@ async function hubs() {
       done(P);
     }
   }
-  // 14. sizes and one-offs: one over 16 KB refused here (no client warning); an unreliable frame over 1,200 B warns once;
+  // 14. sizes and one-offs: one over 16 KB refused here (no client warning); an unreliable frame over 1,100 B warns once;
   // a ghost's one-off rides in a frame (the rate unchanged) and arrives as its data alone; a shared world's goes at once
   // within its reserve, then waits in order
   {
@@ -1453,7 +1457,8 @@ async function hubs() {
     await R.play(rg, 60, .1);
     check(name('a ghost\'s one-offs ride in frames (reliable then; the rate unchanged), addressed ones only to their player, the data alone; 16,385 B refused here, quietly'), !huge && one && all && Math.abs(b - a - 30) <= 1 && rode.length >= 1 && rode.every(m => m.reliable) && JSON.stringify(got) === '[[{"hi":"there"},0],[[1,2,3],0]]' && !P.warned().length,
       JSON.stringify({ huge, one, all, perS: b - a, rode: rode.length, got }));
-    check(name('an unreliable frame over 1,200 B warns once (it travels as several packets)'), packets === 1, String(packets));
+    const loose = P.sent('send').filter(m => !m.reliable);
+    check(name('a state over one packet warns once and goes as a beat, every unreliable frame within 1,100 B'), packets === 1 && loose.every(m => JSON.stringify(m.data).length <= 1100) && loose.some(m => !('d' in m.data)), String(packets));
     // the ride within 16 KB: two one-offs of 9 KB in one tick go in two frames running, eight of 2.1 KB in two (seven,
     // then one), each with its state, none over maxBytes, the rate held; a state that takes more than b.bytes leaves it lets
     // a 9 KB one-off through in a beat; everything arrives, in order, and the client never speaks
@@ -1482,6 +1487,8 @@ async function hubs() {
     const order = all2.map(m => m.data.d.i), frames = W.sent('send').filter(m => m.data.h === 's' && m.to === 0).length;
     check(name('a shared world\'s one-offs: at once while the bucket keeps the next second of frames, then in order (64 wait at most); its frames go to the host'), at > 50 && at < 100 && yes === at + 64 && no === 160 - yes && all2.length === yes && order.every((v, i) => v === i) && !SW.stats.refused && frames > 150 && !W.warned().length,
       JSON.stringify({ at, yes, no, sent: all2.length, refused: SW.stats.refused, frames }));
+    const looseOne = { reliable: false }, edge = 'é'.repeat(530) + '界😀', fits = SW.send(edge, looseOne), over = SW.send(edge + 'é'.repeat(10), looseOne);
+    check(name('a shared world\'s unreliable one-off must fit in a packet as UTF-8 with its envelope, the same data goes reliably'), fits && !over && SW.send(edge + 'é'.repeat(10)) && W.E.Hub.bytes(edge) === Buffer.byteLength(edge), JSON.stringify({ fits, over }));
     [P, R, W].forEach(done);
   }
   // 15. Track: exact at frame times, the midpoint, angles the short way, an area change holds the older frame, frames out
@@ -1507,6 +1514,11 @@ async function hubs() {
     const ok4 = d.every(x => x > -1e-9 && x < step * 3.01) && d.filter(x => x < step * .5).length < 12;
     const s = new E2.Hub.Track(); for (let i = 0; i < 10; i++) s.push(i / 10, { x: i }, i / 10 + .1); const before = s.view(1.2).x; s.push(1, { x: 500 }, 1.1); s.push(1.1, { x: 501 }, 1.2); const after = s.view(1.25).x;
     check(name('Track: frame times, midpoints and angles; an area change held; out of order slotted, a repeat dropped; carried on along vel or the last motion for ahead, then held; lag the 90th percentile'), ok1 && ok2 && ok3, JSON.stringify({ ok1, ok2, ok3, lag: L.lag }));
+    // A burst of late frames while a busy page paints a new place. Keep measuring the whole delay, but use the
+    // track's own carry past the newest before holding all motion that far back.
+    const J = new E2.Hub.Track(); for (let i = 0; i < 60; i++) J.push(i / 30, { x: i * 2, vx: 60 }, i / 30 + (i < 51 ? .18 : .46));
+    const xj = J.view(2.5).x;
+    check(name('Track: a short backlog counts towards lag without delaying the picture by the whole backlog'), Math.abs(J.lag - .46) < 1e-8 && xj > 2.1 * 60 && xj <= 118 + .2 * 60, JSON.stringify({ lag: J.lag, x: xj }));
     check(name('Track.view: a dot drawn at 60 Hz never steps back or past three frames\' travel when its frames stop for .45 s and come again; a jump past snap is not eased'), ok4 && before < 20 && after > 400, JSON.stringify({ min: Math.min(...d), max: Math.max(...d), slow: d.filter(x => x < step * .5).length, before, after }));
     done(P);
   }
@@ -1860,6 +1872,28 @@ async function hubWorldPages() {
     return c;
   };
   const sends = (c, h) => c.P.sent('send').filter(m => !h || m.data.h === h), lines = [];
+  // A packet from its opening brace: the stamp and serial change width. Then a world where each player moves every
+  // frame and a record fits alone but never behind them all. It must get its turn, as must the player it displaced.
+  {
+    const P = hubPage({ modules: ['hub-world'] }), game = hubGame(P), dots = [0, 1, 2, 3].map(id => ({ id })), big = [{ id: 'a"b' }, { id: 'c' }];
+    let n = 0;
+    const S = P.E.Hub.join({ game, modes: 'shared-world', world: b => { n = b.n; return n <= 110 ? 'o'.repeat(b.bytes - 2) : W.world(b); } });
+    const W = P.E.HubWorld.join(S, { game, kinds: {
+      dot: { list: () => dots, id: d => d.id, first: true, pack: d => ({ x: n + d.id, pad: 'o'.repeat(n <= 180 ? 215 : 285) }) },
+      'large"row': { list: () => big, id: d => d.id, pack: () => n <= 180 ? [n, 'é'.repeat(150)] : null }
+    } });
+    P.welcome({ mode: 'shared-world', n: 4 }); S.ready(); P.hub('start', { in: 3000 }); await P.play(game, 60, 9);
+    const F = P.sent('send').filter(m => !m.reliable).map(m => m.data), size = f => Buffer.byteLength(J(f)), full = F.slice(0, 110), world = F.slice(110, 180), crowd = F.slice(180);
+    const each = (name, id) => world.filter(f => f.d && f.d.r[name]?.some(r => (Array.isArray(r) ? r[0] : r.i) === id)).length;
+    const heroes = dots.map(d => each('dot', d.id)), others = big.map(d => each('large"row', d.id));
+    check(name('1,100 B of JSON including the envelope, through the countdown and frame 100'), full.length === 110 && full.every(f => size(f) === 1100) && !S.stats.refused, J({ frames: full.length, sizes: [...new Set(full.map(size))] }));
+    check(name('an overdue record gets a turn in a full packet, and every moving player keeps getting turns'), world.length >= 60 && world.every(f => f.d && size(f) <= 1100) && Math.min(...heroes) > world.length * .7 && Math.min(...others) >= 5 && W.stats.wait < .45, J({ frames: world.length, heroes, others, most: Math.max(...world.map(size)), wait: W.stats.wait }));
+    const turns = dots.map(d => crowd.filter(f => f.d?.r.dot?.some(p => p.i === d.id)).length);
+    check(name('four players with room for only three in each packet: equal turns, every player at least every other frame'), crowd.length >= 85 && Math.max(...turns) - Math.min(...turns) <= 1 && crowd.every((f, i) => f.d?.r.dot?.length === 3 && size(f) <= 1100 && (!i || new Set([...f.d.r.dot, ...crowd[i - 1].d.r.dot].map(r => r.i)).size === 4)), J(turns));
+    const before = W.stats.records;
+    check(name('no world sent or record spent when the budget cannot hold even the header'), [0, 1, 10].every(bytes => W.world({ bytes, t: S.now + 1 }) === null) && W.stats.records === before, String(W.stats.records));
+    lines.push(...P.warned());
+  }
   // a host whose tab is hidden: no frame runs a step; its world goes on from a timer, and from the others' frames as often
   // as they come; its frames keep going out, and a tab shown again goes on as before
   {

@@ -22,10 +22,15 @@ protocol's are milliseconds).
   -Infinity before start); S.playing.
 - S.ready() once, no key (before the welcome it waits). S.answer('ready' | 'more') on the game's own card (never on a
   server).
-- S.result({ time | score, won, stats, awards }) once (moments: time defaults to now; a time of 0 or less is no time);
+- S.result({ time | score, won, stats, awards }) once (moments: score, target and label, leave won out for Most,
+  time defaults to now; a time of 0 or less is no time).
   S.finish({ standings, scores, won, ... }) the host's, once play has begun (standings made whole). Both -> bool. On
   time-up the game's handlers run, then final() goes if nothing did.
-- S.send(data, { to, reliable }) -> bool, ghost and shared world: within the hub's limits, else false.
+- S.send(data, { to, reliable }) -> bool, ghost and shared world: within the hub's limits, else false. A state or world
+  gets b.bytes of JSON (E.Hub.bytes(JSON.stringify(data))), the space in one packet of 1,100 bytes after its stamp and
+  number. A state that takes more goes as a beat. Reliable one-offs still have the hub's 16 KB.
+- S.drawn(id, x, y, z) in ghost and shared world: call each frame for each player drawn, this copy's own too, where
+  the game draws them in the world (z optional). Only the harness listens.
 - S.others(area) -> [{ id, name, color, s, age }]: the other players' frames as drawn now, a little behind their
   arrival, in area; S.track(id): a player's E.Hub.Track. S.on(event, fn) -> off: card, start, play, message, frame,
   leave, time-up, end (kept until a handler attaches). S.rng(label) is AIHub.rng(label); E.Hub.rng(label, seed) the
@@ -60,15 +65,22 @@ if (!E) throw new Error('my-3D2dge module HUB: load engine/my-3d2dge.js first');
 const ROOT = typeof window !== 'undefined' ? window : globalThis;
 const MODES = ['parallel', 'ghost', 'moments', 'shared-world'], ALIAS = { race: 'ghost', 'co-op': 'shared-world', versus: 'shared-world' };
 const modeOf = w => { w = String(w == null ? '' : w).trim().toLowerCase(); return MODES.includes(w) ? w : ALIAS[w] || null; };   // (round.js's modeOf)
-// the limits a send keeps to: the welcome's (a hub from client 1.3.0 on sends them), else what client 1.4.0 itself keeps
+// the limits a send keeps to: the welcome's (a hub from client 1.3.0 on sends them), else what client 1.5.0 itself keeps
 // to before one does (20 a second, bursts of 40, 16 KB) and the bytes the hub's bridge holds a copy to
 const LIMITS = { maxBytes: 16384, ratePerS: 20, burst: 40, bytesPerS: 327680, byteBurst: 655360 };
 const EVENTS = ['card', 'start', 'play', 'message', 'frame', 'leave', 'time-up', 'end'];
 const READY_KEYS = ['Enter', 'NumpadEnter', 'Pad0'], MORE_KEYS = ['Pad3'];   // the card's answers: Enter or Cross, Triangle
 const COLORS = ['#e8443a', '#3b82f6', '#22c55e', '#f5b700'];   // the hub's seat colours (a local round's)
-const SILENT = 3, EASE = .1, PACKET = 1200, LABEL = 24, ONE_OFFS = 64, RIDE = 8;
+const SILENT = 3, EASE = .1, PACKET = 1100, LABEL = 24, ONE_OFFS = 64, RIDE = 8;
 const finite = v => typeof v === 'number' && isFinite(v);
 const text = v => { try { return JSON.stringify(v); } catch (e) { return undefined; } };   // a message's size is its JSON's length, as the client and the hub measure it
+/** the number of UTF-8 bytes in JSON text, for a frame's b.bytes. Most records are ASCII. A pair of surrogates takes
+ *  four bytes, two beyond their length here, as does one character of three bytes */
+const bytes = s => {
+  let n = s.length;
+  if (/[^\x00-\x7f]/.test(s)) for (const c of s) { const u = c.codePointAt(0); if (u >= 128) n += u < 2048 ? 1 : 2; }
+  return n;
+};
 const plain = v => { const t = text(v); return t === undefined ? undefined : JSON.parse(t); };
 // FNV-1a over a label's UTF-16 units, as the client's rng(label) hashes it
 const fnv1a = s => { let h = 2166136261; s = String(s === undefined ? '' : s); for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
@@ -117,9 +129,9 @@ class Track {
    *  ['vx', 'vy']: the fields carried on past the newest */
   constructor(o = {}) {
     /** o: its options; frames: { t, s, n, at } oldest first; lag: the 90th percentile of the last 60 frames' lateness
-     *  (s); last: the newest frame; heard: the hub time the latest arrived */
+     *  (s); viewLag: the share a picture waits for (view); last: the newest frame; heard: the hub time the latest arrived */
     this.o = Object.assign({ delay: .1, ahead: .2, keep: 1, angles: [], area: null, snap: 64, pos: ['x', 'y', 'z'], vel: ['vx', 'vy'] }, o);
-    this.frames = []; this.lag = 0; this.last = null; this.heard = -Infinity; this._lags = []; this._v = null;
+    this.frames = []; this.lag = this.viewLag = 0; this.last = null; this.heard = -Infinity; this._lags = []; this._v = null;
   }
   /** a frame stamped t (hub seconds) that arrived at `at`, numbered n: out-of-order frames slot in, a duplicate t is
    *  dropped, frames older than keep behind the newest are forgotten; false when dropped */
@@ -134,6 +146,10 @@ class Track {
     this.last = F[F.length - 1]; if (at > this.heard) this.heard = at;
     const L = this._lags; L.push(at - t); if (L.length > 60) L.shift();
     const q = L.slice().sort((a, b) => a - b); this.lag = q[Math.min(q.length - 1, Math.max(0, Math.ceil(q.length * .9) - 1))];
+    // A burst of late messages (a page busy painting a new place) can hold the 90th percentile high for two
+    // seconds. Beyond .2 s, draw behind the quick ones (5th percentile) plus one frame if sooner. Never borrow
+    // more than the track can carry past its newest frame. A host still has the full lag for steady input.
+    this.viewLag = Math.min(this.lag, Math.max(.2, q[Math.floor(q.length * .05)] + 1 / 30, this.lag - this.o.ahead));
     return F[0].t <= t;
   }
   /** the frames read at t: numbers lerped (angles the short way), every other field from the older frame; never across
@@ -162,12 +178,12 @@ class Track {
     const F = this.frames, z = F[F.length - 1], y = F.length > 1 ? F[F.length - 2] : null, K = this.o.area, V = this.o.vel;
     return this.o.pos.map((p, i) => finite(s[V[i]]) ? s[V[i]] : y && z.t > y.t && (!K || y.s[K] === z.s[K]) && finite(y.s[p]) && finite(z.s[p]) ? (z.s[p] - y.s[p]) / (z.t - y.t) : 0);
   }
-  /** what to draw now (hub seconds): at(now - lag - delay), where the lag it draws behind follows lag at a tenth of
+  /** what to draw now (hub seconds): at(now - viewLag - delay), where the lag it draws behind follows viewLag at a tenth of
    *  time's pace (so it never runs backwards); a late frame that moves it by more than a step's motion is eased in over
    *  .1 s, a jump past snap (a respawn) is not. The same now gives the same answer. null with no frames */
   view(now) {
     if (!this.frames.length) return null;
-    const V = this._v, want = Math.max(0, this.lag) + this.o.delay;
+    const V = this._v, want = Math.max(0, this.viewLag) + this.o.delay;
     if (V && now === V.now) return V.out;
     const d = V && now > V.now ? Math.max(V.d - (now - V.now) * .1, Math.min(V.d + (now - V.now) * .1, want)) : want;
     const raw = this.at(now - d), P = this.o.pos, K = this.o.area;
@@ -443,18 +459,24 @@ class Session {
       let e = null, ride = 0;   // the bytes the ride adds: ,"e":[ and ] (7) with the first entry, a comma with each next
       if (ghost) for (const r of this._ride) { const add = r.size + (e ? 1 : 7); if ((e && e.length >= RIDE) || head + ride + add > max) break; (e || (e = [])).push(r); ride += add; }
       if (e) this._ride.splice(0, e.length);
-      const b = { bytes: Math.max(0, Math.min(max - 64, Math.floor(this._fill(t).bytes / (owed - k))) - ride), n, t: this.now };
+      // The packet includes the frame's own JSON and the five characters ,"d": before the state. A ghost with
+      // one-offs aboard travels reliably, with room for them to the full message size.
+      const room = Math.min(e ? max : Math.min(max, PACKET), Math.floor(this._fill(t).bytes / (owed - k)));
+      const b = { bytes: Math.max(0, room - head - 5 - ride), n, t: this.now };
       let d = null; if (fn) try { d = fn(b); } catch (x) { this._oops('state', x); }
       if (d != null) f.d = d;
       if (e) f.e = e.map(r => r.x);
-      let size = sz(f);
+      let size = e ? sz(f) : bytes(text(f) || '');
       if (!fits(size) && 'd' in f && !fits(sz({ h: 's', t: T, n, d }))) {   // the state alone is over (or not JSON): a beat
         delete f.d; size = sz(f);
         if (!this._big) { this._big = true; E.warn('hub-big', 'E.Hub: a frame over ' + max + ' bytes (or not JSON) went as a beat'); }
       }
       while (!fits(size) && e && e.length > 1) { this._ride.unshift(e.pop()); f.e = e.map(r => r.x); size = sz(f); }   // the last wait for the next frame
       if (!fits(size) && e) { delete f.d; size = sz(f); }   // the state and the first one-off are over together: the one-off goes in a beat
-      if (!e && size > PACKET && !this._packets) { this._packets = true; E.warn('hub-packet', 'E.Hub: an unreliable frame of ' + size + ' bytes travels as several packets, and is lost whole if one is'); }
+      if (!e && size > PACKET) {
+        if (!this._packets) { this._packets = true; E.warn('hub-packet', 'E.Hub: an unreliable frame of ' + size + ' bytes would travel as several packets: sent as a beat. Keep state and world within b.bytes'); }
+        delete f.d; size = head;
+      }
       if (!fits(size)) { this.stats.refused++; continue; }   // (a guard: a one-off of send()'s size fits in a beat)
       if (!this._post(f, size, to, !!e, t) && e) this._ride.unshift(...e);
     }
@@ -465,7 +487,7 @@ class Session {
   }
   _spare(size, t) { const B = this._fill(t); return B.tokens - 1 >= this._rate && B.bytes >= size; }
   /** ghost and shared world: data (JSON, within the hub's size) to every other copy, or o.to's; o.reliable (true) false
-   *  for data that may be lost. A ghost's rides in this copy's next frame; a shared world's goes at once when the bucket
+   *  for data that may be lost (a shared world's: one packet including the envelope). A ghost's rides in this copy's next frame; a shared world's goes at once when the bucket
    *  keeps the stream's next second, else waits in order (64 at most). The receiver's 'message' gets the data alone */
   send(data, o = {}) {
     const m = this.mode;
@@ -477,7 +499,8 @@ class Session {
     if (to !== null && (to === this.me || !Number.isInteger(to) || (to !== this.host && !this.players.some(p => p.id === to)))) return false;
     // (a ghost's entry [to, data] is the data and 7 bytes at most: in a beat beside a frame's head of 50 or less, within maxBytes)
     if (m === 'ghost') { if (this._ride.length >= ONE_OFFS) return false; const x = [to, d]; this._ride.push({ x, size: text(x).length }); return true; }
-    const msg = { h: 'm', d }, t = this._ms(), rel = o.reliable !== false, mine = (text(msg) || '').length;
+    const msg = { h: 'm', d }, t = this._ms(), rel = o.reliable !== false, mine = rel ? (text(msg) || '').length : bytes(text(msg));
+    if (!rel && mine > PACKET) { E.warn('hub-size', 'E.Hub: an unreliable message must fit in one packet of ' + PACKET + ' bytes'); return false; }
     if (!this._out.length && this._spare(mine, t)) return this._post(msg, mine, to, rel, t);
     if (this._out.length >= ONE_OFFS) return false;
     this._out.push([msg, mine, to, rel]); return true;
@@ -497,14 +520,20 @@ class Session {
     this._emit('message', d && typeof d === 'object' && d.h === 'm' ? d.d : d, from);
   }
   /** this copy's result, once: parallel and ghost { time (s, more than 0: lower wins) | score (higher wins), stats,
-   *  awards }; moments { won, time (defaults to now) }. false before start, after one, in a shared world, or with no
+   *  awards }; moments { won (omit for Most), score, target, label, time (defaults to now) }. false before start, after one, in a shared world, or with no
    *  time or score */
   result(r) {
     if (!this.active || !this.info || this.ended || this.reported || !r || typeof r !== 'object') return false;
     const m = this.mode, f = {};
     if (m === 'shared-world') return this._no('result', 'a shared world\'s host calls finish, not result');
     if (this._phase === 'card') return this._no('early', 'result before start');
-    if (m === 'moments') { f.won = !!r.won; f.time = Math.round(Math.max(0, finite(r.time) ? r.time : this.now) * 1000); }
+    if (m === 'moments') {
+      if (r.won !== undefined || !finite(r.score)) f.won = !!r.won;
+      f.time = Math.round(Math.max(0, finite(r.time) ? r.time : this.now) * 1000);
+      if (finite(r.score)) f.score = r.score;
+      if (finite(r.target) && r.target > 0) f.target = r.target;
+      if (typeof r.label === 'string') f.label = r.label.slice(0, LABEL);
+    }
     else {
       if (finite(r.time) && r.time > 0) f.time = r.time * 1000;   // (a time of 0 or less is no time: the score goes alone)
       if (finite(r.score)) f.score = r.score;
@@ -532,6 +561,11 @@ class Session {
     this.reported = true; this.outcome = Object.assign({ type: 'finish' }, f); this._c.finish(f); return true;
   }
   _no(key, why) { E.warn('hub-' + key, 'E.Hub: ' + why); return false; }
+  /** ghost and shared world, each frame: where this copy draws a player, in world units, after any easing. Only the
+   *  harness listens. A server has no picture and an older client has no drawn */
+  drawn(id, x, y, z) {
+    if (this.active && !this.ended && !this.server && (this.mode === 'ghost' || this.mode === 'shared-world') && this._c.drawn) this._c.drawn(id, x, y, z);
+  }
   /** a copy's Track (another player's frames, or a shared world's host's), made on first use; null for this copy, a
    *  player gone or none */
   track(id) {
@@ -600,6 +634,8 @@ const Hub = {
   rng(label, seed = 0) { return E.rng(seedOf(label, seed)); },
   /** (seed ^ fnv1a(label)) >>> 0: the seed of rng(label, seed), for a game's own stream */
   seedOf(label, seed = 0) { return seedOf(label, seed); },
+  /** the number of UTF-8 bytes in a string of JSON, for a frame's b.bytes */
+  bytes: bytes,
   /** new E.Hub.Pace(perS = 30, cap = 30): messages owed on a clock (pace.due(t), pace.reset()) */
   Pace: Pace,
   /** new E.Hub.Track(o): a remote thing's frames, drawn a little behind (track.push(t, s, at, n), at(t), view(now), since(n), lag, last) */

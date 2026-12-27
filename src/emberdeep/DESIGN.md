@@ -569,6 +569,7 @@ On four legs, all of them the engine's beasts (section 33): a friend, two foes, 
 
 - **The hound** (`54c-hound.js`). In depth 2, and in 3 if he has passed it by, a stray stands over its master's grave, at bay before some of the dead: a pack of the depth's own where one lies in a fit place, else three who come with it.
   The place is chosen so that it is seen (`HOU_place`): past the depth's title, by the way, no ward's light before it, hardly anybody else about. He comes, they turn on him, and it has one of them by the leg.
+  In a shared world only the host plays the pack that has it at bay. A client gives them stand-in acts (`baits`, `net: true`) from the moment it builds the depth.
   Free, it sits, looks at him and whines; the use key from 58 off holds out his hand (whatever else is in his reach, as long as he looks its way), and in some two seconds it is his: `h.hound` `{ n: its name's number, c: its coat's }`, in his save, for good. Later a depth in two has one (`houndOdds`), until somebody of the party has it.
   - *An ally* of the kind `hound` (`ED.allies`): no body stops at it, foes do not hunt it, and it can neither kill (`leaves: 1`) nor be lost. It keeps at his heel, leaps the gaps he crosses (an `E.FlowField` with `jump`), and comes up again when it is left far behind.
   - *In a fight* it takes whoever is about to hurt him, a shooter or one at his back, and holds it 1.8 s (`houndHold`; the foe act `dogged`). Only then is a blow for it: the others beat it off him, and the third time in a row it lies until his hand or `houndDown` seconds have it up. At his heel it is no target: it hops out from under a blow that is his.
@@ -1611,7 +1612,7 @@ Emberdeep plays 52in1's online rounds (AI Hub Session Protocol v1; `git show c90
 D156 to D160, D169 to D171, D235 to D240) through the engine's module `engine/modules/hub.js` (`E.Hub`, its header the manual).
 The round is the Descent, raced by 1 to 4 players, each on their own device: depth 1 down to the Cinder King, the fastest to slay him winning;
 in **parallel** (1 to 4) each plays alone, in a **ghost** race (2 to 4) each also sees the others where they are, as ghosts (below).
-A round of **moments** (1 to 4) is three short scenes instead, each cleared or failed (below).
+A round of **moments** (1 to 4) plays one longer challenge or three moments, each cleared or failed (below).
 
 - **`HUB`** is the page's session, joined in `00-core.js` right after `new E.Game` (the hello leaves at once, and E.Hub's input lock runs ahead of every `'input'` hook after it).
   Outside a session it is inert: `HUB.active` is false, every call does nothing, and Emberdeep plays exactly as before.
@@ -1703,6 +1704,7 @@ A round of **moments** (1 to 4) is three short scenes instead, each cleared or f
   `hubGhostNames` (an overlay, with the HUD) puts each name over its body: faded out within a few steps of the hero (every seat starts and rises on his spot), faint across his body,
   a row of its own off the names before it, below the round's clock and chips and off the minimap.
   BUS `minimap` puts a dot in each seat's colour on the minimap.
+  On each picture `HUB.drawn` tells the harness where this player's hero and every visible ghost stand in the world.
   A ghost is in no list of `ED`'s (`foes`, `allies`, `corpses`, `fx`).
   A body that reads a field of its hero for its look (Dan's brood) names it in its character's `ghostFields` (18-characters.js).
 - **Moments** (Part F, D169 to D171).
@@ -1726,11 +1728,14 @@ A round of **moments** (1 to 4) is three short scenes instead, each cleared or f
   the `bossDown` listener, before the depth would wake its waystone with a word; `c.bossAt` the net) or the blasts (`c.blasts`, counted in 91-attract.js while a keg he set off goes up:
   `REEL_mine`) or the tosses (`MOV.tossKills`, 24-moves.js: foes slain by a thrown keg's blast or by those of the kegs it set off) clear it, and at the limit a moment to survive is cleared, any other failed;
   the hub's time-up comes to the same answer in the same task (its listener, then `hubFinal`).
-  `momentEnd` sends `result({ won })` once (E.Hub puts the hub's clock in as its time), makes him untouchable and stops the clock, and a slain boss's waystone wakes with no word (open at once,
+  The eleven original timed tags keep their durations. The hub runs those over 15 seconds as short challenges. New moments last 3 to 15 seconds.
+  Each reports the best score, target and label, even on a fall. Count kills for kegs, seconds for survival, and percentages for damage dealt to a boss or distance closed on a waystone. Reserve the last point for actually winning.
+  If the hub calls time early, a hero who stood through it has survived for the seconds played.
+  `momentEnd` calls `momentResult` and reports once (E.Hub puts the hub's clock in as its time), makes him untouchable and stops the clock, and a slain boss's waystone wakes with no word (open at once,
   as at the Descent's finish); the world runs on, the presses that act in it dropped.
   `momentHud` draws the 3-2-1 and GO, the goal under them until 2 s after GO (above the skill bar: `UI.barTop`, 60-ui-core.js, and above an interaction prompt's line while one shows,
   as the keg toss's Lift the keg does from GO; with `?moves=off` only in a moment won by throws, the others as before Part G; the count a little higher or smaller where the letters are taller;
-  it steps aside for a boss's name card shown low, which names him), the time left at the top (amber in its last 5 s), a count's progress (2 of 6 blown up, never past its goal) and once done a band,
+  it steps aside for a boss's name card shown low, which names him, and GO stands above that card), the time left at the top (amber in its last 5 s), a count's progress (2 of 6 blown up, never past its goal) and once done a band,
   CLEARED or FAILED (`round.cleared`, `round.failed`, under him, above a boss's name card shown low: 36-bosses.js keeps its top, `BOS_card.top`), and that the others still play.
   Nothing is sent in a moment (no progress, no frames).
   The levelStart, bossDown and levelClear listeners of the Descent pass a moment by.
@@ -1751,7 +1756,7 @@ A round of **moments** (1 to 4) is three short scenes instead, each cleared or f
   a moment to reach's waystone on the map and its stands quiet and apart, the autopilot clearing it and a hero left alone failing it, one result each;
   `--measure` is TUNING.md's Moments table and its bars (a fight a moment holds costs the autopilot life).
   `node tools/hub-test.mjs` plays Emberdeep in 52in1's own harness on a poor network, as 52in1's check does (parallel and moments at 1 and 2, ghost at 2, 3 and 4, the host leaving;
-  every moment at least once, three a round), and its finish.
+  every challenge singly as well as the rounds of three), and its finish.
 
 ### The 52in1 standards
 
@@ -1760,7 +1765,7 @@ done and folded: `git show c90d6af:docs/HANDOFF-52IN1.md`, The standards, with w
 
 | Standard | Where | Its tool |
 | --- | --- | --- |
-| Sessions | https://52in1.com/lib/hub/README.md | the client `session.js` (1.4.0, MIT) and the harness (`harness.html`, `bridge.js`, `round.js`) |
+| Sessions | https://52in1.com/lib/hub/README.md | the client `session.js` (1.5.0, MIT) and the harness (`harness.html`, `bridge.js`, `round.js`, `smooth.js`) |
 | Catalogue | https://52in1.com/lib/hub/catalogue.md | `catalogue-check.mjs` |
 | Languages | https://52in1.com/lib/hub/languages.md | the engine's side is done: section 6b, `docs/LANGUAGES.md`, `tools/lines.mjs` |
 | Attract mode | my-game-matrix `matrix.config.json`, `dimensions.attractMode`, `attr-10s-v3` (quoted in Part E) | `my-ai-marketing/tools/footage/capture.mjs` films it |
@@ -1776,6 +1781,8 @@ All of it is `98-net.js` on the engine's module `engine/modules/hub-world.js` (`
 - **`ED.net`** is `'host'`, `'client'` or null.
   Null everywhere else: alone, a party on one screen, a parallel, ghost or moments round plays exactly as it did.
   `NET` is the page's world (on `HUB`), `NET.server` a host with no player.
+  The world and each input go 30 times a second, each unreliable message within one packet of 1,100 bytes including its stamp. A record that cannot fit behind all four heroes gets its turn ahead of them.
+  `netDrawHero` tells the harness where each player is drawn (`HUB.drawn`), including the glide on this copy's own hero.
   What the part changes of the game it wraps when such a round begins (`netWrap`) and never before; the core files hold only a check of `ED.net` each.
 - **Every copy builds each place itself**, from the round's numbers, its heroes in player order (`netEnter`, under `hubSeeded`);
   the host's word of it carries the visit, the seats and a print of the lists (`netPrint`), and a copy that built another leaves the round (`HUB.fail`).
