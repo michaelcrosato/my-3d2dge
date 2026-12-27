@@ -28,6 +28,22 @@ const swing = async (hold = 0, n = 120) => { if (hold) { G.hold(h, 's2'); await 
 for (const [id, turned] of [['husk', true], ['bulwark', true], ['knight', true], ['brute', false]]) { await set(); const m = G.foe(id, ...at(24)), f = m.facing = Math.atan2(h.y - m.y, h.x - m.x); await swing(0, 100); const off = Math.abs(E.angDiff(m.facing, Math.atan2(h.y - m.y, h.x - m.x))); check(turned ? off > 2 && far(m) < 50 : off < .8, turned ? `a ${id} is turned round, its back to him` : `a ${id} is not`, [off, far(m), f]); }
 { await set(); const back = G.foe('slime', ...at(-22)), out = G.foe('slime', ...at(52)); await swing(0, 60); check(!dealt(back).length && !dealt(out).length && !went.length, 'what is behind him or out of reach stays', [dealt(back).length, dealt(out).length]); }
 
+// The same swing over low cover, through open air and against rock. What the ring offers must be what goes.
+{ const [x, y] = G.open(5), r = X.game.r, ring = r.groundRing;
+  for (const [id, wall] of [['slime', 1], ['husk', 1], ['keg', 1], ['slime', 3], ['slime', 0], ['keg', 0]]) {
+    await set(); G.put(h, x, y, 0); h.bot.input.aimAt = [x + 120, y]; X.hands.changeFloor(G.L, [{ cx: Math.floor(x / G.T) + 1, cy: Math.floor(y / G.T), wall }], { force: true, paint: false });
+    const d = id === 'keg' && !wall ? 16 : 32, t = id === 'keg' ? G.thing(id, x + d, y) : G.foe(id, x + d, y), seen = wall !== 1; let lit = false;
+    r.groundRing = function (a, b, R, col, ...rest) { if (col === '#ffd36a' && near(a, t.x) && near(b, t.y)) lit = true; return ring.call(this, a, b, R, col, ...rest); };
+    try { await tap(G, h, 's2', 32); } finally { r.groundRing = ring; }
+    const at = B.at(h, h.facing); await G.step(44); const hit = id === 'keg' ? !!(t.dead || t.MOV_fly) : !!dealt(t).length;
+    check(lit === seen && !!(at.kegs.length || at.foes.length) === seen && hit === seen, 'a ' + id + (wall === 1 ? ' behind rock is neither marked nor struck' : wall ? ' over a low wall is marked and struck' : ' in the open is marked and struck'), [lit, at.n, hit]); await G.step(120);
+  }
+  await set(); G.put(h, x, y, 0); h.bot.input.aimAt = [x + 80, y]; const wall = w => X.hands.changeFloor(G.L, [{ cx: Math.floor(x / G.T) + 3, cy: Math.floor(y / G.T), wall: w }], { force: true, paint: false }); wall(1);
+  const m = G.foe('slime', x + 20, y), disc = r.groundDisc, shown = []; G.foe('husk', x + 80, y);
+  r.groundRing = r.groundDisc = function (a, b, R, col) { if (col === '#ffd36a') shown.push(a); };
+  try { await tap(G, h, 's2', 32); } finally { r.groundRing = ring; r.groundDisc = disc; }
+  check(shown.some(a => near(a, m.x)) && shown.every(a => a < x + 40), 'a slime in reach gets its ring, but the dots and the mark never go through rock', shown.slice(0, 9).map(a => a - x)); await G.step(120); wall(0); }
+
 // ---------- the runes ----------
 { await hero('wanderer', 'full_swing'); const m = G.foe('husk', ...at(22)); await swing(20, 90); check(far(m) < 50, 'Full Swing: not drawn back to the full it only turns a person round', far(m)); await set(); const q = G.foe('knight', ...at(22)); await swing(80, 60); check(far(q) > 55, 'drawn back to the full it sends a knight flying', far(q)); await G.step(200); }
 { await hero('wanderer', 'fungo'); const m = G.foe('husk', ...at(100)), o = G.foe('husk', ...at(108, 12)); await swing(0, 120); check(dealt(m).length > 0 && (dealt(o).length > 0 || o.hp < o.maxHp), 'Fungo: with nothing there he strikes an ember, that bursts', [dealt(m).length, dealt(o).length]); await set(); const s = G.foe('slime', ...at(22)); await swing(0, 90); check(far(s) > 50 && !deal.some(q => (q[2] || []).includes('fire')), 'and with something there, that', far(s)); }

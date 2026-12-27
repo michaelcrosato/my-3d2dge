@@ -49,8 +49,23 @@ const shot = (m, dx, o = {}) => X.FX.bolt(Object.assign({ team: 'foe', src: m, x
 { await set(); h.skills.cleave = { rank: 1 }; h.slots[1] = 'cleave'; await up(40); await tap(G, h, 's1'); await G.step(3); check(h.act && h.act.skill === 'cleave', 'any other skill goes off out of it', h.act && h.act.name); await G.step(200); await set(); await up(40); G.push(h, -1, 0); await tap(G, h, 'dodge'); await G.step(3); check(h.dodgeT > 0 || (h.act && h.act.name !== 'GRD_guard'), 'a roll cuts it', [h.dodgeT, h.act && h.act.name]); await down(60); }
 for (const [what, each] of [['his attack kept down', i => { if (!i) G.hold(h, 's0'); }], ['his attack pressed eight times a second', i => { if (i % 15 === 0) G.press(h, 's0'); }], ['the stick held back', () => G.push(h, -1, 0)]]) { await set(); for (let i = 0; i < 20; i++) { each(i); await G.step(1); } G.hold(h, 's2'); let held = 0; for (let i = 21; i < 160; i++) { each(i); await G.step(1); if (K.act(h)) held++; } G.hold(h, 's0', false); check(held > 90, `with ${what} it comes up and stays`, held); await down(60); }
 
+// A press after letting go may be a bash, but finishing one cannot open the same window again.
+for (const [when, lift] of [['during a bash', 30], ['just before a bash', -12], ['still held', 300]]) {
+  await set(); await up(40); if (lift < 0) await down(-lift); let was = false, n = 0, basic = 0;
+  for (let i = 0; i < 200; i++) { if (i === lift) G.hold(h, 's2', false); if (i % 15 === 0) G.press(h, 's0'); await G.step(1); const bash = h.act && h.act.st === 'bash'; if (bash && !was) n++; was = bash; if (h.act && h.act.skill === h.slots[0]) basic++; }
+  check(lift < 200 ? n === 1 && basic : n >= 3 && !basic, 'attack eight times a second, guard ' + when + (lift < 200 ? ': one bash, then the blade' : ': another bash'), [n, basic]); await down(90);
+}
+// Rock between him and the nearer one: the other must get the full weight of it. The same rock screens things.
+{ await set(); const wall = w => X.hands.changeFloor(G.L, [{ cx: Math.floor(x / G.T) + 1, cy: Math.floor(y / G.T), wall: w }], { force: true, paint: false }); wall(1);
+  const back = G.foe('husk', x + 31, y), clear = G.foe('husk', x, y + 32), hits = []; G.hear('hit', e => { if (e.tgt === clear) hits.push(e.hit); }); h.bot.input.aimAt = [x + 80, y + 80]; await up(40); check(near(K.threat(h), Math.PI / 2), 'left to itself the guard turns to the one it can see', K.threat(h)); await tap(G, h, 's0'); await G.step(40);
+  check(back.hp === back.maxHp && hits.length === 1 && hits[0].fells, 'a bash fells the first in sight and leaves the nearer one behind rock alone', [back.maxHp - back.hp, hits.map(q => q.fells)]); await down(90);
+  await set(); const k = G.thing('keg', x + 32, y); await up(40); await tap(G, h, 's0'); await G.step(40); check(!(k.fuse >= 0) && !k.dead, 'nor does it light a keg through rock', k.fuse); await down(90);
+  await set(); wall(3); const low = G.foe('husk', x + 32, y); await up(40); await tap(G, h, 's0'); await G.step(40); check(low.hp < low.maxHp, 'it reaches over a low wall'); await down(90); wall(0); }
+
 // ---------- the runes ----------
 { await hero('wanderer', 'reckoning'); const m = G.foe('husk', x + 20, y), far = G.foe('husk', x + 55, y + 10); let n = 0; X.BUS.on('hit', e => { if (e.src === h && e.hit.el === 'fire') n++; }, 'level'); await up(40); for (let i = 0; i < 4; i++) { blow(m); await G.step(10); } check(h.act.kept > .4 && h.rigState.guardHot > .3, 'Reckoning keeps what it stopped', h.act.kept); await down(20); check(n >= 2, 'and lets it out ahead as he lets go', n); void far; await down(60); }
+{ await set(); const m = G.foe('husk', x + 20, y), far = G.foe('husk', x + 56, y); let bursts = 0; G.hear('hit', e => { if (e.tgt === far && e.hit.el === 'fire') bursts++; }); await up(40); blow(m); await G.step(10); await tap(G, h, 's0'); await down(20); await tap(G, h, 's0'); await G.step(58);
+  check(bursts === 1 && h.act && h.act.skill === h.slots[0], 'released mid-bash, Reckoning still bursts once before the queued attack', [bursts, h.act && h.act.skill]); }
 { await hero('wanderer', 'stand_fast'); const m = G.foe('husk', x - 20, y); await up(40); G.push(h, 1, 0); await G.step(40); check(Math.hypot(h.vx, h.vy) < 3, 'Stand Fast: he cannot walk', h.vx); check(blow(m) === 0 && h.hp === h.maxHp, 'but it covers his back', h.hp / h.maxHp); await down(60); }
 
 // ---------- the other two, pad and thumb, the warnings ----------
@@ -61,6 +76,11 @@ for (const id of ['codex', 'dan']) { await hero(id); const m = G.foe('husk', x +
   const lane = async () => { G.clear(); G.put(h, x, y, 0); const m = G.foe('eye', x + 95, y, { mind: true }); m.ai.fire = .1; m.ai.t = 0; await G.until(() => m.ai.beam, 700); const c = await inks(() => G.step(24)); return m.ai.beam ? c : ['no beam']; }, sweep = async () => { G.clear(); G.put(h, x, y, 0); const b = X.spawnBoss('cinderking', x + 70, y, { level: 5, dormant: true }); X.REG.patterns.sweepbeam.start(b); const c = await inks(() => G.step(24)); G.clear(); return c; };
   for (const [what, fn] of [['the lane of a Watcher\'s beam', lane], ['the arc a boss\'s beam will sweep', sweep]]) { h.slots[2] = 'guard'; const c = await fn(); h.slots[2] = null; const d = await fn(); check(c.includes(pink) && !c.includes(red) && d.includes(red) && !d.includes(pink), what + ' is pink for him: no guard stops it; and red for whoever has none', [c, d]); }
   { G.clear(); G.put(h, x, y, 0); h.slots[2] = 'guard'; const disc0 = r.groundDisc, C = new Set(); r.groundDisc = function (...o) { C.add(o[3]); return disc0.apply(this, o); }; const m = G.foe('bat', x + 60, y, { mind: true }), n = await G.until(() => m.ai.s === 'wind', 1200); await G.step(20); r.groundDisc = disc0; check(n >= 0 && C.has(red) && !C.has(pink), 'where a bat will dive is red for him: that he does stop', [n, ...C]); } }
+
+// In the parry the scythes beat out wide from their cross. Neither may cover the length of the whole blade in a sixtieth.
+{ await hero('dan'); const m = G.foe('husk', x + 20, y); await up(10); blow(m); const tips = () => ['L', 'R'].map(s => h.rig.tip(s)); let p = tips(), most = 0, wide = 0;
+  for (let i = 0; i < 36; i++) { await G.step(2); const a = tips(); for (let j = 0; j < 2; j++) most = Math.max(most, Math.hypot(...a[j].map((v, k) => v - p[j][k]))); wide = Math.max(wide, Math.abs(a[0][1] - a[1][1])); p = a; }
+  check(most < 15 && wide > 45, 'Dan throws his scythes wide from the guard without a jump', [most, wide]); }
 
 // ---------- without the moves ----------
 { const Q = await game({ depth: 1, search: '?moves=off' }), q = Q.h; Q.page.window.__edArts.learn(q, 'guard'); q.slots[2] = 'guard'; Q.hand(q); const [a, b] = Q.open(5); Q.put(q, a, b, 0); Q.hold(q, 's2'); await Q.step(30); check(!q.act, 'with the moves off there is none', q.act && q.act.name); }

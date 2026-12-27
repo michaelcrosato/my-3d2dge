@@ -10,7 +10,7 @@
  *     hero).
  *   WHAT CANNOT BE STOPPED goes through: the floor's own, a blast, a beam, a hold, and the fist of whoever weighs GRD.mass (GRD_through). It is said in the pink of the holds (34a-holds.js HLD_COLOR):
  *     the shield flares in it, and for whoever has this art in a slot every warning of such a blow is painted in it instead of red (GRD_warns, asked by FX.telegraph and telegraphArc).
- *   A BASH: his attack pressed while it is up, or in the moment it comes down (a thumb has only one button at a time): short, and it throws the first before him off its feet.
+ *   A BASH: his attack pressed while it is up, or in the moment it comes down (a thumb has only one button at a time): short, and it throws the first in sight off its feet. Another bash takes a guard still held.
  *   Any other skill pressed goes off out of it, and a roll cuts it as it does everything. Its own key pressed again as he lowers it has it up anew at once, and while it is up still he keeps it (again).
  *   Two runes. Reckoning: what it stopped is kept in it and bursts out ahead of him as he lets go. Stand Fast: he goes down on a knee behind it and cannot walk, but it covers him all round.
  * BODIES. The Wanderer has it on his arm (the left hand's thing GRD_shield, a claim on that arm of rank 60); Codex whirls its book round, the covers' backs to the foe and wide, its mask behind them; Dan
@@ -65,7 +65,7 @@ def('leftArm', 'guard', { rank: 60, rate: [40, 14], state(h, s) { if (s.guarding
 /* ---------- the bodies of their own ---------- */
 /** how much of the last blow on it is still in the body (0 to 1): m is the row's own store */
 const GRD_shock = (s, rig, m) => { if (s.guardN !== m.n) { m.n = s.guardN; m.t = s.guardN ? rig.t : -9; } const q = rig.t - (m.t === undefined ? -9 : m.t); return q < .5 ? (+s.guardHit || .5) * (q < .05 ? q / .05 : Math.exp(-(q - .05) * 9)) : 0; };
-def('moves', 'guarding', { state: { guarding: 1, pose: 'shield', off: 'GRD_shield' /* not words */ }, vs: {}, secs: .3, gives: 'none', instead: ['hurt'], much: () => 1, rate: [26, 11], rank: 2.4, like: { pose: 'block' }, gallery: t => (t % 3 < 2.2 ? { guarding: 1, pose: 'shield', off: 'GRD_shield' /* not words */, guardN: t % 3 > 1 ? 1 : 0, guardHit: t % 3 > 1 ? .9 : 0 } : {}),
+def('moves', 'guarding', { state: { guarding: 1, pose: 'shield', off: 'GRD_shield' /* not words */ }, vs: {}, secs: .3, gives: 'none', instead: ['hurt'], much: () => 1, rate: { codex: [26, 11], dan: [17, 11] }, rank: 2.4, like: { pose: 'block' }, gallery: t => (t % 3 < 2.2 ? { guarding: 1, pose: 'shield', off: 'GRD_shield' /* not words */, guardN: t % 3 > 1 ? 1 : 0, guardHit: t % 3 > 1 ? .9 : 0 } : {}),
   stage: { name: 'guard' /* not words */, depth: 1, act: 'GRD_guard' /* not words */, secs: 1.2, begin(h, L0) { if (MOV.off || !STB_open4(h, L0, 4, 40)) return false; h.aim = h.facing; const a = GRD_cast(h, Object.assign(skillCtx(h, 'guard', 2), { rank: 1 })); a.skill = 'guard'; a.slot = 2; a.GRD_show = 1; if (h.act !== a) startAction(h, a); return true; } },
   // the book whirled about, the backs of its covers to the foe and wide as a door, its mask behind them; a blow drives it in on the mask
   codex(x, t, s, rig, m) { const k = GRD_shock(s, rig, m), low = s.guardRound ? 1 : 0, b = .3 * Math.sin(rig.t * 2.4); return { quick: 4, turn: Math.PI, shut: .1 + .12 * k, wide: .62 + .25 * low, z: 18.6 + b - 3 * k - 3 * low, at: [7.5 - 5 * k, 0], tilt: [.12 + .34 * k, 0], L: [5 - 4 * k, 8.5, 20], R: [5 - 4 * k, 8.5, 20], palm: [.95, .1, .3], quill: [-.35, .55, .75], gripL: .1, gripR: .7, nod: .1 + .2 * k, look: -Math.PI / 2, mask: [5 - 2 * k, 0, 1.5], halo: [-1.6, .4, .3], leaves: [-3.5 + 2 * k, .8 + 5 * k, -1], shake: .5 * k, bound: 1 }; },
@@ -125,9 +125,9 @@ let GRD_returns = (h, x, y, z, ang, el, look, r, k) => {
 const GRD_return = (...q) => (ED.net === 'host' ? asWorld(() => GRD_returns(...q)) : GRD_returns(...q));
 /** whom the shield turns to where he has no way of his own to point it: whoever will strike first, by how near it is, whether it winds up, how far he would have to turn; a shot on its way to him before all. The way there, or null */
 function GRD_threat(h) {
-  let best = null, least = 1e9; const say = (x, y, w) => { const dx = x - h.x, dy = y - h.y, d = Math.hypot(dx, dy), a = Math.atan2(dy, dx), s = d * w * (1 + .45 * Math.abs(E.angDiff(h.facing, a))); if (d < GRD.near && s < least) { least = s; best = a; } };
-  for (const m of ED.foes) if (m.alive && !m.dormant && !(m.spawnT > 0) && aimable(m) && !(m.stunT > .3) && (!m.ai || m.ai.aware || m.boss)) say(m.x, m.y, m.atk && m.atk.busy ? .45 : 1);
-  for (const p of ED.fx) if (p.kind === 'bolt' && p.team === 'foe') { const dx = h.x - p.x, dy = h.y - p.y, d = Math.hypot(dx, dy) || 1, v = Math.hypot(p.vx, p.vy) || 1; if ((dx * p.vx + dy * p.vy) / (d * v) > .9) say(p.x, p.y, .35); }
+  let best = null, least = 1e9; const say = (u, w) => { const dx = u.x - h.x, dy = u.y - h.y, d = Math.hypot(dx, dy), a = Math.atan2(dy, dx), s = d * w * (1 + .45 * Math.abs(E.angDiff(h.facing, a))); if (d < GRD.near && s < least && HNA_clear(h, u)) { least = s; best = a; } };
+  for (const m of ED.foes) if (m.alive && !m.dormant && !(m.spawnT > 0) && aimable(m) && !(m.stunT > .3) && (!m.ai || m.ai.aware || m.boss)) say(m, m.atk && m.atk.busy ? .45 : 1);
+  for (const p of ED.fx) if (p.kind === 'bolt' && p.team === 'foe') { const dx = h.x - p.x, dy = h.y - p.y, d = Math.hypot(dx, dy) || 1, v = Math.hypot(p.vx, p.vy) || 1; if ((dx * p.vx + dy * p.vy) / (d * v) > .9) say(p, .35); }
   return best;
 }
 
@@ -144,7 +144,8 @@ def('skills', 'guard', {
 });
 /** the action. st: 'up', 'parry' (flung wide off a blow met in time), 'bash', 'down' (let go: he is himself again, but his attack is a bash still), 'spent' (beaten down: he stands open) */
 function GRD_cast(h, ctx) {
-  const round = ctx.rune === 'stand_fast', keeps = ctx.rune === 'reckoning', host = ED.net !== 'client', soon = game.time - (h.GRD_was === undefined ? -9 : h.GRD_was) < GRD.again, set = new Set(); let st = 'up', q = 0, n = 0, weight = 0, kept = 0, met = false, struck = false, live = !ctx.held && !soon, bashed = false;
+  const round = ctx.rune === 'stand_fast', keeps = ctx.rune === 'reckoning', host = ED.net !== 'client', soon = game.time - (h.GRD_was === undefined ? -9 : h.GRD_was) < GRD.again, set = new Set(); let st = 'up', q = 0, n = 0, weight = 0, kept = 0, met = false, struck = false, live = !ctx.held && !soon;
+  const reaches = u => HNA_clear(h, u);   // (the bash and its first foe, the fire too: across a low wall but never through rock)
   const full = () => clamp(.3 + .7 * h.ember / (h.maxEmber || 1), .3, 1), to = s => { st = s; q = 0; };
   const act = SKM_act(h, { name: 'GRD_guard' /* not words */, hold: true, slots: true, interrupt: false, moveK: round ? 0 : TUNE.guardWalk, face: h.aim, rig: {},
     /** would a blow that lands now be met in time */
@@ -174,7 +175,7 @@ function GRD_cast(h, ctx) {
       else { met = true; live = false; to('parry'); this.free = true; }
     },
     update(dt) {
-      this.t += dt; q += dt; if (h.slotQ && (st === 'up' || st === 'parry' || st === 'down')) this.pressed(h.slotQ);
+      this.t += dt; q += dt; if (h.slotQ && this.slots && (st === 'up' || st === 'parry' || st === 'down')) this.pressed(h.slotQ);
       if (h.act !== this) return true; if (st !== 'spent') this.turns(dt);
       const base = { guarding: full(), pose: 'shield' }; if (n) { base.guardN = n; base.guardHit = weight; } if (kept > 0) base.guardHot = kept; if (round) { base.guardRound = 1; base.crouch = true; }
       if (st === 'up') { this.rig = base; if (this.GRD_show && this.t > .9) this.release = true; if (this.release && this.t >= GRD.least) { this.lets(); } return true; }
@@ -183,8 +184,8 @@ function GRD_cast(h, ctx) {
       if (st === 'down') { this.rig = q < .05 ? base : {}; this.moveK = 1; return q < GRD.late; }
       this.rig = { thrownOpen: clamp(1 - q / GRD.open, .01, 1), expr: 'wince' }; if (q > GRD.loose) this.cancel = true; if (q > GRD.open * .85) this.free = true; return q < GRD.open;
     },
-    /** he lets go */
-    lets() { this.hold = false; to('down'); if (kept > .05) { const a = h.facing; if (host) { hitCone('hero', h.x, h.y, a, GRD_BURST.r * ctx.area, GRD_BURST.half, u => ctx.hit(TUNE.guardBash * (.6 + 2.6 * kept), { el: 'fire', kb: 210, tags: ['aoe', 'fire'], extra: { ang: Math.atan2(u.y - h.y, u.x - h.x), up: 70, statusChance: .7 } }), new Set()); GRD_tell(h, 'bursts' /* not words */, a, kept); } kept = 0; } },
+    /** he lets go. If he has bashed already, the next press belongs to the blade, even one waiting in the queue */
+    lets() { this.hold = false; to('down'); if (struck) { this.slots = false; this.free = true; } if (kept > .05) { const a = h.facing; if (host) { hitCone('hero', h.x, h.y, a, GRD_BURST.r * ctx.area, GRD_BURST.half, u => ctx.hit(TUNE.guardBash * (.6 + 2.6 * kept), { el: 'fire', kb: 210, tags: ['aoe', 'fire'], extra: { ang: Math.atan2(u.y - h.y, u.x - h.x), up: 70, statusChance: .7 } }), new Set(), reaches); GRD_tell(h, 'bursts' /* not words */, a, kept); } kept = 0; } },
     /** a press while it is up: his attack is the bash, any other skill goes off out of it (on the host another device's goes off by what that says it began) */
     pressed(p) {
       const id = h.slots[p.i], S = id && REG.skills[id]; h.slotQ = null; if (!S || id === 'guard') return;
@@ -201,8 +202,8 @@ function GRD_cast(h, ctx) {
       if (q < T) return true; this.moveK = round ? 0 : TUNE.guardWalk; to('up'); if (this.release) this.lets(); return true;
     },
     strikes(a) {
-      let first = null, d1 = 1e9; const K = GRD.bash, R = K.r + (h.character === 'dan' ? 5 : 0); eachEnemy('hero', h.x, h.y, R, u => { const d = Math.hypot(u.x - h.x, u.y - h.y); if (d < d1 && inCone(u, h.x, h.y, a, K.half)) { d1 = d; first = u; } });
-      hitCone('hero', h.x, h.y, a, R, K.half, u => { const lead = u === first, x = SKM_hit(ctx, u, TUNE.guardBash * (lead ? 1 : .5), { kb: lead ? K.kb : 110, up: lead ? K.up : 0, ang: lead ? a : undefined, stun: lead ? .5 : 0, nojug: true, lift: false }); if (lead) { x.fells = true; x.heavy = true; } if (u.team === 'foe' || u.r) SKM_impact(u, a, lead ? 2.4 : 1, 'phys', lead ? 'kick' : 'hit'); return x; }, set);
+      let first = null, d1 = 1e9; const K = GRD.bash, R = K.r + (h.character === 'dan' ? 5 : 0); eachEnemy('hero', h.x, h.y, R, u => { const d = Math.hypot(u.x - h.x, u.y - h.y); if (d < d1 && inCone(u, h.x, h.y, a, K.half) && reaches(u)) { d1 = d; first = u; } });
+      hitCone('hero', h.x, h.y, a, R, K.half, u => { const lead = u === first, x = SKM_hit(ctx, u, TUNE.guardBash * (lead ? 1 : .5), { kb: lead ? K.kb : 110, up: lead ? K.up : 0, ang: lead ? a : undefined, stun: lead ? .5 : 0, nojug: true, lift: false }); if (lead) { x.fells = true; x.heavy = true; } if (u.team === 'foe' || u.r) SKM_impact(u, a, lead ? 2.4 : 1, 'phys', lead ? 'kick' : 'hit'); return x; }, set, reaches);
       if (first) { const [x, y, z] = GRD_at(h); P.impact(x, y, z * MOV_tall(game.view), 12, '#ffd9a0'); sfxAt('hnd_body_body', h); }
     },
     /** it turns to where he points it, no faster than a man can swing a shield; or, where he has no way to, to whoever is about to strike */

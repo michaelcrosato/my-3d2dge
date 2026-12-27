@@ -175,9 +175,9 @@ function hitCircle(team, x, y, rad, mk, set) {
 const inCone = (u, x, y, facing, half) => { const dx = u.x - x, dy = u.y - y; return Math.abs(E.angDiff(facing, Math.atan2(dy, dx))) <= half || dx * dx + dy * dy < (u.r + 3) * (u.r + 3); };
 /** the cone that is striking now: [x, y, facing, range, half], or null (who stands in the way of one that lies there is asked of the blow itself: foeOverIt, 30-foe-falls.js) */
 let CONE = null;
-/** melee cone: enemies within range of (x, y) and within half of facing */
-function hitCone(team, x, y, facing, range, half, mk, set) {
-  let n = 0; const was = CONE, out = u => (set && set.has(u)) || !inCone(u, x, y, facing, half); CONE = [x, y, facing, range, half];
+/** melee cone: enemies within range of (x, y) and within half of facing. Where given, reaches(u) must allow the blow, on a thing too */
+function hitCone(team, x, y, facing, range, half, mk, set, reaches) {
+  let n = 0; const was = CONE, out = u => (set && set.has(u)) || !inCone(u, x, y, facing, half) || (reaches && !reaches(u)); CONE = [x, y, facing, range, half];
   try {
     eachEnemy(team, x, y, range, u => { if (out(u)) return; if (set) set.add(u); dealDamage(u, mk(u)); n++; });
     if (team === 'hero') eachThing(x, y, range, t => { if (out(t)) return; if (set) set.add(t); if (t.soft) { softHit(t, x, y); return; } hitThing(t, mk(t)); });

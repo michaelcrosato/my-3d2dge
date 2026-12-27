@@ -20,13 +20,13 @@
 const BTR = { wind: .14, swing: .11, home: .26, reach: 31, half: 1.15, shots: 40, slow: 92, full: .55, walk: .5, most: 3, mass: 2.05, man: 2.05, ball: 310, far: 170, finds: .3 };
 /** may foe m go: small, no person (or solid ice, or, with Full Swing at its full, any that is not too heavy), and nothing else has it */
 const BTR_goes = (h, m, full) => (m.build === 'rig' ? !!m.st.freeze || full : true) && !holdNot(m, h, { act: 'hurled', mass: m.build === 'rig' ? BTR.man : BTR.mass });
-/** what is before hero h, facing a, that his swing would meet: { shots, kegs, rimes, skulls: [[the dead one, the part]], foes, n: how many of them go } */
+/** what is before hero h, facing a, in reach over low cover but never through rock (the turn, the rings and the blow all ask here): { shots, kegs, rimes, skulls: [[the dead one, the part]], foes, n: how many of them go } */
 function BTR_at(h, a, full = false) {
-  const on = (x, y, r = 5, R = BTR.reach) => { const dx = x - h.x, dy = y - h.y, d = Math.hypot(dx, dy); return d < R + r && (d < h.r + r + 4 || Math.abs(E.angDiff(a, Math.atan2(dy, dx))) < BTR.half); }, L0 = ED.L, by = (q, w) => (Math.hypot(q.x - h.x, q.y - h.y) - Math.hypot(w.x - h.x, w.y - h.y)), out = { shots: [], kegs: [], rimes: [], skulls: [], foes: [], n: 0 };
-  for (const p of ED.fx) if (p.kind === 'bolt' && p.team === 'foe' && !p.ended && (p.z || 0) < (h.z || 0) + (h.head || 26) + 10 && on(p.x, p.y, p.r || 3, BTR.shots)) out.shots.push(p);
-  if (L0) for (const t of L0.things) if (!t.dead && !t.hidden && on(t.x, t.y, t.r || 6)) { if (t.kind === 'keg' && !t.heldBy && !t.MOV_fly) out.kegs.push(t); else if (t.kind === 'rime' && t.grow >= 1) out.rimes.push(t); }
-  for (const m of ED.corpses) if (m.lies && m.lies.parts && Math.hypot(m.x - h.x, m.y - h.y) < BTR.reach + 40) for (const p of m.lies.parts) if (p.kind === 'skull' && !p.gone && p.z < 12 && on(p.x, p.y, 3)) out.skulls.push([m, p]);
-  for (const m of ED.foes) if (m.alive && !(m.spawnT > 0) && !m.untargetable && !(m.act && m.act.noHit) && (m.z || 0) < 30 && on(m.x, m.y, m.r)) out.foes.push(m);
+  const on = (p, r = 5, R = BTR.reach) => { const dx = p.x - h.x, dy = p.y - h.y, d = Math.hypot(dx, dy); return d < R + r && (d < h.r + r + 4 || Math.abs(E.angDiff(a, Math.atan2(dy, dx))) < BTR.half) && HNA_clear(h, p); }, L0 = ED.L, by = (q, w) => (Math.hypot(q.x - h.x, q.y - h.y) - Math.hypot(w.x - h.x, w.y - h.y)), out = { shots: [], kegs: [], rimes: [], skulls: [], foes: [], n: 0 };
+  for (const p of ED.fx) if (p.kind === 'bolt' && p.team === 'foe' && !p.ended && (p.z || 0) < (h.z || 0) + (h.head || 26) + 10 && on(p, p.r || 3, BTR.shots)) out.shots.push(p);
+  if (L0) for (const t of L0.things) if (!t.dead && !t.hidden && on(t, t.r || 6)) { if (t.kind === 'keg' && !t.heldBy && !t.MOV_fly) out.kegs.push(t); else if (t.kind === 'rime' && t.grow >= 1) out.rimes.push(t); }
+  for (const m of ED.corpses) if (m.lies && m.lies.parts && Math.hypot(m.x - h.x, m.y - h.y) < BTR.reach + 40) for (const p of m.lies.parts) if (p.kind === 'skull' && !p.gone && p.z < 12 && on(p, 3)) out.skulls.push([m, p]);
+  for (const m of ED.foes) if (m.alive && !(m.spawnT > 0) && !m.untargetable && !(m.act && m.act.noHit) && (m.z || 0) < 30 && on(m, m.r)) out.foes.push(m);
   out.kegs.sort(by); out.foes.sort(by); out.skulls.sort((q, w) => by(q[1], w[1])); out.kegs.length = Math.min(out.kegs.length, 1); out.rimes.length = Math.min(out.rimes.length, 1); out.skulls.length = Math.min(out.skulls.length, BTR.most); out.n = out.shots.length + out.kegs.length + out.rimes.length + out.skulls.length + out.foes.filter(m => BTR_goes(h, m, full)).length; return out;
 }
 /** where it goes: [x, y, the way there]: where he points it, or, with no way of his own to point (a thumb, a pad's left stick, the keys alone), the best there is that way to strike it at; not one of `not`, whom he is about to strike */
@@ -156,11 +156,11 @@ function BTR_swoosh(h) {
     r.queue(h.x + Math.cos(end) * 20, h.y + Math.sin(end) * 20, z, g => { px.glow(g, 1); px.blend(g, .75 * q, 'normal', () => { px.poly(g, band(15, 27), '#ffffff'); px.poly(g, band(22, 27), ART_PALE); }); }, { emissive: true, bias: .3 });
   });
 }
-// the player who has it drawn back sees what would go, and where: a ring under each, a line of dots to the mark
+// the player who has it drawn back sees what would go, and where: a ring under each, a line of dots to the mark or the first high wall in its way (at the height of HNA_clear)
 BUS.on('draw', ({ r }) => { if (MOV.off || UI_bare()) return; for (const h of viewHeroes(r)) {
   const A = h && h.act; if (!A || A.name !== 'BTR_bats' /* not words */ || !A.hold || !A.mark || h.dead || (h.bot && !h.bot.manual) || h.net) continue; const full = A.t >= BTR.full && h.skills.batter && h.skills.batter.rune === 'full_swing', T = BTR_at(h, h.facing, full), at = A.mark, p = game.reduceMotion ? 1 : 1 + .1 * Math.sin(game.time * 9), ring = (x, y, R) => { r.groundRing(x, y, R * p, '#ffd36a', .9); r.groundRing(x, y, (R - 2) * p, '#ffd36a', .4); };
   if (!T.n) continue; r.decal(() => { for (const q of T.kegs.concat(T.rimes, T.foes.filter(m => BTR_goes(h, m, full)))) ring(q.x, q.y, (q.r || 5) + 4); for (const [, q] of T.skulls) ring(q.x, q.y, 6); for (const q of T.shots) ring(q.x, q.y, 6);
-    const d = Math.hypot(at[0] - h.x, at[1] - h.y), c = Math.cos(at[2]), s = Math.sin(at[2]); for (let k = 26 + (game.time * 40) % 10; k < d - 6; k += 10) r.groundDisc(h.x + c * k, h.y + s * k, 1.6, '#ffd36a', .7); ring(at[0], at[1], 8); }, { emissive: .6 });
+    const end = ED.L.map.ray({ x: h.x, y: h.y, z: 14 }, { x: at[0], y: at[1], z: 14 }), d = Math.hypot(end.x - h.x, end.y - h.y), c = Math.cos(at[2]), s = Math.sin(at[2]); for (let k = 26 + (game.time * 40) % 10; k < d - 6; k += 10) r.groundDisc(h.x + c * k, h.y + s * k, 1.6, '#ffd36a', .7); if (end.clear) ring(at[0], at[1], 8); }, { emissive: .6 });
 } });
 /** a show's autopilot strikes back a shot it sees coming, or whatever small or loose thing is before it with a pack beyond (93-autopilot.js); the plain one never has it */
 def('shows', 'batter', { step(h, I, B, dt) {
