@@ -8,7 +8,7 @@ const wall = (F, o = {}) => {
 };
 const base = { at: 'depth-4', size: '190x150', still: true, look: F => [F.cx * T, (F.cy - .3) * T, 8] };
 export default [
-  { ...base, name: 'heave', about: 'a tap: up over his head, under it, and it falls behind him', set: F => { wall(F); for (const [x, y] of [[-6, 38], [14, 46]]) { const m = F.foe('husk', 0, 0, { mind: true, hp: 60 }); m.x = F.cx * T + x; m.y = F.cy * T + y; m.ai.aware = true; } }, press: [[.12, 'interact']], secs: 1.7, frames: 20 },
+  { ...base, name: 'heave', size: '190x184', about: 'a tap: up over his head, under it, and it falls behind him', set: F => { wall(F); for (const [x, y] of [[-6, 38], [14, 46]]) { const m = F.foe('husk', 0, 0, { mind: true, hp: 60 }); m.x = F.cx * T + x; m.y = F.cy * T + y; m.ai.aware = true; } }, press: [[.12, 'interact']], secs: 1.7, frames: 20 },
   { ...base, name: 'bear', about: 'held: he bears it', set: F => wall(F), press: [[.12, 'interact', 1.7]], secs: 2.3, frames: 20 },
   { ...base, name: 'back', about: 'from the other side', set: F => { wall(F); F.put(F.cx * T, (F.cy - 1.9) * T, Math.PI / 2); }, press: [[.12, 'interact']], secs: 1.4, frames: 16 },
   { ...base, name: 'drop', about: 'let fall on two who stand under it', set: F => { wall(F, { up: true, from: 2.4 }); for (const x of [-7, 7]) { const m = F.foe('skeleton', 0, 0, { hp: 40 }); m.x = F.cx * T + x; m.y = (F.cy - .3) * T; m.facing = Math.PI / 2; } F.g.by = F.h; }, each: (F, t) => { if (t > .25 && t < .28) G().drops(F.g, F.h); }, secs: 1.6, frames: 18 },

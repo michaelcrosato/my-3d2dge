@@ -64,7 +64,7 @@ for (const [when, lift] of [['during a bash', 30], ['just before a bash', -12], 
 
 // ---------- the runes ----------
 { await hero('wanderer', 'reckoning'); const m = G.foe('husk', x + 20, y), far = G.foe('husk', x + 55, y + 10); let n = 0; X.BUS.on('hit', e => { if (e.src === h && e.hit.el === 'fire') n++; }, 'level'); await up(40); for (let i = 0; i < 4; i++) { blow(m); await G.step(10); } check(h.act.kept > .4 && h.rigState.guardHot > .3, 'Reckoning keeps what it stopped', h.act.kept); await down(20); check(n >= 2, 'and lets it out ahead as he lets go', n); void far; await down(60); }
-{ await set(); const m = G.foe('husk', x + 20, y), far = G.foe('husk', x + 56, y); let bursts = 0; G.hear('hit', e => { if (e.tgt === far && e.hit.el === 'fire') bursts++; }); await up(40); blow(m); await G.step(10); await tap(G, h, 's0'); await down(20); await tap(G, h, 's0'); await G.step(58);
+{ await set(); const m = G.foe('husk', x + 20, y), far = G.foe('husk', x + 56, y); let bursts = 0; G.hear('hit', e => { if (e.tgt === far && e.hit.el === 'fire') bursts++; }); await up(40); blow(m); await G.step(10); await tap(G, h, 's0'); await down(40); await tap(G, h, 's0'); await G.until(() => h.act && h.act.skill === h.slots[0], 80);   // (past the bash's hit-stop, while the blow is still coming back)
   check(bursts === 1 && h.act && h.act.skill === h.slots[0], 'released mid-bash, Reckoning still bursts once before the queued attack', [bursts, h.act && h.act.skill]); }
 { await hero('wanderer', 'stand_fast'); const m = G.foe('husk', x - 20, y); await up(40); G.push(h, 1, 0); await G.step(40); check(Math.hypot(h.vx, h.vy) < 3, 'Stand Fast: he cannot walk', h.vx); check(blow(m) === 0 && h.hp === h.maxHp, 'but it covers his back', h.hp / h.maxHp); await down(60); }
 
