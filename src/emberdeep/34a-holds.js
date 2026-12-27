@@ -277,7 +277,12 @@ function HLD_ridden(p, dt) {
   if (R.stabbed) p.wants = 0; if (R.stabbed && !far && p.its) HLD_stabs(p); if (R.phase === 'on') rumbleGrip(h, R.grip); if (p.over) return false;
   if (ED.net === 'client' && h.NET_hn !== p.hurt) { p.hurt = h.NET_hn; HLD_jolts(p, h.hitA === undefined ? h.facing : h.hitA + Math.PI); }   // (a bolt has met him: the host has said so)
   if ((q.dodge || q.use) && !far && R.phase === 'on') HLD_leaps(p); if (R.phase === 'out' && !p.off) { p.off = R.why; HLD_isOff(p); }
-  HLD_told(p); if (!on) HLD_down(p); else if (m.boss && !m.rig && R.onto === 'astride' && typeof p.seat === 'function') HLD_lowBack(p); return on;
+  HLD_told(p); if (!on) HLD_down(p); else if (m.boss && !m.rig && R.onto === 'astride' && typeof p.seat === 'function') HLD_lowBack(p);
+  else if (R.phase === 'leap' && R.onto === 'neck' && h.z < 0) {
+    // A bowed Brute's neck comes lower than the full reach of Codex and Dan. Shorten the hang, keeping both hands on the same points of the neck and both feet out of the floor.
+    const s = p.act.rig; if (s.hangZ) s.hangZ = Math.max(0, s.hangZ + h.z); s.z = p.act.z = h.z = 0;
+  }
+  return on;
 }
 /** does a throw that way from where u is end on open floor: as far as it throws anybody (HLD_K.thrown, and he slides on), or before the first wall that he would brush */
 const HLD_lands = (u, a) => {

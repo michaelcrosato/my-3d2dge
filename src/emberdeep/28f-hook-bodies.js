@@ -2,6 +2,31 @@
  * THE SILK HOOK, its three bodies (28e-hook.js). silkCast says how far through a cast he is: 0 to 1 the throw, 1 to 2 the tug and recoil, 2 to 3 on the line, 3 to 4 the turn, 4 to 5 away out of it.
  * silkLine: how far the barb has flown, how much the line hangs, a point or two at its end. It goes with the pose in the hero's record. The near end is the caster's hand on this very screen.
  * ============================================================================= */
+// A cast thrown very fast needs a beat THROUGH the shoulder before the hand comes forward. Keep both soles at their marks through the recoil.
+E.gesture('silkPitch', { rank: 'move', word: v => v, legs: true, fade: .04, out: .1,
+  beats: [['load', .14], ['pass', .09], ['cast', .09], ['taut', .09], ['haul', .2], ['low', .2], ['home', .19]],
+  poses: {
+    load: { hips: [-.09, .045, -.09], bend: [-.14, .15, .55], head: [-.32, .07], handL: [-.28, .47, .8], elbowL: [-1, 1, .1], handR: [.41, .22, -.33], blade: [.62, .26, .5] },
+    pass: { hips: [0, .04, -.14], bend: [.13, 0, .23], head: [-.22, -.09], handL: [.45, .46, .68], elbowL: [0, 1, .5], handR: [-.11, .37, -.58], blade: [.62, .6, -.5] },
+    cast: { hips: [.18, -.04, -.16], bend: [.59, -.03, -.36], head: [.23, .34], handL: [.92, -.1, .29], elbowL: [0, 1, .1], handR: [-.54, .48, -.38], blade: [-.45, .72, -.3] },
+    taut: { hips: [.09, -.03, -.21], bend: [.46, 0, -.2], head: [.23, .16], handL: [.96, -.07, .12], handR: [.08, .24, -.53], blade: [.2, .91, -.3] },
+    haul: { hips: [-.16, .04, -.28], bend: [-.68, -.12, .24], head: [-.27, -.22], handL: [.12, .32, -.78], handR: [.72, -.14, -.35], blade: [-.24, .88, .3], face: 'shout' },
+    low: { hips: [-.11, .02, -.22], bend: [-.48, -.04, .18], head: [-.18, -.16], handL: [.25, .26, -.74], handR: [.61, -.1, -.23], blade: [-.24, .88, .3] }
+  } });
+/** He puts one foot down at a time as he turns. Through half a step one sole turns back relative to him at exactly his own pace, the other describes an arc UP and round. */
+function HK_plant(u, side, x, y) {
+  const stride = clamp(u, 0, 1) * 4, beat = Math.floor(stride), lift = clamp((stride - beat) * 2 - (side > 0 ? 1 : 0), 0, 1), a = (E.ease.inOut(lift) - (stride - beat)) * Math.PI / 2,
+    dx = x * Math.cos(a) - y * Math.sin(a), dy = x * Math.sin(a) + y * Math.cos(a);
+  return [dx, dy, 3.8 * Math.sin(Math.PI * lift)];
+}
+function HK_pivot(h, s, u, w) {
+  if (!(h.rig instanceof E.Humanoid)) return;
+  const c = Math.cos(w), n = Math.sin(w);
+  for (const side of [-1, 1]) {
+    const [x, y, z] = HK_plant(u, side, side * .9, side * 2.1);
+    Object.assign(s, E.contact(side < 0 ? 'footL' : 'footR', [h.x + x * c - y * n, h.y + x * n + y * c, z]));
+  }
+}
 /** Boots forward, knees parting to take the jolt. On the last pull both hands meet the line over his left shoulder. */
 E.Humanoid.pose('silkKick' /* not words */, (J, w, rig) => {
   const o = rig.o, sh = o.shoulderHalf, hb = o.hipHalf, z = 11, x = 1, sx = x - o.torso * .77, sz = z + o.torso * .64, a = o.legUpper, b = o.legLower || a;
@@ -15,9 +40,9 @@ E.Humanoid.pose('silkKick' /* not words */, (J, w, rig) => {
 });
 function HK_pose(part, u, h) {
   const k = clamp(u, .0001, .9999), face = { expr: u > .58 ? 'shout' : 'angry' };
-  if (part === 'wind') return { ...face, silkCast: k, hookThrow: k };
-  if (part === 'pull') return { ...face, silkCast: 1 + k, hookPull: k };
-  if (part === 'turn') return { ...face, silkCast: 3 + u, hookHaul: 1 + .46 * u };
+  if (part === 'wind') return { ...face, silkCast: k, silkPitch: .32 * k };
+  if (part === 'pull') return { ...face, silkCast: 1 + k, silkPitch: .32 + .68 * k };
+  if (part === 'turn') return { ...face, silkCast: 3 + u, silkPitch: .79 - .23 * Math.sin(Math.PI * u) ** 2 };
   const a = h.facing || 0;
   return { ...face, silkCast: 2 + k, air: true, hookReel: u < .48, pose: u >= .48 ? 'silkKick' /* not words */ : undefined, vx: Math.cos(a) * 210, vy: Math.sin(a) * 210, vz: 92 * Math.cos(Math.PI * u) };
 }
@@ -28,21 +53,21 @@ function HK_kite(x) {
     return { z: 20 + 2 * k, at: [4 * u - 3 * k, 0], tilt: [.55 * u - .32 * k, -.28 * k], turn: .6 * k - .25 * u, shut: .7 * k, quick: 5, L: [14 * u - 4 * k, 7 + 7 * k, 19 + 13 * k], R: [6 - 12 * u, 10, 16], gripL: .8, nod: .28 * u - .32 * k, palm: [1, 0, -.2], leaves: [3, 8, 3] };
   }
   if (x < 2) {
-    const u = x - 1, k = clamp((u - .12) * 4, 0, 1) * clamp((1 - u) * 4, 0, 1);
-    return { z: 20 - 5 * k, at: [1 - 4 * k, 0], tilt: [.32 - 1.08 * k, -.19], shut: .04 + .72 * k, wide: 1 - k, quick: 5, hands: [14 - 8 * k, 2.3 + 2 * k, 19 - 4 * k], gripL: 1, gripR: 1, nod: .26 * k, mask: [0, 0, 2], halo: [1, 6, k] };
+    const u = x - 1, k = clamp((u - .12) * 4, 0, 1) * clamp((1 - u) * 4, 0, 1), reach = E.ease.inOut(clamp(u / .29, 0, 1));
+    return { z: 20 - 5 * k, at: [1 - 4 * k, 0], tilt: [.32 - 1.08 * k, -.19], shut: .04 + .72 * k, wide: 1 - k, quick: 5, L: [14 - 8 * k, lerp(7, 2.3, reach) + 2 * k, 19 - 4 * k], R: [lerp(-6, 14 - 8 * k, reach), lerp(10, 2.3 + 2 * k, reach), lerp(16, 19 - 4 * k, reach)], gripL: 1, gripR: 1, nod: .26 * k, mask: [0, 0, 2], halo: [1, 6, k] };
   }
   if (x < 3) {
     const u = x - 2, k = Math.sin(Math.PI * u);
     return { z: 19 + 4 * k, at: [-6 * k, 0], tilt: [1.24 * k - .6 * u, .23 * Math.sin(u * TAU)], shut: -.45, wide: 1, quick: 5, L: [13, 3, 24], R: [-9 * k, 17, 18], palm: [1, 0, .6], gripL: 1, quill: [-1, .2, -.1], mask: [2, 1, 1], nod: -.35, leaves: [6, 10, 4], halo: [5, 9, 1], bound: 1 };
   }
-  const k = Math.sin(Math.PI * x);
-  return { quick: 5, z: 14 + k * 2, tilt: [-.58, .3], shut: .8, wide: .4, L: [14, 3, 14], R: [12, 4, 15], gripL: 1, gripR: 1, halo: [3, 8, .5], leaves: [4, 11, 5] };
+  const k = Math.sin(Math.PI * x), t = clamp((x - 3) * 5, 0, 1) * clamp((5 - x) * 3, 0, 1);
+  return { quick: 5, z: 14 + k * 2, tilt: [-.58, .3], shut: .8, wide: .4, L: [6 + 8 * t, 3, 14], R: [6 + 6 * t, 4, 15], gripL: 1, gripR: 1, halo: [3, 8, .5], leaves: [4, 11, 5] };
 }
 /** Dan sinks on its haunches and springs from them. Its own left scythe flies, both of them with Twin Barbs. */
 function HK_claw(x) {
   if (x < 1) {
-    const u = clamp((x - .56) * 3.8, 0, 1), k = Math.sin(Math.PI * x);
-    return { z: 12 + 2 * k, at: [-4 * k + 3 * u, 0], tilt: [.6 - .37 * k + .4 * u, .15 * k], turn: .7 * k - .4 * u, armL: [9 * u - 4 * k, 3, 6 * k, 53 * k, 3], armR: [-6, 8, -5, -6, 45], jaw: u, nod: -.4 * k, tail: [3, 6 * k, .2] };
+    const u = E.ease.inOut(clamp((x - .47) * 2, 0, 1)), k = Math.sin(Math.PI * x), r = clamp(x * 2.3, 0, 1);
+    return { z: 12 + 2 * k, at: [-4 * k + 3 * u, 0], tilt: [.6 - .37 * k + .4 * u, .15 * k], turn: .7 * k - .4 * u, armL: [9 * u - 3 * k, 3, 4 * k - 2, -54 * (1 - r) + 34 * k, 3], armR: [-4 + 6 * u, 7, -5, -5, 45], jaw: u, nod: -.4 * k, tail: [3, 6 * k, .2] };
   }
   if (x < 2) {
     const k = clamp((x - 1.12) * 4, 0, 1) * clamp((2 - x) * 4, 0, 1);
@@ -52,10 +77,10 @@ function HK_claw(x) {
     const u = x - 2, k = clamp((u - .35) * 3, 0, 1);
     return { z: 11, tilt: [1.24 - 1.87 * k, -.2], armL: [9, 2, 2, 25, 4], armR: [6, 4, -2, 18, 26], footL: [-9 + 21 * k, 3, 9], footR: [-8 + 20 * k, 3, 11], heel: 70, jaw: .85, nod: -.15, tail: [8, .3, .6] };
   }
-  const k = Math.cos(x * TAU);
-  return { z: 9, at: [-2, 0], tilt: [.1, .3], armL: [9, 3, -1.5, 4, 5], armR: [-6, 6, -2, -8, 70], footL: [k * 6, 3.5, 0], footR: [-k * 6, 3.5, 0], heel: 22, tail: [6, -8, 1], jaw: .45 };
+  const k = clamp((x - 3) * 5, 0, 1) * clamp((5 - x) * 3, 0, 1), left = HK_plant(x - 3, -1, .5, -3.6), right = HK_plant(x - 3, 1, .5, 3.6);
+  return { z: 8 + k, at: [-3 + k, 0], tilt: [.1 * k, -.16 + .46 * k], armL: [6 + 3 * k, 3, -1.5, 4, 5], armR: [2 - 8 * k, 6, -5 + 3 * k, -8, 45 + 25 * k], footL: [left[0], -left[1], left[2]], footR: right, heel: 22, tail: [6, -8, 1], jaw: .45 };
 }
-def('moves', 'silk_hook', { word: 'silkCast', state: { silkCast: 1.4, hookPull: .4 }, rank: 5, rate: [30, 12], secs: .3, gives: 'none', instead: ['hurt', 'air'], like: { pose: 'cast' }, codex: HK_kite, dan: HK_claw,
+def('moves', 'silk_hook', { word: 'silkCast', state: { silkCast: 1.4, silkPitch: .592 }, rank: 5, rate: { codex: [22, 11], dan: [12, 8] }, secs: .3, gives: 'none', instead: ['hurt', 'air'], like: { pose: 'cast' }, codex: HK_kite, dan: HK_claw,
   ghost: { keys: ['silkLine'], code: 9, pack: s => s.silkLine ? s.silkLine.map((v, i) => i === 0 ? Math.round(100 * v) : Math.round(v)) : null, open(v) { if (![5, 8].includes(v.length)) return {}; v[0] = clamp(v[0] * .01, 0, 1); return { silkLine: v }; } },
   gallery: t => { const u = t % 1.65; return u < .46 ? HK_pose('wind', u * 2.17) : u < 1.1 ? HK_pose('pull', (u - .46) / .64) : {}; },
   stage: { name: 'hook' /* not words */, depth: 3, act: 'HK_cast' /* not words */, secs: 1.7, begin(h, L0) {

@@ -438,7 +438,7 @@ function HK_cast(h, ctx, marks) {
           if (!HK_arc(h, q, w, HK.radius, 4 + 2 * Math.sin(2 * TAU * u))) { out(w + Math.PI / 2); return true; }
           HK_bowl(ctx, q, met, w + Math.PI / 2);
         }
-        this.face = w; this.rig = HK_pose('turn', u, h); line(1);
+        this.face = w; this.rig = HK_pose('turn', u, h); HK_pivot(h, this.rig, u, w); line(1);
         if (u < 1 || (aim === null && t < HK.turn + HK.wait)) return true;
         if (aim === null) aim = aimNow();
         start = w; end = start + E.angDiff(start, aim); spool = .095 + Math.abs(end - start) * .04; go('sling'); return true;
