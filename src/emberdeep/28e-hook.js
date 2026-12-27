@@ -16,7 +16,19 @@ const HK_up = () => !MOV.off && !PTY.vs && ED.L && ED.L.map && (ED.mode === 'lev
 const HK_far = (h, m) => Math.hypot(m.x - h.x, m.y - h.y);
 // All bearings share the outermost point of the cast. Reconstructing a diagonal from its direction costs the last bit sometimes.
 const HK_reaches = d => d <= TUNE.hookReach + 1e-7;
-const HK_clear = (h, q) => HK_reaches(HK_far(h, q)) && HNA_clear(h, q);
+const HK_clear = (h, q) => HK_reaches(HK_far(h, q)) && HK_lane(h, q);
+/** A shot passes between shut bars. Something on the thread cannot. GAT_side measures from the beam, the blocked cells are centred 8 - GAT.deep further in (GAT_stops).
+ *  Test the two axes of the doorway and the normal of the line. A diagonal just past the jamb stays free. The floor below can still be water or sky. */
+function HK_lane(a, b, r = 0) {
+  if (!HNA_clear(a, b)) return false;
+  for (const t of ED.L.things) if (t.shut && t.kind === 'GAT_gate' && !t.dead) {
+    const x = GAT_side(t, a) + 8 - GAT.deep, y = GAT_off(t, a), u = GAT_side(t, b) + 8 - GAT.deep, v = GAT_off(t, b);
+    const d = 8 + r, w = t.half + r;
+    if (Math.min(x, u) >= d || Math.max(x, u) <= -d || Math.min(y, v) >= w || Math.max(y, v) <= -w) continue;
+    if (Math.abs(x * v - u * y) <= d * Math.abs(v - y) + w * Math.abs(u - x)) return false;
+  }
+  return true;
+}
 /** A healthy ally is not a target on an empty floor. A roll, an attack or a push away from the caster says no, even after the hook has left his hand. */
 function HK_friend(h, f) {
   if (PTY.vs || h === f || !(PTY.all || ED.heroes).includes(f) || !f.alive || f.dead || heroDodges(f, 0) || f.potionT > 0 || uiBusy(f) || f.dodgeQ > 0 || f.slotQ) return false;
@@ -34,7 +46,7 @@ function HK_friend(h, f) {
 const HK_hanging = f => !!f.act && f.act.name === 'MOV_hang' && !f.act.letgo && !f.act.ownClimb && (f.act.NET_stub || f.act.part === 'hang' || f.act.part === 'over' || (f.act.part === 'climb' && f.z < 0));
 /** The line can pass over a low thing. A body going with it also needs the width of its shoulders. */
 function HK_width(h, p, radius) {
-  if (!HNA_clear(h, p)) return false;
+  if (!HK_lane(h, p, radius)) return false;
   const r = radius / (HK_far(h, p) || 1), u = (p.y - h.y) * r, v = (h.x - p.x) * r;
   return [-1, 1].every(k => HNA_clear({ x: h.x + u * k, y: h.y + v * k }, { x: p.x + u * k, y: p.y + v * k }));
 }
@@ -232,7 +244,9 @@ function HK_bank(h, from, to) {
   if (!ED.L || !ED.L.map) return;
   const good = p => p && EXE_open(ED.L, p.x, p.y, h.r);
   if (!good(h)) {
-    const b = [from, to].filter(good).sort((p, q) => HK_far(p, h) - HK_far(q, h))[0] || MOV_ashore(ED.L, h.x, h.y, h.r);
+    // A closing grate caught him over its sill. Let the floor put him against the nearer face, just as for a walker.
+    const edge = MOV_ashore(ED.L, h.x, h.y, h.r);
+    const b = (!MOV_pit(ED.L, h.x, h.y) && good(edge) && edge) || [from, to].filter(p => good(p) && HK_lane(h, p)).sort((p, q) => HK_far(p, h) - HK_far(q, h))[0] || edge || (good(from) && from);
     if (b) { h.x = b.x; h.y = b.y; }
   }
   h.z = h.vz = h.vx = h.vy = 0;
@@ -251,7 +265,7 @@ function HK_yank(h, q, u) {
 function HK_across(h, A, q, ctx, u) {
   const to = q.to, a = A.face, lip = q.kind === 'lip', k = E.ease.inOut(u), x = lerp(A.from.x, to.x, k), y = lerp(A.from.y, to.y, k);
   MOV_hold(h); A.noShadow = true;
-  if (!HK_width(h, { x, y }, h.r) || !EXE_open(ED.L, to.x, to.y, h.r)) return false;
+  if (!HK_width(h, to, h.r) || !EXE_open(ED.L, to.x, to.y, h.r)) return false;
   const dx = lip ? 12 * Math.cos(a) : 0, dy = lip ? 12 * Math.sin(a) : 0;
   h.x = x - dx * k; h.y = y - dy * k; A.z = h.z = Math.sin(u * Math.PI) * (q.kind === 'ring' ? 27 : 17) + (lip ? 4 * k : 0);
   A.rig = HK_pose('reel', u, h); if (u < 1) return true;
@@ -273,7 +287,7 @@ let HK_ferry = (f, h, x, y, seconds) => {
   if (HK_hanging(f)) w.done = true;   // (MOV_hang would otherwise put him on his old bank as it ends)
   startAction(f, { name: 'HK_saved' /* not words */, moveK: 0, quiet: true, noShadow: true, collide: false, cancel: false, interrupt: false, noDown: true, face: a, z: z0, rig: { reach: 1 },
     update(dt) {
-      this.t += dt; if (L0 !== ED.L || !f.alive) return false;
+      this.t += dt; if (L0 !== ED.L || !f.alive || !HK_width(f, to, f.r)) return false;
       const u = clamp(this.t / seconds, 0, 1), k = E.ease.inOut(u);
       MOV_hold(f); f.x = lerp(x0, x, k); f.y = lerp(y0, y, k); this.z = lerp(z0, 0, k) + 24 * Math.sin(Math.PI * u); this.rig = HK_pose('reel', u, f);
       if (u < 1) return true; HK_bank(f, from, to); this.down = true; HK_land(f); f.rig.kick(-3.5); return false;
@@ -449,6 +463,8 @@ function HK_cast(h, ctx, marks) {
         go('tug'); return true;
       }
       if (part === 'tug') {
+        // A gate can come down after the bite. Let go on this side of it, even when carrying a lit keg or two bodies.
+        if ((loose || light) && marks.some(w => !HK_lane(h, w.p))) { sfxAt('hnd_rope_snap', h); return false; }
         const u = Math.min(1, t / tug), ease = E.ease.inOut(u);
         this.rig = HK_pose('pull', .16 + .54 * u, h);
         if (across) {
@@ -500,7 +516,7 @@ function HK_cast(h, ctx, marks) {
     draw(r) { if (q.hauled && q.cargo) HK_drawObject(r, q.kind, q.cargo, q.p, q.p.fuse >= 0); },
     end() {
       if (across && this.from && !this.across && ED.L === L0) HK_bank(h, this.from, q.to);
-      for (const w of marks) if (w.had && HK_mine(h, w)) letGoFoe(w.p, { stun: .2 });
+      for (const w of marks) if (w.had && HK_mine(h, w)) letGoFoe(w.p, { stun: .2, drop: ED.L === L0 && !HK_lane(h, w.p) });
       if (host) HK_cut(h, q);
     } });
   return A;

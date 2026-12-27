@@ -531,6 +531,8 @@ No new books in rounds, races, versus or worlds shared over 52in1. The ordinary 
 
 The Silk Hook is an art in a skill slot (`28e-hook.js`, its poses and line in `28f-hook-bodies.js`). Point and press. The small pair of barbs marks what the thread can reach. A mouse can pick an archer behind a nearer foe.
 A fresh press is required. With nothing to catch there is no cost. If the target moves beyond reach or a wall comes between, the thread comes back empty. It never switches to another target in flight.
+Aim at the visible barb on the body or the ring, or at the floor beneath it. When two overlap, a direct hit on the barb wins. The second barb fans out from the first when you pick a chest or shoulder.
+A shot fits between shut bars. A body on a line does not, so the hook checks the full grate when it bites and again as it pulls. A falling gate can cut the line. A hero caught over its sill comes down against the nearer face.
 
 - A light foe comes off its feet and lands on its knees. A tap of use finishes it, a hold can lift it. Keep the skill held through the tug to swing the foe once around you, bowling the others over. Let go to throw it where you aim.
   The existing hurl handles its flight and whatever it strikes. Twin Barbs knocks two foes together on the way in. The Leash keeps a foe on the end of the line for three seconds after a pull. You can walk, fight and tow it. A wall breaks the thread.
@@ -538,7 +540,7 @@ A fresh press is required. With nothing to catch there is no cost. If the target
   A skull bounces and a shard freezes as they do under Batter. The pot breaks where it lands, with whatever it already held.
 - A Brute, an elite or a boss draws you in, boots first. A giant open to a ride takes you on its back. A ring carries you to its bank. A bare lip takes your fingers and you climb up.
 - You can pull a friend in from across a gap or out of a crowd. A dodge, an attack or a push away during the cast can refuse it. A co-op round gives everyone a rescue with use when a friend clings to a ledge. This needs no book or slot.
-  A guest’s press is checked on the host. The hero record carries the thread, and `HK_ferry` tells the rescued player’s copy to play the flight. No hostile hooks in rounds and none against rivals in versus.
+  The host gives a guest’s own climb priority over a rescue. The wait for a press on its way is bounded by the round’s existing dodge grace. An automatic climb can still yield to the line. The hero record carries the thread, and `HK_ferry` tells the rescued player’s copy to play the flight. No hostile hooks in rounds and none against rivals in versus.
 
 The crossings in `48f-ways.js` use banks that can already be reached on foot. No floor or pack moves for them. The old rope ends and cable posts are planned first (`MOV_plan`) and appear on the same step as before.
 The wall can appear in depths 3 and 13 and mixes with a chasm. A mix with no open gap between safe banks has no crossing. In 13 one crossing has three bars. Each way goes both ways. A room can ask for one with `WYS_lay`.
