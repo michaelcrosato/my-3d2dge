@@ -27,6 +27,7 @@ export const YARD = {
   logs: { a: 'axe', w: 'axe' }, stakes: { a: 'hammer', w: 'hammer' }, meadow: { a: 'scythe net', w: 'scythe net' }, hound: { a: 'spade', b: 'hound', w: 'spade' }, turnips: { a: 'pullUp hoe pick', w: 'pick' }, apples: { a: 'shakeIt' }, beasts: { a: 'pet coax carryCradle', b: 'cat boar sheep cow hen' },
   pillar: { a: 'topple', f: 'pillar' }, upend: { a: 'upend', f: 'trestle' }, mill: { a: 'haul', f: 'chain' }, rope: { a: 'tug', w: 'rope' }, hens: { a: 'bear', f: 'portcullis' }, ram: { a: 'holdShut' }, well: { a: 'winch', f: 'windlass' }, wheel: { f: 'greatwheel' }, capstan: { a: 'capstan', f: 'capstan' }, coal: { a: 'cart', f: 'handcart' }, alley: { a: 'trundle', f: 'boulder cask' },
   // ways along, and friends
+  tumbling: { a: 'handspring backHandspring frontPike backLayout' },
   wall_run: { a: 'wallRun wallDrop climbAside' }, two_steps: { a: 'wallUp' }, far_bars: { a: 'bar bars' }, runners: { a: 'board skate sledge' }, hook: { a: 'hook hookThrow hookPull hookHaul hookReel' }, fallen: { a: 'prone fallen' }, hurt_road: { a: 'helpUp pickUp layDown' }, two_mugs: { a: 'clink', w: 'mug' }, greet: { a: 'highFive hug handshake' }, leg_up: { a: 'legUp haulUp' }, throw_on: { a: 'fling' }, tower_rope: { a: 'ropeDown' }
 };
 export const WHY = {

@@ -33,7 +33,7 @@
  *                and beside it a farm, whose beasts live there and know him, and a fair, and off a far lane a row of numbered plates and a ring,
  *                and off a last one the works, where everything is heavy, for the moves of hands (docs/HANDOFF-HANDS.md): grounds made of stations, a block each (GROUNDS OF STATIONS, below), and so are
  *                the range's other arms, a fifth of them over the range's own cells; and south of the last lane a gorge with a river in
- *                it and a court of bells, for the other ways along (THE WAYS, THE COURT, THE HOOK), and there and about the yard a
+ *                it and a court of bells, for the other ways along (THE WAYS, THE COURT, THE HOOK), a spring court south of the green (THE SPRING COURT), and there and about the yard a
  *                company of people to help, to carry home, to lead, to greet and to be helped by (THE COMPANY)
  *   A BODY THAT LACKS A MOVE   Codex's and Dan's bodies keep the rig states every body keeps (the BODY CONTRACT,
  *                18-characters.js) and pass over the rest. What the yard asks of a person's hands (the things to use,
@@ -498,9 +498,9 @@ function startAs(k, i) { if (!(k in START_N)) return; START[k] = i === undefined
 /** under the place's label, what he starts with that is not as a visit begins (the yard's new version) */
 const startLine = () => { if (PS.version !== 'new') return null; const on = Object.keys(START_N).filter(k => START[k] > 0); return on.length ? W('tool.start', { how: on.map(startRow).join(', ') }) : null; };
 /** back to the reset point of the station he is at, or was last at, as START says. -> true when he was put there */
-function startAgain() {
+function startAgain(at) {
   if (ED.mode !== 'playground') return false;
-  const id = PS.station && spotOf(PS.station) ? PS.station : START.last;
+  const id = at || (PS.station && spotOf(PS.station) ? PS.station : START.last);
   if (!id || !toSpot(id)) { notify(W('tool.again_note'), '#bfe2ff', 2.5); return false; }
   sfx('select'); START.go = null; START.last = id;
   if (START.pot && START.hands !== 1) START.pot.gone = 1e9;   // (the tool's pot is his only while he is started with it)
@@ -1154,12 +1154,13 @@ function touchShown(a, on) {
 const HINTS = [[['move'], ['jump', 'jump'], ['interact', 'use'], ['attack', 'sword'], ['dodge', 'roll'], ['crouch', 'crouch'], ['sprint', 'sprint']],
     [['pgHero', 'hero'], ['pgVersion', 'version'], ['camView', 'view'], ['pgSlow', 'slow'], ['pgStep', 'stop'], ['pgViews', 'views3'], ['pgAct', 'act'], ['pgBones', 'bones'], ['pause', 'menu']]];
 // a slot's words, the widest of which sets its width (so a word that changes moves nothing beside it)
-const HINT_WORDS = { slow: ['slow', 'normal', 'run'], stop: ['stop', 'step'], views3: ['views3', 'view1'], bones: ['bones', 'bones_only', 'bones_off'], jump: ['jump', 'climb', 'let_go'], crouch: ['crouch', 'drop'], use: ['use', 'throw', 'reel', 'put_down', 'give', 'take_back', 'get_up', 'get_off', 'close'], sword: ['sword', 'throw', 'hey'], sprint: ['sprint', 'cast'] };
+const HINT_WORDS = { roll: ['roll', 'tumble'], slow: ['slow', 'normal', 'run'], stop: ['stop', 'step'], views3: ['views3', 'view1'], bones: ['bones', 'bones_only', 'bones_off'], jump: ['jump', 'climb', 'let_go'], crouch: ['crouch', 'drop'], use: ['use', 'throw', 'reel', 'put_down', 'give', 'take_back', 'get_up', 'get_off', 'close'], sword: ['sword', 'throw', 'hey'], sprint: ['sprint', 'cast'] };
 /** a slot's word now: what its button does while a state lasts (hanging, holding a thing, on a rope, a pole or the bars,
  *  fishing), else its own; never for a moment in the air */
 function hintWord(a, id) {
   if (a === 'pgSlow' || a === 'pgStep' || a === 'pgViews' || a === 'pgBones') return toolWord(id);   // (a tool's key: what its next press does)
   const B = mover; if (!B) return id;
+  if (a === 'dodge' && (onBlue(B) || turningOver(B))) return 'tumble';
   if ((B.hanging || (B.wall && !B.wall.way)) && a === 'jump') return 'climb';
   if ((B.hanging || B.wall) && a === 'crouch') return 'drop';
   if (((B.onRail && !B.onRail.ride) || B.onRope || B.onBars || B.onPole || B.swinging || B.gliding) && a === 'jump') return 'let_go';
@@ -1188,6 +1189,7 @@ const rimSprints = () => PS.version === 'new' && !!game.input.assist;
 /** the touch button's own word for an action, in capitals (the version's buttons: touchSet), or the stick's way */
 function touchWordOf(a) {
   if (a === 'up' || a === 'down') return W('touch.' + a);
+  if (a === 'dodge' && PS.version === 'new' && mover) return W('button.' + hintWord(a, 'roll'));
   if (a === 'sprint' && rimSprints()) return W('touch.rim');
   if (a === 'attack' && PS.version === 'new' && mover) { const w = strikeWord(); return w ? CAPS(TX('playground.button.' + w)) : thingName(thing()); }   // (the button's word is what his hands have ready)
   const s = touchSet(), hit = s.acts && s.acts.find(q => q[0] === a);
@@ -1266,7 +1268,8 @@ function howtoOf(id) {
 function stationLine() {
   const afloat = !!mover.swimming && inCells(STREAM, mover);   // (afloat in the channel his station is its current, though the rope's sign hangs nearer over the same water: the rope is the air's)
   if (PS.version === 'new' && person(yrig)) { const id = readied(), D = id && THINGS[id]; if (D && D.howto && D.using(mover)) { const L = Array.from({ length: D.howto }, (q, i) => TX('playground.howto.thing.' + id + '.' + (i + 1))).filter(keysWhole); if (L.length) return L[Math.floor((game.time || 0) / 3.2) % L.length]; } }   // (what he is using says itself how it is worked, wherever he is: THINGS, howto)
-  const id = afloat ? (PS.station = 'current') : stationAt(YARD_SIGNS, mover.x, mover.y), lines = id ? howtoOf(id) : [];
+  const strip = afloat ? 'current' : courtLane(mover);
+  const id = strip ? (PS.station = strip) : stationAt(YARD_SIGNS, mover.x, mover.y), lines = id ? howtoOf(id) : [];
   return lines.length ? lines[Math.floor((game.time || 0) / 3.2) % lines.length] : null;
 }
 /** the prompt over the legend: what the use button would do, as the game's prompt says it ('[E] Open the chest'; by
@@ -1378,12 +1381,19 @@ function signs(r, list, at) {
 /* ---- Esc and Start: the game's pause panel, its rows the playground's (60-ui-core.js pauseItems asks for them) ---- */
 function pauseRows() {
   const bar = ctlDevice() === 'touch' && !!TOUCH.el;   // (by touch the bar has a button for each tool that has a row here but four, the bench's two, the camera ring and the black shape: the rows of those it has are left out, and the menu fits a phone on its side, whose two columns hold fourteen)
+  // The court is at the far end of the yard. Use the same reset as Y, keeping the hero, view and Start As settings.
+  if (PS.sub === 'springCourt') return [
+    [W('starts.back'), () => { PS.sub = null; UI.focus = Math.max(0, pauseRows().findIndex(r => r[0] === W('sign.spring_court'))); }],
+    ...['tumbling', 'vault_run', 'bounds'].map(id => [W('sign.' + id), () => {
+      UI.closeAll(); PS.sub = null; toolsRun(); if (startAgain(id)) { PS.station = id; game.cam.snap = true; }
+    }])];
   if (PS.sub === 'start') return [[W('starts.back'), () => { PS.sub = null; UI.focus = Math.max(0, pauseRows().findIndex(r => r[0] === W('row.start'))); }], ...Object.keys(START_N).map(k => [startRow(k), () => startAs(k)]),   // (START AS: what he starts a station with and what his body is, each row its next choice at a press, and the start itself)
     [W('starts.again'), () => { UI.closeAll(); startAgain(); }]];
   return [[CAPS(TX('pause.resume')), () => UI.close('pause')],
     [W('row.hero', { name: CAPS((PGH && PGH.name) || CHARACTERS[PS.id].name) }), () => nextHero()],
     [W('version.' + (PS.version === 'new' ? 'game' : 'new')), () => setVersion(PS.version === 'new' ? 'game' : 'new')],   // (what a press does, as FULL SCREEN's row says)
     [W('row.start_over'), () => { UI.closeAll(); toolsRun(); TOOLS.keep = true; game.go('playground', { hero: PS.id, version: PS.version }); }],   // (keep: the tools to judge by go with him; time runs: the way there is the game's own fade, which stopped time would never end)
+    PS.version === 'new' ? [W('sign.spring_court'), () => { PS.sub = 'springCourt'; UI.focus = 1; }] : null,
     bar ? null : [W('row.' + toolWord('slow')), () => toolSlow()],   // (the tools to judge by that need no second press: what a press does)
     bar ? null : [W('row.' + toolWord('bones')), () => toolBones()],
     PS.version === 'new' && !bar ? [W('row.' + toolWord('views3')), () => toolSheet()] : null,
@@ -1521,7 +1531,7 @@ const YARD_LEGEND = { '#': 1, k: 2, L: 3, H: 4, b: 5, 1: 6, 2: 7, 3: 8, T: 9, B:
   _: { floor: 'setts' }, '!': 130, '&': 131, '(': 132, ':': { floor: 'race' },
   // the gorge
   ']': 120, '[': 121, '{': 122, '|': 123, ')': 124, '}': { floor: 'court' }
-  // (the south side's end. Letters nobody has yet: G Q Z $ ' < ? `)
+  // (the south side's end. Letters nobody has yet: ' < ? `)
 };
 const SHALLOW = { base: '#58aee0', dark: '#4a9fd6', light: '#d8f6ff' };   // the shallows' water: paler than the deep
 // the yard's floors by their tag, each a colour by the point; a tag that has none, and no tag, is grass (the map's floorTex)
@@ -1605,6 +1615,7 @@ function yardRows() {
   fill(0, 0, YW - 1, 0, '#'); fill(0, YH - 1, YW - 1, YH - 1, '#'); fill(0, 0, 0, YH - 1, '#'); fill(YW - 1, 0, YW - 1, YH - 1, '#');
   g[18][16] = '@';                                                      // the start: in the open, between the poles and the beam
   lawnRows(g);                                                          // and south of it all the green, which lays its own rows under these (THE GREEN)
+  courtRows(g);
   return g.map(row => row.join(''));
 }
 const C = n => n * T + 8;   // a cell's middle
@@ -7409,6 +7420,98 @@ function lightsDraw(r) {
      
       px.line(g, x - b, y, x + b, y, '#ffd060'); px.line(g, x, y - a, x, y + a, '#ffe9a0'); px.rect(g, x - 1, y - 1, 3, 3, '#fff6d8'); px.dot(g, x, y, '#ffffff'); }, { bias: .01, noInfo: true }); }
 }
+/* THE SPRING COURT  Beyond the south wall of the green. Three strips: the low horses (walk, run and sprint),
+ * the blue mat, and a measuring tape to see what a tap and a held jump do. The mat borrows Roll as the ring does.
+ * A run-up on either side and room behind the start for the backward pass. All three are on level ground. */
+const COURT_LANES = { c0: 1, r0: 145, c1: 43, r1: 160 }, HORSES = [11, 22, 33], TUMBLE_Y = 2448, TAKE_OFF = 2360, TAPE_Y = 2528;
+// A lane owns its whole length, even at the far end where the next lane's plate is nearer. This also keeps Y on the right start.
+const courtLane = m => m.x < 64 || m.x > 608 || m.y < 2320 ? null :
+  Math.abs(m.y - TUMBLE_Y) <= 27 ? 'tumbling' : Math.abs(m.y - TAKE_OFF) <= 22 ? 'vault_run' : Math.abs(m.y - TAPE_Y) <= 19 ? 'bounds' : null;
+const onBlue = m => courtLane(m) === 'tumbling';
+const flips = ['handspring', 'backHandspring', 'frontPike', 'backLayout'];
+const turningOver = m => m.action && flips.includes(m.action.name);
+function courtRows(g) {
+  // The east path through the green reaches this lane through a two-cell opening. The wood beyond its east wall stays wild.
+  const K = COURT_LANES;
+  while (g.length <= K.r1 + 1) g.push(Array(YW).fill('<'));
+  for (let r = LAWN.r1 + 1; r <= K.r1 + 1; r++) {
+    if (r === LAWN.r1 + 1) g[r].fill('=', PATH.c0, PATH.c1 + 1);
+    else g[r].fill(r < K.r0 ? '=' : r > K.r1 ? '#' : 'G', K.c0, K.c1 + 1);
+    g[r][0] = g[r][K.c1 + 1] = '#';
+  }
+  for (const [i, c] of HORSES.entries()) for (let r = K.r0 + 1; r <= K.r0 + 3; r++) g[r][c] = ['Q', '$', 'k'][i];
+}
+Object.assign(YARD_TYPES, {
+  140: { h: 10, top: '#d09453', side: '#85463b', face: 'timber' },
+  141: { h: 13, top: '#bf8851', side: '#714038', face: 'timber' }
+});
+Object.assign(YARD_LEGEND, { G: { floor: 'springCourt' }, Q: 140, '$': 141 });
+// Stitched borders, a chalk stroke where the jump starts and marks a body's length apart. All on the ground itself.
+YARD_FLOORS.springCourt = (x, y) => {
+  const a = Math.abs(y - TUMBLE_Y), u = x - 64, w = Math.min(u, 544 - u), gold = '#efbd5c', chalk = '#fff2c1';
+  const diamond = (x, y) => Math.abs(x) + Math.abs(y);
+  if (w >= 0 && a <= 27) {
+    const d = Math.min(27 - a, w), fold = (u + 16) % 32 - 16, motif = diamond(fold, a - 20);
+    if (d < 1.2) return E.hex('#513635');
+    if (d < 2.6 || (d < 4 && (u + y) % 5 < 2)) return E.hex(d < 2.6 ? gold : chalk);
+    if (motif < 4.1) return E.hex(motif < 1.5 ? chalk : gold);
+    if (d < 6) return E.hex('#204064');
+    if (d < 7) return E.hex('#71c1c6');
+    const mid = diamond(u - 224, a);   // the start under his feet
+    if (mid < 12 && (mid > 10 || mid < 4)) return E.hex(mid < 4 ? chalk : gold);
+    if (a < 6 && Math.abs((u + 14) % 64 - 32 + a) < 1.6) return E.hex('#66b6c1');
+    return turf(x, y, u % 32 < 1 ? ['#255079', '#1f446c', '#347492'] : ['#30698d', '#2d6489', '#357092']);
+  }
+  const run = Math.abs(y - TAKE_OFF), tape = Math.abs(y - TAPE_Y);
+  if (w >= 0 && (run <= 22 || tape <= 19)) {
+    const vault = run <= 22, d = vault ? run : tape, edge = vault ? 22 : 19, v = (u + 64) % 176;
+    if (d > edge - 1 || w < 1) return E.hex('#784132');
+    if (d > edge - 2.4 || w < 2.4) return E.hex(chalk);
+    if (vault) {
+      if (v >= 160 && v < 168 && d < 14) return E.hex(v < 162 ? '#824231' : gold);
+      if (v > 130 && v < 159 && d < 8 && (v + d) % 10 < 3) return E.hex(chalk);
+    } else {
+      const at = (u + 88) % 160;
+      if ((at < 3 && d < 16) || (at < 84 && d > (at % 32 < 2 ? 9 : 13) && at % 8 < 1.6)) return E.hex(chalk);
+      for (const reach of [30, 53, 78]) { const q = Math.hypot(at - reach, d); if (q < 6.5 && (q > 5 || q < 1.6)) return E.hex(q < 2 ? chalk : gold); }
+    }
+    return turf(x, y, vault ? ['#bd6950', '#b5624c', '#c47557'] : ['#98704f', '#92684c', '#a47b55']);
+  }
+  return turf(x, y, TURF.lawn[(Math.floor(x / 32) + Math.floor(y / 32)) & 1]);
+};
+GROUNDS.springCourt = {};
+newGround('springCourt', COURT_LANES, {
+  parks: true,
+  enter() {
+    for (const y of [2323, 2567]) for (let i = 0; i < 10; i++) map.solid('bush', 111 + i * 54, y, 0, { params: { r: 5 + 2 * E.hash2(i, y) } });
+    for (const x of [40, 629]) for (const y of [2403, 2490]) map.solid('lamppost', x, y, 0);
+  },
+  state() { return PS.version === 'new' && inCells(COURT_LANES, mover) && !blade.state && !guard && !mover.aiming ? { sheathe: true } : null; },
+  info: () => ({ cells: COURT_LANES, mat: TUMBLE_Y, tape: TAPE_Y, horses: HORSES.map(c => [c * T, TAKE_OFF]) })
+});
+gate('springCourt', 'spring_court', 650, 2328);
+for (const y of [TAKE_OFF, TUMBLE_Y, TAPE_Y]) for (const [a, b] of [[57, 612], [612, 57]]) leads([a, y], [b, y], { wide: 18 });
+station('springCourt', 'vault_run', { spot: [91, TAKE_OFF, 0, 0], sign: [110, TAKE_OFF - 28, 34, 2.5 * T], howto: 3,
+  words(m) { if (m.action && m.action.name === 'vault') feed.now.push(W('now.' + (m.action.form === 'step' ? 'safety_vault' : m.action.form === 'kong' ? 'kong' : 'speed_vault'))); } });
+station('springCourt', 'tumbling', { spot: [288, TUMBLE_Y, 0, 0], sign: [288, TUMBLE_Y - 32, 38, 2.5 * T], howto: 4,
+  enter() { this.last = null; }, reset() { this.last = null; },
+  after() {
+    const A = turningOver(mover) ? mover.action : null, beat = A && A.beat;
+    if (beat && beat !== this.last) {
+      if (beat === 'plant') sfx('pg_catch_ball', { vol: .48, pitch: .88 });
+      if (beat === 'fly' || beat === 'snap') sfx('whoosh', { vol: .42, pitch: beat === 'snap' ? 1.36 : .92 });
+      if (beat === 'land') { sfx('land', { vol: .62 }); game.particles.dust(mover.x, mover.y, 3, 4, { speed: 23 }); }
+    }
+    this.last = beat;
+  },
+  words(m) {
+    const held = m.action && m.action.handstand > .8;
+    flag(held, 'handstand', W('now.handstand'));
+    for (const [i, id] of flips.entries()) if (!held || m.action.name !== id) flag(m.action && m.action.name === id, id, W('now.' + ['spring_front', 'spring_back', 'pike', 'layout'][i]));
+  }
+});
+station('springCourt', 'bounds', { spot: [88, TAPE_Y, 0, 0], sign: [109, TAPE_Y - 23, 37, 2.5 * T], howto: 2 });
+
 // ---- what he goes round and what he rides: the bars and the long rail (own: this block's to draw)
 const HIGH = [[246, 56, 100], [168, 56, 100]], FARBARS = [[970, 1824, 50], [1050, 1824, 50], [1130, 1824, 50]], LONGRAIL = { x: 796, y: 1844, z: 109, x2: 1006, y2: 1872, z2: 14, ride: true, own: true };
 for (const [x, y, z] of [...HIGH, ...FARBARS]) RAILS.push({ x, y: y - 14, z, x2: x, y2: y + 14, z2: z, bar: true, own: true });
@@ -8291,6 +8394,7 @@ const touchWords = () => {
   if (wheels) touchWord('pgReady', wheels.things.open ? 'gestures' : wheels.gestures.open ? ['feelings', 'ease', 'close', 'gestures_alone'][wheels.gestures.page] : person(yrig) ? 'things' : 'gestures');   // (what its next tap does)
   touchWord('interact', mover.holding && !held ? (inReach() === vill ? 'give' : inReach() ? useWord() || 'use' : him || lightly(mover.holding) ? 'put_down' : 'throw') : fishing ? 'pull' : inReach() ? (inReach() === vill && vill.has && handy() ? 'take_back' : useWord() || 'use') : pick || (useBtn && useBtn.thing) ? 'grab' : 'use');
   touchShown('interact', !!mover.holding || !!fishing || pick || !!(useBtn && useBtn.thing));   // (there while it has something to do, as the game's own is: the touch layer shows it by the game's prompt, which the yard's new version has none of)
+  touchWord('dodge', hintWord('dodge', 'roll'));
   touchWord('sprint', fishing ? (find.s === 'out' ? 'reel' : 'cast') : mover.swinging ? 'reel' : 'sprint');
   touchShown('sprint', fishing || !!mover.swinging || !rimSprints());
   touchWord('lock', lockOn ? 'unlock' : 'lock');
@@ -8407,6 +8511,8 @@ function sentryStep(dt) {
 function makeMover(x, y, f, z = 0) {
   const m = new E.Mover({ x, y, z, vault: 16, acrobatics: true, grab: true, lively: true, hitSides: true, falls: { crumple: false }, clearance: true, crouchSlide: true, forces: true, rollOn: true, swingDive: true, sidle: true, swim: ['deep'], swimUnder: true, ledge: true, shove: true, staminaMax: 100, poles: POLES, rails: RAILS, analog: true, crawl: true, wade: ['water'], cut: .45, bonk: true, airSteer: true, landBySpeed: true, twirlSpin: true, walkOff: true, hillSlide: true, traction: true, brace: true, gripSlip: true, kickOff: true, plunge: true, stumble: true, hotGround: true, breakfall: true, guard: true, guardButton: 'pull', cover: true, aim: true, setDown: { things: () => [...loose(), ...southAll('goods')] }, riseRunning: true });   // (cut: a jump as high as its button is held, a tap a hop: the plan's C5; bonk: a wall met flat out throws him back and sits him down: C6; airSteer: in the air he keeps his speed and steers by what he committed to: C3; landBySpeed: a landing as hard as the speed he met the ground with, on one curve: C2; twirlSpin: a quick full turn of the stick twirls, the engine's own count: F5; walkOff: it says when it has gone off an edge with no jump, offEdge: C4; hillSlide: on ground too steep to stand on he sits down and slides: D3; traction: he minds the grip of the ground under him, the map's table GRIP and the icy slope's types: D4; brace: it says how hard the floor it rides pushes it, the lift and the raft: D5; clearance: he minds what is over his head, and ducks, crawls or is stopped by it: D6; crouchSlide: crouch pressed at a sprint drops him onto a hip, feet first, and he comes up running: H6; forces: the map's wind, its belt and its current move him, and he braces against them: G4; rollOn: the roll he lands a long drop in keeps the speed he came down with, and he is running as it ends: C9; swingDive: flung off the rope he flies as a dive, his chest to where his flight goes: A3; sidle: on a shelf too narrow to walk he turns his back to the wall and shuffles along it, and into a gap too narrow for his shoulders he turns sideways and goes through: H7; guard: a blow met on his guard from in front is stopped, and one met as it goes up is parried, by the pull button where there is nothing to pull: G6; cover: in the street the stick held into a wall puts his back to it, and past its end or over its top he peeks: H8; aim: the bow drawn on the move, by the attack button while it is what he has ready: F13; setDown: what he carries goes down on a table or a shelf before him, at its height: F9; riseRunning: with the stick held, the end of a vault, a climb up, a roll, a slide or a get-up is already the run: C1. guard and aim the yard switches each step, as his hands have it, and cover by where he is)
   bodyAs(m); m.facing = f || 0; m.ladders = LADDERS; WIRE.px = null;   // (ladders: the plan's E4, the engine's section 19b)
+  m.vaultStyle = true;   // (safety, speed or kong by how fast he comes to the wall: 17b)
+  m.strideJump = true;   // (the support foot, a tuck or a bound, and the hands following through: 17u)
   m.stairs = true;   // (a house's stairs, the engine's switch: he walks up one of the stone steps and the cottage's flight, and down one without falling, step and stepDown 3; the engine's own step is 2)
   m.breathMax = BREATH; m.drowns = true; m.sail = true;   // (his breath under water, and what comes of it at its end: THE SHORE; and he hangs under his sail as the engine has him: THE MARK)
   // (vault: 16, where the engine's own is 14: the knee-high blocks are 16 high, so a running jump at one is the vault they
@@ -8744,7 +8850,9 @@ const yard = {
         else if (D.press && canPress(D)) { pressing = { D, m: mover, s: 0 }; D.press(mover); }   // (a thing of its own way: THINGS)
       }
     }
-    if (!find && !mover.seated && stepsHere() && I.pressed('dodge') && !(mover.ailing && !mover.ailing.jump)) { const m = I.move(), A = mover.quickstep(Math.hypot(m[0], m[1]) > .3 ? game.view.screenDirToGround(m[0], m[1]) : undefined); if (A && A !== true) { STEP.t = game.time; sfx('whoosh', { pitch: 1.3 }); } }   // (in the ring and before the sparring partner: a quick step, his face to it)
+    if (!find && !mover.seated && ((mover.onGround && onBlue(mover)) || turningOver(mover)) && I.pressed('dodge') && !(mover.ailing && !mover.ailing.jump)) {
+      if (!mover.handspring(!pushed(), map) && !mover.action) say(W('say.need_runway'));
+    } else if (!find && !mover.seated && stepsHere() && I.pressed('dodge') && !(mover.ailing && !mover.ailing.jump)) { const m = I.move(), A = mover.quickstep(Math.hypot(m[0], m[1]) > .3 ? game.view.screenDirToGround(m[0], m[1]) : undefined); if (A && A !== true) { STEP.t = game.time; sfx('whoosh', { pitch: 1.3 }); } }   // (in the ring and before the sparring partner: a quick step, his face to it)
     else if (!find && !mover.seated && I.pressed('dodge') && !(mover.ailing && !mover.ailing.jump)) {                                  // the roll button: a dive in the air, and off the ground from a run, as the engine's dive() goes; slower than a run, a roll
       const m = I.move(), g = Math.hypot(m[0], m[1]) > .3 ? game.view.screenDirToGround(m[0], m[1]) : null, way = g ? Math.atan2(g[1], g[0]) : undefined, sp = Math.hypot(mover.vx, mover.vy);
       if (!mover.onGround) { if (mover.downed) mover.dodge(way); else mover.dive(); }   // (thrown down and in the air it is the try at a breakfall, the way the stick is pushed: the plan's G7, the engine's dodge())

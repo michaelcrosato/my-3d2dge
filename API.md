@@ -376,6 +376,9 @@ up to `hopMax` 48, else jumps. Past `rollAt` 26 a fall rolls, past `hurtAt` 72 i
 | `cut: .45` | jumps as high as the button is held | | 17r |
 | `bonk: true` | bounces off a wall met flat out, sits down, shakes it off | `bonking`, `bonked` | 17s |
 | `airSteer: true` | keeps its speed in the air and steers by what it committed to | `airDrag`, `airTurn` | 17t |
+| `vaultStyle: true` | steps over at a walk, plants one hand at a run or dives through both at speed | `action.form` | 17b |
+| `handspring(back, map)` | handspring on a clear floor, hold dodge to balance, repeat to link or jump for a pike or layout | `action.name`, `action.beat`, `action.handstand` | 39 |
+| `strideJump: true` | jumps from the supporting leg, opens for the floor and follows through with the arms | state `strideJump` | 17u |
 | `landBySpeed: true` | lands as hard as the speed it met the ground with | `landFrom`, `landHand` | 17u |
 | `walkOff: true` | says when it went off an edge with no jump | `offEdge` | 17v |
 | `hillSlide: true` | sits down and slides where a slope is too steep to stand on | `sliding`, `steep` | 17x |
