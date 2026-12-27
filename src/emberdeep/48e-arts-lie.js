@@ -212,7 +212,7 @@ BUS.on('bossDown', ({ m }) => {
     draw(r) { if (!r.visible(this.x, this.y, 0, 60, 60, 60)) return; const k = .3 + .7 * Math.min(1, this.t / 3); L.add(this.x, this.y, 14, 40 + 60 * k, .9 * k, { color: ART_LIGHT }); r.decal(() => r.groundRing(this.x, this.y, 26 - 12 * k, ART_LIGHT, .65 * k), { emissive: .6 }); } });
 }, 'global');
 /** On foot from the landing, with dry room for his feet on every side, away from vents, his own chest and whoever stands there. Favour a place clear of the shower of loot. Two opposing diagonals first, all sixteen directions once. */
-function LIE_near(L0, x, y) {
+function LIE_near(L0, x, y, id) {
   const w = L0.w, m = L0.map, cell = (a, b) => Math.floor(b / T16) * w + Math.floor(a / T16), open = new Uint8Array(w * L0.h);
   for (let i = 0; i < open.length; i++) open[i] = !m.cells[i] && !m.blocked[i] && !BOT_BAD_FLOOR[m.floorTags[i]] ? 1 : 0;
   const reach = HND_flood(open, w, cell(L0.start.x, L0.start.y)), drops = ED.drops.filter(d => d.kind === 'item'), live = standing();
@@ -230,14 +230,16 @@ function LIE_near(L0, x, y) {
     for (let i = -1; i <= 1; i++) for (let j = 0; j <= 3; j++) if (!botWalkable(L0, a + j * 7, b + i * 7)) return Math.PI / 2;
     return m.los(a, b, a + 22, b) && LIE_clear(L0, a + 16, b, 8) ? 0 : Math.PI / 2;
   };
-  let second = null;
+  let second = null, farther = null;
+  const readers = id === 'hook' ? live.filter(h => !ART_knows(h, id)) : [];
   for (let d = 0; d <= 192; d += 8) for (let i = 0; i < (d ? 16 : 1); i++) {
     const angle = (6 + ((i & 1) * 8 + (i >> 1)) * 3) * TAU / 16, a = x + Math.cos(angle) * d, b = y + Math.sin(angle) * d;
     if (!safe(a, b)) continue;
+    if (readers.length && !readers.every(h => HK_clearExit(L0, h, { x: a, y: b }))) { if (!farther) farther = [a, b, front(a, b)]; continue; }
     if (drops.every(p => Math.hypot(a - p.x, b - p.y) >= 36)) return [a, b, front(a, b)];
     if (!second) second = [a, b, front(a, b)];
   }
-  if (second) return second;
+  if (second || farther) return second || farther;
   // At an edge of the hall a radial sample may miss the last patch of open stone. Search the reachable floor, closest first.
   const floor = []; for (let i = 0; i < reach.length; i++) if (reach[i]) { const a = (i % w + .5) * T16, b = (Math.floor(i / w) + .5) * T16; floor.push([a, b, d2(a, b, x, y)]); }
   const at = floor.sort((a, b) => a[2] - b[2]).find(([a, b]) => safe(a, b)); return at ? [at[0], at[1], front(at[0], at[1])] : null;
@@ -247,7 +249,7 @@ function LIE_gathers(t, dt) {
   const L0 = ED.L, k = Math.min(1, t.t / 4);
   TRS_quiet(() => { if (Math.random() < dt * (20 + 70 * k)) { const a = Math.random() * TAU, d = 34 + 40 * Math.random(); P.add({ kind: 'ember', x: t.x + Math.cos(a) * d, y: t.y + Math.sin(a) * d, z: TRS_r(0, 10), vx: -Math.cos(a) * d * 1.3, vy: -Math.sin(a) * d * 1.3, vz: TRS_r(4, 14), drag: .3, max: .8, color: Math.random() < .5 ? ART_LIGHT : '#ff8a3a' }); } });
   if (t.t < (t.retry || 0) || (t.t < 5 && !L0.things.some(v => v.kind === 'bosschest' && v.landed))) return;   // (on leaving for town the death effect may end early, without a chest)
-  const at = LIE_near(L0, t.x, t.y); if (!at) { t.retry = t.t + .5; return; }
+  const at = LIE_near(L0, t.x, t.y, t.q.art); if (!at) { t.retry = t.t + .5; return; }
   t.dead = t.hidden = true; const [x, y, facing] = at, book = ART_tome(L0, x, y, t.q.art, facing); t.q.made.push(book);
   if (book.art === 'batter') book.LIE_coals = new Set(); if (book.art === 'hook') HK_lesson(L0, book);
   sfxAt('hnd_secret', book, { far: 2 }); shake(2); TRS_quiet(() => { P.ring(x, y, 4, 80, ART_LIGHT, .6); P.glints(x, y, 16, 18, ART_PALE, 24); P.fire(x, y, 6, 8, { size: 3, speed: 40 }); });

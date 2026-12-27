@@ -22,6 +22,8 @@ for (const [id, visit, n] of [['wanderer', 1, 1], ['codex', 2, 1], ['dan', 1, 1]
   check(first > 0 && t && Math.hypot(t.x - boss.x, t.y - boss.y) < 195 && (!c || Math.hypot(t.x - c.x, t.y - c.y) >= 38) && ring && X.botWalkable(L, ring.x, ring.y),
     'one book near the fallen Mother, clear of her chest, with a ring to practise on', [first, !!c, t?.x, ring?.x]);
   if (!t || !ring) continue;
+  const clear = (from, to) => Math.min(...Array.from({ length: 81 }, (_, i) => Math.hypot(L.exit.x - from.x - (to.x - from.x) * i / 80, L.exit.y - from.y - (to.y - from.y) * i / 80)));
+  if (n === 1) check(clear(h, t) > 12 && clear(t, ring) > 12, 'no walk through the waking waystone to reach the book or the ring', [clear(h, t), clear(t, ring)]);
   if (n > 1) { check(!t.use.can(G.h) && t.use.can(h), 'the guest still has a page of their own'); G.put(G.h, t.x - 27, t.y - 20, 0); }
   ED.foes.length = 0; const full = h.slots.every(Boolean), old = h.slots.join();
   G.put(h, t.x + Math.cos(t.facing) * 15, t.y + Math.sin(t.facing) * 15, t.facing + Math.PI); await G.step(20);

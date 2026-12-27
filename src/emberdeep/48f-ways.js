@@ -133,7 +133,7 @@ function WYS_bar(h, s, a) {
   if (h.rig instanceof E.Humanoid) return;
   const r = s.barR || 17, d = r * Math.sin(turn) * k;
   h.x -= Math.cos(a) * d; h.y -= Math.sin(a) * d; h.z += (r * Math.cos(turn) + 11.6 - (h.rig.gripZ || 34)) * k;
-  if (k > .13) { s.swing = turn * k; s.air = false; s.vx = s.vy = s.vz = 0; }
+  if (k > .13) { s.swing = h.character === 'codex' ? E.angDiff(0, turn * k) : turn * k; s.air = false; s.vx = s.vy = s.vz = 0; }
 }
 /** First choose where he may come down, then towards a body in the pack, still on that bank. The very last test is made again by STB_dive. */
 function WYS_plunge(h, v) {

@@ -17,8 +17,19 @@ const HK_far = (h, m) => Math.hypot(m.x - h.x, m.y - h.y);
 // All bearings share the outermost point of the cast. Reconstructing a diagonal from its direction costs the last bit sometimes.
 const HK_reaches = d => d <= TUNE.hookReach + 1e-7;
 const HK_clear = (h, q) => HK_reaches(HK_far(h, q)) && HNA_clear(h, q);
-const HK_friend = (h, f) => !PTY.vs && h !== f && (PTY.all || ED.heroes).includes(f) && f.alive && !f.dead && !heroDodges(f, 0) && !(f.potionT > 0) && !uiBusy(f)
-  && (HK_hanging(f) || (!actPlaced(f.act) && !(f.z > 1) && (!f.act || f.act.free || HND_blow(f))));
+/** A healthy ally is not a target on an empty floor. A roll, an attack or a push away from the caster says no, even after the hook has left his hand. */
+function HK_friend(h, f) {
+  if (PTY.vs || h === f || !(PTY.all || ED.heroes).includes(f) || !f.alive || f.dead || heroDodges(f, 0) || f.potionT > 0 || uiBusy(f) || f.dodgeQ > 0 || f.slotQ) return false;
+  if (HK_hanging(f)) return true;
+  const d = HK_far(h, f);
+  if ((f.act && !f.act.free) || f.z > 1 || d < 22) return false;
+  const [x, y] = MOV_stick(f), c = (f.x - h.x) / d, n = (f.y - h.y) / d;
+  if (x * c + y * n > .35) return false;
+  for (let i = 7; i < d - 6; i += 6) if (MOV_pit(ED.L, h.x + i * c, h.y + i * n)) return true;
+  let near = 0;
+  for (const m of ED.foes) if (aimable(m) && !m.dormant && HK_far(m, f) < m.r + 37 && HNA_clear(f, m) && ++near >= 2) return true;
+  return false;
+}
 // By the time a guest sees the slip and the host sees his tap the automatic climb may have begun. The thread can still take him until his boots clear the edge. His own climb always wins.
 const HK_hanging = f => !!f.act && f.act.name === 'MOV_hang' && !f.act.letgo && !f.act.ownClimb && (f.act.NET_stub || f.act.part === 'hang' || f.act.part === 'over' || (f.act.part === 'climb' && f.z < 0));
 /** The line can pass over a low thing. A body going with it also needs the width of its shoulders. */
@@ -53,8 +64,8 @@ function HK_weight(m) {
   if (!m.SHD_off && m.arch && (m.arch.tags || []).includes('shield') && mayPlace('shields' /* not words */)) return 'shield';
   return (m.boss || m.arch.bossBody || m.elite || m.kind === 'brute' || (m.mass || 1) > HK.mass) ? 'heavy' : 'light';
 }
-function HK_loose(t) {
-  if (t.dead || t.hidden || t.heldBy || t.MOV_fly) return null;
+function HK_loose(t, mine) {
+  if (t.dead || t.hidden || t.heldBy || t.MOV_fly || (t.HK_pin && t.HK_pin !== (mine && mine.pin))) return null;
   if (t.kind === 'keg') return 'keg';
   if (t.kind === 'rime' && t.grow >= 1) return 'shard';
   if (t.kind === 'TRS_break' && t.B.what === 'pot' && !t.p.hidden) return 'pot';
@@ -100,7 +111,7 @@ function HK_valid(h, q) {
   if (kind === 'light') return HK_weight(p) === kind && !holdNot(p, h, { act: 'snared', mass: HK.mass }) && !!(q.to = HK_foot(p, h, a, h.r + p.r + 8, p));
   if (kind === 'shield') return HK_weight(p) === kind;
   if (kind === 'skull') return !p.gone && ED.corpses.includes(q.bones);
-  return HK_loose(p) === kind && ED.L.things.includes(p);
+  return HK_loose(p, q) === kind && ED.L.things.includes(p);
 }
 
 /* ---------- the slot ---------- */
@@ -116,12 +127,18 @@ def('skills', 'hook', {
   bot: { ready: () => false },
   cast(h, ctx) { if (ctx.held || !HK_up() || heroDodges(h, 0) || (h.bot && !h.bot.manual && !h.bot.show)) return null; const marks = HK_marks(h, ctx.aim, ctx.rune); return marks.length ? HK_cast(h, ctx, marks) : null; }
 });
+/** The waystone wakes as the Mother falls. Neither a straight walk to her book nor that first cast should go through it. */
+function HK_clearExit(L0, from, to) {
+  const e = L0.exit; if (!e) return true;
+  const x = to.x - from.x, y = to.y - from.y, t = clamp(((e.x - from.x) * x + (e.y - from.y) * y) / (x * x + y * y || 1), 0, 1);
+  return HK_far(e, to) > 32 && Math.hypot(e.x - from.x - t * x, e.y - from.y - t * y) >= Math.min(20, HK_far(e, from) - .01);
+}
 /** An unobstructed ring in the light of the book. A turn past the stand, away from the chest, rather than a second fight after a victory. */
 function HK_lesson(L0, book) {
   const g = book.facing, b = { x: book.x + 16 * Math.cos(g), y: book.y + 16 * Math.sin(g) };
   for (const d of [104, 88, 72, 56, 40]) for (const da of [0, Math.PI, .48, -.48, 2.7, -2.7, Math.PI / 2, -Math.PI / 2]) {
     const p = { x: b.x + Math.cos(da) * d, y: b.y + Math.sin(da) * d, z: 30, book };
-    if (HK_far(book, p) < 35 || !EXE_open(L0, p.x, p.y, 7) || !HK_width(b, p, 6) || L0.things.some(t => !t.dead && t.solid && HK_far(t, p) < 23)) continue;
+    if (!HK_clearExit(L0, b, p) || HK_far(book, p) < 35 || !EXE_open(L0, p.x, p.y, 7) || !HK_width(b, p, 6) || L0.things.some(t => !t.dead && t.solid && HK_far(t, p) < 23)) continue;
     (L0.HK_rings || (L0.HK_rings = [])).push(p); return p;
   }
 }
@@ -261,13 +278,10 @@ BUS.on('step', () => {
 /* ---------- leaving the floor, on the line or in his hands ---------- */
 /** A lit keg: the wet silk pinches the fuse while it is on the line. Cut, the fuse goes on from that very instant. In his hands too. */
 function HK_bind(q) {
-  const p = q.p; if (q.kind === 'keg' && p.fuse >= 0) { q.fuse = q.fuse === undefined ? p.fuse : Math.min(q.fuse, p.fuse); p.fuse = -1; }
-}
-function HK_slips(q) {
   const p = q.p;
-  if (q.fuse !== undefined && !p.dead && p.fuse < 0) p.fuse = q.fuse;
-  q.fuse = undefined;
+  if (q.kind === 'keg' && p.fuse >= 0) { MOV_wrap(p); p.HK_pin = q.pin = {}; }
 }
+function HK_slips(q) { if (q.pin && q.p.HK_pin === q.pin) delete q.p.HK_pin; }
 function HK_lift(h, q) {
   const p = q.p;
   if (q.kind === 'keg') { HK_bind(q); p.solid = p.hittable = false; p.heldBy = h; p.hidden = true; }
@@ -308,13 +322,14 @@ function HK_carry(h, q, ctx) {
   const k = q.p, L0 = ED.L, up = (h.head || 26) + 4, hold = [.5, up, 4, q.kind === 'pot' ? 9 : 7];
   q.hauled = false; h.slotQ = null;
   if (q.kind === 'keg') {
-    k.heldBy = null; k.x = h.x; k.y = h.y;
-    if (MOV_lift(h, k)) { const a = h.act; a.t = MOV_KEG.lift; a.lift = 1; a.face = h.facing; a.rig = { hold: [.5, up, MOV_KEG.hw, MOV_KEG.th] }; }
+    k.heldBy = null; k.x = h.x; k.y = h.y; HK_slips(q);
+    if (MOV_lift(h, k, true)) { const a = h.act; a.t = MOV_KEG.lift; a.lift = 1; a.face = h.facing; a.rig = { hold: [.5, up, MOV_KEG.hw, MOV_KEG.th] }; }
     else MOV_setDown(h, k);
-    HK_slips(q); return;
+    return;
   }
+  const text = q.kind === 'shard' ? TX('hook.throw.shard') : q.kind === 'skull' ? TX('hook.throw.skull') : TX('hook.throw.pot');
   startAction(h, { name: 'HK_carry' /* not words */, piece: q, slots: true, cancel: true, rig: { hold }, moveK: TUNE.carrySpeed, toss: 0,
-    use() { return !this.at ? ['{key:interact} ' + TX('move.prompt.throw'), TX('move.verb.throw'), () => { this.at = MOV_aim(h); }] : null; },
+    use() { return !this.at ? ['{key:interact} ' + text, TX('move.verb.throw'), () => { this.at = MOV_aim(h); }] : null; },
     update(dt) {
       this.t += dt; if (h.potionT > 0 || ED.L !== L0) return false;
       if (h.slotQ && !this.at) { this.at = MOV_aim(h); h.slotQ = null; }
@@ -347,8 +362,8 @@ function HK_at(q) {
 /** Keeping the target and the release separate means a quick tap never becomes a throw because a distant target took longer to reach. */
 function HK_cast(h, ctx, marks) {
   const q = marks[0], kind = q.kind, light = kind === 'light', across = kind === 'heavy' || kind === 'ring' || kind === 'lip', loose = ['keg', 'shard', 'pot', 'skull'].includes(kind),
-    a = angTo(h, q.p), L0 = ED.L, host = ED.net !== 'client', d = HK_far(h, q.p), fly = clamp(d / HK.fly, .085, .255), tug = across || kind === 'friend' ? clamp(d / 325, .25, .53) : marks.length > 1 ? .42 : HK.tug, met = new Set();
-  let part = 'wind', t = 0, cast = false, hit = false, spin = false, aim = null, spool = 0, start = 0, end = null;
+    L0 = ED.L, host = ED.net !== 'client', d = HK_far(h, q.p), fly = clamp(d / HK.fly, .085, .255), tug = across || kind === 'friend' ? clamp(d / 325, .25, .53) : marks.length > 1 ? .42 : HK.tug, met = new Set();
+  let a = angTo(h, q.p), part = 'wind', t = 0, cast = false, hit = false, spin = false, aim = null, spool = 0, start = 0, end = null;
   MOV.applied = true;
   if (host && kind === 'keg') HK_bind(q);
   const go = p => { A.part = part = p; t = 0; };
@@ -364,7 +379,7 @@ function HK_cast(h, ctx, marks) {
   const bite = () => {
     if (!HK_valid(h, q)) return false;
     if (marks.length > 1 && !HK_valid(h, marks[1])) marks.pop();
-    for (const m of marks) HK_start(m);
+    A.face = a = angTo(h, q.p); for (const m of marks) HK_start(m);
     if (marks.length > 1) HK_meet(h, marks, a);
     if (light && host) {
       A.holds = marks.map(w => w.p);
@@ -381,6 +396,7 @@ function HK_cast(h, ctx, marks) {
       if (ED.L !== L0 || !h.alive || h.dead || !HK_up()) return false;
       this.t += dt; t += dt; h.vx = h.vy = 0; h.drift = null;
       if (this.release && aim === null) aim = aimNow();
+      if (kind === 'friend' && host && (part === 'wind' || part === 'bite') && !HK_friend(h, q.p)) { if (!cast) return false; go('miss'); }
       if (part === 'wind') {
         const wind = HK.wind + HK.shoot, u = Math.min(1, t / wind);
         this.rig = HK_pose('wind', u, h);
@@ -414,7 +430,7 @@ function HK_cast(h, ctx, marks) {
         } else if (light && host) {
           if (marks.some(w => !HK_mine(h, w))) return false;
           if (spin) {
-            const r = lerp(d, HK.radius, ease), w = a - .18 * Math.sin(Math.PI * u);
+            const r = lerp(HK_far(h, q), HK.radius, ease), w = a - .18 * Math.sin(Math.PI * u);
             if (!HK_arc(h, q, w, r, lerp(q.z, 4, ease) + 13 * Math.sin(Math.PI * u))) { out(a); return true; }
           } else for (const w of marks) HK_yank(h, w, u);
           if (marks.length > 1 && u >= .5 && !hit) {
@@ -454,7 +470,7 @@ function HK_cast(h, ctx, marks) {
       const u = Math.min(1, t / HK.home);
       this.free = u > .4; this.rig = across ? { pose: 'crouch', expr: 'angry' } : HK_pose('pull', .7 + .3 * u, h); return u < 1;
     },
-    draw(r) { if (q.hauled && q.cargo) HK_drawObject(r, q.kind, q.cargo, q.p, q.fuse !== undefined); },
+    draw(r) { if (q.hauled && q.cargo) HK_drawObject(r, q.kind, q.cargo, q.p, q.p.fuse >= 0); },
     end() {
       if (across && this.from && !this.across && ED.L === L0) HK_bank(h, this.from, q.to);
       for (const w of marks) if (w.had && HK_mine(h, w)) letGoFoe(w.p, { stun: .2 });

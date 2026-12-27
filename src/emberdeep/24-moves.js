@@ -440,7 +440,7 @@ function MOV_alpha(h) {
 const MOV_KEG = { th: 12, hw: 5, grab: .1, lift: .3, toss: .24, out: .4, near: 38 };
 const MOV_KEG_COL = ['#8a3a2a', '#7a4a2a', '#8a5a32'];   // (makeKeg's own colours, by its v: 45-mechanics-core.js)
 /** can a keg be lifted: an unlit powder keg on the floor, not held, not flying, not gone */
-const MOV_kegFree = k => !!k && k.kind === 'keg' && !k.dead && !(k.fuse >= 0) && !k.heldBy && !k.MOV_fly;
+const MOV_kegFree = (k, caught = false) => !!k && k.kind === 'keg' && !k.dead && (caught === true || !(k.fuse >= 0)) && !k.heldBy && !k.MOV_fly;
 /** the keg he could lift now (within his width, its own and 8), the nearest; or null */
 function MOV_kegNear(h, extra = 8) {
   const L0 = ED.L; let best = null, bd = 1e9; if (!L0 || !L0.things) return null;
@@ -468,6 +468,7 @@ function MOV_wrap(k) {
   if (k.MOV_w) return; k.MOV_w = true;
   const up0 = k.update;
   k.update = function (dt, L1) {
+    if (this.HK_pin) return;   // (the Silk Hook has pinched its fuse only while it draws the keg in)
     if (!this.MOV_thrown || this.fuse < 0) return up0.call(this, dt, L1);
     const L0 = ED.L, unlit = this.fuse - dt <= 0 && L0 ? L0.things.filter(t => t !== this && t.kind === 'keg' && !t.dead && !(t.fuse >= 0)) : null;   // (it blows this step: the kegs still unlit)
     const was = MOV.tossing; MOV.tossing = true;
@@ -484,8 +485,8 @@ function MOV_wrap(k) {
  * it at TUNE.carrySpeed of his run. A throw (act.throwAt, or a skill's press parked in h.slotQ: MOV_fly) once it is up.
  * Its end, any way but the throw (a roll, a flask, a hit, another action, his death), sets the keg down (MOV_setDown)
  */
-function MOV_lift(h, k) {
-  if (MOV.off || !h || !h.alive || h.dead || !MOV_kegFree(k) || !ED.L) return false;
+function MOV_lift(h, k, caught = false) {
+  if (MOV.off || !h || !h.alive || h.dead || !MOV_kegFree(k, caught) || !ED.L) return false;
   MOV.applied = true; MOV_wrap(k);
   k.heldBy = h; k.solid = false; k.hittable = false; k.hidden = true;
   const K = MOV_KEG, ang = Math.atan2(k.y - h.y, k.x - h.x), d0 = clamp(Math.hypot(k.x - h.x, k.y - h.y), h.r + 2, 16), up = (h.head || 26) + 4;
@@ -521,7 +522,7 @@ function MOV_lift(h, k) {
  *  feet; into the dark where he stands over the void, on the last open floor he stood on where he is in deep water. It is
  *  a thing again (solid, hittable, drawn). MOV.dropped knows it, for the hit that may have done it ('hurt' below) */
 function MOV_setDown(h, k) {
-  if (!k || k.dead) return;
+  if (!k) return; if (k.dead) { k.heldBy = null; return; }   // (the last of a burning fuse in his hands)
   const L0 = ED.L; k.heldBy = null; k.MOV_fly = false; k.hidden = false; k.solid = true; k.hittable = true;
   if (L0 && L0.map && MOV_pit(L0, h.x, h.y)) { k.dead = true; return; }   // (over the void: gone into the dark)
   let x = h.x, y = h.y; const safe = L0 && L0.map && MOV_deep(L0, x, y) ? MOV_dry(h) : null;
@@ -1255,7 +1256,7 @@ function MOV_heroStep(h) { if (!MOV.off && h.alive && !h.dead) { MOV_rolledOff(h
 BUS.on('draw', e => {
   if (MOV.off) return;
   const r = e.r; for (const h of viewHeroes(r)) MOV_heroDraw(h, r);
-  for (const f of MOV.flying) if (!f.k.dead) MOV_drawKeg(r, f.x, f.y, Math.max(0, f.z), f.k.v);
+  for (const f of MOV.flying) if (!f.k.dead) MOV_drawKeg(r, f.x, f.y, Math.max(0, f.z), f.k.v, f.k.fuse >= 0);
   const V = ED.L && ED.L.MOV, H = viewHeroes(r); if (V) { for (const R0 of V.ropes) if (!R0.dead || R0.busy) MOV_drawRope(R0, r, MOV_byEnd(H, R0)); for (const C of V.cables) if (!C.dead || C.busy) MOV_drawCable(C, r, MOV_byEnd(H, C)); }
 }, 'global');
 /** whose nearness lights a rope's or a line's rings: of the heroes a view shows, the one nearest an end of it */
