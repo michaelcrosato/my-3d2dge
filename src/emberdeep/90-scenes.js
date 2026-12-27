@@ -158,7 +158,7 @@ function enterWorld(L0) {
   let zoom = game.zoom, framing = false;
   game.cam.bounds = (v, tall) => {
     const b = L0.map.bounds(v, tall);
-    if (!MOV.off && !SPL.on && (ED.heroes.length === 1 || ED.net)) BRD_inFrame(ED.hero, v, tall);
+    if (!MOV.off && !SPL.on && (ED.heroes.length === 1 || ED.net)) BRD_inFrame(ED.net ? netOwn() : viewHeroes(game.r)[0], v, tall);
     // A shared camera may zoom to fit a rider high over his friends. Its old corner is in pixels at the old zoom: keep the same centre as it widens and settles back.
     if (!MOV.off && !ED.net && PTY.frame.length && !SPL.on) {
       const rider = ED.heroes.find(h => h.act && h.act.BRD_cam), k = game.zoom / zoom, c = game.cam;
