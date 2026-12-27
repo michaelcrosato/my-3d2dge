@@ -71,23 +71,29 @@ function HK_loose(t, mine) {
   if (t.kind === 'TRS_break' && t.B.what === 'pot' && !t.p.hidden) return 'pot';
   return null;
 }
-/** A mouse can point at the gold itself. Test the same height and scale as HK_ring (28f), in this player's own view. Its pool of light below is still a mark on the ground. */
-function HK_gold(h, I, p) {
-  if (I.aimSource !== 'mouse' || !I.mouse || !I.mouse.active) return Infinity;
-  const o = SPL_camera(h); if (!o) return Infinity;
-  const v = game.view, [x, y] = v.p(p.x, p.y, p.z * MOV_tall(v)), [u, w] = UI_hud(I.mouse.cx, I.mouse.cy);
-  return Math.hypot(x - o[0] - u, y - o[1] - w) / (v.zoom || 1);
+/** A mouse can point at the barb itself. The chest, shield or gold ring under the pointer comes before whatever stands on the floor behind it. Test exactly the end that HK_thread draws (28f), in this player's own view. */
+function HK_pointer(h, I) {
+  if (I.aimSource !== 'mouse' || !I.mouse || !I.mouse.active) return null;
+  const o = SPL_camera(h); if (!o) return null;
+  const v = game.view, tall = MOV_tall(v), V = SPL.on ? game.viewports[SPL_viewOf(h)] : null, [u, w] = UI_hud(I.mouse.cx, I.mouse.cy);
+  const inside = (x, y) => V ? x >= V.x && x < V.x + V.w && y >= V.y && y < V.y + V.h : x >= 0 && x < game.W && y >= 0 && y < game.H;
+  if (!inside(u, w)) return null;
+  return (p, kind) => {
+    const [x, y, z] = HK_at({ p, kind }), [a, b] = v.p(x, y, z * tall), dx = a - o[0], dy = b - o[1];
+    if (!inside(dx, dy) || (v.isSide && !game.r.shows(p.x, p.y, p.z || 0, 16, V ? V.cut : undefined))) return Infinity;
+    return Math.hypot(dx - u, dy - w) / (v.zoom || 1);
+  };
 }
 /** { kind, p: the very thing, to: where someone will land }. The secondary point can only be a second light body in the same fan. */
 function HK_marks(h, a = h.aim, rune = (h.skills.hook || {}).rune) {
   if (!HK_up() || h.dead || !h.alive) return [];
-  const I = heroInput(h), point = I.aimSource === 'mouse' || (I.aimSource === 'bot' && !!I.aimAt), L0 = ED.L, marks = [], dir = q => Math.abs(E.angDiff(a, angTo(h, q)));
+  const I = heroInput(h), pointer = HK_pointer(h, I), point = I.aimSource === 'mouse' || (I.aimSource === 'bot' && !!I.aimAt), L0 = ED.L, marks = [], dir = q => Math.abs(E.angDiff(a, angTo(h, q)));
   const see = (p, kind, r, more) => {
     if (!kind) return;
     const d = HK_far(h, p); if (d < 4 || !HK_reaches(d)) return;
-    const angle = dir(p), gold = kind === 'ring' ? HK_gold(h, I, p) : Infinity, gap = point ? Math.hypot(h.tx - p.x, h.ty - p.y) : Infinity, under = gold < r || gap < r + 7;
+    const angle = dir(p), tip = pointer ? pointer(p, kind) : Infinity, direct = tip < clamp(r, 7, 12), gap = point ? Math.hypot(h.tx - p.x, h.ty - p.y) : Infinity, under = direct || gap < r + 7;
     if ((!under && angle > (kind === 'light' && rune === 'twine' ? HK.mate : HK.fan)) || !HNA_clear(h, p)) return;
-    const score = (gold < r ? -2 + gold / 32 : under ? -1 + gap / 32 : angle + d / 3800) + (kind === 'friend' && !HK_hanging(p) && !under ? .055 : 0);
+    const score = (direct ? -2 + tip / 32 : under ? -1 + gap / 32 : angle + d / 3800) + (kind === 'friend' && !HK_hanging(p) && !under ? .055 : 0);
     marks.push({ kind, p, angle, score, ...more });
   };
   if (ED.mode !== 'town') for (const f of PTY.all || ED.heroes) if (HK_friend(h, f)) see(f, 'friend' /* not words */, f.r);

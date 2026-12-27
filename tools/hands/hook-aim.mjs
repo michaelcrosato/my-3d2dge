@@ -1,11 +1,12 @@
 // Aim with the actual mouse at the ring high above the floor, including the first one by the Mother's book. The ground under the pointer is often a different bearing altogether.
 import { game, player, check, done } from './lib.mjs';
 
-async function point(G, q, from, high, zoom = 1.25) {
+async function point(G, q, from, high, zoom = 1.25, kind = 'ring') {
   const { h, X, page, E } = G, g = X.game, v = g.view, s = g.screen;
   player(G, h); G.put(h, from.x, from.y, Math.atan2(q.y - from.y, q.x - from.x));
   h.cds = {}; h.ember = 100; g.setZoom(zoom); g.cam.snap = true; await G.step(16);
-  const [x, y] = g.view.p(q.x, q.y, high ? q.z * E.charView(g.view).bz / g.view.bz : 0);
+  const [px, py, pz] = high ? page.window.__edHook.at({ kind, p: q }) : [q.x, q.y, 0];
+  const [x, y] = g.view.p(px, py, pz * E.charView(g.view).bz / g.view.bz);
   const move = dx => s.canvas.dispatchEvent(new page.window.Event('pointermove', { pointerId: 1, pointerType: 'mouse', isPrimary: true,
     clientX: ((x - s.ix + dx) * s.S + s.OX) / s.dpr, clientY: ((y - s.iy) * s.S + s.OY) / s.dpr }));
   move(-14); move(0); await G.step(4);
@@ -42,5 +43,20 @@ async function take(G, q, from, high, label, zoom) {
   X.hands.changeFloor(L, [{ cx: Math.floor((ring.x + ring.from.x) / 32), cy: Math.floor((ring.y + ring.from.y) / 32), wall: 1 }], { force: true });
   const blocked = await point(G, ring, ring.from, true);
   check(blocked.on && !blocked.hit, 'the pointer cannot take a ring behind a wall', blocked);
+}
+{
+  const G = await game({ depth: 5, size: [1280, 720], draw: 4 }), { h, X, page } = G, [x, y] = G.open(8), W = page.window, K = W.__edHook;
+  W.__edArts.learn(h, 'hook'); h.slots[2] = 'hook'; h.ART_new = null; h.inv = 99;
+  for (const [id, d] of [['husk', 34], ['brute', 45], ['bonethrower', 48], ['bulwark', 50], ['bonethrower', 84], ['brute', 75], ['keg', 40]]) {
+    G.clear();
+    const m = id === 'keg' ? G.thing('keg', x + d, y) : G.foe(id, x + d, y), kind = id === 'keg' ? id : K.weight(m);
+    m.facing = Math.PI;
+    const mark = await point(G, m, { x, y }, true, 1.25, kind);
+    check(mark.on && mark.hit && mark.kind === kind, id + ' at ' + d + ': the line goes to the point it draws', mark);
+  }
+  G.clear(); const m = G.foe('brute', x + 72, y), other = G.foe('husk', x + 35, y - 38); m.facing = Math.PI;
+  const mark = await point(G, m, { x, y }, true, 1.25, K.weight(m));
+  page.key('keydown', 'Digit1'); await G.step(2); page.key('keyup', 'Digit1'); await G.step(45);
+  check(mark.hit && h.act?.marks?.[0].p === m && other.act?.name !== 'snared', 'the chest in front of the pointer wins over the other body’s feet behind it', [mark, h.act?.marks?.[0].kind, other.act?.name]);
 }
 done();
