@@ -14,7 +14,9 @@
 const HK = { wind: .16, shoot: .065, fly: 740, bite: .066, tug: .27, home: .21, turn: .64, radius: 33, wait: 1.4, fan: .26, mate: .58, mass: 2.5, silk: '#a4e6fa', gold: '#ffca71' };
 const HK_up = () => !MOV.off && !PTY.vs && ED.L && ED.L.map && (ED.mode === 'level' || ED.mode === 'proving' || !!ED.staged);
 const HK_far = (h, m) => Math.hypot(m.x - h.x, m.y - h.y);
-const HK_clear = (h, q) => HK_far(h, q) <= TUNE.hookReach && HNA_clear(h, q);
+// All bearings share the outermost point of the cast. Reconstructing a diagonal from its direction costs the last bit sometimes.
+const HK_reaches = d => d <= TUNE.hookReach + 1e-7;
+const HK_clear = (h, q) => HK_reaches(HK_far(h, q)) && HNA_clear(h, q);
 const HK_friend = (h, f) => !PTY.vs && h !== f && (PTY.all || ED.heroes).includes(f) && f.alive && !f.dead && !heroDodges(f, 0) && !(f.potionT > 0) && !uiBusy(f)
   && (HK_hanging(f) || (!actPlaced(f.act) && !(f.z > 1) && (!f.act || f.act.free || HND_blow(f))));
 const HK_hanging = f => !!f.act && f.act.name === 'MOV_hang' && (f.act.NET_stub || f.act.part === 'hang' || f.act.part === 'over');
@@ -63,7 +65,7 @@ function HK_marks(h, a = h.aim, rune = (h.skills.hook || {}).rune) {
   const I = heroInput(h), point = I.aimSource === 'mouse' || (I.aimSource === 'bot' && !!I.aimAt), L0 = ED.L, marks = [], dir = q => Math.abs(E.angDiff(a, angTo(h, q)));
   const see = (p, kind, r, more) => {
     if (!kind) return;
-    const d = HK_far(h, p); if (d < 4 || d > TUNE.hookReach) return;
+    const d = HK_far(h, p); if (d < 4 || !HK_reaches(d)) return;
     const angle = dir(p), under = point && Math.hypot(h.tx - p.x, h.ty - p.y) < r + 7;
     if ((!under && angle > (kind === 'light' && rune === 'twine' ? HK.mate : HK.fan)) || !HNA_clear(h, p)) return;
     const score = (under ? -1 + Math.hypot(h.tx - p.x, h.ty - p.y) / 32 : angle + d / 3800) + (kind === 'friend' && !HK_hanging(p) && !under ? .055 : 0);
@@ -177,7 +179,7 @@ function HK_down(h, q, ctx) {
 function HK_tether(h, m) {
   const L0 = ED.L, a = holdFoe(m, h, { act: 'trailing', dur: TUNE.hookTime, mass: HK.mass });
   if (!a) { HK_kneel(m); return; }
-  a.keeps = () => ED.L === L0 && !h.dead && HK_up() && !ED.round && HK_width(h, m, m.r * .75) && HK_far(h, m) < TUNE.hookReach;
+  a.keeps = () => ED.L === L0 && !h.dead && HK_up() && !ED.round && HK_width(h, m, m.r * .75) && HK_reaches(HK_far(h, m));
   a.update = dt => {
     const d = HK_far(h, m), w = angTo(m, h), k = Math.min(dt * 224, Math.max(0, d - 21)), x = m.x + k * Math.cos(w), y = m.y + k * Math.sin(w);
     if (k > 0 && EXE_open(L0, x, y, m.r)) { m.x = x; m.y = y; } else if (d > 42) return false;
