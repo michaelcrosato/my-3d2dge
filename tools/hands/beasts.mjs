@@ -136,4 +136,27 @@ for (const [hit, way] of [[HITS.great, 'ball'], [HITS.cut, 'balloon']]) {
   check(m.lies.way === way && roll > 1 && ran && jump < .3 && (way !== 'balloon' || wane > .05), `${way}: its feet turn over it as it swells`, [roll, ran, wane, jump]);
 }
 
+
+console.log('10. home and back while a fuse burns');
+for (const heroes of [1, 2]) {
+  const Q = await game({ depth: 1, draw: 0, heroes }), { X, ED, h, L } = Q, [x, y] = Q.open(4), ice = Q.page.window.__edFalls.FAL; await Q.step(200); Q.clear(); L.RST = null;
+  Q.hs.forEach((q, i) => { Q.put(q, x - 22, y - 22 * i, 0); q.inv = 100; }); h.bot = null; Q.page.key('keydown', 'KeyT'); await Q.step(2); Q.page.key('keyup', 'KeyT'); await Q.step(130); Q.hand(h);
+  const pt = L.portal; if (!check(!!pt, `${heroes === 1 ? 'alone' : 'in a party'}: the portal opens`)) continue; pt.t = 1;
+  const slain = (dx, dy, el, z = 0) => { const m = Q.foe('bloater', x + dx, y + dy, { hp: 100 }); m.hp = 1; m.ph = 6.08; m.facing = Math.PI; m.z = z; X.dealDamage(m, { src: h, amount: 5, el, kb: el === 'phys' ? 50 : 0, ang: 0, tags: ['melee'] }); return m; };
+  const moving = slain(18, 0, 'phys'), frozen = slain(32, -46, 'frost'), broken = slain(-35, -44, 'frost', 18), all = [moving, frozen, broken], ages = () => all.map(m => m.lies.t), go = async (p, q) => { const was = ED.L; Q.put(q, p.x + 8, p.y); await Q.until(() => ED.L !== was, 400); };
+  Q.hear('step', () => { if (ED.savedLevel && all.length === 3) all.push(slain(-44, 38, 'fire')); });   // (a last blow, after this step has gathered the dead)
+  await go(pt, h); const left = ages(); await Q.step(360); const paused = ED.mode === 'town' && left[0] > 0 && left[3] === 0 && ages().every((t, i) => t === left[i] && t < all[i].lies.boom) && !ED.fx.some(f => f.kind === 'tele');
+  if (!check(paused && ED.L.portal, 'the fuses wait behind the portal and no warning follows him home', [left, ages()])) continue;
+  await go(ED.L.portal, Q.hs[heroes - 1]); const on = m => { const a = m.lies, f = a.ring; return ED.fx.includes(f) && !f.cancelled && near(f.x, m.x) && near(f.y, m.y) && near(f.t, a.t) && near(f.dur, a.boom); };
+  check(ED.L === L && ED.fx.filter(f => f.kind === 'tele').length === all.length && all.every(on) && broken.lies.bones, 'back, one warning each at the same place and as full as its fuse, even where the ice already broke', ages());
+  if (heroes === 1) { const was = ages(); X.UI.open('skills'); await Q.step(240); X.UI.closeAll(); check(ages().every((t, i) => t === was[i]) && all.every(on), 'a panel holds each fuse and its ring together'); }
+  let lost = 0, moved = 0; const ox = moving.x, oy = moving.y;
+  await Q.step(220, () => {
+    if (frozen.lies.ice && frozen.deadT > .5) { const body = ice.ice.find(t => t.m === frozen && !t.dead); if (body) body.onHit({ src: h, ang: 0 }); }
+    for (const m of all) if (!m.gone && !on(m)) lost++; moved = Math.max(moved, Math.hypot(moving.x - ox, moving.y - oy));
+  });
+  check(frozen.lies.bones && moved > 10 && !lost, 'the rings follow the moving body and last through a blow on the ice', [!!frozen.lies.bones, moved, lost]);
+  check(all.every(m => m.MON_popped && m.lies.t >= m.lies.boom && m.lies.t < m.lies.boom + .01) && !ED.fx.some(f => f.kind === 'tele') && ED.fx.filter(f => f.kind === 'area').length === all.length, 'each goes off once at its old deadline, leaving its pool and no ring', ages());
+}
+
 done();

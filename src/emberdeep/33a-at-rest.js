@@ -321,8 +321,16 @@ BUS.on('step', ({ dt, L: L0 }) => {
 }, 'global');
 /** from the third depth on, once, it is said that they listen (94-tips.js: a tip is player 1's), as one of them comes in sight of a pack at rest: the first two depths say it by what is seen there alone. Has it been */
 function RST_taught(P) { if (!standing().some(h => Math.hypot(h.x - P.x, h.y - P.y) < 180 && ED.L.map.los(h.x, h.y, P.x, P.y))) return false; tip('rest' /* not words */, () => CAPS(TXS('tip.rest.mouse', 'tip.rest.pad', 'tip.rest.touch')), '#8fe3ff'); return true; }
-/** they are up: whoever has lost the act on the way (struck, thrown) has its things all the same */
-function RST_ends(P) { let left = false; for (const m of P.all) { const q = m.RST; if (!m.alive || (q.armed && q.open)) continue; if (m.act) { left = true; continue; } q.armed = q.open = true; RST_dress(m); } P.over = !left; }
+/** a blow can cut the startle short. Getting up off the floor counts at once, even if knocked down again in the same step */
+BUS.on('risen', ({ m }) => { if (m && m.alive && m.RST) m.RST.P.rose = true; }, 'global');
+/** whoever lost the act on the way (struck, thrown) has its things all the same. Keep looking until one is on its feet: a short flight can end there without a get-up */
+function RST_ends(P) {
+  let left = false; for (const m of P.all) {
+    const q = m.RST; if (!m.alive || (P.rose && q.armed && q.open)) continue;
+    if (m.act || m.air || m.falling || m.fallT > 0 || foeOverPit(m)) { left = true; continue; }
+    P.rose = q.armed = q.open = true; RST_dress(m);
+  } P.over = !left;
+}
 /** another copy of a shared world knows of a pack what its bodies say, and that it is some hero they have noticed, the nearest */
 function RST_mirror(P, dt) {
   const m = P.all.find(q => q.alive && RST_still(q)), h = (PTY.all || ED.heroes).filter(q => q.alive && !q.dead).sort((a, b) => Math.hypot(a.x - P.x, a.y - P.y) - Math.hypot(b.x - P.x, b.y - P.y))[0]; if (h) P.at = [h.x, h.y, 14]; if (!m) { if (P.told) { P.st = 2; P.up = (P.up || 0) + dt; } return; } P.told = true; P.up = 0; P.lvl = m.act.u;   // (told: the host's first word of them has come; up: how long none of them has rested by it)

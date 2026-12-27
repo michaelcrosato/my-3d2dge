@@ -53,4 +53,23 @@ for (const who of ['wanderer', 'codex', 'dan']) {
     P = lay('beds'); w = P.all.find(m => m.RST.as === 'sleeps'); await by(w, outer(P, w), 16); const I = h.bot.input; I.assist = true; I.lastDevice = 'touch'; h.bot = null; let struck = false; X.BUS.on('strike', () => { struck = true; }, 'level'); G.hand(h); h.bot.input.assist = true; h.bot.input.lastDevice = 'touch'; await G.step(90); check(!struck && P.st < 2, 'on touch his blade lets them sleep', [struck, P.st]);
     const old = EX.target(Object.assign(Object.create(h), { bot: { manual: false } })); check(!old, 'the autopilot is not offered them', old && old.kind); }
 }
+
+// ---------- a blow cuts their startle short: it is getting back up that matters ----------
+for (const heroes of [1, 2]) {
+  const G = await game({ depth: 1, draw: 0, heroes }), { X, ED, h } = G, R = G.page.window.__edRest, [x, y] = G.open(4); await G.step(200); X.TUNE.restSpoils = 1;
+  for (const how of ['down', 'back up', 'in the air', 'landed', 'down again']) {
+    G.clear(); ED.L.RST = null; const g = Array.from({ length: 5 }, (_, i) => G.foe('husk', x + i, y, { hp: 1000 })); for (const m of g) m.pack = 77;
+    R.lay(g, 'fire'); const P = R.of(ED.L).packs[0], hit = (m, o) => X.dealDamage(m, { src: h, amount: 3, kb: 240, pins: true, ang: 0, el: 'phys', tags: ['melee'], ...o });
+    G.hs.forEach((q, i) => { G.put(q, P.x - 78, P.y + i * 22, 0); q.inv = 100; }); R.wakes(P, g[0], h); await G.step(4); for (const m of g) hit(m); await G.step(36);
+    const flat = g.every(m => m.act && m.act.name === 'floored');
+    if (how === 'in the air' || how === 'landed') { hit(g[0], { kb: 0, up: 60, pins: false }); if (how === 'landed') await G.until(() => !g[0].air, 80); else await G.step(5); }
+    if (how === 'back up' || how === 'down again') await G.step(1200);
+    const up = g.some(m => m.alive && !m.act && !m.air), aloft = !!g[0].air;
+    if (how === 'down again') { for (const m of g) hit(m); await G.step(18); }
+    for (const m of g) hit(m, { kb: 0, amount: 1e9, pins: false });
+    const paid = ED.drops.filter(d => d.kind === 'item' && d.x === P.x && d.y === P.y).length;
+    check(flat && aloft === (how === 'in the air') && up === (how !== 'down' && !aloft) && P.done && paid === (up ? 0 : heroes), `${heroes === 1 ? 'alone' : 'in a party'}, ${how}: only a pack that never got up pays for an ambush`, [flat, up, paid]);
+  }
+}
+
 done();

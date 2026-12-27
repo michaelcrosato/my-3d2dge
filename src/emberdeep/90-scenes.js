@@ -523,6 +523,7 @@ const levelScene = {
     if (o.resume) {   // back through the portal: the level exactly as it was, the slain where they lay (one holds a plate down)
       const S = o.resume; ED.savedLevel = null;
       enterWorld(S.L); ED.depth = S.L.depth; ED.foes.push(...S.foes); ED.drops.push(...S.drops); ED.corpses.push(...S.corpses || []); ED.boss = S.boss;
+      for (const m of ED.corpses) foeLiesBack(m); for (const m of ED.foes) if (!m.alive) foeLiesBack(m);   // (slain in the last step, before the dead are gathered: updateFoes)
       const pt = S.L.portal; h.x = pt.x; h.y = pt.y + 8; h.inv = 1; P.ring(pt.x, pt.y, 3, 20, '#8ab4ff', .45); P.dust(h.x, h.y, 0, 8, { speed: 34 }); S.L.portal = null; PTY_place(h); for (const q of ED.heroes) if (q !== h) q.inv = 1;
       if (DWN_on()) DWN_partyOut(pt, true);   // (and it closes behind him)
       for (const id of S.L.mechs) { const M = REG.mechanics[id]; if (M && M.start) M.start(S.L); } HND_start(S.L, true);

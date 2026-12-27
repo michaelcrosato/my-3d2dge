@@ -104,6 +104,12 @@ function foeSent(m, hit) {
 }
 /** a body with something left to do: no fading, and the oldest of the others goes in its stead when the floor is full */
 const corpseKept = m => RST_kept(m) || (!!m.MON_dying && !!m.lies && !!m.lies.way && !m.gone);
+/** back through a portal: what else belonged to a body left behind. The ice can be struck again. A bloater kept its own warning, but enterWorld emptied the list that draws and steps it */
+function foeLiesBack(m) {
+  const L0 = m.lies; if (MOV.off || !L0 || m.gone || L0.dark !== undefined) return;
+  if (L0.ice && m.deadT < corpseLife(m) - .5 && !FAL.ice.some(t => !t.dead && t.m === m)) FAL_freeze(m);
+  if (m.MON_dying && L0.boom > L0.t && L0.ring && !L0.ring.cancelled) { L0.ring.t = L0.t; addFx(L0.ring); }   // (the same ring, as full as the fuse, still following it)
+}
 /** how long it lies there (seconds): a person's body for TUNE.corpseTime, the lumps of one that lay in ice till they have melted, any other as its kind says */
 function corpseLife(m) { if (corpseKept(m)) return Infinity; if (m.lies && m.lies.melts) return m.lies.broke + m.lies.melts; if (m.lies && m.lies.way) return TUNE.corpseTime; const own = m.arch.body === 'wisp' ? POP_T : m.arch.corpseT; return m.lies && !(own < .5 || own > 20) ? Math.max(own || DEAD_T, TUNE.corpseTime) : own || DEAD_T; }
 /** what a slain body is told of its death L0 (m.lies, a hero's h.lies); air: it is in it */
