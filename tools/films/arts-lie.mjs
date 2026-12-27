@@ -19,19 +19,19 @@ const king = F => {
   const b = F.ED.boss; F.god(); F.put(b.x, b.y + 72, -Math.PI / 2); F.tick(20); b.hp = 1; F.X.dealDamage(b, { src: F.h, amount: 1e9, el: 'phys', tags: ['execute'] }); F.fell = b;
 };
 export default [
-  row('rock', 3, 'The path over the chasm', { set(F) { atBook(F, 'guard', 98, false); }, press: [[.12, 'go', -1], [.87, 'go']], look: mid, size: '252x198', frames: 5, secs: 1.2 }),
-  row('read', 3, 'One tap to read', { set(F) { atBook(F, 'guard', 17, true); }, press: [[.08, 'interact']], look: mid, size: '136x122', secs: 1.42 }),
+  row('rock', 3, 'The path over the chasm', { set(F) { atBook(F, 'guard', 98, false); }, press: [[.12, 'go', -1], [.87, 'go']], look: mid, size: '286x206', frames: 5, secs: 1.2 }),
+  row('read', 3, 'One tap to read', { set(F) { atBook(F, 'guard', 17, true); }, press: [[.08, 'interact']], look: mid, size: '162x146', secs: 1.42 }),
   row('parry', 3, 'The first bone, there and back', {
     set(F) {
       read(F, 'guard'); const m = F.room.watch;
       F.watch(() => { aim(F, m); const p = F.ED.fx.find(q => q.kind === 'bolt' && q.team === 'foe' && q.src === m); if (!F.raised && p && Math.hypot(p.x - F.h.x, p.y - F.h.y) <= 26) { F.raised = true; F.hold('s2'); } });
       if (F.until(() => F.ED.fx.some(p => p.kind === 'bolt' && p.team === 'foe' && p.src === m), 5) < 0) throw Error('No shot from the watch');
     }, look: F => [(F.h.x + F.room.watch.homeX) / 2, (F.h.y + F.room.watch.homeY) / 2, 14], size: '252x202', secs: 1.24 }),
-  row('embers', 5, 'Where the King fell', { set(F) { king(F); F.tick(162); F.put(F.fell.x, F.fell.y + 14, -Math.PI / 2); F.tick(1); }, look: F => [F.fell.x, F.fell.y + 4, 16], frames: 7, secs: 3.8, size: '304x216' }),
+  row('embers', 5, 'Where the King fell', { set(F) { king(F); F.tick(162); F.put(F.fell.x, F.fell.y + 14, -Math.PI / 2); F.tick(1); }, look: F => [F.fell.x + 14, F.fell.y - 10, 16], frames: 7, secs: 3.8, size: '304x216' }),
   row('coal', 5, 'One last coal on the page', {
     set(F) { king(F); if (F.until(() => F.ED.L.things.some(t => t.art === 'batter' && t.kind === 'ART_tome'), 8) < 0) throw Error('No book in the embers'); read(F, 'batter'); F.watch(() => aim(F, F.tome)); F.tick(30); },
     press: [[.22, 's2', .37]], look: mid, secs: 1.03 }),
-  row('hall', 6, 'A Bulwark at the end of the ice', { set(F) { atBook(F, 'shieldride', 112, false); }, press: [[.12, 'go', -1], [.8, 'go']], look: mid, size: '252x198', frames: 5, secs: 1.2 }),
+  row('hall', 6, 'A Bulwark at the end of the ice', { set(F) { atBook(F, 'shieldride', 112, false); }, press: [[.12, 'go', -1], [.8, 'go']], look: mid, size: '286x206', frames: 5, secs: 1.2 }),
   row('ride', 6, 'Back through the ranks', {
     set(F) { read(F, 'shieldride'); const to = { x: F.tome.x + Math.cos(F.a) * 180, y: F.tome.y + Math.sin(F.a) * 180 }; F.watch(() => aim(F, to)); F.tick(26); },
     press: [[.15, 's2']], look: F => [F.h.x + Math.cos(F.a) * 30, F.h.y + Math.sin(F.a) * 30, 14], size: '228x184', secs: 1.22 })

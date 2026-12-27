@@ -2,26 +2,35 @@
 // who has read it finds a chest there. The Cinder King's lies beside where he fell, for as long as somebody has not read it. Whoever has gone past one by comes upon it further down now and then, and none who has them all. None in a round, a shared world or versus, nor with the moves off.
 import { game, tap, check, note, done } from './lib.mjs';
 
-const G = await game({ depth: 1, keep: true, draw: 0 }), { X, ED } = G, W = G.page.window, LIE = W.__edLie, ART = W.__edArts; let got = null; X.BUS.on('levelStart', ({ L }) => { got = L; }, 'global');
-const to = async (d, v = 0, g = G) => { const E0 = g.X.ED; let L = null; const off = g.X.BUS.on('levelStart', e => { L = e.L; }, 'global'); void off; for (const h of E0.heroes) h.visits = v ? { [d]: v } : {}; g.X.game.go('level', { depth: d }, { fade: 0 }); await g.until(() => L, 60); await g.step(2); return L; }, tome = (L, id = null) => L.things.find(t => t.kind === 'ART_tome' && !t.hidden && !t.dead && (!id || t.art === id));
+const G = await game({ depth: 1, keep: true, draw: 0 }), { X, ED } = G, W = G.page.window, LIE = W.__edLie, ART = W.__edArts;
+if (!check(!!LIE, 'the books are placed and their places are filed')) done();
+const to = async (d, v = 0, g = G) => { const was = g.L; for (const h of g.hs) h.visits = v ? { [d]: v } : {}; g.X.game.go('level', { depth: d }, { fade: 0 }); await g.until(() => g.L !== was, 60); await g.step(2); return g.L; }, tome = (L, id = null) => L.things.find(t => t.kind === 'ART_tome' && !t.hidden && !t.dead && (!id || t.art === id));
 /** the steps on foot from the landing to the cell of (x, y) or one beside it (-1: there is none), over no cell of `but` */
-const walk = (L, x, y, but = null) => { const m = L.map, w = L.w, s = [Math.floor(L.start.x / 16), Math.floor(L.start.y / 16)], [gx, gy] = [Math.floor(x / 16), Math.floor(y / 16)], D = new Int32Array(w * L.h).fill(-1), Q = [s]; D[s[1] * w + s[0]] = 0; for (let i = 0; i < Q.length; i++) { const [a, b] = Q[i], d = D[b * w + a]; if (Math.abs(a - gx) + Math.abs(b - gy) <= 1) return d; for (const [p, q] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = (b + q) * w + a + p; if (m.walkable(a + p, b + q) && D[k] < 0 && !(but && but.has(k))) { D[k] = d + 1; Q.push([a + p, b + q]); } } } return -1; };
+const walk = (L, x, y, but = null) => { const m = L.map, w = L.w, s = [Math.floor(L.start.x / 16), Math.floor(L.start.y / 16)], [gx, gy] = [Math.floor(x / 16), Math.floor(y / 16)], D = new Int32Array(w * L.h).fill(-1), Q = [s]; D[s[1] * w + s[0]] = 0; for (let i = 0; i < Q.length; i++) { const [a, b] = Q[i], d = D[b * w + a]; if (Math.abs(a - gx) + Math.abs(b - gy) <= 1) return d; for (const [p, q] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = (b + q) * w + a + p; if (X.botWalkable(L, (a + p + .5) * 16, (b + q + .5) * 16) && D[k] < 0 && !(but && but.has(k))) { D[k] = d + 1; Q.push([a + p, b + q]); } } } return -1; };
 
 console.log('1. where the panel says');
-check(['charge', 'guard', 'batter', 'shieldride'].every(id => ART.all().some(S => S.id === id || S.art && LIE.LIES[id])) && ART.all().every(S => !S.art.waits && LIE.LIES[Object.keys(LIE.LIES).find(id => X.REG.skills[id] === S)]), 'every art there is has its place, and none waits for one', ART.all().map(S => [S.name, S.art.waits]));
+const arts = ['charge', 'guard', 'batter', 'shieldride'], rows = P => P.X.UI.panels.skills.api.rows().filter(r => r.id && P.X.REG.skills[r.id].art).map(r => r.id);
+check(arts.every(id => ART.all().some(S => S === X.REG.skills[id] && !S.art.waits)) && ART.all().every(S => LIE.LIES[S.id]), 'every art has a place', ART.all().map(S => [S.name, S.art.waits]));
+check(rows(G).join() === arts.join() && arts.map(id => LIE.LIES[id].depth).join() === '1,3,5,6' && LIE.LIES.hook.depth === 10, 'the panel orders arts by depth and shows nobody a reserved place', rows(G));
 for (const [d, id, what] of [[3, 'guard', 'a rock over the chasm'], [6, 'shieldride', 'the end of the ice']]) {
-  const bad = [], steps = []; for (let v = 0; v < 8; v++) {
-    const L = await to(d, v), t = tome(L, id), q = L.LIE && L.LIE[0]; if (!t || !q) { bad.push([v, 'none']); continue; } const n = walk(L, t.x, t.y), own = new Set((q.cells || []).map(c => c.cy * L.w + c.cx)), way = walk(L, L.exit.x, L.exit.y, own); steps.push(n); if (n < 0 || way < 0) bad.push([v, 'way', n, way]); if (!q.foes.length || Math.min(...q.foes.map(m => Math.hypot(m.x - t.x, m.y - t.y))) > 60) bad.push([v, 'nobody keeps it']);
-    const tag = (x, y) => L.map.floorTags[Math.floor(y / 16) * L.w + Math.floor(x / 16)]; if (id === 'guard') { let dark = 0; for (let a = 0; a < 16; a++) if (tag(t.x + Math.cos(a * Math.PI / 8) * 74, t.y + Math.sin(a * Math.PI / 8) * 74) === 'pit') dark++; if (dark < 10) bad.push([v, 'no chasm about it', dark]); } else { const ice = q.line.filter(([x, y]) => L.map.floorTags[y * L.w + x] === 'ice').length; if (ice < 7) bad.push([v, 'no run of ice', ice]); }
+  const bad = [], steps = []; for (const v of [0, 1, 2, 3, 4, 5, 6, 7, ...(d === 3 ? [263] : [15, 57, 148, 247])]) {
+    const L = await to(d, v), t = tome(L, id), q = L.LIE && L.LIE[0]; if (!t || !q) { bad.push([v, 'none']); continue; } const n = walk(L, t.x, t.y), own = new Set((q.cells || []).map(c => c.cy * L.w + c.cx)), way = walk(L, L.exit.x, L.exit.y, own); steps.push(n); if (n < 0 || way < 0) bad.push([v, 'way', n, way]); if (!q.foes || !q.foes.length || Math.min(...q.foes.map(m => Math.hypot(m.x - t.x, m.y - t.y))) > 60) bad.push([v, 'nobody keeps it']);
+    const a = t.x + Math.cos(t.facing) * 15, b = t.y + Math.sin(t.facing) * 15;
+    if (!X.botWalkable(L, a, b) || !L.map.los(a, b, t.x, t.y) || !q.guide || q.guide.t !== t) bad.push([v, 'no approach or no sign']);
+    if (!v && Math.abs(Math.cos(t.facing)) < .9) bad.push([v, 'the first lesson is hidden in side view']);
+    const tag = (x, y) => L.map.floorTags[Math.floor(y / 16) * L.w + Math.floor(x / 16)]; if (id === 'guard') { let dark = 0; for (let a = 0; a < 16; a++) if (tag(t.x + Math.cos(a * Math.PI / 8) * 74, t.y + Math.sin(a * Math.PI / 8) * 74) === 'pit') dark++; if (!q.watch || q.watch.kind !== 'bonethrower' || q.foes.length < 2 || !L.map.los(q.watch.x, q.watch.y, t.x, t.y)) bad.push([v, 'no guard across']); if (dark < 10) bad.push([v, 'no chasm about it', dark]); } else { const ice = q.line.filter(([x, y]) => L.map.floorTags[y * L.w + x] === 'ice').length; if (ice < 7 || q.line.length !== ice || !q.line.every(([x, y], i) => {
+      const a = x * 16 + 8, b = y * 16 + 8;
+      return Math.abs(t.x + Math.cos(t.facing) * 16 * (i + 1) - a) < .01 && Math.abs(t.y + Math.sin(t.facing) * 16 * (i + 1) - b) < .01 && X.botWalkable(L, a, b) && !L.things.some(p => p !== t && !p.dead && !p.hidden && p.solid && Math.hypot(a - p.x, b - p.y) < (p.r || 5) + 6);
+    })) bad.push([v, 'the straight ice run is broken', ice]); }
   }
-  check(!bad.length, `depth ${d}, eight visits: ${what}, off the way out and to be walked to, and kept`, bad); note(`from the landing it is ${Math.min(...steps)} to ${Math.max(...steps)} steps`);
+  check(!bad.length, `depth ${d}, first eight visits and former misses: ${what}, off the way out and to be walked to, and kept`, bad); note(`from the landing it is ${Math.min(...steps)} to ${Math.max(...steps)} steps`);
 }
 
 console.log('2. read, by each of the three');
 for (const hero of ['wanderer', 'codex', 'dan']) {
   const P = hero === 'wanderer' ? G : await game({ depth: 1, keep: true, draw: 0, search: '?character=' + hero }), pW = P.page.window, h = () => P.X.ED.hero, out = [];
   for (const [d, id] of [[3, 'guard'], [6, 'shieldride']]) {
-    const L = await to(d, 0, P), t = tome(L), q = L.LIE[0], f = t.facing; h().bot = h().bot || P.hand(h()).bot; P.hand(h()); h().inv = 1e9; P.put(h(), t.x + Math.cos(f) * 14, t.y + Math.sin(f) * 14, f + Math.PI); await P.step(8); const n0 = P.X.ED.foes.length, asleep = q.foes.filter(m => !m.ai.aware).length; await tap(P, h()); await P.step(170);
+    const L = await to(d, 0, P), t = tome(L, id), q = L.LIE[0], f = t.facing; P.hand(h()); h().inv = 1e9; P.put(h(), t.x + Math.cos(f) * 14, t.y + Math.sin(f) * 14, f + Math.PI); await P.step(8); const n0 = P.X.ED.foes.length, asleep = q.foes.filter(m => !m.ai.aware).length; await tap(P, h()); await P.step(170);
     out.push([id, pW.__edArts.knows(h(), id), h().slots.includes(id) || hero !== 'wanderer', id === 'guard' ? q.foes.every(m => m.ai.aware || !m.alive) : P.X.ED.foes.length - n0, asleep]);
   }
   check(out.every(o => o[1] && o[2]) && out[0][3] === true && out[1][3] === 5, `${hero}: read, each is his; those who look on over the chasm throw, and five come up out of the ice`, out);
@@ -42,5 +51,9 @@ console.log('4. further down');
 { const h = ED.hero; h.arts = []; h.maxDepth = 3; const near = LIE.says(h, 'guard'); h.maxDepth = 9; const past = LIE.says(h, 'guard'); check(past.startsWith(near) && past.length > near.length + 20 && X.REG.skills.guard.art.lies === near, 'the panel says so to whoever has gone past one', [near, past]); }
 
 console.log('5. where none is');
-{ const O = await game({ depth: 1, keep: true, draw: 0, search: '?moves=off' }), a = await to(3, 0, O), b = await to(6, 0, O); check(!tome(a) && !tome(b) && !a.LIE && !b.LIE, 'with the moves off'); const was = ED.round; ED.round = { fake: true }; const shut = LIE.open(); ED.round = was; check(shut === false && LIE.open() === true, 'nor in a round'); }
+{ const O = await game({ depth: 1, keep: true, draw: 0, search: '?moves=off' }), a = await to(3, 0, O), b = await to(6, 0, O); check(!tome(a) && !tome(b) && !a.LIE && !b.LIE && rows(O).join() === 'charge', 'with the moves off, no new books or panel entries'); const was = ED.round; ED.round = { fake: true }; const shut = LIE.open(); ED.round = was; check(shut === false && LIE.open() === true, 'nor in a round'); }
+for (const [obj, key, value] of [[ED, 'round', { race: true }], [ED, 'net', 'host'], [ED, 'net', 'client'], [X.party.PTY, 'vs', true]]) {
+  const old = obj[key]; obj[key] = value;
+  check(!LIE.open() && !rows(G).length, `no forgotten books advertised in ${key} (${typeof value === 'string' ? value : 'on'})`, rows(G)); obj[key] = old;
+}
 done();

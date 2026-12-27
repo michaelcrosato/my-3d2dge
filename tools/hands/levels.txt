@@ -79,7 +79,7 @@
 3 + opening: no thing, 0 uses  5a3bfc85
 3 + sluices: no thing, 0 uses  5a3bfc85
 3 + perches: RMB_plinth 2, 2 uses  bb0fc741
-3 + arts: ART_tome 1, RMB_keep 3, 1 uses, 2 foes, 32 cells, 4 props  0782d915
+3 + arts: ART_tome 1, RMB_keep 3, 1 uses, 2 foes, 32 cells, 4 props  9dcabf21
 3 + chests: TRS_chest 2, 2 uses  46978231
 3 + breaks: TRS_break 7, 0 uses  40aa3c9b
 3 + fires: TRS_fire 1, 1 uses, 1 props hidden  d802857b
@@ -170,9 +170,9 @@
 6 + opening: no thing, 0 uses  5a3bfc85
 6 + sluices: no thing, 0 uses  5a3bfc85
 6 + perches: RMB_plinth 2, 2 uses  7700d09d
-6 + arts: ART_tome 1, RMB_keep 6, TRS_break 2, 1 uses, 1 foes, 41 cells, 3 props  12bdcc88
+6 + arts: ART_tome 1, RMB_keep 5, 1 uses, 1 foes, 22 cells, 3 props  325ba94b
 6 + chests: TRS_chest 2, 2 uses, 1 props hidden  872f55c3
-6 + breaks: TRS_break 36, 0 uses  a9bb25d9
+6 + breaks: TRS_break 34, 0 uses  2a2711b0
 6 + fires: TRS_fire 1, 1 uses, 1 props hidden  0e42bd20
 6 + altars: TRS_altar 1, 1 uses  2eb71d7d
 6 + hound: no thing, 0 uses  5a3bfc85

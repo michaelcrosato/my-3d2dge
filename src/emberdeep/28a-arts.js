@@ -82,7 +82,7 @@ function ART_drawTome(t, r) {
       if (S && S.icon && hv > .05) { const s = zm >= 1.7 ? 2 : 1; r.glowDisc(g, x, y2, 12 * zm, ART_LIGHT, .13 * k); px.blend(g, Math.min(1, k * 1.2) * hv, 'normal', () => S.icon(g, Math.round(x - 8 * s), Math.round(y2 - 8 * s), s)); }
     }, { emissive: seen, bias: .06 });
   }
-  if (t.LIE_coals && t.LIE_coals.size) LIE_coal(t, r);
+  if (t.LIE_coals) LIE_coal(t, r);
   if (UI_bare()) return; const C = []; for (const h of viewHeroes(r)) { const s = h && useOf(h) === t.use ? EXE_cap(h) : null; if (s !== null) C.push({ h, s, col: ART_LIGHT }); } if (!C.length) return;   // (each player his own key: 23-executions.js, EXE_caps)
   r.overlay(g => { const [x, y] = top(z0 + 42), d = game.reduceMotion ? 0 : Math.round(Math.abs(Math.sin(game.time * 5)) * 2); px.poly(g, [[x - 3, y - 1 - d], [x + 3, y - 1 - d], [x, y + 3 - d]], ART_LIGHT); EXE_caps(g, x, y - 8 - d, C, 'hand' /* not words */); });
 }
