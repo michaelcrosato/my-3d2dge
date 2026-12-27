@@ -455,12 +455,20 @@ A pack that a cage hangs over (Hands: edges, rails and chains) has its fire righ
 - **What makes a noise says so:** `RST_noise(x, y, far)` wakes, by how near it is; `RST_noise(x, y, far, 0)` is a clatter: heads turn to it and nobody gets up.
   Blows, blasts, what breaks, a bolt on stone and a light thrown down say it already; `makeNoise` (23-executions.js) reaches them too. A new trap, bell or thing that falls near them: one line.
   A chest kicked open beside them is heard (`RST.lid`): there, and there alone, a hold lifts its lid unheard.
-- **Woken** they start up in the act `startles`, half a second, each its own way (`RST_UP`), then fight as any pack does. A blow on one at rest or on its way up is worth `restHit`. One that sleeps can be had from any side, the others from behind (`exeKind`: silent); a pack that is gone before any of it is on its feet leaves a Warden's tithe (`restSpoils`), and an unkicked fire is his.
+- **Woken** they start up in the act `startles`, half a second, each its own way (`RST_UP`), then fight as any pack does. A blow on one at rest or on its way up is worth `restHit`. One that sleeps can be had from any side, the others from behind (`exeKind`: silent); a pack that is gone before any living member finishes getting up leaves a Warden's tithe (`restSpoils`), and an unkicked fire is his.
 - **More of them:** `def('rests', id, { on, asleep, watch, eyes, rig | blob | crawler: (m, t, P) => words, hears })` is a way to rest, `def('camps', id, { share, may(g), lay(L, R, g, W), first(P) })` a place for a pack: `lay` finds room (`RST_spot`, `RST_wall`, `RST_near`) and puts each there with `RST_put`. Nothing in `lay` may ask what view it is seen from.
   A kind of foe that is to be left out says `noPack: true` in its `def()`; one with an act of its own already is never taken.
 - **A Warden that never rang** lies there with its bell: a tap rings it (whoever hears it and knows of nobody comes to the bell, the act `called`, and finds him, or a keg), a hold drags it by the heels out of another's light, which would send that one to see, and ring.
+  A Warden with an unused bell stays when the other bodies go. Moving away, a hit or a roll interrupts the ringing. Shattering the body silences its bell. Dragging one by the heels is quiet at any running speed, even after the bell has rung.
 - **A level laid out by hand** says how many it has: `rec.rest`, a number; the first of them lies where its first pack is met.
 - **Tests:** `node tools/ed-hands-test.mjs rest-places rest-senses rest-wakes rest-taken rest-bell rest-played rest-wire` (no browser); films: `node tools/move-film.mjs rest`.
+
+### Hands: beasts by hand
+
+The smaller creatures have a use of their own in the hand, on the way through the air and where they fall (`33a-beasts-by-hand.js`). The body does not have to look like a man's for a grip to be legible.
+
+- A slain bloater turns in flight. The warning follows its body on every screen. Even when shattered its burst comes where the ice broke. A fall into the void puts it out. A held bloater's ring fills as the last of the grip runs out.
+- Run `node tools/ed-hands-test.mjs beasts beasts-pressed beasts-wire` and see `node tools/move-film.mjs beasts`.
 
 ### Hands: rooms and arts
 
@@ -480,8 +488,11 @@ What a depth keeps behind its walls (`48-rooms.js`), and the skills nobody can b
   the others are bowled over, each once, to their own side. A wall and whoever is heavier stop him with a jolt; a cracked wall does not; at a brink he stops, and what he carries does not. While he runs, a blow from ahead finds half of him, or the one he carries.
   Whoever has somebody rammed into it and is no boss reels on its feet for a second (the foe act `dazed`, once a part has one).
   He and the one on his shoulder are one picture (`CHG_two`, by the engine's `E.drawTogether`), or from half the sides he would seem to carry nobody. Stopped before he has run a step (`CHG.none`), he has not paid for it.
+- **Ember Guard** (`28b-guard.js`) allows one bash as the shield comes down so a thumb can move to attack. A second bash requires Guard to be held. A queued attack then goes back to the blade. The first foe the bash can actually reach takes the full blow. Reckoning spends its charge once.
+- **Shield Ride** (`28c-shield-ride.js`) measures its leap from takeoff to landing, including the floor on both banks. A Bulwark's dropped shield (`31a-taken-shield.js`) gives anybody a turn with a shield.
+- **Batter** (`28d-batter.js`) can pitch a beast at whoever is behind it. Selection, the dotted guide and the hit respect the same high wall. Like a bash it reaches over low cover.
 - **For the next art:** its skill here or in a file of its own with `art`, `noAuto`, `noRank`, two runes, `stands: 'husk'` if it carries bodies off (the Gallery's dummies are too heavy); a row of `def('moves')` for Codex and Dan; a room or a boss that holds its tome.
-- **Tests:** `node tools/ed-hands-test.mjs rooms arts charge charge-wire`; films: `node tools/move-film.mjs charge`, `opening`. Knobs: Physics & world, Hands: rooms and arts.
+- **Tests:** `node tools/ed-hands-test.mjs rooms arts charge charge-wire guard shield-ride batter taken-shield arts-wire`; films: `node tools/move-film.mjs charge`, `opening`. Knobs: Physics & world, Hands: rooms and arts.
 
 ### Hands: rooms and gates
 
@@ -490,7 +501,7 @@ Half of a depth's rooms lie off the way. From the third depth on one or two of w
 - **A page of the book** is a room of `def('rooms')` with `book: { ... }`: how often it is dealt, what it needs of a place, how its mouth stands (`gate: 'up' | 'shut'`, `works: 'lever' | 'plate'`, `seal: true`), what is done once it is dug (`after`), or its own way into a depth (`lay`: the cage over a void, the ring in a boss's side vault).
   The first visit of each planned depth has the ones `RMB_PLAN` names, so what most players see was chosen; later visits, and depths past the plan, are dealt. `madeRooms` says how many, 0 none. Nothing he needs is in one, the way to the waystone is as it was, and the bots go by.
   It is dug beside a hall, its mouth seen from the straight way if one can be, a few steps off it, with nothing tall before it. Its floor is paved (the tag `slabs`, `runner` for a cloth), so no chest, scene or camp of another part is laid in it.
-- **The stories:** `ring` (a prize in chains; gates down; `ringWaves` waves, a chain with each: it begins only with every standing hero inside, and nobody left standing in it has the gates up again), `cell` and `gibbet` (somebody behind a grate or in a cage over the dark who waves: let out, a bow, coins and BUS `freed`; `thing.who` is which of them:
+- **The stories:** `ring` (a prize in chains; gates down; `ringWaves` waves, a chain with each: each standing hero must still be inside at the strike. If one gets out the gate rises and the waves wait for everyone to return), `cell` and `gibbet` (somebody behind a grate or in a cage over the dark who waves: let out, a bow, coins and BUS `freed`; `thing.who` is which of them:
   a part that has them come home listens there), `vault` (behind a sealed door), `barracks` (asleep; quiet down the middle), `throne`, `idol` (and the boulder it held back: over foes too), `cellar` (and the thief in one of its casks), `library` (the whole map), `gap`, `smithy` (its fire: what his blade strikes burns, till the depth ends).
 - **Who lives there** is about something of its own by a kind of foe act (`RMB_HOME`: `abed`, `throned`, `bends`, `smiths`): the whole pack is up as one is struck or somebody comes near in sight, and at home again when he comes back by the town's portal. The barracks takes the sleepers of the packs at rest where that part is there (`RST_put`).
 - **A gate** (`GAT_gate(L, cells, side, { up, fast })`) bars its cells for whoever walks, hops, rolls or flies (`GAT_stops`), never for shots, and costs the frame nothing. Offered in a fight too: a tap takes a hero under it in .9 s and it falls behind him; held, he bears it for whoever comes with him, till his knees give; a roll or a blow lets it fall. Whoever stands under a falling one
@@ -1229,7 +1240,8 @@ a word where its mind decides); what it does to the two bodies is the engine's (
 The high point of every fifth depth: the boss is spent, he leaps onto it, there is a reason to stay up there, it goes over on its whole length with him on it, and at its last it falls to a blow that is its own. `35a-boss-rides.js` holds the rules and `35b-giants.js` a row for each boss (`def('giants', ...)`); their headers are the manuals.
 What they add to a boss's fight is written there, and nothing of it costs one who does not want it anything.
 
-- **The moment comes in every fight**: as its life comes down to each of its phases, whoever fights it and however hard (the blow is held at that point, `m.onBeforeHit`), its next phase after it; and besides that when its balance is gone (heavy blows, blasts, bodies, vents) or it has run into a wall. A new phase of a boss needs nothing for it.
+- **The moment comes in every fight**: as its life comes down to each of its phases, whoever fights it and however hard (`m.onBeforeHit` holds an awake boss there through the rest of that step so simultaneous hits cannot skip it). The next phase waits for the opening.
+  A boss is also spent when its balance is gone (heavy blows, blasts, bodies, vents) or it has run into a wall. A new phase of a boss needs nothing for it.
 - **It is seen from across the room**: on a knee, its light gone out, slow motion, the green line and the arrow of every ride. The King's fire says how long one has: it comes back as the grip goes.
 - **A reason of its own** for each to stay up there (`mounted`, `rides`, `wounded`, `walled`), and something that is off it for good once it has been down (`part`, `m.BRD_x`, drawn by its own part), with the pattern that went with it.
 - **Its last** is held in `killUnit` (`BRD_stays`): 1 life, on its knees, the finisher's key over it. The use button or a fresh press of his attack is the last blow; a held key is not (it carries him somewhere), it merely slays it a second later. A blow that must kill a boss outright says `tags: ['execute']`.
@@ -1237,7 +1249,7 @@ What they add to a boss's fight is written there, and nothing of it costs one wh
 - **What asks what a boss is doing**: `BRD_busy(m)` (spent, ridden, down, at its last). A mind that has a body of its own to move (the Wyrm's `m.hz`) moves it by its row's `moves` in those acts.
 - **The autopilot's** plain fights have none of it; a show's rides. A clip or a moment that wants it says `hands: ['giants']`.
 - **The Wyrm's jaws** are a hold like the Brute's arms (`def('holds', 'jaws')`, a pattern with `may(b)`, asked before it is picked): warned of in pink, out of by force, and then it is spent. **A crawler on his back** (the act `clings`) leaves him his legs and his blade, and dies as he rolls.
-- **Tests:** `node tools/ed-hands-test.mjs boss-ride boss-ends boss-wire cling`; pictures: `node tools/move-film.mjs bosses`.
+- **Tests:** `node tools/ed-hands-test.mjs boss-ride boss-ends boss-wire boss-view cling`; pictures: `node tools/move-film.mjs bosses`.
 
 ## Hands: the yard
 
