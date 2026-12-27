@@ -415,7 +415,18 @@ function RST_near(L0, P, a, d, r = 5) {
   for (const dd of [0, 5, -4, 10]) for (const da of [0, .18, -.18, .36, -.36, .6, -.6, .9, -.9]) { const x = P.x + Math.cos(a + da) * (d + dd), y = P.y + Math.sin(a + da) * (d + dd); if (RST_free(L0, x, y, r) && !P.all.some(m => Math.hypot(m.x - x, m.y - y) < 13) && !RST_risky(L0, x, y) && L0.map.los(P.x, P.y, x, y)) return [x, y]; } return null;
 }
 /** the same for one whom RST_near has no place for (rails run there, a canal, a wall): on any floor that stands still, clear of what is solid and of the others, no wall between, in the round and as near as can be to that angle, so much further out (by); [x, y], or null */
-function RST_else(L0, P, a, d, r, by = [0, 6, 12, 18, -5]) { for (const dd of by) for (let i = 0; i < 24; i++) { const b = a + (i % 2 ? -1 : 1) * Math.ceil(i / 2) * TAU / 24, x = P.x + Math.cos(b) * (d + dd), y = P.y + Math.sin(b) * (d + dd); if (RST_dry(L0, x, y) && EXE_open(L0, x, y, r) && L0.map.floorAt(x, y) !== 'gear' && !P.all.some(m => Math.hypot(m.x - x, m.y - y) < 13) && L0.map.los(P.x, P.y, x, y)) return [x, y]; } return null; }
+function RST_else(L0, P, a, d, r, by) {
+  // (only where the usual ring is full: give the last few of a great pack a wider one. The stool goes where its sitter comes to rest, clear of whatever stands beside it)
+  const seek = (ds, n) => {
+    for (const dd of ds) for (let i = 0; i < n; i++) {
+      const b = a + (i % 2 ? -1 : 1) * Math.ceil(i / 2) * TAU / n, x = P.x + Math.cos(b) * (d + dd), y = P.y + Math.sin(b) * (d + dd);
+      if (!EXE_open(L0, x, y, r)) continue; const q = RST_set({ x, y, r, z: 0, team: 'foe' });
+      if (RST_dry(L0, q.x, q.y) && botWalkable(L0, q.x, q.y) && L0.map.floorAt(q.x, q.y) !== 'gear' && !P.all.some(m => Math.hypot(m.x - q.x, m.y - q.y) < 13) && L0.map.los(P.x, P.y, q.x, q.y)) return [q.x, q.y];
+    }
+    return null;
+  };
+  return seek(by || [0, 6, 12, 18, -5], 24) || (by ? null : seek([16, 22, 28, 34, 40, 46, 52, 58, 64, 70, 76].map(v => v - d), 48));
+}
 /** does something of the depth's own work reach (x, y): a magma vent's fire, a well's pull, a gale's mouth and its lane, a pad that throws; or does one hang there that he swings by, or comes down on them */
 const RST_RISKS = { vent: 36, galevent: 24, windmark: 20, MKB_pad: 16, MKB_well: 0, nest: 30, bst_cocoon: 20, HNB_chain: 40, HNB_cage: 40 }, RST_risky = (L0, x, y) => L0.RST.risks.some(t => Math.hypot(t.x - x, t.y - y) < RST_RISKS[t.kind] + (t.kind === 'MKB_well' ? (t.rad || 40) + 8 : 0));
 /** how open the floor is round (x, y), out to R0: the share of two dozen places about it where somebody could be, or 0 as soon as fewer than seven in ten are */
@@ -542,7 +553,7 @@ def('camps', 'heap', { share: 4, may: g => g.every(m => (m.build === 'blob' && !
 } });
 def('camps', 'vigil', { share: 9, may: g => g.every(m => m.kind === 'cultist' || m.kind === 'monk'), lay(L0, R, g, W) {
   const at = RST_spot(L0, R, g, W, 28); if (!at) return false; const [x, y] = at, P = RST_pack(L0, g, 'vigil', x, y, { candles: [] }), n = g.length, d = Math.max(20, n * 3.4); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + .3, X = x + Math.cos(a) * 9, Y = y + Math.sin(a) * 9; P.candles.push([X, Y]); RST_prop(L0, 'rst:candle', X, Y, a); }
-  g.forEach((m, i) => { const a = (i + .5) / n * TAU, [X, Y] = RST_else(L0, P, a, d, m.r, [0, -5, 6, 12, 18]) || at; RST_put(P, m, 'prays', X, Y, Math.atan2(y - Y, x - X)); }); return true;
+  g.forEach((m, i) => { const a = (i + .5) / n * TAU, [X, Y] = RST_else(L0, P, a, d, m.r) || at; RST_put(P, m, 'prays', X, Y, Math.atan2(y - Y, x - X)); }); return true;
 } });
 def('camps', 'roost', { share: 9, may: g => g.every(m => m.kind === 'bat'), lay(L0, R, g, W) {
   const w = RST_wall(L0, R, g, W, g.length, 10, 26); if (!w) return false; const mid = (g.length - 1) * 5, P = RST_pack(L0, g, 'roost', w.x + w.dx * mid, w.y + w.dy * mid);
