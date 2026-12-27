@@ -11,7 +11,7 @@
  *      ART_tome(L0, x, y, id, facing) -> the thing, with its use, as a depth is built (a room's letter: 48-rooms.js) or in play
  *      ART_lies(L0, x, y, id, facing)   the same, or, where every hero there is knows it already, what is worth his while instead: a chest
  * 3. WHERE IT GOES. ART_learn(h, id): straight into the first empty slot from the third on; its key bounces over that slot of the skill bar until he has used it once (h.ART_new: ART_sign; a phone's new button
- *    pulses). A hero whose six are full (Codex, Dan) is told in one line that it waits in the skills panel.
+ *    pulses). For a hero whose six are full (Codex, Dan) the notice waits for the sign to clear. His next opening of Skills without a slot chosen shows the art. Choosing a slot ends the notice. The sign stays until he uses the art.
  * 4. THE SHOULDER CHARGE (the art charge): below.
  * Private names start with ART_ and CHG_. Its words are lines (28a-arts.lines.json: art.*, skill.charge.*).
  * ============================================================================= */
@@ -19,23 +19,29 @@ const ART_all = () => Object.values(REG.skills).filter(S => S.art), ART_LIGHT = 
 /** is art id hero h's */
 const ART_knows = (h, id) => !!h && ((!!h.arts && h.arts.includes(id)) || !!(h.skills && h.skills[id] && h.skills[id].rank));
 /** is it told of in his skills panel: it is his, or it lies where he may go: not in a round of 52in1, a world shared over it or versus, where no depth has it (59-opening.js), nor one that waits for its place */
-const ART_found = (h, id) => ART_knows(h, id) || !(REG.skills[id].art.waits || ED.round || ED.net || PTY.vs);
+const ART_found = (h, id) => ART_knows(h, id) || (!REG.skills[id].art.waits && (id === 'charge' ? !ED.round && !ED.net && !PTY.vs : LIE_open()));
 /** hero h has it from now on: in the first slot that is empty, the third before the others. Returns that slot, or -1: it waits in the panel */
 function ART_learn(h, id) {
   if (!h.arts) h.arts = []; if (!h.arts.includes(id)) h.arts.push(id); if (!PRG_base(h, id)) h.skills[id] = { rank: 1 };
   const free = h.slots.includes(id) ? h.slots.indexOf(id) : [2, 3, 4, 5, 1, 0].find(i => !h.slots[i]); if (free !== undefined) h.slots[free] = id;
-  h.ART_new = { id, slot: free === undefined ? -1 : free, t: 0 }; computeStats(h); return h.ART_new.slot;
+  h.ART_new = { id, slot: free === undefined ? -1 : free, t: 0 }; if (free === undefined && !MOV.off) h.ART_new.choose = true;
+  computeStats(h); return h.ART_new.slot;
+}
+/** A choice, a swap or a slot cleared in Skills. The key follows the art. Taking it back out does not ask a second time. */
+function ART_slot(h) {
+  const n = h.ART_new; if (!n) return; n.slot = h.slots.indexOf(n.id); if (n.slot < 0 || MOV.off) return;
+  n.choose = false; const i = NT.top.findIndex(q => q.art === n); if (i >= 0) NT.top.splice(i, 1);
 }
 BUS.on('skill', e => { if (e.h && e.h.ART_new && e.h.ART_new.id === e.id) e.h.ART_new = null; }, 'global');   // (he has found it)
 BUS.on('step', e => { for (const h of ED.heroes) if (h.ART_new) h.ART_new.t += e.dt; }, 'global');
 
 /* ---------- its sign on the skill bar ---------- */
-/** the sign stands over his head until `up`, and is in its slot at `home` (seconds after he has read it) */
-const ART_FLY = { up: .95, home: 1.42 };
+/** the sign stands over his head until `up`, and is in its slot at `home`. With no slot it fades by `over` (seconds after he has read it) */
+const ART_FLY = { up: .95, home: 1.42, over: 1.35 };
 /** where over a hero's head it stands: [its middle on screen] in the canvas r draws on (a top-down view shows the height of a body as if he were seen from lower: MOV_tall) */
 const ART_over = (r, h) => r.w(h.x, h.y, (h.z || 0) + ((h.head || 26) + 15) * MOV_tall(r.view));
 /** does the key of an art he has just read bounce over its slot now (the line of points over the bar gives way to it) */
-const ART_caps = h => !!h.ART_new && h.ART_new.slot >= 0 && h.ART_new.t >= ART_FLY.up && !(h.cds[h.ART_new.id] > 0);
+const ART_caps = h => !!h.ART_new && h.ART_new.slot >= 0 && h.slots[h.ART_new.slot] === h.ART_new.id && h.ART_new.t >= ART_FLY.up && !(h.cds[h.ART_new.id] > 0);
 /** slot i of hero h's skill bar, drawn at (x, y), w wide (60-ui-core.js HUD_vitals; r: his HUD's own frame): has it an art in it that he has not used yet. Its sign flies there from over his head; then a light goes round
  *  the slot, and its key (s; none on a phone, whose new button says it) bounces over it as a cap, like the one over a foe that can be had */
 function ART_sign(g, r, h, i, x, y, w, s) {
@@ -57,7 +63,7 @@ E.addAssets({ set: 'art', format: 1, shapes: { stand: { params: { lit: 1 }, mats
 const ART_READ = { lay: .16, take: .72, all: .96 };   // (seconds: his hand is on the page, the light goes into him, he is through with it)
 function ART_tome(L0, x, y, id, facing = Math.PI / 2) {
   const t = addThing(L0, { kind: 'ART_tome' /* not words */, x, y, r: 6.5, top: 15, solid: true, hittable: false, keep: true, opens: 'art' /* not words */, art: id, facing, read: [], glow: 1, sign: 1, whirl: 0, t: 0, ph: (x * .3 + y * .7) % TAU, mapColor: ART_LIGHT, update(dt) { ART_tomeStep(this, dt); }, draw(r) { ART_drawTome(this, r); } });
-  addUse(L0, { thing: t, r: 12, many: true, fight: true, can: h => !t.hidden && !t.read.includes(TRS_who(h)) && !ART_knows(h, t.art), text: () => TX('art.prompt.read'), verb: () => TX('art.verb.read'), press: h => { ART_read(h, t, t.use); return true; } }); return t;   // (fight: offered in the midst of his own swings too, for whoever keeps the attack down)
+  addUse(L0, { thing: t, r: 12, many: true, fight: true, beforeLoot: true, can: h => !t.hidden && !t.read.includes(TRS_who(h)) && !ART_knows(h, t.art), text: () => TX('art.prompt.read'), verb: () => TX('art.verb.read'), press: h => { ART_read(h, t, t.use); return true; } }); return t;   // (fight: offered in the midst of his own swings too, for whoever keeps the attack down)
 }
 function ART_lies(L0, x, y, id, facing = Math.PI / 2) {
   if (!ED.heroes.length || !ED.heroes.every(h => ART_knows(h, id))) return [ART_tome(L0, x, y, id, facing)];
@@ -82,6 +88,7 @@ function ART_drawTome(t, r) {
       if (S && S.icon && hv > .05) { const s = zm >= 1.7 ? 2 : 1; r.glowDisc(g, x, y2, 12 * zm, ART_LIGHT, .13 * k); px.blend(g, Math.min(1, k * 1.2) * hv, 'normal', () => S.icon(g, Math.round(x - 8 * s), Math.round(y2 - 8 * s), s)); }
     }, { emissive: seen, bias: .06 });
   }
+  if (t.LIE_coals) LIE_coal(t, r);
   if (UI_bare()) return; const C = []; for (const h of viewHeroes(r)) { const s = h && useOf(h) === t.use ? EXE_cap(h) : null; if (s !== null) C.push({ h, s, col: ART_LIGHT }); } if (!C.length) return;   // (each player his own key: 23-executions.js, EXE_caps)
   r.overlay(g => { const [x, y] = top(z0 + 42), d = game.reduceMotion ? 0 : Math.round(Math.abs(Math.sin(game.time * 5)) * 2); px.poly(g, [[x - 3, y - 1 - d], [x + 3, y - 1 - d], [x, y + 3 - d]], ART_LIGHT); EXE_caps(g, x, y - 8 - d, C, 'hand' /* not words */); });
 }
@@ -106,14 +113,14 @@ function ART_read(h, t, u) {
 function ART_taught(h, t) {
   const id = t.art, S = REG.skills[id], who = TRS_who(h); if (!t.read.includes(who)) t.read.push(who); t.whirl = 0; const slot = ART_learn(h, id); ART_shine(h, id); handsEvent('read', { h, what: 'tome', id, thing: t });
   if (ED.net !== 'client') saveGame(); if (S && slot < 0 && heroKeys(h))
-    heroNote(h, CAPS(TXS(...['art.waits', 'art.waits.pad', 'art.waits.touch'].map(k => [k, { art: S.name }]))), ART_LIGHT, 6);
+    heroNote(h, CAPS(TXS(...['art.waits', 'art.waits.mouse', 'art.waits.pad', 'art.waits.touch'].map(k => [k, { art: S.name }]))), ART_LIGHT, 6, MOV.off ? null : { art: h.ART_new });
 }
 /** the light goes up his arm, a ring runs out, and the art's sign stands over his head in it with its name, a second (one of NET_MAKERS: every copy sees it over that hero) */
 function ART_shine(h, id) {
   const S = REG.skills[id], x0 = h.x, y0 = h.y; if (!S) return; TRS_cardOff(h.x, h.y); sfx('powerup', { vol: .7 }); sfxAt('hnd_secret', h, { pitch: .75 }); shake(2.5); TRS_quiet(() => { P.ring(x0, y0, 4, 46, ART_LIGHT, .45); P.glints(x0, y0, 16, 14, ART_PALE, 18); });
   const flies = () => !!h.ART_new && h.ART_new.id === id && h.ART_new.slot >= 0 && heroKeys(h) && !UI_bare();   // (who has a skill bar on this screen sees it fly there: ART_sign)
-  FX.visual(1.35, (r, u, f) => {
-    if (h.dead) return; const go = flies(), k = E.ease.outBack(clamp(f.t / .2, 0, 1)) * clamp(((go ? ART_FLY.up : 1.35) - f.t) / (go ? .06 : .25), 0, 1); if (k <= .02) return; const x = h.x, y = h.y, z = (h.z || 0) + ((h.head || 26) + 15) * MOV_tall(r.view); L.add(x, y, z, 84, .7 * k, { color: ART_LIGHT });
+  FX.visual(ART_FLY.over, (r, u, f) => {
+    if (h.dead) return; const go = flies(), k = E.ease.outBack(clamp(f.t / .2, 0, 1)) * clamp(((go ? ART_FLY.up : ART_FLY.over) - f.t) / (go ? .06 : .25), 0, 1); if (k <= .02) return; const x = h.x, y = h.y, z = (h.z || 0) + ((h.head || 26) + 15) * MOV_tall(r.view); L.add(x, y, z, 84, .7 * k, { color: ART_LIGHT });
     r.queue(x, y, z, g => { const [a, b] = ART_over(r, h), zm = r.view.zoom || 1; px.glow(g, 1); for (let i = 0; i < 10; i++) { const w = i / 10 * TAU + game.time * .7, l = (i % 2 ? 15 : 23) * zm * k, l0 = 8 * zm; px.blend(g, (i % 2 ? .22 : .34) * k, 'add', () => px.poly(g, [[a + Math.cos(w - .05) * l0, b + Math.sin(w - .05) * l0], [a + Math.cos(w - .075) * l, b + Math.sin(w - .075) * l], [a + Math.cos(w + .075) * l, b + Math.sin(w + .075) * l], [a + Math.cos(w + .05) * l0, b + Math.sin(w + .05) * l0]], ART_LIGHT)); } r.glowDisc(g, a, b, 9 * zm * k, ART_LIGHT, .16); if (k > .35) drawSkillIcon(g, id, Math.round(a - 8), Math.round(b - 8), 1); }, { emissive: true, bias: 1.2 });
   }, (f, dt) => TRS_quiet(() => { if (f.t < .5 && Math.random() < dt * 60) P.add({ kind: 'ember', x: h.x + TRS_r(-6, 6), y: h.y + TRS_r(-6, 6), z: TRS_r(2, 14), vz: TRS_r(30, 70), vx: 0, vy: 0, drag: 1, max: .7, color: Math.random() < .5 ? ART_LIGHT : ART_PALE }); }));
   FX.visual(2.3, (r, u, f) => { if (h.dead) return; r.overlay(g => { const [a, b] = r.w(h.x, h.y, h.z || 0); E.font.text(g, S.name, a, b + 5, ART_LIGHT, { align: 'center', outline: '#0b0814', alpha: clamp(f.t * 6, 0, 1) * clamp((2.3 - f.t) * 3, 0, 1) }); }); });

@@ -991,19 +991,22 @@ const PRG_TAGS = { melee: TX('skills.tag.melee'), attack: TX('skills.tag.attack'
  *  skillTagName('aoe'). A tag with no line shows as it is */
 function skillTagName(tag) { return PRG_TAGS[tag] || tag; }
 const PRG_KIND_ORDER = ['basic', 'core', 'mobility', 'ultimate', 'art'];
-const PRG_K = { sel: null, armed: null, slotRow: false, slotFocus: 0, scroll: 0, follow: false, rows: [], flash: [0, 0, 0, 0, 0, 0], fx: [], pulse: null, runeShow: null, press: null, maxS: 0, rowH: 20, dirty: false, hud: false };
+// One panel for the party, a choice of skill per reader. Otherwise a new art selected for one would open on the next player's page too.
+const PRG_picks = new WeakMap(), PRG_picker = () => MOV.off ? PRG_K : UI_hero() || PRG_K;
+const PRG_K = { get sel() { return PRG_picks.get(PRG_picker()) || null; }, set sel(id) { PRG_picks.set(PRG_picker(), id); }, armed: null, slotRow: false, slotFocus: 0, scroll: 0, follow: false, rows: [], flash: [0, 0, 0, 0, 0, 0], fx: [], pulse: null, runeShow: null, press: null, maxS: 0, rowH: 20, dirty: false, hud: false };
 /** the list rows: a header per kind, then its skills (by unlock level, then name). Works with any registered set */
 function PRG_skillRows() {
   const groups = {}; for (const id in REG.skills) { if (!skillAvailable(UI_hero(), REG.skills[id]) || (REG.skills[id].art && !ART_found(UI_hero(), id))) continue; const k = REG.skills[id].art ? 'art' : REG.skills[id].kind || 'core'; (groups[k] || (groups[k] = [])).push(id); }
   const kinds = PRG_KIND_ORDER.filter(k => groups[k]).concat(Object.keys(groups).filter(k => !PRG_KIND_ORDER.includes(k)).sort()), rows = [];
-  for (const k of kinds) { rows.push({ head: k }); groups[k].sort((a, b) => (REG.skills[a].unlock || 1) - (REG.skills[b].unlock || 1) || E.lang.compare(REG.skills[a].name, REG.skills[b].name)); for (const id of groups[k]) rows.push({ id }); }
+  const comes = id => (ART_LIES[id] || {}).depth || REG.skills[id].unlock || 1;   // (the level that opens it; an art by the depth it lies in: 48e-arts-lie.js)
+  for (const k of kinds) { rows.push({ head: k }); groups[k].sort((a, b) => comes(a) - comes(b) || E.lang.compare(REG.skills[a].name, REG.skills[b].name)); for (const id of groups[k]) rows.push({ id }); }
   return rows;
 }
 const PRG_base = (h, id) => (h.skills[id] && h.skills[id].rank) || 0;
 function PRG_canRank(h, id) {
   if (!skillAvailable(h, REG.skills[id])) return { ok: false, why: TX('skills.why.signature') };
   const S = REG.skills[id], r = PRG_base(h, id), lv = S.unlock || 1;
-  if (S.art && !ART_knows(h, id)) return { ok: false, why: S.art.lies };   // (an art is found, never bought: 28a-arts.js)
+  if (S.art && !ART_knows(h, id)) return { ok: false, why: ART_says(h, id) };   // (an art is found, never bought: 28a-arts.js)
   if (!r && h.level < lv) return { ok: false, why: TX('skills.why.unlocks', { level: NUM(lv) }) };
   if ((h.pts.skill || 0) < 1) return { ok: false, why: TX('skills.why.no_points'), mastery: r >= 5 };
   if (r >= 5) return { ok: true, why: TX('skills.why.mastery', { mastery: NUM(PRG_mast(h, id) + 1) }), mastery: true };
@@ -1033,7 +1036,7 @@ function PRG_assign(h, i, id) {
   if (!id || !skillAvailable(h, REG.skills[id]) || !PRG_base(h, id)) { sfx('cancel', { vol: .5 }); return false; }
   const was = h.slots.indexOf(id); if (was === i) return true;
   if (was >= 0) { h.slots[was] = h.slots[i] || null; PRG_K.flash[was] = .5; }
-  h.slots[i] = id; PRG_K.flash[i] = .6; PRG_K.dirty = true; sfx('confirm', { vol: .6 });
+  h.slots[i] = id; ART_slot(h); PRG_K.flash[i] = .6; PRG_K.dirty = true; sfx('confirm', { vol: .6 });
   return true;
 }
 /* small pieces */
@@ -1102,7 +1105,7 @@ function PRG_skillsDraw(g, x, y, w, hh) {
   for (let i = 0; i < 6; i++) {
     const cx = sbx - 1 + i * SC + (i >= 2 ? 4 : 0), id = h.slots[i];   // (the slot's square; its box drawn in the middle of it)
     PRG_slotBox(g, h, i, cx + ((SC - 18 * ss - 2) >> 1) + 1, scy + ((SV - 18 * ss - 2) >> 1) + 1, K.armed === i, t, ss, kb ? skf[i] : null, krow[i] || 0);
-    hot(cx, scy, SC, SV, { click: () => { if (K.armed === i) K.armed = null; else { K.armed = i; if (id) K.sel = id; K.follow = true; } sfx('select', { vol: .5 }); }, rclick: () => { if (h.slots[i]) { h.slots[i] = null; K.dirty = true; sfx('cancel', { vol: .5 }); } },
+    hot(cx, scy, SC, SV, { click: () => { if (K.armed === i) K.armed = null; else { K.armed = i; if (id) K.sel = id; K.follow = true; } sfx('select', { vol: .5 }); }, rclick: () => { if (h.slots[i]) { h.slots[i] = null; if (!MOV.off) ART_slot(h); K.dirty = true; sfx('cancel', { vol: .5 }); } },
       tip: () => (id && REG.skills[id] ? skillTip(h, id) : [{ t: TX('skills.slot.empty', { slot: slotKey(i) }), c: '#9a90b0' }]).concat([{ t: '', sep: true }, { t: ctlDevice() === 'touch' ? (K.armed === i ? TX('skills.slot.armed.touch') : TX('skills.slot.touch')) : K.armed === i ? TX('skills.slot.armed.mouse') : TX('skills.slot.mouse'), c: '#c8c0d8' }]) });
   }
   // the list
@@ -1267,6 +1270,17 @@ function PRG_pageBody(g, h, id, dx, dy, dw, dh, t, o = {}) {
   const kw = Math.max(...SLOT_ACTS.map((a, i) => E.font.width(slotKey(i)) + 4)), aR = Math.floor((dw - 14) / 6) - 2 >= kw ? 1 : 2;
   const thb = PRG_thumb(), bh = UI_bh(Math.max(14, thb)), ah = UI_bh(Math.max(11, thb)), aH = aR * ah + (aR - 1) * 2, beside = bh >= 24, rf = tv ? {} : { font: 'tiny' }, lf0 = UI_tf(), gapR = beside ? 4 : 13 + UI_up(lf0), gd = beside ? 7 : 10, rlh = UI_lh(tv ? 9 : 6, rf), up = UI_up();
   const runes = (S.runes || []).slice(0, 2), open = eff >= 2, descY = Math.max(y3 + UI_lh(11, bf), E.lang.big ? iy + 40 : 0), desc = typeof S.desc === 'function' ? S.desc(Math.max(1, eff), k.rune || null) : S.desc || '';
+  // An unread book has no Learn or Assign button. Its directions come first, even on a phone or with a pad that has no hover. The move and its two runes still fit on the same scrolling page.
+  if (S.art && !base && !MOV.off) {
+    let top = descY; const line = (text, color, small = false) => {
+      const font = small ? UI_tf() : undefined, [x, style] = UI_rtl(dx + 7, dw - 14, font);
+      for (const l of E.font.wrap(text, dw - 14, font)) { if (!o.measure) PRG_txt(g, l, x, top, color, style); top += UI_lh(small && !tv ? 7 : 9, font); }
+    };
+    line(cr.why, GOLD); top += 4; line(desc, '#d8d0ec', dh < 210); top += 4;
+    if (!o.measure) px.rect(g, dx + 6, top, dw - 12, 1, '#4a3a66');
+    for (const ru of runes) { top += 5; line(ru.name, '#ffb070'); line(ru.desc, '#b8b0d0', true); }
+    return top - dy + 9;
+  }
   const room = dy + dh - 10 - gd - aH - bh - gapR - descY, cw = Math.floor((dw - 16) / 2), tw = dw - 14, cardH = n => 14 + up + rlh * n, dlN = UI_lh(9), dlT = UI_lh(7, { font: 'tiny' });
   // (a name too long for its card in the normal font takes the small one, on a second row where it needs one: nmR its
   // rows off a TV, nmX the text's rows they take)
@@ -1296,7 +1310,9 @@ function PRG_pageBody(g, h, id, dx, dy, dw, dh, t, o = {}) {
     if (tv || fN.length * dlN <= av) PRG_clip(fN, Math.floor(av / dlN)).forEach((l, i) => row(l, descY + UI_lh(10) + i * dlN));
     else PRG_clip(fT, Math.floor(av / dlT)).forEach((l, i) => row(l, descY + UI_lh(10) + i * dlT, { font: 'tiny' }));
   } else {
-    const lh = useN ? dlN : dlT, lines = dRoom < lh && E.lang.big ? [] : PRG_clip(useN ? dN : dT, Math.floor(dRoom / lh));   // (no room for a row where the letters are taller: the page's tooltip has it)
+    // On a phone on its side the cards are a thumb tall. The art's last line needs only its ink above the divider (ry - 4), with a pixel clear.
+    const lh = useN ? dlN : dlT, fits = !useN && S.art && beside && !MOV.off ? ry - 5 - descY + lh - E.font.height(1, { font: 'tiny' }) : dRoom;
+    const lines = fits < lh && E.lang.big ? [] : PRG_clip(useN ? dN : dT, Math.floor(fits / lh));   // (no room for a row where the letters are taller: the page's tooltip has it)
     lines.forEach((l, i) => { const [lx, lo] = UI_rtl(dx + 7, tw, useN ? undefined : { font: 'tiny' }); PRG_txt(g, l, lx, descY + i * lh, '#d8d0ec', lo); });   // (right to left from the page's right edge)
     if (lines.length < (useN ? dN : dT).length) hot(dx + 4, lines.length ? descY : iy, dw - 8, lines.length ? lines.length * lh : descY - iy, { tip: [{ t: S.name, c: GOLD }, { t: desc, c: '#e8e0f8' }] });
   }
@@ -1389,7 +1405,12 @@ function PRG_install() {
       open: () => PRG_open(UI_hero()), ring: PRG_deepRing, canSpend: () => PRG_canSpend(UI_hero()), labels: () => PRG_V.labels } });
   UI.def('skills', { title: CAPS(TX('skills.title')), w: W => Math.min(W - 8, 470), h: (W, H) => Math.min(H - 8, UI_tall() ? Math.max(290, Math.round(H * .78)) : 290),
     back() { const K = PRG_K; if (K.armed !== null || K.slotRow) { K.armed = null; K.slotRow = false; sfx('cancel', { vol: .4 }); return true; } return false; },   // (○: a slot waiting for its skill, then away)
-    open(d) { const K = PRG_K, h = UI_hero(); PRG_hideHud(true, K); K.slotRow = false; K.press = null; K.armed = d && d.slot !== undefined ? d.slot : null; if (h && K.armed !== null && h.slots[K.armed]) K.sel = h.slots[K.armed]; K.follow = true; K.dirty = false; },
+    open(d) {
+      const K = PRG_K, h = UI_hero(), n = h && h.ART_new; PRG_hideHud(true, K); K.slotRow = false; K.press = null; K.armed = d && d.slot !== undefined ? d.slot : null;
+      if (h && K.armed !== null && h.slots[K.armed]) K.sel = h.slots[K.armed];
+      else if (K.armed === null && n && n.choose) { n.choose = false; K.sel = n.id; K.pageS = 0; }
+      K.follow = true; K.dirty = false;
+    },
     close() { const K = PRG_K; PRG_hideHud(false, K); K.armed = null; K.press = null; if (K.dirty && typeof saveGame === 'function') saveGame(); K.dirty = false; },
     update: PRG_skillsUpdate, draw: PRG_skillsDraw,
     wheel(dir) { const K = PRG_K; if (K.pageR && K.pageMax > 0 && PRG_inR(UI.mouse, K.pageR)) K.pageS = clamp((K.pageS || 0) + Math.sign(dir) * 16, 0, K.pageMax); else if (K.listR && PRG_inR(UI.mouse, K.listR)) K.scroll += Math.sign(dir); },   // (over a page taller than its window: the page)

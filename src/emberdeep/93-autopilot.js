@@ -111,12 +111,15 @@ function botManage(h) {
 /** foes within r of a point, and their centre (AoE skills aim at the thick of a pack, not at its edge). h: in versus his
  *  rivals count too */
 function botCrowd(x, y, r, h) { let n = 0, sx = 0, sy = 0; for (const m of ED.foes) if (m.alive && !m.untargetable && !(m.act && m.act.noTarget) && Math.hypot(m.x - x, m.y - y) < r) { n++; sx += m.x; sy += m.y; } for (const m of rivalsOf(h)) if (Math.hypot(m.x - x, m.y - y) < r) { n++; sx += m.x; sy += m.y; } return { n, x: n ? sx / n : x, y: n ? sy / n : y }; }
+/** Let the reader approach an art in their own time. Otherwise a companion runs off to kill the sentry whose first shot teaches the parry.
+ *  Once roused, a keeper leaves its post and is a target like any other foe. */
+function botAtBook(L0, m) { return m.act && m.act.name === 'guards' && L0.LIE && L0.LIE.some(q => q.foes && q.foes.includes(m)); }
 /** one bot decision per step: returns nothing, fills h.bot.input */
 function botThink(h, dt) {
   const B = h.bot, I = B.input, L0 = ED.L; I.clear(); I._d = {};
   if (!L0 || !L0.map || !h.alive) return;
   B.t += dt; B.think -= dt;
-  if (B.L !== L0) { B.L = L0; B.total = Math.max(1, ED.foes.filter(m => m.alive).length); B.ignore.clear(); B.flow = null; B.ft = [-1, -1]; B.tgt = null; B.stuckSum = 0; B.slid = 0; }
+  if (B.L !== L0) { B.L = L0; B.total = Math.max(1, ED.foes.filter(m => m.alive && !botAtBook(L0, m)).length); B.ignore.clear(); B.flow = null; B.ft = [-1, -1]; B.tgt = null; B.stuckSum = 0; B.slid = 0; }
   if (B.think <= 0) { B.think = .5; botManage(h); }
   // drink when low (sooner facing a boss, whose blows come in pairs: at a third of his life one combo was his last)
   const B0 = ED.boss, bossNear = B0 && B0.alive && !B0.dormant && Math.hypot(B0.x - h.x, B0.y - h.y) < 160;
@@ -147,7 +150,7 @@ function botThink(h, dt) {
   const pathD = m => { if (!F || !F.d) return null; const cx = Math.floor(m.x / T16), cy = Math.floor(m.y / T16); return cx < 0 || cy < 0 || cx >= MW || cy >= MH ? 1e9 : F.d[cy * MW + cx]; };
   let foe = null, fp = 1e9, alive = 0;
   for (const m of PTY.vs ? ED.foes.concat(rivalsOf(h)) : ED.foes) {   // (versus: his rivals among them, and sooner than a monster as near)
-    if (!m.alive) continue; alive++;
+    if (!m.alive || botAtBook(L0, m)) continue; alive++;
     const e = Math.hypot(m.x - h.x, m.y - h.y);
     if (m.spawnT > 0 || m.untargetable || (m.act && m.act.noTarget) || (m.fade !== undefined && m.fade < .2 && !m.boss && e > 30) || (B.ignore.get(m) || 0) > B.t) continue;   // unseen in the dark, unless it is at arm's length
     const p = pathD(m), d = (p === null ? e : p < 1e9 ? Math.max(e, p * T16 * .85) : e < 32 + (m.r || 5) ? e : m.boss ? e * 1.5 + 200 : 1e9) * (m.team === 'hero' ? .6 : 1);

@@ -560,6 +560,7 @@ function HUD_vitals(g, r, h, c) {
       if (touch) { const F = Math.max(UI_finger(), 16), fw = Math.max(wide + 8, F), fh = Math.max(F, chip[3] + 5); chipTop = cy0 - 3 - fh; hot(Math.round(at - fw / 2), chipTop, fw, fh, { label: 'POINTS' /* not words: the tests' handle on it, never shown */, click: () => { if (UI.panels.skills) UI.open(sk ? 'skills' : 'tree'); } }); }
     }
     UI.overBar = by - 26 - UI.chipLift - UI_up(UI_tf()) - UI_up() - more;   // the line over all that: the interaction prompt, then the quick notices over it (each row's growth where the letters are taller)
+    if (!MOV.off && !touch && I && ART_caps(h)) UI.overBar = Math.min(UI.overBar, by - 23 - UI_lh(11));   // (at the top of its bounce the new key's rim is 23 px above the slot: ART_sign)
     if (chipTop !== null) UI.overBar = Math.min(UI.overBar, chipTop - UI_lh(10));   // (on touch, over the chip's finger-tall target too; a flick that sweeps a notice away from its edge never opens Skills: the chip acts on a tap, UI.tap)
     c.over = UI.overBar;
     if (half) { const y = c.goldY = H - 48 - ty - UI_up(UI_tf()); c.goldR = 13 + E.font.width(fmt(h.gold), UI_tf()); px.ell(g, 8, H - 46, 2.5, 2.5, '#b88a1a'); px.ell(g, 8, H - 46, 1.6, 1.8, '#ffd23a'); UI_say(g, fmt(h.gold), 13, y, GOLD, UI_tf({ outline: '#0c0818' })); }   // (a coin and the count, over his life orb: no room for the word)
@@ -789,13 +790,14 @@ function NT_route(n) {
   if (!n || UI.isOpen('death')) return;
   {
     const e = { text: String(n.text), color: n.color, t: 0, dur: n.dur || 3, n: 1 }; if (n.tip) { e.tip = n.tip; e.first = !!n.first; }   // (first: it stands before all the others and alone, about this very moment: 94-tips.js)
+    if (n.art) e.art = n.art;   // (the sign of this reading alone: ART_slot takes its line back as soon as he has chosen)
     const k = NT.named.findIndex(q => q.name === e.text);
     if (k >= 0) {   // an item he just picked up: the pickup log (the same name twice counts)
       const it = NT.named.splice(k, 1)[0].it, same = NT.picks.find(q => q.text === e.text && q.t < q.dur - .6);
       if (same) { same.n++; same.t = Math.min(same.t, .2); } else { NT.picks.push({ text: e.text, color: e.color, t: 0, dur: 3.4, n: 1, it }); if (NT.picks.length > 6) NT.picks.shift(); }
       return;
     }
-    const same = NT.top.find(q => q.text === e.text) || NT.quick.find(q => q.text === e.text);
+    const same = NT.top.find(q => q.text === e.text && q.art === e.art) || NT.quick.find(q => q.text === e.text && q.art === e.art);
     if (same) { same.n++; same.t = Math.min(same.t, .2); same.dur = Math.max(same.dur, e.dur); return; }
     // a level-up carries its numbers ({ lv: { lvl, sk, pa } }: 20-hero's levelUpFx), never read back from its words
     const lv = n.lv ? Object.assign({}, n.lv) : null, prev = lv && NT.top.find(q => q.lv);
@@ -815,13 +817,15 @@ const NT_card = () => !UI.modal && (UI.cardT > 0 || game.real < NT.holdT);
 const NT_clear = () => { const h = ED.heroes.find(q => q.act && q.act.name === 'leapin'); return h && !UI.modal ? clamp(1 - h.act.t / .15, 0, .99) : 1; };
 /** do they wait, their clocks stopped: under a card, and while somebody leaps (what is said as he does is first seen when he is down) */
 const NT_held = () => NT_card() || NT_clear() < 1;
+// Give him the whole line after the sign has faded, even if somebody had Skills open meanwhile.
+const NT_waiting = n => n.art && (n.art.t < ART_FLY.over || UI.isOpen('skills')) && ED.heroes.some(h => h.ART_new === n.art);
 function NT_age(dt) {
-  const held = NT_held(), tick = (list, n) => { for (let i = 0; i < list.length; i++) if (i < n) list[i].t += dt; for (let i = list.length - 1; i >= 0; i--) if (list[i].t > list[i].dur) list.splice(i, 1); };
+  const held = NT_held(), tick = (list, n) => { for (let i = 0; i < list.length; i++) if (i < n && !NT_waiting(list[i])) list[i].t += dt; for (let i = list.length - 1; i >= 0; i--) if (list[i].t > list[i].dur) list.splice(i, 1); };
   if (UI.modal) tick(NT.top, NT.top.length);   // over a panel only the newest shows: the rest runs out unseen
   else if (!held) { const n = NT.top[0] && NT.top[0].first ? 1 : NT.shown || 1, q = NT.top[0]; if (q && !q.first && NT.top.length - n > 3) q.dur = Math.min(q.dur, Math.max(q.t + .5, 1.5)); tick(NT.top, n); }   // a long queue hurries the oldest line out
   tick(NT.quick, 2); tick(NT.picks, 6);
 }
-const NT_alpha = n => n.t < .15 ? n.t / .15 : n.t > n.dur - .5 ? (n.dur - n.t) / .5 : 1;
+const NT_alpha = n => n.art && (n.art.t < ART_FLY.over || UI.isOpen('skills')) ? 0 : n.t < .15 ? n.t / .15 : n.t > n.dur - .5 ? (n.dur - n.t) / .5 : 1;
 /** one row of the feed, centred at x; a notice's words, as often as it came */
 const NT_line = (g, s, x, y, c, a) => px.blend(g, a, 'normal', () => E.font.text(g, s, x, y, c, { align: 'center', shadow: '#05040a', outline: '#0c0818' }));
 const NT_label = n => keyText(n.text, game.input) + (n.n > 1 ? '  x' + NUM(n.n) : '');   // ({key:action} filled now, for the device in use now: player 1's, whoever has a panel open)

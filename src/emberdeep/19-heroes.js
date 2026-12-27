@@ -164,11 +164,11 @@ function playerKeys() { return ED.heroes.length > 1 ? game.players : [game.input
  *  both sides of the screen up there, and be gone before it is read: it stands in the feed as player 1's do, for as long,
  *  under his name and in his colour, with his own player's keys in it (who plays on another device reads it there) */
 const SEAT_NOTE = 200;
-function heroNote(h, text, color, dur) {
-  if (!heroSeat(h)) { notify(text, color, dur); return; }
+function heroNote(h, text, color, dur, data) {
+  if (!heroSeat(h)) { notify(text, color, dur, data); return; }
   const s = keyText(text, heroKeys(h) || undefined);
   if (s === String(text) && E.font.width(s) <= SEAT_NOTE) P.text(h.x, h.y, (h.z || 0) + (h.head || 26) + 12, s, color);
-  else if (!h.net) notify(TX('party.note', { name: seatName(h), text: s }), seatColor(h), dur);
+  else if (!h.net) notify(TX('party.note', { name: seatName(h), text: s }), seatColor(h), dur, data);
 }
 /** the line of h's prompt now (empty: none) */
 function promptOf(h) { return heroSeat(h) ? (h.prompt && h.prompt.text) || null : UI.prompt; }

@@ -20,6 +20,7 @@
 1 + opening: no thing, 0 uses  5a3bfc85
 1 + sluices: no thing, 0 uses  5a3bfc85
 1 + perches: no thing, 0 uses  5a3bfc85
+1 + arts: no thing, 0 uses  5a3bfc85
 1 + chests: TRS_chest 1, 1 uses  c5ad3a75
 1 + breaks: TRS_break 48, 0 uses  27966d61
 1 + fires: no thing, 0 uses  5a3bfc85
@@ -49,6 +50,7 @@
 2 + opening: no thing, 0 uses  5a3bfc85
 2 + sluices: no thing, 0 uses  5a3bfc85
 2 + perches: no thing, 0 uses  5a3bfc85
+2 + arts: no thing, 0 uses  5a3bfc85
 2 + chests: TRS_chest 1, 1 uses  218d5b6d
 2 + breaks: TRS_break 46, 0 uses  268b75ed
 2 + fires: no thing, 0 uses  5a3bfc85
@@ -77,6 +79,7 @@
 3 + opening: no thing, 0 uses  5a3bfc85
 3 + sluices: no thing, 0 uses  5a3bfc85
 3 + perches: RMB_plinth 2, 2 uses  bb0fc741
+3 + arts: ART_tome 1, RMB_keep 3, 1 uses, 2 foes, 32 cells, 4 props  9dcabf21
 3 + chests: TRS_chest 2, 2 uses  46978231
 3 + breaks: TRS_break 7, 0 uses  40aa3c9b
 3 + fires: TRS_fire 1, 1 uses, 1 props hidden  d802857b
@@ -106,6 +109,7 @@
 4 + opening: no thing, 0 uses  5a3bfc85
 4 + sluices: no thing, 0 uses  5a3bfc85
 4 + perches: RMB_plinth 2, 2 uses  2b22ada9
+4 + arts: no thing, 0 uses  5a3bfc85
 4 + chests: TRS_chest 3, 3 uses  228cf255
 4 + breaks: TRS_break 22, 0 uses  fe68ee3f
 4 + fires: no thing, 0 uses  5a3bfc85
@@ -136,6 +140,7 @@
 5 + opening: no thing, 0 uses  5a3bfc85
 5 + sluices: no thing, 0 uses  5a3bfc85
 5 + perches: RMB_plinth 1, 1 uses  e96fbbb5
+5 + arts: no thing, 0 uses  5a3bfc85
 5 + chests: TRS_chest 2, 2 uses  ba427461
 5 + breaks: TRS_break 28, 0 uses  4f4bc226
 5 + fires: no thing, 0 uses  5a3bfc85
@@ -165,6 +170,7 @@
 6 + opening: no thing, 0 uses  5a3bfc85
 6 + sluices: no thing, 0 uses  5a3bfc85
 6 + perches: RMB_plinth 2, 2 uses  7700d09d
+6 + arts: ART_tome 1, RMB_keep 5, 1 uses, 1 foes, 22 cells, 3 props  325ba94b
 6 + chests: TRS_chest 2, 2 uses, 1 props hidden  872f55c3
 6 + breaks: TRS_break 34, 0 uses  2a2711b0
 6 + fires: TRS_fire 1, 1 uses, 1 props hidden  0e42bd20
@@ -194,6 +200,7 @@
 7 + opening: no thing, 0 uses  5a3bfc85
 7 + sluices: no thing, 0 uses  5a3bfc85
 7 + perches: RMB_plinth 2, 2 uses  979120c5
+7 + arts: no thing, 0 uses  5a3bfc85
 7 + chests: TRS_chest 3, 3 uses  7757bf2d
 7 + breaks: TRS_break 18, 0 uses  316c88fb
 7 + fires: TRS_fire 3, 3 uses, 3 props hidden  ede2399e
@@ -222,6 +229,7 @@
 8 + opening: no thing, 0 uses  5a3bfc85
 8 + sluices: no thing, 0 uses  5a3bfc85
 8 + perches: RMB_plinth 2, 2 uses  6d7ea84d
+8 + arts: no thing, 0 uses  5a3bfc85
 8 + chests: TRS_chest 2, 2 uses  5eec6c95
 8 + breaks: TRS_break 48, 0 uses  46c91911
 8 + fires: TRS_fire 1, 1 uses, 1 props hidden  30dabdb7
@@ -253,6 +261,7 @@
 9 + opening: no thing, 0 uses  5a3bfc85
 9 + sluices: no thing, 0 uses  5a3bfc85
 9 + perches: RMB_plinth 2, 2 uses  fa03922b
+9 + arts: no thing, 0 uses  5a3bfc85
 9 + chests: TRS_chest 3, 3 uses  21a8d0c5
 9 + breaks: TRS_break 22, 0 uses  5b571b4c
 9 + fires: no thing, 0 uses  5a3bfc85
@@ -282,6 +291,7 @@
 10 + opening: no thing, 0 uses  5a3bfc85
 10 + sluices: no thing, 0 uses  5a3bfc85
 10 + perches: RMB_plinth 1, 1 uses  b47665b5
+10 + arts: no thing, 0 uses  5a3bfc85
 10 + chests: TRS_chest 1, 1 uses  a62e010d
 10 + breaks: TRS_break 7, 0 uses  79f28ba6
 10 + fires: TRS_fire 1, 1 uses, 1 props hidden  0e3db84b
@@ -311,6 +321,7 @@
 11 + opening: no thing, 0 uses  5a3bfc85
 11 + sluices: no thing, 0 uses  5a3bfc85
 11 + perches: RMB_plinth 2, 2 uses  fa9b7c51
+11 + arts: no thing, 0 uses  5a3bfc85
 11 + chests: TRS_chest 1, 1 uses  0042d639
 11 + breaks: TRS_break 18, 0 uses  f1ace93f
 11 + fires: TRS_fire 5, 5 uses, 5 props hidden  6b10f1d9
@@ -341,6 +352,7 @@
 12 + opening: no thing, 0 uses  5a3bfc85
 12 + sluices: no thing, 0 uses  5a3bfc85
 12 + perches: RMB_plinth 2, 2 uses  67e261dd
+12 + arts: no thing, 0 uses  5a3bfc85
 12 + chests: TRS_chest 1, 1 uses  1d13c12d
 12 + breaks: TRS_break 19, 0 uses  3894abc5
 12 + fires: no thing, 0 uses  5a3bfc85
@@ -369,6 +381,7 @@
 13 + opening: no thing, 0 uses  5a3bfc85
 13 + sluices: no thing, 0 uses  5a3bfc85
 13 + perches: RMB_plinth 2, 2 uses  aeb781e5
+13 + arts: no thing, 0 uses  5a3bfc85
 13 + chests: TRS_chest 3, 3 uses  ce609e19
 13 + breaks: TRS_break 3, 0 uses  83f168e1
 13 + fires: no thing, 0 uses  5a3bfc85
@@ -397,6 +410,7 @@
 14 + opening: no thing, 0 uses  5a3bfc85
 14 + sluices: HNA_sluice 3, 3 uses  92832fed
 14 + perches: RMB_plinth 2, 2 uses  fd874709
+14 + arts: no thing, 0 uses  5a3bfc85
 14 + chests: TRS_chest 1, 1 uses, 1 props hidden  793f5218
 14 + breaks: TRS_break 85, 0 uses  e2ac883e
 14 + fires: no thing, 0 uses  5a3bfc85
@@ -425,6 +439,7 @@
 15 + opening: no thing, 0 uses  5a3bfc85
 15 + sluices: no thing, 0 uses  5a3bfc85
 15 + perches: RMB_plinth 1, 1 uses  bb5548a5
+15 + arts: no thing, 0 uses  5a3bfc85
 15 + chests: TRS_chest 3, 3 uses  df627305
 15 + breaks: TRS_break 6, 0 uses  05021f5e
 15 + fires: TRS_fire 4, 4 uses, 4 props hidden  e42d387f

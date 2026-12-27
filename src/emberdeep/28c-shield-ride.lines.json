@@ -2,7 +2,7 @@
   "lines": {
     "art.lies.shieldride": "They say it lies in the Rime Deep, the sixth depth, at the end of a long run of ice.",
     "skill.shieldride.name": "Shield Ride",
-    "skill.shieldride.desc": "Ride your shield. Push to lean into a turn. Bowl over small foes for {dmg} weapon damage and cut those beside you for {cut}. Ride twice as far on ice and water. At a gap, leap up to {tiles} tiles from takeoff to landing. Attack to plunge.",
+    "skill.shieldride.desc": "Push to lean and steer. Bowl over small foes for {dmg} weapon damage and cut those beside you for {cut}. Ride twice as far on ice or water. Leap up to {tiles} tiles from takeoff to landing. Attack to plunge.",
     "skill.shieldride.rune.runaway.name": "Runaway",
     "skill.shieldride.rune.runaway.desc": "Leave it and the shield runs on alone, through whoever is there, and comes back to your hand.",
     "skill.shieldride.rune.runaway.desc_short": "Left, it runs on alone and comes back.",
