@@ -10,6 +10,14 @@ async function stand(visit, turn = 0) {
 }
 const read = async () => { await tap(G, h); return (await G.until(() => h.arts.includes('guard'), 130)) > 0; };
 const shot = async m => G.until(() => ED.fx.some(o => o.kind === 'bolt' && o.src === m), 400);
+// A bot should not leave the route to start a fight at a book the party has not approached.
+{
+  const q = await stand(1), b = X.party.mind(h);
+  X.party.think(h, b, 1 / 60);
+  check(q.watch.act?.name === 'guards' && !b.tgt, 'a companion leaves the sentry at its post for the lesson', b.tgt?.kind);
+  G.hand(h); const got = await read(); await G.step(45); X.party.think(h, b, 1 / 60);
+  check(got && b.tgt === q.watch, 'a companion fights it once the reader has roused it', b.tgt?.kind);
+}
 for (const [v, turn] of [[82, 0], [126, 0], [126, 1], [126, -1]]) {
   const q = await stand(v, turn), m = q.watch, ok = await read(), dist = Math.hypot(m.x - h.x, m.y - h.y), steps = await shot(m);
   check(ok && m === q.watch && ED.foes.length === 1 && steps > 0, 'one guard and a shot from the bank, turn ' + turn, [v, dist, ED.foes.length, steps]);

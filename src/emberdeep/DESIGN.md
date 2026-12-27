@@ -523,7 +523,7 @@ On later visits and past depth 15, the book of rooms can deal a `reading` room w
 The first planned visits keep their original rooms. With `madeRooms` at zero there are no extra copies, and the first four lessons keep their places.
 Depth 10 reserves the Brood Mother's place in the table. An entry without a skill has no book or panel row.
 
-No new books in rounds, races, versus or worlds shared over 52in1. The ordinary autopilot never reads them. A show may use an art it has. With `?moves=off` the panel and levels keep their previous behaviour.
+No new books in rounds, races, versus or worlds shared over 52in1. The ordinary autopilot never reads them. A companion leaves a sentry on watch until the party rouses it. Otherwise the companion can run ahead and kill the very foe whose first shot teaches the guard. A show may use an art it has. With `?moves=off` the panel and levels keep their previous behaviour.
 
 `node tools/ed-hands-test.mjs arts-lie arts-first arts-panel arts-watch levels` checks the places, the second chances, the first use of each skill and the guest keys. `node tools/move-film.mjs arts-lie --seed 1` shows the approaches, reading, parry, embers, first swing and ride with all three heroes in all three views.
 

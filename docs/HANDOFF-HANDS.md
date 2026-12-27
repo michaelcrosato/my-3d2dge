@@ -227,6 +227,7 @@ Newest last. Pull requests are of `michaelcrosato/my-3d2dge`.
 - **A6g, the books of the arts** (#565). A book now teaches its use where the player finds it. A light leads to Ember Guard across the chasm in depth 3, with a javelin to send back. Batter lies where the Cinder King falls in depth 5. One coal for each reader gives the swing a target even after the room is clear. Shield Ride waits beyond a straight run of ice in depth 6, with a line of foes for the return trip.
   A waystone route never needs an art. An unread book can turn up on a return visit further down, or beyond depth 15. The Skills panel gives directions without a purchase or a hover. A full set of skills stays in place. A guest sees the key for the new art on their own plate. A late arrival who finds a chest where the book should be learns when to return.
   With no free slot, the next direct opening of Skills selects the new art for that player. Reaching Shield Ride used to take Codex 25 presses on a controller. Tapping a particular slot still chooses that slot. The sentry across the chasm holds its post for one real throw. A missed angle must never call a second sentry on top of it.
+  A companion leaves those keepers on watch until they are roused, so the first fight and the decision to go for a book are the player's.
   The placement table leaves depth 10 for the hook. The level print changes only where books and their rooms are placed, apart from the placer's empty rows. The third visit to depth 3 keeps all four sides in the ledge tests.
 
 ## Specs of what is not built yet
