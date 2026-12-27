@@ -5295,6 +5295,7 @@ class Humanoid {
     if (HOOKS.feel) HOOKS.feel.call(this, dt, s);   // (what begins a reaction: section 11e)
     this._weigh(dt, s); this._strike(dt, s);    // the solve's weights a step on, the gait's clock, the blow
     this.solvePose();                           // the base, the blow and the held poses, the hurt and the landing; then the arms and legs
+    if ((s.strideJump || this._flight) && HOOKS.strideJump) HOOKS.strideJump.call(this, dt, s);   // (17u: a jump out of this stride, before a move or the stick turns it)
     if (HOOKS.off) HOOKS.off.call(this, dt, s);   // (what the left hand holds, or both: section 30)
     const o = this.o, J0 = this.J, hung = o.cape || o.hair.style === 'long' || o.hair.style === 'ponytail' ? { shL: J0.shL.slice(), shR: J0.shR.slice(), shC: J0.shC.slice(), head: J0.head.slice() } : null;   // (what the cape and the hair hang from: the solve's shoulders and head)
     this._turns = null;
@@ -7549,6 +7550,44 @@ const struck = f => (J, w, rig, A) => {
   if (after) after();
 };
 
+/* ---- strideJump (17u): a jump from the foot that is down. This is part of the base pose, under the turns of the stick and every action.
+ * Time to the floor, rather than a fraction of a stock jump, brings the feet under him: a cut jump opens almost at once. The hands
+ * follow a little later and go on past the landing. The landing itself, foot locks and the step out are the ordinary ones. ---- */
+HOOKS.strideJump = function (dt, s) {
+  const J = this.J, o = this.o, air = s.air && s.strideJump && flies(s) && !(s.reach || s.offEdge || s.spring || s.hangZ !== undefined || s.atWall || s.act || s.clip);
+  let F = this._flight;
+  if (!air && (!F || s.air || taken(s) || s.act || s.hurt || s.land >= 1 || s.clip || s.down || dt > .25)) { this._flight = null; return; }
+  if (air && (!F || F.down)) {
+    // At mid-stance the opposite leg comes through. Between stances it is the foot ahead that goes on up.
+    const a = this.phase, right = Math.sin(a - .85) > 0;
+    F = this._flight = { side: right ? 1 : -1, time: 0, down: 0, pace: s.strideJump.pace, open: 0, high: 0 };
+  }
+  const curve = x => easeW(clamp(x, 0, 1)), base = numbersOf(J, o), B = F.side > 0 ? base : other(base);
+  if (air) {
+    F.time += dt;
+    F.pace = lerp(F.pace, s.strideJump.pace, 1 - Math.exp(-dt * 7));
+    F.high = lerp(F.high, curve((s.vz + 98) / 277), 1 - Math.exp(-dt * 26));
+    F.open = lerp(F.open, curve(1 - s.strideJump.left / .23), 1 - Math.exp(-dt * 42));
+  } else if ((F.down += dt) >= .19) { this._flight = null; return; }
+  const t = F.time, run = curve(F.pace / .95), fast = curve((F.pace - .68) / .74), up = F.high, out = F.open, airW = curve(t / .095), P = { ...B };
+  if (air) {
+    const drive = run * (1 - out), trail = up * drive, arch = (1 - up) * (1 - out);
+    P.h = [0, -.035 * drive, .91 + .05 * up - .075 * arch];
+    P.t = [.13 + .25 * trail + .18 * arch + .07 * fast, -.09 * drive, .37 * drive - .13 * out * run];
+    P.g = [-.29 * drive]; P.n = [.06 + .25 * arch + .28 * out, -.07 * drive];
+    // A running bound stretches out behind; a standing jump gathers both feet and folds at the waist.
+    P.r = [.13 + drive * (.12 + .17 * fast + .16 * arch) + .14 * run * out, .16 + .07 * arch, (.42 + .17 * drive + .07 * arch) * (1 - out)];
+    P.l = [.04 - .17 * out - drive * (.28 + .36 * up + .16 * fast), .17 + .08 * arch, (.39 - .29 * trail + .14 * arch) * (1 - out) + .11 * run * out];
+  }
+  const hang = Math.sin(Math.PI * curve((t - .04) / .49)), spread = 1 - up, drop = curve(F.down / .19), back = Math.sin(Math.PI * drop), lift = 1 - drop;
+  // Throw the free arm, float open, then sweep through behind the hips. The sword trails clear of the legs.
+  P.L = [.64 - .55 * spread - .58 * out - .22 * back, .28 + .61 * spread - .35 * out, .86 * up + .31 * hang - .57 * out - .4 * back];
+  P.R = [lerp(.47, -.78, run) * up - .22 * spread - .34 * out, .37 + .48 * spread - .3 * out, (.78 - 1.11 * run) * up + .37 * hang - .46 * out - .5 * back];
+  P.b = [-.63 * run - .14, .83, .11 - .35 * out];
+  const Q = mixed(B, P, airW * lift);
+  draw(J, this, F.side > 0 ? Q : other(Q), [1, .23, .35]);
+};
+
 /* ---- in the air, and into the water ---- */
 const EDGE = [   // (the right foot ahead)
   [0, { h: [.04, 0, .96], t: [.3, 0, -.19], g: [0], n: [.61, 0], R: [.44, .71, -.19], L: [-.19, .72, -.47], r: [.34, .14, -.02], l: [-.38, .14, .27], b: [.4, .8, -.2] }],
@@ -7692,6 +7731,24 @@ ACTIONS.climbSlide = { word: true, fade: .08, beats: [['slide', .2]], pose: stru
 ACTIONS.overTop = { word: v => v, fade: .06, out: .14, beats: [['over', .4]], pose: struck((J, rig, A, s, o, sz) => { const k = Math.max(0, A.u * 2 - 1), at = ladderAt(s);
   if (s.lipX) { const d = s.lipX / sz + 2.5 - LADDER; overTop(J, o, k > 0 ? 0 : Math.min(14, s.hangZ > 0 ? s.hangZ / sz : 14 * (1 - 2 * A.u)), k, -d); ladderTo(J, d * (1 - k)); J.bladeDir = V3.norm([-.75, .6, .2]); return; }   // (a foot on the top 1.5 past the lip, where it stays as the body goes by over it)
   overTop(J, o, k > 0 ? 0 : Math.min(14, s.hangZ > 0 ? s.hangZ / sz : 14 * (1 - 2 * A.u)), k, (2 * at + 1) / sz); ladderTo(J, (at / sz - LADDER) * (1 - k)); }) };
+// Safety vault: right sole loads while the left palm is still planted. The left leg threads through the space between them.
+// Kong: chest dives between the hands, heels chase the hips, knees come through together as the arms sweep back. The rows
+// use the same clearances as overWall. Heights in the middle of each are relative to the top, even on a shallow sill.
+const STEP_VAULT = [
+  [.13, { h: [-.06, 0, .81], t: [.65, -.16, .35], g: [.12], n: [.36, 0], L: [.8, .16, -.55], R: [-.36, .56, -.41], r: [.19, .38, .51], l: [-.41, .15, .17] }],
+  [.29, { h: [-.12, .03, .51], t: [1.03, -.27, .34], g: [.17], n: [.54, -.09], L: [.65, .16, -.54], R: [-.45, .77, .12], r: [.41, .63, .39], l: [-.59, .09, .18] }],
+  [.46, { h: [-.09, -.07, .48], t: [.94, -.38, .17], g: [.3], n: [.46, -.13], L: [.54, .32, -.61], R: [-.68, .6, .06], r: [.15, .58, .08], l: [-.18, -.05, .29] }],
+  [.63, { h: [.01, -.14, .72], t: [.39, -.19, -.38], g: [.55], n: [.37, -.12], L: [-.54, .61, -.54], R: [.47, .52, -.16], r: [-.19, .56, .06], l: [.6, -.08, .33] }],
+  [.8, { h: [-.02, -.05, .89], t: [.12, .03, -.23], g: [.29], n: [.34, 0], L: [-.5, .54, -.52], R: [.58, .23, -.31], r: [-.2, .19, .46], l: [.38, .14, .06] }],
+  [1, { h: [0, 0, .89], t: [.25, 0, -.16], g: [.12], n: [.19, 0], L: [-.32, .25, -.77], R: [.42, .16, -.48], r: [-.08, .14, .18], l: [.24, .16, 0] }]];
+const KONG = [
+  [.13, both([.9, .14, .21], { h: [-.14, 0, .78], t: [.86, 0, 0], g: [0], n: [.61, 0], l: [-.39, .18, .1], r: [-.57, .18, .31] })],
+  [.29, both([.69, .17, -.61], { h: [-.18, 0, .61], t: [1.57, 0, 0], g: [0], n: [.98, 0] }, [-.99, .17, .34])],
+  [.42, both([.78, .14, -.57], { h: [-.15, 0, .76], t: [1.77, 0, 0], g: [0], n: [1.06, 0] }, [-.76, .15, .65])],
+  [.56, both([.1, .62, -.79], { h: [-.12, 0, .71], t: [1.02, 0, 0], g: [0], n: [.57, 0] }, [-.12, .1, .38])],
+  [.71, both([-.87, .39, -.12], { h: [0, 0, .77], t: [.46, 0, 0], g: [0], n: [.46, 0], l: [.35, .16, .32], r: [.14, .18, .42] })],
+  [.86, { h: [.02, 0, .91], t: [.35, .04, -.16], g: [.18], n: [.25, 0], L: [-.81, .32, -.41], R: [-.37, .5, -.42], l: [.42, .17, .14], r: [-.11, .18, .42] }],
+  [1, { h: [-.04, 0, .86], t: [.37, .06, -.25], g: [.19], n: [.25, 0], L: [-.55, .16, -.59], R: [.49, .28, -.33], l: [.34, .15, 0], r: [-.29, .16, .19] }]];
 /** overWall (0 to 1, below 0 the left hand planted): over a low wall on one hand, the legs round the other side of it. The rows are the left hand's; h: the hips over the wall's top,
  *  not over its feet, while they are over it (the body's own way goes up and down more than a man on his hand does) */
 const OVERWALL = [
@@ -7703,11 +7760,11 @@ const OVERWALL = [
   [.9, { h: [-.08, 0, .84], t: [.16, 0, .08], g: [0], n: [.25, 0], L: [-.05, .75, 0], R: [.2, .7, -.2], r: [.54, .14, .06], l: [.32, .1, .18], b: [-.1, .85, 0] }],
   [1, { h: [-.02, 0, .9], t: [.22, 0, .05], g: [0], n: [.25, 0], L: [-.1, .6, -.4], R: [.3, .6, -.3], r: [.42, .12, .02], l: [.08, .12, .2], b: [.3, .85, -.2] }]];
 ACTIONS.overWall = { word: v => ({ all: Math.abs(v), side: v < 0 ? -1 : 1 }), rank: 'move', fade: .04, out: .1, beats: [['over', .5]], pose: struck((J, rig, A, s, o, sz) => {
-  const way = A.side < 0 ? P => P : other, u = A.all, top = (+s.wallTop || 0) / sz, from = (s.wallIn === undefined ? -99 : +s.wallIn) / sz, to = (s.wallOut === undefined ? -99 : +s.wallOut) / sz, P = along(way(numbersOf(J, o)), OVERWALL, u);
+  const way = A.side < 0 ? P => P : other, u = A.all, top = (+s.wallTop || 0) / sz, from = (s.wallIn === undefined ? -99 : +s.wallIn) / sz, to = (s.wallOut === undefined ? -99 : +s.wallOut) / sz, P = along(way(numbersOf(J, o)), s.vaultForm === 'step' ? STEP_VAULT : s.vaultForm === 'kong' ? KONG : OVERWALL, u);
   const over = easeW(clamp((u - .1) / .1, 0, 1)) * easeW(clamp((.86 - u) / .14, 0, 1)), needs = x => top + 1 - (x < from ? 1.6 * Math.max(0, from - 1.2 - x) : 2 * Math.max(0, x - to - .8));   // (over: how far its hips go by the wall's top; needs: how low a foot may be there, x ahead of its middle)
   P.h = [P.h[0], P.h[1], P.h[2] + Math.min(0, top) * over / o.hipZ]; if (from < 3 && to > -3) P.h[2] = Math.max(P.h[2], Math.min(1.15, (needs(P.h[0] * o.hipZ) + 2.4) / o.hipZ));
   for (const k of ['r', 'l']) P[k] = [P[k][0], P[k][1], Math.max(P[k][2] + Math.min(0, top) * over / legOf(o), Math.min(needs(P[k][0] * legOf(o)), P.h[2] * o.hipZ + .5) / legOf(o))];   // (a foot goes no higher than the hips: the body comes up with it)
-  const knee = [lerp(1, .5, over), .25 + .5 * over, .35 + .6 * over]; draw(J, rig, way(P), knee, -9);
+  const knee = s.vaultForm ? [1, .25 + .2 * over, .4 + .48 * over] : [lerp(1, .5, over), .25 + .5 * over, .35 + .6 * over]; draw(J, rig, way(P), knee, -9);
   for (const i of [2, 3]) { const [p, q, e] = LIMBS[i], k = i === 2 ? -1 : 1, up = easeW(clamp((needs(J[q][0]) - J[q][2]) / 3, 0, 1)); if (up > 0) limb(J, o, i, J[e], V3.lerp([knee[0], k * knee[1], knee[2]], [.2, k * .4, 1], up)); }   // (a knee that would go into it is turned up)
   for (const i of [0, 1]) { const h = J[LIMBS[i][2]], low = needs(h[0]) - .4; if (h[2] < low) limb(J, o, i, [h[0], h[1], low], [-.4, i ? 1 : -1, .6]); }   // (and so does a hand)
 }) };
@@ -7736,6 +7793,118 @@ ACTIONS.slideOn = { word: v => v === 'hip' ? null : {}, instead: ['sit'], rank: 
   return () => { const up = V3.dot(J.handR, U), d = V3.dot(J.bladeDir, U), least = (.6 - Math.max(up, 1.5)) / (o.bladeLen || 11); if (up < 1.5) limb(J, o, 1, V3.add(J.handR, V3.mul(U, 1.5 - up)), [-.4, 1, -.8]); if (d < least) { const l = V3.norm(V3.sub(J.bladeDir, V3.mul(U, d))); J.bladeDir = V3.add(V3.mul(l, Math.sqrt(1 - least * least)), V3.mul(U, least)); } };   // (a blow from down there: neither its hand nor its blade goes into the ground)
 }) };
 HOOKS.rows = { aims, aimOf, sidesOf, armOf, legOf, both, numbersOf, mixed, other, along, table, trunk, limb, reach, draw, taken, face, struck };   // (the rows' own arithmetic, for later sections that draw by them: 25 to 30)
+// The floor exercise (39). Interpolate unwrapped angles, not the two ends of an upside-down limb. Shape-preserving
+// cubic slopes keep a turn moving through its keys and go to zero at the extremes of each separate swing.
+const tumbleRow = (K, t) => {
+  let i = 0; while (i + 2 < K.length && K[i + 1][0] < t) i++;
+  const A = K[i], B = K[i + 1], d = B[0] - A[0], x = clamp((t - A[0]) / d, 0, 1), a = x * (1 - x);
+  return A.slice(1).map((v, k) => {
+    const j = k + 1, s = (B[j] - v) / d, slope = (p, q) => { const m = (q[j] - p[j]) / (q[0] - p[0]); return s * m > 0 ? 2 * s * m / (s + m) : 0; };
+    const first = i ? slope(K[i - 1], A) : 0, last = i + 2 < K.length ? slope(B, K[i + 2]) : 0;
+    return lerp(v, B[j], x * x * (3 - 2 * x)) + d * a * ((1 - x) * first - x * last);
+  });
+};
+// Time (first heel down at 1), pitch of the spine, hip height, hand angle from overhead, arm span, reach,
+// angle of each leg measured from down in the direction of the turn, leg extension. A split kick and then
+// a snap together going forward; sit right back, throw the arms and let both feet follow late going backward.
+const FRONT_SPRING = [
+  [0, .25, .93, 2.32, .26, .78, .22, -.3, .92],
+  [.13, .53, .72, 1.24, .3, .96, .65, -.42, .94],
+  [.24, 1.35, .9, 1.97, .24, .98, 1.07, .01, .97],
+  [.35, 2.29, 1.15, 2.94, .14, .95, 1.88, .41, .99],
+  [.49, 3.09, 1.43, 3.12, .11, .99, 3.19, 2.03, .99],
+  [.61, 3.91, 1.25, 3.25, .13, .99, 4.04, 3.69, .99],
+  [.74, 4.7, 1.34, 4.87, .42, .88, 5.11, 4.97, .98],
+  [.9, 5.77, 1.16, 6.61, .43, .94, 6.53, 6.35, .96],
+  [1, 6.38, .93, 7.46, .5, .88, 6.54, 6.46, .96],
+  [1.12, 6.88, .61, 8.78, .68, .94, 6.54, 6.46, .83],
+  [1.29, 6.47, .94, 8.49, .53, .74, 6.53, 6.37, .95]];
+const BACK_SPRING = [
+  [0, .04, .96, 3, .16, .94, -.14, .11, .97],
+  [.1, -.32, .66, 4.58, .32, .88, .35, .35, .92],
+  [.2, .42, .84, 6.46, .25, .94, .58, .58, .99],
+  [.277, 1.43, .9, 8, .19, .98, .83, .83, .98],
+  [.38, 2.38, 1.23, 9.32, .13, .98, 1.35, 1.35, .97],
+  [.52, 3.29, 1.41, 9.42, .12, .99, 2.81, 2.81, .99],
+  [.62, 3.94, 1.27, 9.56, .15, .99, 4.32, 4.32, .99],
+  [.76, 4.61, 1.18, 10.2, .35, .95, 5.75, 5.75, .98],
+  [.91, 5.23, 1, 10.79, .41, .85, 6.43, 6.43, .96],
+  [1, 5.54, .92, 10.95, .38, .9, 6.48, 6.48, .96],
+  [1.12, 5.7, .6, 11.4, .31, .89, 6.48, 6.48, .79],
+  [1.29, 6.2, .94, 11.63, .42, .92, 6.44, 6.37, .93]];
+// The rebound: fold toward straight legs in front, open to a long arch behind. Hands lead the unfolding.
+const PIKE = [
+  [0, .59, .65, 2.6, .66, .91, .21, .18, .83],
+  [.14, .25, 1, .69, .23, .99, -.14, -.18, .99],
+  [.28, 1.03, .99, 1.98, .36, .89, .21, .21, .99],
+  [.37, 2.17, 1, 3.68, .31, .75, .69, .69, .99],
+  [.46, 3.3, 1, 5.36, .17, .99, 1.27, 1.27, .99],
+  [.56, 4.48, 1, 6.55, .16, .99, 2.43, 2.43, .99],
+  [.72, 5.63, 1, 7.95, .6, .93, 5.3, 5.3, .98],
+  [.9, 6.27, 1, 8.86, .81, .95, 6.6, 6.6, .99],
+  [1, 6.54, .9, 9.59, .53, .97, 6.49, 6.49, .94],
+  [1.1, 7, .55, 10.22, .39, .95, 6.49, 6.49, .77],
+  [1.25, 6.46, .93, 8.32, .42, .84, 6.45, 6.34, .93]];
+const LAYOUT = [
+  [0, -.59, .65, -1.18, .32, .9, .2, .18, .83],
+  [.14, .12, 1, .08, .32, .99, .18, .18, .98],
+  [.32, 1.4, 1, 1.47, .44, .98, .84, .84, .99],
+  [.49, 2.96, 1, 2.28, .85, .99, 2.68, 2.68, .99],
+  [.64, 4.25, 1, 2.45, .66, .98, 4.43, 4.43, .99],
+  [.83, 5.51, 1, 3.37, .54, .95, 6.13, 6.13, .98],
+  [1, 5.92, .94, 4.38, .42, .92, 6.5, 6.5, .97],
+  [1.1, 5.54, .6, 5.05, .22, .87, 6.5, 6.5, .8],
+  [1.25, 6.17, .92, 4.25, .53, .85, 6.42, 6.34, .95]];
+// Pitch is continuous past a full turn. The hands meet one place on the mat, the shoulders travel over it and
+// compress, then the arms punch straight to throw him off. Aim knees and elbows in the rotating frame as well.
+HOOKS.tumblePose = (J, w, rig, A) => {
+  const D = ACTIONS[A.name].tumbling, { back, high, far, ratio } = D, t = A.all * ratio, sign = back ? -1 : 1, o = rig.o;
+  const [pitch, height, arm, width, length, l, r, ext] = tumbleRow(high ? back ? LAYOUT : PIKE : back ? BACK_SPRING : FRONT_SPRING, t);
+  const ramp = (a, b) => easeW(clamp((t - a) / (b - a), 0, 1)), axis = a => [Math.sin(a), 0, Math.cos(a)], angle = sign * pitch;
+  const support = high ? 0 : ramp(.246, .365) * ramp(.70, .61), arms = armOf(o), legs = legOf(o), along = D.path(t);
+  // Between the palms the shoulder line stays almost still. The pelvis counters a split; the head
+  // spots the mat. Keep both elbows short of straight so the weight can pass from one to the other.
+  const balance = A.s.handstand || 0, split = A.s.splitLegs || 0, wide = A.s.straddle || 0, sway = A.s.swayAt || 0;
+  const drift = balance * (.075 * wide + .035 * Math.sin(sway * 3.4)), rock = balance * (.07 * split + .038 * Math.sin(sway * 4.2));
+  const at = sign * far * (.5 - along), tilt = lerp(angle, sign * Math.PI, balance) + rock;
+  const up = aims(tilt, drift), S = J.shC, side = [0, 1, 0], head = tilt - sign * (.42 * support + .25 * Math.sin(Math.PI * Math.min(t, 1)));
+  const push = .92 - .044 * Math.sin(Math.PI * clamp((t - .35) / .27, 0, 1)) + .04 * ramp(.5, .62);
+  const h = lerp(height * o.hipZ, .22 + push * arms - up[2] * o.torso, support);
+  const H = [sign * (-.12 * ramp(.9, 1) * ramp(1.28, 1.13)) * o.hipZ + rock * o.torso, -drift * o.torso, h];
+  trunk(J, o, H, up, side, side, axis(head));
+  // Keep the supporting foot from the incoming stride. It is the other leg that swings first.
+  if (!back && !high && (!rig._springFoot || rig._springFoot.t > t)) rig._springFoot = { right: Math.abs(J.footR[2] - J.footL[2]) > 1 ? J.footR[2] > J.footL[2] : J.footR[0] >= J.footL[0] };
+  if (!back && !high) rig._springFoot.t = t;
+  const floor = -D.lift(t), span = Math.sqrt(1 - width * width), palm = axis(sign * arm), down = ramp(.92, 1), settle = ramp(1, .96);
+  for (const i of [0, 1]) {
+    const k = i ? 1 : -1, plant = (back || high || rig._springFoot.right) ? i : 1 - i, a = lerp(sign * (plant ? r : l), sign * Math.PI + k * 1.17 * split - rock, balance);
+    const leg = V3.mul(aims(a, -k * 1.14 * Math.abs(wide) * balance + drift), -legs * lerp(ext, .995, balance));
+    // A linked rebound pushes from the two landing marks. The closing feet keep them until the body has actually lifted.
+    const heel = back ? 1.7 : -k * 1.6, fixed = high ? Math.max(down, ramp(.18, .08)) : down;
+    const f = V3.add(H, leg), foot = [lerp(f[0], heel, fixed), k * (o.hipHalf + .25) + f[1], Math.max(floor, lerp(f[2], 0, fixed))];
+    // Push from the standing foot until the last toe leaves. At the end keep the soles on the same patch through compression.
+    if (!high && t < .35) {
+      const on = back ? ramp(.21, .135) : plant ? ramp(.35, .25) : ramp(.16, .07);
+      const toe = back ? 0 : plant ? 5.6 : -2.65;
+      foot[0] = lerp(foot[0], sign * toe - sign * far * along, on);
+      foot[2] = lerp(foot[2], back ? 0 : plant ? 2.8 * ramp(.095, .02) : 1.5 + 2 * ramp(.04, .17), on);
+      if (!back && plant) foot[2] += 2.6 * ramp(.2, .29) * ramp(.35, .29);
+      if (!back && !plant) foot[2] = Math.max(foot[2], 2.4 * ramp(.23, .13));
+    }
+    const knee = a * settle + sign * TAU * (1 - settle);
+    limb(J, o, i + 2, foot, [Math.cos(knee), k * .24, -Math.sin(knee)]);
+    const sh = J[LIMBS[i][0]], q = V3.add(sh, V3.mul([palm[0] * span, width * k, palm[2] * span], length * arms));
+    const target = V3.lerp(q, [at, k * 4.25, .22], support); target[2] = Math.max(floor + .2, target[2]);
+    limb(J, o, i, target, [-Math.cos(angle), k * .85, Math.sin(angle)]);
+  }
+  J.bladeDir = V3.norm([-up[2], .3, up[0]]);
+  const mat = a => [Math.cos(a), 0, Math.sin(a), 0, 1, 0, -Math.sin(a), 0, Math.cos(a)];
+  rig.mocapTilt = { body: mat(tilt), head: mat(head) };
+  // Carry the loose ends through the inversion about the shoulders. The action slot adds the shoulders' translation.
+  if (rig.capeL || rig._hairPts) (rig._turns || (rig._turns = [])).push(q => {
+    const [x, y, z] = V3.sub(q, S); return V3.add(S, [x * up[2] + z * up[0], y, z * up[2] - x * up[0]]);
+  });
+};
 }
 /* ---- 11p ends ---- */
 
@@ -8122,7 +8291,8 @@ E.gesture('aloft', { beats: [['up', .34], ['held', .9], ['down', .3]], side: -1,
  *    hands and knees, kneeling, hanging, climbing, swimming, sitting, down, in a twirl) there is no step to count. So the clock stands for a tenth of a
  *    second, as long as the feet are still seen to walk, then goes on to just before the next half turn and waits there. Whenever the move lets go, the foot
  *    that comes down takes the weight at once and the other comes through past it: one whole step, at any speed and out of any move, where he shuffled
- *    two or three. Out of the air it is the left foot that stands: in the jump's pose the right knee leads.
+ *    two or three. Out of the air it is the left foot that stands (the right knee leads), except with strideJump, where the outstretched foot
+ *    takes the weight and the trailing leg swings past it.
  *      footsteps  rig.events tells each as its foot comes down (section 11l). A game that goes by the clock sounds one each time Math.floor(rig.phase / Math.PI) changes, some .1 s later. The clock goes on by itself and is never put past a half turn:
  *                 on the ground a move crosses none (a roll has no footstep), in the air it crosses one at most, and the first is heard as the foot
  *                 that comes down takes the weight. None is skipped and none comes twice, at any length of step, or seen one step in four. (A game that
@@ -8148,7 +8318,8 @@ HOOKS.clock = function (dt, s, speed) {
   if (feetTaken(s) || (speed < 4 && (s.pose === 'kneel' || s.pose === 'crouch'))) {
     this._ftT = Math.max(0, this._ftT || 0) + dt;
     if (s.air && s.vz < 0 && this._ftT <= CLOCK_STILL) return;   // (a step down in a run: it runs on over it)
-    return Math.min(by(half + 1 + (s.air && half & 1 ? 1 : 0)), ph + (this._ftT > CLOCK_STILL ? dt * CLOCK_QUICK * (s.air ? 2 : 1) : 0));   // (in the air on to the left foot's)
+    const right = s.strideJump && this._flight && this._flight.side > 0;
+    return Math.min(by(half + 1 + (s.air && (half & 1) === (right ? 0 : 1) ? 1 : 0)), ph + (this._ftT > CLOCK_STILL ? dt * CLOCK_QUICK * (s.air ? 2 : 1) : 0));
   }
   if (this._ftT > 0) this._ftT = -CLOCK_AFTER; const soon = this._ftT < 0; if (soon) this._ftT = Math.min(0, this._ftT + dt);
   if (!(this._gaitW > 0)) return;
@@ -14233,9 +14404,44 @@ E.Body = Body;
  *    with the frame's switch on alone: climbUp's overTop, hangZ and lipX); hold: true ends it where it holds
  *    on (a wall) instead of standing; both: true, its pose is the other's too (otherState() says its words, with side -1: section 29's dance); legs: true, it takes a heavier body longer (section 11m); rise: 'name', the beat it comes up in, where a body with riseRunning runs out of it (section 19r). What else
  *    an entry may say (its pose, its mask, what ends it, ...), and the class E.Action: section 11c
+ *    VAULTS  new E.Mover({ vaultStyle: true, riseRunning: true }) chooses by approach speed. Give its rig rigState({ frame: true }) for the poses.
+ *    Below .72 of a run it steps on the wall with the boot opposite the supporting hand, over 1.15 it dives over on both hands
+ *    (a kong), in between the one-hand speed vault. At a corner it can swap supporting sides or go over on one hand.
+ *    On a tall or broad obstacle for its size, or with too little run-up, it uses the original. Read action.form
+ *    ('step', 'kong' or absent). For a particular move: mover.play('vault', { to, top, map, form: 'step', side: 1 }).
  * ============================================================================= */
 const _dir = d => typeof d === 'number' ? d : Math.atan2(d[1], d[0]);
 const _p = (a, b, u) => ({ x: lerp(a.x, b.x, u), y: lerp(a.y, b.y, u), z: lerp(a.z || 0, b.z || 0, u) });
+// The plant stays fixed to the obstacle. Spacing along the course goes by the wall, spacing across it by the body.
+const vaultAnchor = (A, side, foot, form) => {
+  const k = A.body._su || 1, [a, b] = A.face, c = Math.cos(A.facing), n = Math.sin(A.facing);
+  const d = form ? clamp(A.len * (foot ? .55 : .35) + (foot ? 0 : 4.4 * k), a + 1, b - 1) : clamp(A.len * .4 + 2.5 * k, a + 1.5, (a + b) / 2);
+  const w = (foot ? 6.2 : form === 'step' ? 5 : form ? 4.65 : 4) * k * side;
+  return [A.from.x + c * d - n * w, A.from.y + n * d + c * w, A.top + (foot ? .15 : form ? .38 : .4) * k];
+};
+const vaultSpot = (A, side, foot) => {
+  const step = A.form === 'step', u = A.o.reverse ? 1 - A.u : A.u;
+  if (!A.form || (foot ? !step || side === A.side || u < .29 || u > .57 : (step && side !== A.side) || u < .065 || u > (step ? .47 : .435))) return null;
+  return vaultAnchor(A, side, foot, A.form);
+};
+// At the end of a wall a knee can clear it while a palm would land in thin air. Try the mirror, then
+// take the one-hand vault instead. An explicit hand is the game's choice. With no map, trust its dimensions.
+const fitVault = A => {
+  const k = A.body._su || 1, form = A.o.form, M = A.o.map;
+  const on = (side, foot, how) => {
+    if (!M || !M.heightAt) return true;
+    const [x, y] = vaultAnchor(A, side, foot, how); return Math.abs(M.heightAt(x, y) - A.top) < 1;
+  };
+  const free = A.o.side === undefined, fits = side => on(side, false, form) && on(-side, form === 'step', form);
+  if ((form === 'step' || form === 'kong') && A.face[0] >= 8 * k && A.face[1] - A.face[0] >= 4 * k && A.len <= 48 * k && A.top - Math.min(A.from.z, A.end.z || 0) <= 20 * k) {
+    const side = fits(A.side) ? A.side : free && fits(-A.side) ? -A.side : 0;
+    if (side) { A.side = side; A.form = form; A.beats = A.beats.map(([name, d]) => [name, d * (form === 'step' ? 1.42 : .9)]); return; }
+  }
+  if (free && !on(A.side) && on(-A.side)) { A.side *= -1; A.stow = true; }
+};
+const vaultHands = [-1, 1].flatMap(side => [false, true].map(foot => ({
+  limb: (foot ? 'foot' : 'hand') + (side < 0 ? 'L' : 'R'), on: ['over'], at: A => vaultSpot(A, side, foot)
+})));
 // round an outer corner, R off both its faces: from (x, y), before the face A (map.wall's: the way it looks), to (X, Y), before the face B: along the one to its end, about the corner, along the other.
 // { length, at(s): [x, y, how much of the turn is done, 0 to 1] }, s: how far along it
 const _corner = (x, y, X, Y, A, B, R) => {
@@ -14291,7 +14497,9 @@ Object.assign(ACTIONS, {
    *  figure knows where the wall's two faces are; o.side: the hand it plants (-1, the left: the one with no weapon in it) */
   vault: {
     beats: [['plant', .1], ['over', .26], ['land', .14]], legs: true, side: -1, framed: true,
-    contacts: [{ limb: 'hand', on: ['plant', 'over'], at(A) { if (A.beat === 'land' || (A.beat === 'over' && A._bu > .5)) return null; const k = A.body._su || 1, d = clamp(A.len * .4 + 2.5 * k, A.face[0] + 1.5, (A.face[0] + A.face[1]) / 2), c = Math.cos(A.facing), n = Math.sin(A.facing), w = 4 * k * A.side; return [A.from.x + c * d - n * w, A.from.y + n * d + c * w, A.top + .4 * k]; } }],   // (that hand on the wall's top, in from its near edge to where the shoulder goes over it, and no further than its middle, until the body has gone half way over: section 11j)
+    contacts: [...vaultHands, { limb: 'hand', on: ['plant', 'over'], at(A) {
+      return A.form || A.beat === 'land' || (A.beat === 'over' && A._bu > .5) ? null : vaultAnchor(A, A.side);
+    } }],
     setup(A) {
       if (!A.o.to) throw new Error('E.Action("vault") needs { to }: the spot beyond the wall');
       const f = A.start, t = A.o.to, top = A.o.top === undefined ? Math.max(f.z || 0, t.z || 0) + 8 : A.o.top;
@@ -14300,10 +14508,18 @@ Object.assign(ACTIONS, {
       // how far along its way the wall's faces are, near and far: as the map has them, or, told of none, as a spot a step past the far one is found
       const D = A.len = Math.hypot(t.x - f.x, t.y - f.y), r = A.body.r || 5, F = A.face = [Math.min(r + 4, D * .4), Math.max(D - r - 1, D * .5)], M = A.o.map;
       if (M && M.heightAt) { let a = -1, b = -1; for (let d = 0; d <= D; d += .5) if (M.heightAt(f.x + (t.x - f.x) * d / D, f.y + (t.y - f.y) * d / D) > top - 1) { if (a < 0) a = d; b = d; } if (a >= 0) A.face = [a, b + .5]; }
+      if (A.o.form || A.body.vaultStyle) fitVault(A);
     },
     at(A, b, u) {
       const st = { facing: A.facing }, d = p => Math.hypot(p.x - A.from.x, p.y - A.from.y), B = A.beats, all = (b === 'plant' ? u * B[0][1] : b === 'over' ? B[0][1] + u * B[1][1] : B[0][1] + B[1][1] + u * B[2][1]) / (B[0][1] + B[1][1] + B[2][1]);
-      const said = (p, state) => Object.assign(p, { state: Object.assign(st, state), framed: { overWall: A.side * Math.max(all, 1e-4), wallTop: A.top - p.z, wallIn: A.face[0] - d(p), wallOut: A.face[1] - d(p) } });   // (the rig's words for the pose, section 11p, with the frame's switch on)
+      const said = (p, state) => Object.assign(p, { state: Object.assign(st, state), framed: { ...(A.stow && { stow: true }), overWall: A.side * Math.max(all, 1e-4), wallTop: A.top - p.z, wallIn: A.face[0] - d(p), wallOut: A.face[1] - d(p) } });   // (the rig's words for the pose, section 11p, with the frame's switch on)
+      if (A.form) {
+        // One continuous passage. At a walk he spends time over the planted boot, at a sprint he leaves the wall accelerating.
+        const t = all, x = A.form === 'step' ? t + .023 * Math.sin(TAU * t) : t - .03 * Math.sin(Math.PI * t), p = _p(A.from, A.end, x);
+        const z = t < .5 ? A.from.z : A.end.z || 0, arc = Math.max(0, 1 - Math.min(t / .32, (1 - t) / .30)), lift = (A.body._su || 1) * (A.form === 'step' ? 1.5 : 3);
+        p.z = lerp(z, A.top, 1 - arc * arc) + lift * Math.sin(Math.PI * t) ** 2;
+        const q = said(p, t > .96 ? { land: .42 } : { air: true }); q.framed.vaultForm = A.form; q.framed.stow = true; return q;
+      }
       if (b === 'plant') return said(_p(A.from, A.near, ease.outQuad(u)), { air: true });
       if (b === 'over') { const p = _p(A.near, A.far, u); p.z += Math.sin(u * Math.PI) * 5; return said(p, { air: true, crouch: true }); }
       return said(_p(A.far, A.end, ease.inQuad(u)), u > .8 ? { land: .5 } : { air: true });
@@ -15042,7 +15258,7 @@ class Mover extends Body {
     const all = o; if (HOOKS.bare) o = HOOKS.bare(o); super(Object.assign({ r: 5 }, o));   // (its mass and its size come once its numbers are there: section 11m)
     /** walk, run, sprintSpeed, sneak: top speeds (world units a second); accel, airAccel: how fast it gets there; jumpSpeed: a
      *  jump's upward speed; coyote: seconds a jump still works after leaving an edge; buffer: seconds a jump press is kept;
-     *  climb: climbs ledges (true); climbMax: the highest ledge it climbs; vault: walls up to this high are vaulted at a run; gapAssist: a jump at a gap
+     *  climb: climbs ledges (true); climbMax: the highest ledge it climbs; vault: walls up to this high are vaulted at a run; vaultStyle: by approach speed (true, section 17b); gapAssist: a jump at a gap
      *  aims for the far side; hopMax: drops up to this deep are hopped down; rollAt, hurtAt: fall heights that roll and that
      *  hurt; stairs: a house's stairs (true: a riser of 3, or the riser's height): it walks up and down a flight on its feet, its
      *  step and stepDown made at least that (a hair over it), and its figure puts each foot on the step it stands on (map.stairs places one: section 21g);
@@ -15131,7 +15347,7 @@ class Mover extends Body {
      *  the share of a jump's rise it keeps when the jump button is let go, as the Platformer's (section 17r: .45 makes
      *  a tap a hop; undefined, or 1: a press is the whole jump); airSteer: in the air it keeps its speed and steers by
      *  what it committed to (true; section 17t), airDrag: how fast it slows there with the stick let go (65 a second),
-     *  airTurn: how fast its facing comes round to the stick there (6 radians a second); landBySpeed: it lands as
+     *  airTurn: how fast its facing comes round to the stick there (6 radians a second); strideJump: an ordinary jump rises out of its stride (true; section 17u); landBySpeed: it lands as
      *  hard as the speed it met the ground with, on one curve (true; section 17u), landFrom: the drop that speed is worth
      *  under which a landing shows nothing (3), landHand: the drop from which a hand goes to the ground, and at speed the
      *  roll (64); walkOff: it says when it has gone off an edge with no jump (true; section 17v: offEdge); riseRunning: with
@@ -15531,6 +15747,7 @@ class Mover extends Body {
     const ac = !!this.acrobatics && !!this._acro;   // (the acrobatic moves: section 17e)
     if (ac && (this.action || this.wall)) this._acEnd();
     if (this.action) {
+      if (this.action.spec.tumbling && this._tumbleStep && this._tumbleStep(dt, ctl, jumpPressed, map, mx, my)) return this;   // (39: rebound off a handspring)
       if (map && this.action.name === 'roll' && this.action.o.map === undefined) this.action.o.map = map;   // (a roll played with no map, or a dodge called before its first step, stops at this map's walls; { map: null } rolls through them)
       if (this.action.canCancel && this.action.name === 'climbUp' && this.crouch) { this.action.cancel(); this.crouch = false; this.onGround = false; if (this.ledge) this._lgCD = .35; }   // let go of the ledge (and it is not caught again at once: section 17j)
       else if (this.analog && this._anOut && this._anOut(mx, my)) this.action.cancel();   // (an analog body comes up out of a roll running: section 17q)
@@ -15633,7 +15850,13 @@ class Mover extends Body {
     if (this.climb) {
       const L = map.ledge(this, a, { rise: this.climbMax, h: this._low() });
       if (L) {
-        if (L.rise <= this.vault && moving && (!this.moves || this.can('vault'))) { const over = this._beyond(map, L); if (over) { this.play('vault', { to: over, top: L.z, map }); return true; } }
+        if (L.rise <= this.vault && moving && (!this.moves || this.can('vault'))) {
+          const over = this._beyond(map, L);
+          if (over) {
+            const pace = Math.hypot(this.vx, this.vy) / Math.max(1, this.run), form = this.vaultStyle && (pace < .72 ? 'step' : pace > 1.15 ? 'kong' : null);
+            this.play('vault', { to: over, top: L.z, map, ...(form && { form }) }); return true;
+          }
+        }
         if ((!this.moves || this.can('climbUp')) && !(this.analog && moving && L.rise <= this.jumpSpeed * this.jumpSpeed / this.gravity * .28)) { this.play('climbUp', { to: L, map }); return true; }   // (an analog body on the move jumps onto a step well under its jump, as it runs: section 17q)
         this._jcTo = L.z;   // (the step this jump is for: cut short, it still clears it, section 17r)
       }
@@ -15811,6 +16034,7 @@ class Mover extends Body {
     if ((this.sliding || this._hsScr) && this._hsRig) return this._hsRig(extra);   // (down a hill on its seat, or scrabbling at one: section 17x)
     if (this.gliding) return Object.assign({ x: this.x, y: this.y, z: this.z, vx: this.vx, vy: this.vy, vz: 0, facing: this.facing, hang: true, hangZ: 36 * (this._su || 1) }, extra);   // under the sail
     if (this._twT > 0 && !this._twNo()) return this._twRig(extra);   // (twirling: section 17l)
+    if (this.strideJump && !this.onGround && !this.trick && !this.holding && !this.offEdge && !this.lock && !this.underfoot && this._jumpPose) extra = Object.assign({ strideJump: this._jumpPose() }, extra);
     const soon = this.ledge && !this.onGround && this._lgSoon && framed(extra) ? this._lgSoon() : null;   // (a lip this jump will catch: both hands go up to it, section 17j)
     return Object.assign({ x: this.x, y: this.y, z: this.z, vx: this.vx, vy: this.vy, vz: this.vz, facing: this.facing, air: !this.onGround, crouch: this.crouch, sprint: this.sprinting, land: this._land }, this.crawling ? (this._crT > 0 ? { crawl: 'knees', crouch: false } : { pose: 'crouch', crouch: false }) : null, this.analog && this._anRig ? this._anRig() : null, this.lively && this._lvRig ? this._lvRig(extra) : null, this.shoving && this._shRig ? this._shRig(extra) : null, this._acRig && this._acRig(), this._gbRig && this._gbRig(), this._smT > 0 && !this.trick && { spring: Math.min(1, this._smT * 4) }, this.airSteer && this._asRig && this._asRig(), this.walkOff && this.offEdge && { offEdge: true }, this.hitWall && framed(extra) && { atWall: true }, soon && Object.assign({ hangZ: soon[2].top - this.z, shimmy: 0 }, this._lgHands(extra, soon)), extra);   // (the reactions' poses: section 17g; its hands on a block: 17m; the acrobatic moves': 17e; a held thing and a throw: 17f; springing off a stomp: 17k; steered in the air: 17t; off an edge with no jump: 17v)
   }
@@ -18932,9 +19156,18 @@ Object.assign(Mover.prototype, {
  *                 hands full, or knocked); under 1 it runs on
  *      hurt       fell and hurt are as ever, by how far it fell (hurtAt: the game's rule), and a hurt landing is 1 at
  *                 the least, and no roll
- *    In a section of its own: a copy whose game never writes landBySpeed can drop it.
+ *    strideJump: true independently gives the ordinary jump a take-off on the supporting foot. From standing it gathers both legs,
+ *    at speed it bounds. The rig state strideJump gives pace (in runs) and left (seconds to the floor under it). A cut jump, a high
+ *    step and a drop open at different times. The turn in flight, a trick, a hold and an attack keep their own poses. No change to
+ *    the jump itself. Example: new E.Mover({ analog: true, cut: .45, strideJump: true, landBySpeed: true }).
+ *    In a section of its own: a copy whose game never writes landBySpeed or strideJump can drop it.
  * ============================================================================= */
 Object.assign(Mover.prototype, {
+  // Time to ground under the feet, recomputed as the flight is cut short or the floor changes.
+  _jumpPose() {
+    const h = Math.max(0, this.z - this.groundZ), g = Math.max(1, this.gravity), v = this.vz;
+    return { pace: Math.hypot(this.vx, this.vy) / Math.max(1, this.run), left: (v + Math.sqrt(v * v + 2 * g * h)) / g };
+  },
   // how hard a landing is that meets the ground as a fall of `drop` does (0 to 1.5: the rig's land)
   _lwK(drop) {
     const a = this.landFrom === undefined ? 3 : this.landFrom, b = this.landHand === undefined ? 64 : this.landHand;
@@ -23504,6 +23737,109 @@ Object.assign(Mover.prototype, {
   // nothing left of it (respawn's)
   _skEnd() { this.blow = null; this.charging = false; this._cgO = this._qsQ = null; this._qsN = 0; this._qsW = this._qsT = this._skT = this._cgJ = 0; }
 });
+/* =============================================================================
+ * 39. TUMBLING  On level ground, hero.handspring() does a forward handspring, hero.handspring(true) a backward one. Call on a press.
+ *    HOLD  Keep dodge down (an intent: handstand: true) through the plant to balance on the hands, then release to finish.
+ *    The stick along the body opens a split, across it a straddle. The action's handstand is its weight, 0..1. A direct
+ *    play('handspring') always plays through. A jump releases the balance into the rebound.
+ *    Another call after the palms come down links the same spring; a jump press then rebounds into a front pike or a back
+ *    layout instead. The landing gathers both feet before the next take-off. With no press it settles or runs on (riseRunning).
+ *    No automatic change to dodge, no invulnerability. The moves are handspring, backHandspring, frontPike and backLayout;
+ *    omit any of them with moves (11m). hero.action.name and .beat say which and when. Each is an E.Action, with a pose of
+ *    its own (11p) and the palms on world contacts (11j). For a staged routine use hero.play('frontPike') on a clear floor.
+ *    A spring takes .72 s and 42 units (backward .84 s and 36), the rebound .88 s and 52 (backward 38), scaled by mass and size as
+ *    usual. The checked call wants room across the whole pass on the last map stepped, including headroom at the apex.
+ *      if (input.pressed('dodge')) hero.handspring(!input.move().some(Boolean), map); hero.update(dt, map, input);
+ * ============================================================================= */
+{
+const pass = (name, back, high) => {
+  const far = high ? back ? 38 : 52 : back ? 36 : 42, duration = high ? .88 : .72, land = high ? .7 : .56, ratio = duration / land;
+  const path = t => {
+    const u = clamp(t, 0, 1);
+    // The rebound punches off two planted feet. No translation during that compression.
+    if (high) return Math.max(0, (u - .08) / .92);
+    return back ? u - .065 * Math.sin(TAU * u) : u;
+  };
+  const lift = t => { const u = clamp((t - (high ? .08 : .62)) / (high ? .92 : .38), 0, 1); return (high ? 34 : 3.8) * 4 * u * (1 - u); };
+  const tumbling = { back, high, far, ratio, path, lift };
+  FEET_OFF.push(name);
+  ACTIONS[name] = {
+    beats: high ? [['punch', .09], ['fly', .43], ['open', .18], ['land', .08], ['recover', .1]] :
+      [['load', .085], ['reach', .115], ['plant', .14], ['snap', .22], ['land', .07], ['recover', .09]].map(([beat, d]) => [beat, back ? d * 7 / 6 : d]),
+    legs: true, rank: 'move', cancel: ['recover'], rise: 'recover', fade: .065, out: .14, tumbling,
+    setup(A) {
+      const k = A.body._su || 1; A.facing = A.body.facing || 0;
+      A.dx = Math.cos(A.facing) * far * k * (back ? -1 : 1); A.dy = Math.sin(A.facing) * far * k * (back ? -1 : 1);
+    },
+    contacts: high ? [] : [-1, 1].map(side => ({ limb: side < 0 ? 'handL' : 'handR', on: ['plant'], at(A) {
+      const t = A.u * ratio; if (t < .295 || t > .612) return null;
+      const k = A.body._su || 1, y = 4.25 * k * side;
+      return [A.start.x + A.dx * .5 - Math.sin(A.facing) * y, A.start.y + A.dy * .5 + Math.cos(A.facing) * y, A.start.z + .22 * k];
+    } })),
+    at(A, beat, u) {
+      const t = (A.o.reverse ? 1 - A.u : A.u) * ratio, x = path(t), z = lift(t) * (A.body._su || 1);
+      return { x: A.start.x + x * A.dx, y: A.start.y + x * A.dy, z: A.start.z + z,
+        state: { facing: A.facing, stow: true, ...(A.handstand > 0 && { handstand: easeW(A.handstand), splitLegs: A.split, straddle: A.wide, swayAt: A.sway }),
+          air: t > (high ? .08 : .18) && t < 1, land: beat === 'land' && u < .4 ? high ? .85 : .46 : 0 } };
+    },
+    pose: HOOKS.tumblePose
+  };
+};
+pass('handspring', false, false); pass('backHandspring', true, false); pass('frontPike', false, true); pass('backLayout', true, true);
+const clear = (b, D, map) => {
+  if (!map || !map.standable) return !map;
+  const k = b.size, n = Math.ceil(D.far * k / 1.5), c = Math.cos(b.facing), s = Math.sin(b.facing);
+  for (let i = 0; i <= n; i++) {
+    const t = i / n, d = D.path(t) * D.far * k * (D.back ? -1 : 1);
+    if (!map.standable(b.x + d * c, b.y + d * s, b.z, Math.max(b.r, 5.5 * k), .1, Math.max(b.h, 33 * k) + D.lift(t) * k)) return false;
+  }
+  return true;
+};
+const begin = (b, back, high, map) => {
+  const name = high ? back ? 'backLayout' : 'frontPike' : back ? 'backHandspring' : 'handspring';
+  if (!b.can(name) || !onFeet(b) || b.crouch || b.prone || b.underfoot || b.aiming || b.guarding || b.doing || b.lock || b.riding || b.seizing || b.seized ||
+    b.charging || b.fallen || b.wading || b.rolling > 0 || lacks(b, 'jump') || lacks(b, 'hands') || !clear(b, ACTIONS[name].tumbling, map)) return null;
+  b._jb = 0; return b.play(name, { balance: !high });
+};
+/** Begin a handspring on a clear floor, backward if back. Returns its action, true for another buffered, null if blocked (39). */
+Mover.prototype.handspring = function (back = false, map = this._m) {
+  const A = this.action, D = A && A.spec.tumbling;
+  if (D && A.o.balance && !D.high && !A.done && !A.o.reverse && A.u * D.ratio >= .35) { if (!A.rebound) A.rebound = 'spring'; return true; }
+  return A || this._busy() ? null : begin(this, back, false, map);
+};
+// Buffer on the action itself, so a knock, respawn or cancellation forgets the press. Check the new course from the actual landing.
+Mover.prototype._tumbleStep = function (dt, ctl, jump, map, mx, my) {
+  const A = this.action, D = A.spec.tumbling;
+  if (A.done || A.o.reverse || D.high || !A.o.balance) return false;
+  if (jump && A.u * D.ratio >= .35) { A.rebound = 'jump'; this._jb = 0; }
+  // Slow the approach to vertical while the hands are planted. Advance the clock of the moving balance even
+  // with the action clock stopped. A tap never enters this branch. Release is irrevocable until the next plant.
+  if (A.beat === 'plant' || A.handstand > 0) {
+    const held = !A.rebound && !A.leaving && ctl && (typeof ctl.move === 'function' ? ctl.map.dodge && ctl.down('dodge') : ctl.handstand);
+    const end = .5 * A.duration / D.ratio;
+    if ((held && A.t <= end + 1e-7) || A.handstand > 0) {
+      const c = Math.cos(A.facing), s = Math.sin(A.facing), speed = 1 - Math.exp(-dt * 10);
+      // Integrate a linear brake exactly to the midpoint, even at a different mass or on a long step.
+      if (A.brake === undefined) A.brake = Math.max(0, end - A.t);
+      const old = A.handstand || 0, leave = .22 * A.duration;
+      A.handstand = approach(old, held ? 1 : 0, dt / (held ? Math.max(1e-6, 2 * A.brake) : leave));
+      A.split = lerp(A.split || 0, clamp(mx * c + my * s, -1, 1), speed);
+      A.wide = lerp(A.wide || 0, clamp(my * c - mx * s, -1, 1), speed);
+      A.sway = (A.sway || 0) + dt;
+      if (!held) A.leaving = true;
+      const x = this.x, y = this.y, z = this.z, next = end - A.brake * (1 - A.handstand) ** 2;
+      A.update(held ? Math.max(0, next - A.t) : dt - .5 * (old + A.handstand) * Math.min(dt, old * leave));
+      if (dt > 0) { A._vx = (this.x - x) / dt; A._vy = (this.y - y) / dt; A._vz = (this.z - z) / dt; }
+      return true;
+    }
+  }
+  if (A.rebound && A.beat === 'recover') {
+    const next = A.rebound; A.rebound = null;
+    if (begin(this, D.back, next === 'jump', map)) { A.cancel(); return true; }
+  }
+  return false;
+};
+}
 }
 /* ---- 27 ends ---- */
 

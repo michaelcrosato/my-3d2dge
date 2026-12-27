@@ -8,10 +8,22 @@ const G = await game({ depth: 1, draw: 0 }), { X, E } = G, R = X.rows, V = E.V3,
 const body = (id, t = 3) => { const rig = X.charRig(X.newHero(id)); rig.t = t; return rig; }, step = (rig, s, dt = 1 / 60) => rig.update(dt, Object.assign({}, base, s)), go = (rig, s, secs) => { for (let i = 0; i < Math.round(secs * 60); i++) step(rig, typeof s === 'function' ? s(i / 60) : s); return rig; };
 const slash = (u, spec = E.MOVES.slash) => ({ attack: { spec, phase: u < .3 ? 'wind' : u < .6 ? 'active' : 'recover', u: Math.min(.99, u < .3 ? u / .3 : u < .6 ? (u - .3) / .3 : (u - .6) / .4) } }), key = M => M.word || M.id;
 /** where a hand is by the body's own reckoning of it: Codex's float from its feet, Dan's hang from its shoulders; and where its blade or its quill points */
-const hand = (rig, k) => (rig.J['sh' + k] ? V.sub(rig.J['hand' + k], rig.J['sh' + k]) : rig.J['hand' + k]), blade = (rig, k) => (rig.J['dir' + k] ? rig.J['dir' + k] : rig.J.bladeDir);
+// A spring turns the whole rig after the weapon and contact passes. Compare the hand to the same
+// stroke in its own frame: undo just that pitch around the folio (Codex), or on the shoulder-relative
+// vector (Dan). Thus all four new moves still face every arm, grip, weapon and flask check below.
+const turns = M => M.state && E.ACTIONS[M.state.act]?.tumbling;
+const upright = (rig, v, point = false) => {
+  const row = rig.rows.over.find(q => turns(q.M));
+  if (!row) return v;
+  const a = E.angDiff(0, row.P.over) * row.w, c = Math.cos(a), s = Math.sin(a);
+  const x = point ? rig.B.f : 0, z = point ? rig.B.z : 0;
+  return [x + c * (v[0] - x) - s * (v[2] - z), v[1], z + s * (v[0] - x) + c * (v[2] - z)];
+};
+const hand = (rig, k) => rig.J['sh' + k] ? upright(rig, V.sub(rig.J['hand' + k], rig.J['sh' + k])) : upright(rig, rig.J['hand' + k], true);
+const blade = (rig, k) => upright(rig, rig.J['dir' + k] || rig.J.bladeDir);
 /** the state of a row without what the row itself says or puts aside: its height, its run, its pose by name */
 const under = (M, t = 1) => { const s = {}, L = typeof M.instead === 'function' ? M.instead(1, M.state, t) : M.instead || []; for (const k of ['z', 'vx', 'pose', 'frame']) if (M.state[k] !== undefined && !L.includes(k)) s[k] = M.state[k]; return s; };
-/** the rows with a pose for this body that is laid on it, and does not turn it over (its hands go round with it) */
+/** the rows laid over this body (except the older full turns that have no separate pitch channel here) */
 const laid = (id, more) => list.filter(M => M.state && !M.still && !M.look && R.pose(M, { hero: null }, id) && !['tumble', 'wall_flip', 'lie_side', 'die_back', 'die_side', 'die_stiff', 'die_blown'].includes(M.id) && !(id === 'codex' && M.id === 'vault') && more(M));   // (Codex goes over a low wall end over end)
 
 // ---- a blow, a cast ----
@@ -43,7 +55,7 @@ for (const id of two) {
   for (const M of laid(id, M => M.gives !== 'none' && (M.rank > 0 || M.gives === 'all'))) for (const on of M.rank > 0 ? [true] : [false, true]) {   // (in play an idle's word goes as he drinks: 24-moves.js MOV_lively; what is over it may stay)
     const a = go(body(id), M.state, .7), b = go(body(id), M.state, .7), s = on ? M.state : M.vs || {}; a.hero.potionT = .8;
     for (let i = 0; i < 48; i++) { const pa = [hand(a, 'L'), hand(a, 'R')], pb = [hand(b, 'L'), hand(b, 'R')], da = [blade(a, 'L'), blade(a, 'R')], db = [blade(b, 'L'), blade(b, 'R')]; sip(a, s); step(b, s, 1 / 120); ['L', 'R'].forEach((k, j) => { const d = len(hand(a, k), pa[j]) - len(hand(b, k), pb[j]) + 15 * (len(blade(a, k), da[j]) - len(blade(b, k), db[j])) * (id === 'dan' ? 1 : 0); if (d > most) { most = d; at = `${M.id}${on ? ' (still said)' : ''} ${k}`; } }); }
-    if (on && M.rank > 0 && !M.state.z && !M.state.vx) { const q = go(body(id), under(M), .7); q.hero.potionT = .8; for (let i = 0; i < 48; i++) sip(q, under(M)); const d = len(hand(a, 'L'), hand(q, 'L')); if (d > 1.2) kept.push(`${M.id} ${d.toFixed(1)}`); }
+    if (on && M.rank > 0 && (!M.state.z || turns(M)) && !M.state.vx) { const q = go(body(id), under(M), .7); q.hero.potionT = .8; for (let i = 0; i < 48; i++) sip(q, under(M)); const d = len(hand(a, 'L'), hand(q, 'L')); if (d > 1.2) kept.push(`${M.id} ${d.toFixed(1)}`); }
   }
   check(most < (id === 'dan' ? 5.5 : 2.5), `${id} drinks out of any move: no hand and no blade leaps to it (the furthest in a 120th of a second)`, [most, at]);
   check(!kept.length, 'and the hand that lifts it is the flask\'s, whatever is still said', kept);
@@ -77,7 +89,7 @@ for (const id of two) {
 for (const id of two) {
   const miss = []; for (const M of laid(id, M => M.rank > 0)) {
     const r = go(body(id), M.state, 1.2), m = r.rows.over.find(q => q.M === M); if (!m || !m.P || m.w < .99) continue; const ride = id === 'codex' && m.P.z === undefined ? r.hover - 4 : 0;
-    for (const [k, sd, w] of [['L', -1, m.l], ['R', 1, m.r]]) { const h = m.P[k] || m.P.hands; if (h && w > .99) { const d = len([h[0], sd * h[1], h[2] + ride], r.J['hand' + k]); if (d > 1.5) miss.push(`${M.id} ${k} ${d.toFixed(1)}`); } }
+    for (const [k, sd, w] of [['L', -1, m.l], ['R', 1, m.r]]) { const h = m.P[k] || m.P.hands; if (h && w > .99) { const d = len([h[0], sd * h[1], h[2] + ride], id === 'codex' ? hand(r, k) : r.J['hand' + k]); if (d > 1.5) miss.push(`${M.id} ${k} ${d.toFixed(1)}`); } }
   }
   check(!miss.length, `${id}: every row that says where a hand is has it there`, miss);
   const far = []; for (const [what, p, s] of [['a latch', [9, -3, 14]], ['a lid by its feet', [10, -4, 7]], ['a strap overhead', [4, -3, 33]], ['a lever at its side', [4, -11, 15]], ['the block it pushes', [6, -3, 12], { push: 3 }], ['the block it pulls', [6, -3, 12], { pull: 6 }]]) for (const face of [0, 2.2]) {

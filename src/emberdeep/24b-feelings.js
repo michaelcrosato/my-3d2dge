@@ -150,3 +150,38 @@ FEL('ashore', 2.4, { rank: 2.7, gives: 'all', rate: [9, 9], like: x => (x < 2 ? 
   dan(x) {
     const lie = x < 1 ? 1 : x < 2 ? 1 - .35 * FEL_up(x - 1) : x < 3 ? .65 : x < 4 ? .65 - .4 * FEL_up(x - 3) : .25 * (1 - FEL_up(x - 4)), c = x > 2 && x < 3 ? Math.max(0, Math.sin((x - 2) * Math.PI * 4)) ** 2 : 0, sh = x > 4 ? Math.sin((x - 4) * 34) * (5 - x) : 0;
     return { armL: [6 + 3 * lie, 6 + 3 * lie, -3 - 4.5 * lie, -30 - 20 * lie, 50 - 26 * lie], armR: [6 + 3 * lie, 6 + 3 * lie, -3 - 4.5 * lie, -30 - 20 * lie, 50 - 26 * lie], nod: .45 * lie - .3 * c, jaw: .12 + .8 * c, look: .4 * sh, tail: [-3 * lie + 5 * c, 7 * sh, -2 * lie], add: { z: -4.6 * lie + .8 * c, at: [2 * lie, 0], tilt: [.62 * lie - .16 * c, .34 * sh] } }; } });
+
+// Floor exercise (engine section 39). The beats are the mover's even when the body is not a person's. Codex
+// closes edge first, fans the leaves on release, then opens beyond the landing. Dan springs from the forelimbs,
+// with the hind feet chasing, and balances the backward turn with the tail. Both spot the floor before they land.
+for (const name of ['handspring', 'backHandspring', 'frontPike', 'backLayout']) {
+  const { beats, tumbling } = E.ACTIONS[name], { back, high, ratio } = tumbling, way = back ? -1 : 1;
+  const total = beats.reduce((n, b) => n + b[1], 0), marks = [0];
+  for (const [, d] of beats) marks.push(marks[marks.length - 1] + d * ratio / total);
+  const timeAt = x => { const i = Math.min(beats.length - 1, Math.floor(x)); return lerp(marks[i], marks[i + 1], x - i); };
+  const phase = x => {
+    const u = timeAt(x), a = FEL_up((u - .085) / .91);
+    const plant = high ? 0 : FEL_up((u - .21) / .17) * FEL_up((.74 - u) / .16), load = STD_arc(u / .22), land = STD_arc((u - .96) / .31);
+    return { a, plant, load, land, air: STD_arc(a), turn: way * TAU * a, open: FEL_up((u - .66) / .3) };
+  };
+  // Show the sample at its real height. At floor level Dan would have to lay the tip of his blade flat in mid-pike.
+  const at = high ? 1.52 : 2.46, vs = { air: true, z: tumbling.lift(timeAt(at)) };
+  FEL(name, at, { state: { act: name, actN: at, ...vs }, vs, rate: [18, 9], rank: 3, gives: 'arms', instead: ['air', 'dash'], like: { air: true, dash: true },
+    codex(x, t, s) {
+      const { turn, air, load, land, plant, open } = phase(x), hold = s.handstand || 0, fan = hold * Math.abs(s.straddle || 0);
+      const spread = back && high ? 8 * air : hold * (3 + fan * 6);
+      return { quick: 4, over: turn, z: 18 - 3 * load - 3 * land + 2 * plant, tilt: [.27 * way * (load + land), 0],
+        shut: .96 * Math.min(1, 2 * air) - .22 * land - .75 * fan, wide: .72 * land + .24 * load + .78 * fan, gripL: 0,
+        hands: [3 + 2 * air, 8 - 4 * plant + spread, 18 + 8 * plant + 6 * open], nod: .24 * load - .26 * open,
+        leaves: [-6 * way * air, 9 + 6 * open + 5 * hold, 2 * land + hold * Math.sin(t * 4)], halo: [-4 * way * air, 6 + 3 * plant, 0] };
+    },
+    dan(x, t, s) {
+      const { turn, air, load, land, plant, open } = phase(x), fold = high && !back ? air : 0, reach = 5 * plant - 3 * fold;
+      const hold = s.handstand || 0, apart = hold * (s.splitLegs || 0), side = hold * Math.abs(s.straddle || 0);
+      return { over: turn, z: 13 - 4 * load - 4 * land + 3 * plant, tilt: [.38 + .5 * land + .47 * load + .38 * fold, 0],
+        // On a forward plant the scythes travel flatter, so their tips slide out along the floor as the wrists release.
+        arms: [4 + reach, 6 + 2 * open, -3 + reach, 18 + (back ? 30 : 8) * plant, 62 - 34 * plant], jaw: .47 * air, nod: -.32 * open,
+        footL: [1 - 6 * way * air + 9 * fold + 10 * apart, 4 + 9 * side, 4 * air + 3 * fold], footR: [1 - 3 * way * air + 6 * fold - 10 * apart, 4 + 9 * side, 5 * air + 2 * fold],
+        heel: 20 + 34 * air, tail: [7 * way * air + 3 * hold * Math.sin(t * 5), 3 * open - 5 * apart, .6 * land] };
+    } });
+}
