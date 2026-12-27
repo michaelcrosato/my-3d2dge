@@ -83,11 +83,12 @@ function HK_claw(x) {
 def('moves', 'silk_hook', { word: 'silkCast', state: { silkCast: 1.4, silkPitch: .592 }, rank: 5, rate: { codex: [22, 11], dan: [12, 8] }, secs: .3, gives: 'none', instead: ['hurt', 'air'], like: { pose: 'cast' }, codex: HK_kite, dan: HK_claw,
   ghost: { keys: ['silkLine'], code: 9, pack: s => s.silkLine ? s.silkLine.map((v, i) => i === 0 ? Math.round(100 * v) : Math.round(v)) : null, open(v) { if (![5, 8].includes(v.length)) return {}; v[0] = clamp(v[0] * .01, 0, 1); return { silkLine: v }; } },
   gallery: t => { const u = t % 1.65; return u < .46 ? HK_pose('wind', u * 2.17) : u < 1.1 ? HK_pose('pull', (u - .46) / .64) : {}; },
-  stage: { name: 'hook' /* not words */, depth: 3, act: 'HK_cast' /* not words */, secs: 1.7, begin(h, L0) {
-    if (MOV.off || !STB_open4(h, L0, 5, 68)) return false;
-    const p = { x: h.x - Math.cos(h.aim) * 60, y: h.y - Math.sin(h.aim) * 60, z: 30 };
-    if (!EXE_open(L0, p.x, p.y, h.r)) return false;
-    h.facing = h.aim = angTo(h, p); startAction(h, HK_cast(h, skillCtx(h, 'hook', 2), [{ kind: 'ring', p, to: p }])); return true;
+  stage: { name: 'hook' /* not words */, depth: 13, act: 'HK_cast' /* not words */, secs: 1.7, begin(h, L0) {
+    const p = (L0.HK_rings || []).find(q => q.from && !q.dead && HK_clear(q.from, q) && EXE_open(L0, q.x, q.y, h.r));
+    if (MOV.off || !p) return false;
+    MOV_put(h, p.from.x, p.from.y, angTo(p.from, p));
+    const q = { kind: 'ring' /* not words */, p }; if (!HK_valid(h, q)) return false;
+    startAction(h, HK_cast(h, skillCtx(h, 'hook', 2), [q])); return true;
   } }
 });
 

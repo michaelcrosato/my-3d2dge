@@ -334,7 +334,7 @@ The world itself: gravity (falling, lobbed shots, loot bounce), how far knocks p
 | **A Bulwark’s shield, thrown** (Arts you find) | Simple | 2.4× (0× to 20×) | What a shield you have taken off a Bulwark does to everybody in the line you throw it along, in blows of your weapon. On your arm it takes three blows for you. |
 | **Silk Hook: reach** (Ways over the void) | Simple | 180 (48 to 300) | How far you can cast over a gap or a crowd (world units, 16 to a tile). |
 | **Silk Hook: the pull** (Ways over the void) | Simple | 1.4× (0× to 12×) | What the pull, kick or swinging body does, in blows of your weapon. A foe pulled to your feet lives for you to finish. |
-| **Silk Hook: Leash** (Ways over the void) | Advanced | 3 s (0.5 s to 8 s) | How long the Leash rune keeps a monster on the line after you pull it in. |
+| **Silk Hook: Leash** (Ways over the void) | Advanced | 3 s (0.5 to 8) | How long the Leash rune keeps a monster on the line after you pull it in. |
 | **Wall run: kick** (Ways over the void) | Simple | 1.6× (0× to 15×) | What a kick off a wall does, in blows of your weapon. |
 | **Lightning between the wet** (What ails them) | Simple | 0.5× (0× to 1×) | Whoever comes out of the water is wet for a few seconds, monsters and heroes: lightning that strikes one of them always shocks it and leaps on to the next wet one near, for this share of the blow, and on from there. 0: it does neither (in floodwater the water still carries it). |
 | **Tottering at a brink** (What ails them) | Simple | 0.55 s (0 s to 2 s) | How long a monster with a person’s body totters when a shove leaves it on the very edge of a drop: any touch then, a blow or your shoulder, sends it over. 0: it stands there as anywhere. |

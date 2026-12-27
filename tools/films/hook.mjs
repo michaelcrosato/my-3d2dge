@@ -36,5 +36,5 @@ export default [
   row('ride', 'straight onto a spent giant', F => { room(F); const m = F.foe('brute', 85); window.__edFoe.foeAct(m, { name: 'dazed', dur: 4 }); }, { secs: 1.9 }),
   row('ring', 'over the drop to the ring', F => { F.quiet(); F.clear(); const h = F.h, q = F.ED.L.HK_rings?.find(p => p.from); if (!q) throw new Error('no crossing here'); window.__edArts.learn(h, 'hook'); h.ART_new = null; h.slots[2] = 'hook'; h.ember = 100; h.cds = {};
     F.a = Math.atan2(q.y - q.from.y, q.x - q.from.x); F.put(q.from.x, q.from.y); F.focus = [(h.x + q.x) / 2, (h.y + q.y) / 2, 15]; F.watch(() => { F.I.aimSource = 'bot'; F.I.aimAt = [q.x, q.y]; });
-  }, { at: 'depth-13', size: '350x224', secs: 1.5 })
+  }, { at: 'depth-13', size: '350x256', secs: 1.5 })
 ];

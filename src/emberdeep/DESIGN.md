@@ -508,6 +508,7 @@ Before a hero learns an art, its page gives directions in gold above the descrip
 | 3 | Ember Guard | A narrow neck of stone runs out over the chasm. One Bonethrower guards the stand. A second watches from across the gap. Reading draws a real shot from that bank, with time to raise the shield and send it back. If the sentry fell on the way in, another rises in its place. |
 | 5 | Batter | Light gathers where the Cinder King falls. As his chest lands, the book appears on clear ground out of reach of the vents. One live coal waits on the page for each reader. Strike it with Batter and it flies and bursts like the ember of Fungo. No new foe comes after the victory. |
 | 6 | Shield Ride | Follow the ice to a Bulwark. When the first hero reads, a rank rises out of the ice on the way back. A straight run of at least seven tiles leaves room to ride through them. `iceRanks` in Physics & world → Arts you find sets their number. At zero the path stays clear. |
+| 10 | Silk Hook | The Brood Mother hung by this thread. Light gathers where she falls. Look for a brass ring hanging by a thread within casting distance of the open book. The first pull takes the reader to it. |
 
 A few flecks of gold lead from the turn to a book on the rock or the ice. They go out for a view once everybody in it knows the art.
 The placers prefer an east–west approach so the same lesson reads from the side. Turning the camera never changes the place. The ice can end in a chamber cut into rock or an open alcove. The full run is checked before the floor changes.
@@ -517,15 +518,36 @@ Every local player reads separately, including a guest whose companion already k
 A loose item at the reader's feet can wait for the next tap, even with a full bag. A guest's small plate shows the new skill's own key above its slot until first use. Choosing a slot in Skills moves the sign with it.
 If all six slots are full, the next direct visit to Skills selects the newly learned art. An explicit choice on the skill bar still opens that slot. Each hero remembers a separate selection.
 The notice waits until the sign has cleared. Assigning the art dismisses just its notice. The guest's key follows it if its slot changes.
-When everyone already knows an art, the rock and the ice have a chest instead. If someone then joins who missed that book, the panel tells them to return. The King still drops his own chest.
+When everyone already knows an art, the rock and the ice have a chest instead. If someone then joins who missed that book, the panel tells them to return. The King and the Mother still drop their own chests.
 
 On later visits and past depth 15, the book of rooms can deal a `reading` room with kneeling guards. It holds one book missed by someone here at a shallower depth.
-The first planned visits keep their original rooms. With `madeRooms` at zero there are no extra copies, and the first four lessons keep their places.
-Depth 10 reserves the Brood Mother's place in the table. An entry without a skill has no book or panel row.
+The first planned visits keep their original rooms. With `madeRooms` at zero there are no extra copies, and the first five lessons keep their places.
 
 No new books in rounds, races, versus or worlds shared over 52in1. The ordinary autopilot never reads them. A companion leaves a sentry on watch until the party rouses it. Otherwise the companion can run ahead and kill the very foe whose first shot teaches the guard. A show may use an art it has. With `?moves=off` the panel and levels keep their previous behaviour.
 
 `node tools/ed-hands-test.mjs arts-lie arts-first arts-panel arts-watch levels` checks the places, the second chances, the first use of each skill and the guest keys. `node tools/move-film.mjs arts-lie --seed 1` shows the approaches, reading, parry, embers, first swing and ride with all three heroes in all three views.
+
+### Hands: the hook and ways over a chasm
+
+The Silk Hook is an art in a skill slot (`28e-hook.js`, its poses and line in `28f-hook-bodies.js`). Point and press. The small pair of barbs marks what the thread can reach. A mouse can pick an archer behind a nearer foe.
+A fresh press is required. With nothing to catch there is no cost. If the target moves beyond reach or a wall comes between, the thread comes back empty. It never switches to another target in flight.
+
+- A light foe comes off its feet and lands on its knees. A tap of use finishes it, a hold can lift it. Keep the skill held through the tug to swing the foe once around you, bowling the others over. Let go to throw it where you aim.
+  The existing hurl handles its flight and whatever it strikes. Twin Barbs knocks two foes together on the way in. The Leash keeps a foe on the end of the line for three seconds after a pull. You can walk, fight and tow it. A wall breaks the thread.
+- A Bulwark gives up its shield. Anybody can pick it up. A keg, a crystal’s head, a skull or a pot comes into your hands. Use or a skill throws it. The silk pinches a burning fuse on the way in. It burns again in your hands.
+  A skull bounces and a shard freezes as they do under Batter. The pot breaks where it lands, with whatever it already held.
+- A Brute, an elite or a boss draws you in, boots first. A giant open to a ride takes you on its back. A ring carries you to its bank. A bare lip takes your fingers and you climb up.
+- You can pull a friend in from across a gap or out of a crowd. A dodge, an attack or a push away during the cast can refuse it. A co-op round gives everyone a rescue with use when a friend clings to a ledge. This needs no book or slot.
+  A guest’s press is checked on the host. The hero record carries the thread, and `HK_ferry` tells the rescued player’s copy to play the flight. No hostile hooks in rounds and none against rivals in versus.
+
+The crossings in `48f-ways.js` use banks that can already be reached on foot. No floor or pack moves for them. The old rope ends and cable posts are planned first (`MOV_plan`) and appear on the same step as before.
+The wall can appear in depths 3 and 13 and mixes with a chasm. A mix with no open gap between safe banks has no crossing. In 13 one crossing has three bars. Each way goes both ways. A room can ask for one with `WYS_lay`.
+
+Run along the wall’s line into its bright steps or tap use at the edge. A foe in reach takes a blow as you pass, another can take the kick as you leave the wall. By the bars, tap use to swing over, all the way around the last.
+Hold and release for a plunge onto the far bank. It is the same plunge as from a rope, with the same test of the landing. The ordinary autopilot needs none of these routes. The show can take them, and the Skills reel shows the two runes and the full turn.
+
+Physics & world → Ways over the void holds the reach, blow, duration of the Leash and wall kick. `node tools/ed-hands-test.mjs hook-book hook hook-hands hook-wire hook-show ways` plays the lessons and crossings, including the co-op rescue.
+`node tools/move-film.mjs hook` and `node tools/move-film.mjs over-void` show the three heroes. Add `--measure` to see how far the hands are from the iron.
 
 ### Hands: rooms and gates
 

@@ -11,7 +11,7 @@ const take = (F, kind, back = false, pack = false) => {
   F.h.inv = 8; F.tick(8);
 };
 const wall = { at: 'depth-13', size: '222x144', secs: 1.15, frames: 14, press: [[.09, 'interact']], look: F => [F.h.x, F.h.y, 13] };
-const bars = { at: 'depth-13', size: '184x166', secs: 2.44, frames: 22, press: [[.09, 'interact']], look: F => [F.h.x, F.h.y, 27],
+const bars = { at: 'depth-13', size: '232x212', secs: 2.44, frames: 22, press: [[.09, 'interact']], look: F => [F.h.x, F.h.y, 27],
   numbers(F) {
     const A = F.h.act;
     if (!A?.v || !/^bar/.test(F.beat)) return {};
