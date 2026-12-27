@@ -35,17 +35,34 @@ function WYS_lay(L0, kind, a, b, side = -1) {
   return Q;
 }
 /** Every row of dark cells with a bank on both sides. The score keeps ways clear of a landing pad or a book, and favours two islands that are far apart on foot. */
-function WYS_find(L0) {
+function WYS_find(L0, skew = false) {
+  const V = MOV_plan(L0), ends = [...V.ropes, ...V.cables].flatMap(q => [q.a, q.b]);
+  const near = p => ends.some(([x, y]) => Math.hypot(p.x - x, p.y - y) < 31), clutter = p => L0.props.some(t => !t.hidden && /tree|statue|pillar|flag|banner/.test(t.name) && HK_far(p, t) < 18)
+    || L0.things.some(t => t.kind === 'deco' && !t.hidden && HK_far(t, p) < 14);
   const m = L0.map, w = m.w, ground = MKB_bfs(L0, L0.start.x, L0.start.y), fromEnd = MKB_bfs(L0, L0.exit.x, L0.exit.y), tags = m.floorTags, spots = new Map(), out = [];
   const firm = (x, y) => {
     const i = x + y * w;
     if (x < 1 || x >= w - 1 || y < 1 || y >= L0.h - 1 || ground[i] < 0 || fromEnd[i] < 0 || tags[i] || !m.walkable(x, y)) return null;
     if (spots.has(i)) return spots.get(i);
-    const p = WYS_pos(x, y), clear = !L0.things.some(t => !t.dead && (t.solid || t.use || t.kind === 'MKB_pad') && HK_far(t, p) < (t.r || 5) + (t.kind === 'ART_tome' ? 48 : 7))
+    const p = WYS_pos(x, y), clear = !near(p) && !L0.things.some(t => !t.dead && (t.solid || t.use || t.kind === 'MKB_pad')
+      && HK_far(t, p) < (t.r || 5) + (t.kind === 'ART_tome' ? 48 : t.kind === 'HOU_stray' ? HOU.call + 28 : t.kind === 'MKB_pad' ? 16 : t.use ? Math.max(14, (t.use.r || 10) + 6) : 9))
       && !L0.runes.some(t => HK_far(t, p) < (t.r || 0) + 7) && HK_far(L0.start, p) > 38 && HK_far(L0.exit, p) > 38;
     spots.set(i, clear ? p : null); return clear ? p : null;
   };
-  for (const [x, y, i] of MOV_rims(L0, ground)) for (const [dx, dy] of [[1, 0], [0, 1]]) {
+  const rim = MOV_rims(L0, ground);
+  if (skew) {   // No two free spots in a straight row. Ask the same question along an oblique line (a rare small mix, or an island with both its points taken).
+    const spots = rim.map(([x, y]) => firm(x, y)).filter(Boolean);
+    for (let i = 0; i < spots.length; i++) for (let j = i + 1; j < spots.length; j++) {
+      const p = spots[i], q = spots[j], len = HK_far(p, q), n = len / T16;
+      if (n < 3 || n > 16 || Math.abs(p.x - q.x) < 16) continue;
+      const g = MOV_gap(L0, p.x, p.y, q.x, q.y);
+      if (!g || g.d < len - 31 || !HK_width(p, q, 6) || !HK_width(q, p, 6)) continue;
+      const a = p.x < q.x ? p : q, b = a === p ? q : p, dx = (b.x - a.x) / len, dy = (b.y - a.y) / len;
+      out.push({ a, b, n, dx, dy, side: -1, pack: 0, score: dx * 15 + +!clutter(a) * 4 + +!clutter(b) * 4 });
+    }
+    return out;
+  }
+  for (const [x, y, i] of rim) for (const [dx, dy] of [[1, 0], [0, 1]]) {
     const dir = dx + w * dy;
     if (tags[i + dir] !== 'pit') continue;
     const a = firm(x, y); if (!a) continue;
@@ -57,33 +74,33 @@ function WYS_find(L0) {
       n++;
     }
     const b = firm(x + n * dx, y + n * dy);
-    if (n < 2 || !b) continue;
+    if (n < 2 || !b || !HK_width(a, b, 6) || !HK_width(b, a, 6)) continue;
     const back = !!firm(x - dx, y - dy), onward = !!firm(x + (n + 1) * dx, y + (n + 1) * dy), j = i + n * dir, run = +back + +onward,
       near = Math.min(ground[i] + fromEnd[i], ground[j] + fromEnd[j]), saved = Math.max(0, Math.abs(ground[i] - ground[j]) - n);
     const pack = ED.foes.filter(t => t.alive && !t.boss && (HK_far(t, a) < 47 || HK_far(t, b) < 47)).length;
-    out.push({ a, b, n, dx, dy, side: dx ? -1 : 1, pack, run, bare: bare || rock, score: dx * 13 + run * 5 + Math.min(4, pack) * 2 + Math.min(saved, 36) * .22 - near * .12 });
+    out.push({ a, b, n, dx, dy, side: dx ? -1 : 1, pack, run, bare: bare || rock, score: dx * 13 + run * 5 - (clutter(a) + clutter(b)) * 12 + Math.min(4, pack) * 2 + Math.min(saved, 36) * .22 - near * .12 });
   }
   return out;
 }
 function WYS_place(L0) {
   const spires = L0.depth === 13;
   if (!WYS_on() || !L0.start || !L0.exit || !L0.map.floorTags || (!spires && !L0.mechs.includes('chasm'))) return;
-  const q = WYS_find(L0), used = [];
-  const where = (kind, lo, hi, want) => {
+  const q = WYS_find(L0), used = []; let more = null;
+  const where = (kind, lo, hi, want, skew = false) => {
     const ranked = [];
-    for (const p of q) {
+    for (const p of skew ? (more || (more = WYS_find(L0, true))) : q) {
       if (p.n < lo || p.n > hi) continue;
       const apart = Math.min(500, ...used.flatMap(v => [HK_far(v.a, p.a), HK_far(v.b, p.a), HK_far(v.a, p.b), HK_far(v.b, p.b)]));
-      if (apart < 46) continue;
+      if (apart < (skew ? 30 : 46)) continue;
       const k = p.score + Math.min(apart, 140) * .1 - Math.abs(p.n - want) * 3 + (kind === 'wall' && p.bare ? 9 : 0) + (kind === 'bars' ? 8 * Math.min(3, p.pack) : 0);
       ranked.push({ k, p });
     }
     for (const { p } of ranked.sort((a, b) => b.k - a.k)) if (WYS_lay(L0, kind, p.a, p.b, p.side)) { used.push(p); return true; }
     return false;
   };
-  if (spires) where('bars', 9, 15, 12) || where('bars', 8, 16, 10);
-  where('wall', 4, 8, 6) || where('wall', 3, 10, 5) || where('wall', 2, 12, 4);
-  where('ring', 5, 10, 8) || where('ring', 3, 10, 6);
+  if (spires) where('bars', 9, 15, 12) || where('bars', 8, 16, 10) || where('bars', 8, 16, 12, true);
+  where('wall', 4, 8, 6) || where('wall', 3, 10, 5) || where('wall', 3, 10, 6, true) || where('wall', 2, 12, 4);
+  where('ring', 5, 10, 8) || where('ring', 3, 10, 6) || where('ring', 3, 10.9, 7, true);
 }
 def('placers', 'crossings', { last: true, dressed: true, place: WYS_place });
 

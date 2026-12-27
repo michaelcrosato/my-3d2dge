@@ -934,11 +934,23 @@ function MOV_clear(L0, cx, cy, R0) {
   return !(L0.torches || []).some(b => near(b, 20)) && !L0.things.some(t => !t.dead && !t.mark && near(t, (t.kind === 'ward' ? 6 : t.r || 5) + 12)) && !(L0.props || []).some(p => near(p, 10))
     && !(L0.runes || []).some(q => Math.hypot(q.x - x, q.y - y) < Math.max(R0, q.r + 6));
 }
+/* The last placer may ask where the lines WILL be, to keep its ends clear of them (48f-ways.js). Keep those same ropes and posts,
+ * built by the level's usual rule and stream. Install them when they were always installed: the first step, after the print of the level. */
+function MOV_plan(L0) {
+  if (L0.MOV) return L0.MOV; if (L0.MOV_plan) return L0.MOV_plan.V;
+  const preview = Object.assign({}, L0, { things: L0.things.slice() }), V = MOV_place(preview);
+  L0.MOV_plan = { V, extra: preview.things.slice(L0.things.length), version: L0.map.version }; return V;
+}
 /** the level's ropes and lines (L0.MOV = { ropes, cables }), placed once, on its first step (by then every mechanic, a test
  *  mix's too, and the scenes' props are in it), from a stream of the level's own seed, so a level is otherwise what it was and every copy
  *  of a round has the same. A rope where a chasm runs, a line where launch pads are */
 function MOV_place(L0) {
   if (L0.MOV) return L0.MOV;
+  const p = L0.MOV_plan;
+  if (p) {
+    delete L0.MOV_plan;
+    if (!MOV.off && !MOV.noPlace && L0.map.version === p.version) { L0.things.push(...p.extra); return (L0.MOV = p.V); }
+  }
   const V = L0.MOV = { ropes: [], cables: [] }; if (MOV.off || MOV.noPlace || !L0.map || !L0.map.floorTags || !L0.start || !L0.exit) return V;
   const R = RNG('emberdeep:moves:' + ((L0.rec && L0.rec.seed) || 1)), M = L0.mechs || [];
   if (M.includes('chasm')) MOV_ropes(L0, R, V.ropes);
