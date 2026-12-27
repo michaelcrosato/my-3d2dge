@@ -57,8 +57,8 @@ function HK_kite(x) {
     return { z: 20 - 5 * k, at: [1 - 4 * k, 0], tilt: [.32 - 1.08 * k, -.19], shut: .04 + .72 * k, wide: 1 - k, quick: 5, L: [14 - 8 * k, lerp(7, 2.3, reach) + 2 * k, 19 - 4 * k], R: [lerp(-6, 14 - 8 * k, reach), lerp(10, 2.3 + 2 * k, reach), lerp(16, 19 - 4 * k, reach)], gripL: 1, gripR: 1, nod: .26 * k, mask: [0, 0, 2], halo: [1, 6, k] };
   }
   if (x < 3) {
-    const u = x - 2, k = Math.sin(Math.PI * u);
-    return { z: 19 + 4 * k, at: [-6 * k, 0], tilt: [1.24 * k - .6 * u, .23 * Math.sin(u * TAU)], shut: -.45, wide: 1, quick: 5, L: [13, 3, 24], R: [-9 * k, 17, 18], palm: [1, 0, .6], gripL: 1, quill: [-1, .2, -.1], mask: [2, 1, 1], nod: -.35, leaves: [6, 10, 4], halo: [5, 9, 1], bound: 1 };
+    const u = x - 2, k = Math.sin(Math.PI * u), rise = E.ease.inOut(clamp(u * 4, 0, 1));
+    return { z: 19 + 4 * k, at: [-6 * k, 0], tilt: [1.24 * k - .6 * u, .23 * Math.sin(u * TAU)], shut: -.45, wide: 1, quick: 5, L: [13, 3, 24], R: [6 * (1 - rise) - 9 * k, 6 + 11 * rise, 18], palm: [1, 0, .6], gripL: 1, quill: [-1, .2, -.1], mask: [2, 1, 1], nod: -.35, leaves: [6, 10, 4], halo: [5, 9, 1], bound: 1 };
   }
   const k = Math.sin(Math.PI * x), t = clamp((x - 3) * 5, 0, 1) * clamp((5 - x) * 3, 0, 1);
   return { quick: 5, z: 14 + k * 2, tilt: [-.58, .3], shut: .8, wide: .4, L: [6 + 8 * t, 3, 14], R: [6 + 6 * t, 4, 15], gripL: 1, gripR: 1, halo: [3, 8, .5], leaves: [4, 11, 5] };
@@ -66,16 +66,16 @@ function HK_kite(x) {
 /** Dan sinks on its haunches and springs from them. Its own left scythe flies, both of them with Twin Barbs. */
 function HK_claw(x) {
   if (x < 1) {
-    const u = E.ease.inOut(clamp((x - .47) * 2, 0, 1)), k = Math.sin(Math.PI * x), r = clamp(x * 2.3, 0, 1);
-    return { z: 12 + 2 * k, at: [-4 * k + 3 * u, 0], tilt: [.6 - .37 * k + .4 * u, .15 * k], turn: .7 * k - .4 * u, armL: [9 * u - 3 * k, 3, 4 * k - 2, -54 * (1 - r) + 34 * k, 3], armR: [-4 + 6 * u, 7, -5, -5, 45], jaw: u, nod: -.4 * k, tail: [3, 6 * k, .2] };
+    const u = E.ease.inOut(clamp((x - .47) * 2, 0, 1)), k = Math.sin(Math.PI * x), r = clamp(x * 1.68, 0, 1);
+    return { z: 12 + 2 * k, at: [-4 * k + 3 * u, 0], tilt: [.6 - .37 * k + .4 * u, .15 * k], turn: .7 * k - .4 * u, armL: [9 * u - 3 * k, 3, 4 * k - 2, -61 * (1 - r) + 22 * k, 3], armR: [-4 + 6 * u, 7, -5, -5, 45], jaw: u, nod: -.4 * k, tail: [3, 6 * k, .2] };
   }
   if (x < 2) {
     const k = clamp((x - 1.12) * 4, 0, 1) * clamp((2 - x) * 4, 0, 1);
     return { z: 13 - 5 * k, at: [2 - 5 * k, 0], tilt: [.87 - .9 * k, -.16], armL: [9 - 3 * k, 3, -2, 0, 2], armR: [2, 7, -5, -5, 45], nod: .1 + .4 * k, jaw: .85 * k, tail: [4, -3, .7] };
   }
   if (x < 3) {
-    const u = x - 2, k = clamp((u - .35) * 3, 0, 1);
-    return { z: 11, tilt: [1.24 - 1.87 * k, -.2], armL: [9, 2, 2, 25, 4], armR: [6, 4, -2, 18, 26], footL: [-9 + 21 * k, 3, 9], footR: [-8 + 20 * k, 3, 11], heel: 70, jaw: .85, nod: -.15, tail: [8, .3, .6] };
+    const u = x - 2, k = clamp((u - .35) * 3, 0, 1), rise = E.ease.inOut(clamp(u * 4, 0, 1));
+    return { z: 11, tilt: [1.24 - 1.87 * k, -.2], armL: [9, 2, 2, 25, 4], armR: [6, 4, -2, 18, 26], footL: [-9 * rise + 21 * k, 3, 9 * rise], footR: [-8 * rise + 20 * k, 3, 11 * rise], heel: 70, jaw: .85, nod: -.15, tail: [8, .3, .6] };
   }
   const k = clamp((x - 3) * 5, 0, 1) * clamp((5 - x) * 3, 0, 1), left = HK_plant(x - 3, -1, .5, -3.6), right = HK_plant(x - 3, 1, .5, 3.6);
   return { z: 8 + k, at: [-3 + k, 0], tilt: [.1 * k, -.16 + .46 * k], armL: [6 + 3 * k, 3, -1.5, 4, 5], armR: [2 - 8 * k, 6, -5 + 3 * k, -8, 45 + 25 * k], footL: [left[0], -left[1], left[2]], footR: right, heel: 22, tail: [6, -8, 1], jaw: .45 };
@@ -92,9 +92,9 @@ def('moves', 'silk_hook', { word: 'silkCast', state: { silkCast: 1.4, silkPitch:
 });
 
 /* ---------- the line ---------- */
-function HK_drawObject(r, kind, p, t) {
+function HK_drawObject(r, kind, p, t, lit) {
   const [x, y] = p, z = p[2] * MOV_tall(r.view);
-  if (kind === 'keg') return MOV_drawKeg(r, x, y, z - 5, t.v);
+  if (kind === 'keg') return MOV_drawKeg(r, x, y, z - 5, t.v, lit);
   if (kind === 'pot') return r.prop('pot', x, y, z - 4);
   r.queue(x, y, z, g => { const [a, b] = r.w(x, y, z); (kind === 'shard' ? BTR_shard : BTR_skull)(g, a, b, { t: game.time }, r); }, { bias: .1 });
 }

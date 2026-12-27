@@ -823,6 +823,7 @@ function MOV_hang(h, to) {
         if (away > K.away) { part = 'fall'; t = 0; sfx('whoosh', { vol: .6, pitch: .6 }); return true; }
         const roll = h.dodgeQ > 0 || (h.bot && !h.bot.linger); if (roll) h.dodgeQ = 0;   // (the autopilot comes up as a player in a hurry does)
         if (!away && (roll || out < -K.push || h.slotQ || t >= TUNE.ledgeWait || (this.HK_up && t >= .13))) {
+          this.ownClimb = !!(roll || out < -K.push || h.slotQ);   // (a pull from across the gap gives way to his own press, 28e-hook.js)
           part = 'climb'; const speed = roll ? 1.6 : 1;
           climb = new E.Action('climbUp', { body: h, from: { x: hx, y: hy, z: -depth }, to: { x: to.x, y: to.y, z: 0, facing: face, edge: [E0.x, E0.y] }, reach: depth + 1, speed }); climb.update(.28 / speed);   // (its hang beat is behind him)
         }

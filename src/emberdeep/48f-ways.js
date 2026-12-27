@@ -42,10 +42,10 @@ function WYS_find(L0, skew = false) {
   const m = L0.map, w = m.w, ground = MKB_bfs(L0, L0.start.x, L0.start.y), fromEnd = MKB_bfs(L0, L0.exit.x, L0.exit.y), tags = m.floorTags, spots = new Map(), out = [];
   const firm = (x, y) => {
     const i = x + y * w;
-    if (x < 1 || x >= w - 1 || y < 1 || y >= L0.h - 1 || ground[i] < 0 || fromEnd[i] < 0 || tags[i] || !m.walkable(x, y)) return null;
+    if (x < 1 || x >= w - 1 || y < 1 || y >= L0.h - 1 || ground[i] < 0 || fromEnd[i] < 0 || (tags[i] && tags[i] !== 'slabs') || !m.walkable(x, y)) return null;
     if (spots.has(i)) return spots.get(i);
     const p = WYS_pos(x, y), clear = !near(p) && !L0.things.some(t => !t.dead && (t.solid || t.use || t.kind === 'MKB_pad')
-      && HK_far(t, p) < (t.r || 5) + (t.kind === 'ART_tome' ? 48 : t.kind === 'HOU_stray' ? HOU.call + 28 : t.kind === 'MKB_pad' ? 16 : t.use ? Math.max(14, (t.use.r || 10) + 6) : 9))
+      && HK_far(t, p) < (t.r || 5) + (t.kind === 'ART_tome' ? 48 : t.kind === 'HOU_stray' ? HOU.call + 28 : t.kind === 'MKB_pad' || t.kind === 'keg' ? 16 : t.use ? Math.max(14, (t.use.r || 10) + 6) : 9))
       && !L0.runes.some(t => HK_far(t, p) < (t.r || 0) + 7) && HK_far(L0.start, p) > 38 && HK_far(L0.exit, p) > 38;
     spots.set(i, clear ? p : null); return clear ? p : null;
   };
@@ -98,9 +98,11 @@ function WYS_place(L0) {
     for (const { p } of ranked.sort((a, b) => b.k - a.k)) if (WYS_lay(L0, kind, p.a, p.b, p.side)) { used.push(p); return true; }
     return false;
   };
-  if (spires) where('bars', 9, 15, 12) || where('bars', 8, 16, 10) || where('bars', 8, 16, 12, true);
+  if (spires) where('bars', 8, 15, 12) || where('bars', 8, 16, 10) || where('bars', 8, 16, 12, true);
   where('wall', 4, 8, 6) || where('wall', 3, 10, 5) || where('wall', 3, 10, 6, true) || where('wall', 2, 12, 4);
-  where('ring', 5, 10, 8) || where('ring', 3, 10, 6) || where('ring', 3, 10.9, 7, true);
+  where('ring', 5, 10, 8) || where('ring', 3, 10, 6) || where('ring', 3, 10.9, 7, true) ||
+    // A single usable gap: a wall can have the rings too. They stay over the dark and take no use button.
+    used.some(p => p.n <= 11.25 && WYS_lay(L0, 'ring', p.a, p.b));
 }
 def('placers', 'crossings', { last: true, dressed: true, place: WYS_place });
 

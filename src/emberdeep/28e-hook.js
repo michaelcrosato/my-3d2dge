@@ -19,7 +19,8 @@ const HK_reaches = d => d <= TUNE.hookReach + 1e-7;
 const HK_clear = (h, q) => HK_reaches(HK_far(h, q)) && HNA_clear(h, q);
 const HK_friend = (h, f) => !PTY.vs && h !== f && (PTY.all || ED.heroes).includes(f) && f.alive && !f.dead && !heroDodges(f, 0) && !(f.potionT > 0) && !uiBusy(f)
   && (HK_hanging(f) || (!actPlaced(f.act) && !(f.z > 1) && (!f.act || f.act.free || HND_blow(f))));
-const HK_hanging = f => !!f.act && f.act.name === 'MOV_hang' && (f.act.NET_stub || f.act.part === 'hang' || f.act.part === 'over');
+// By the time a guest sees the slip and the host sees his tap the automatic climb may have begun. The thread can still take him until his boots clear the edge. His own climb always wins.
+const HK_hanging = f => !!f.act && f.act.name === 'MOV_hang' && !f.act.letgo && !f.act.ownClimb && (f.act.NET_stub || f.act.part === 'hang' || f.act.part === 'over' || (f.act.part === 'climb' && f.z < 0));
 /** The line can pass over a low thing. A body going with it also needs the width of its shoulders. */
 function HK_width(h, p, radius) {
   if (!HNA_clear(h, p)) return false;
@@ -244,7 +245,7 @@ netFile({ makers: { HK_ferry: [() => HK_ferry, f => { HK_ferry = f; }] } });
 /** No round is dealt an art. Somebody clinging to the lip can still be thrown a line by use. It never takes a key meant for a fallen friend. */
 BUS.on('step', () => {
   const L0 = ED.L, H = PTY.all || ED.heroes;
-  if (!ED.net || H.length < 2 || !HK_up() || !L0.HND) return;
+  if (!ED.round || H.length < 2 || !HK_up() || !L0.HND) return;
   for (const f of H) {
     if (L0.HND.uses.some(u => u.id === 'HK_save' && u.of === f)) continue;
     addUse(L0, { id: 'HK_save' /* not words */, of: f, fight: true, r: TUNE.hookReach, sight: false, beforeLoot: true,
@@ -260,7 +261,7 @@ BUS.on('step', () => {
 /* ---------- leaving the floor, on the line or in his hands ---------- */
 /** A lit keg: the wet silk pinches the fuse while it is on the line. Cut, the fuse goes on from that very instant. In his hands too. */
 function HK_bind(q) {
-  const p = q.p; if (q.kind === 'keg' && p.fuse >= 0) { q.fuse = p.fuse; p.fuse = -1; }
+  const p = q.p; if (q.kind === 'keg' && p.fuse >= 0) { q.fuse = q.fuse === undefined ? p.fuse : Math.min(q.fuse, p.fuse); p.fuse = -1; }
 }
 function HK_slips(q) {
   const p = q.p;
@@ -349,7 +350,7 @@ function HK_cast(h, ctx, marks) {
     a = angTo(h, q.p), L0 = ED.L, host = ED.net !== 'client', d = HK_far(h, q.p), fly = clamp(d / HK.fly, .085, .255), tug = across || kind === 'friend' ? clamp(d / 325, .25, .53) : marks.length > 1 ? .42 : HK.tug, met = new Set();
   let part = 'wind', t = 0, cast = false, hit = false, spin = false, aim = null, spool = 0, start = 0, end = null;
   MOV.applied = true;
-  if (host) HK_bind(q);
+  if (host && kind === 'keg') HK_bind(q);
   const go = p => { A.part = part = p; t = 0; };
   const back = () => { A.hold = false; go('home'); };
   const aimNow = () => { const I = heroInput(h); return I.aimSource === 'mouse' || h.net || h.bot ? Math.atan2(h.ty - h.y, h.tx - h.x) : h.aim; };
@@ -453,7 +454,7 @@ function HK_cast(h, ctx, marks) {
       const u = Math.min(1, t / HK.home);
       this.free = u > .4; this.rig = across ? { pose: 'crouch', expr: 'angry' } : HK_pose('pull', .7 + .3 * u, h); return u < 1;
     },
-    draw(r) { if (q.hauled && q.cargo) HK_drawObject(r, q.kind, q.cargo, q.p); },
+    draw(r) { if (q.hauled && q.cargo) HK_drawObject(r, q.kind, q.cargo, q.p, q.fuse !== undefined); },
     end() {
       if (across && this.from && !this.across && ED.L === L0) HK_bank(h, this.from, q.to);
       for (const w of marks) if (w.had && HK_mine(h, w)) letGoFoe(w.p, { stun: .2 });
