@@ -805,11 +805,13 @@ function MOV_hang(h, to) {
      face = Math.atan2(-ny, -nx), K = MOV_LIP;
   const o = h.rig instanceof E.Humanoid ? h.rig.o : null, chin = nx * v.fx + ny * v.fy < -.2, hx = E0.x + nx * r * .8, hy = E0.y + ny * r * .8, x0 = h.x, y0 = h.y, z0 = was && was.done && was.name === 'MOV_hang' ? h.z : Math.max(0, h.z), far = Math.hypot(hx - x0, hy - y0), over = Math.max(K.over, far / K.reach), hop = z0 < 0 ? Math.min(26, 8 + far * .2) : 0;   // (hop: from his hands, up off what goes and across)
   const depth = Math.max((h.head || 26) * (chin ? K.chin : K.full), o ? (o.hipZ + o.torso + 1) * o.size : 0);   // (a Humanoid's hands never go lower than its shoulders: they stay on the lip)
-  MOV.applied = true; h.inv = Math.max(h.inv, .15); let part = 'over', t = 0, climb = null, away = 0, fresh = false;
+  MOV.applied = true; h.inv = Math.max(h.inv, .15); let part = 'over', t = 0, climb = null, away = 0, fresh = false, quick = false;
   const act = startAction(h, { name: 'MOV_hang' /* not words */, slots: true, cancel: false, interrupt: false, noDown: true, noShadow: true, quiet: true, collide: false, moveK: 0, face, z: z0, to, lip: E0, depth, done: false, letgo: false, alpha: undefined,
     rig: { air: true, hang: false, hangZ: 0 },
     update(dt) {
       this.t += dt; t += dt; MOV_hold(h); this.part = part;
+      // His own copy spent that press coming up the lip, so no roll was sent (netInput). Hear the press here alone, even if the automatic climb has just begun: a friend's hook gives way to it.
+      if (h.net && !h.bot && !PTY.vs && h.dodges > 0 && h.net.pressed('dodge')) quick = this.ownClimb = true;
       if (part === 'over') {
         const u = Math.min(1, t / over); h.x = lerp(x0, hx, E.ease.outQuad(u)); h.y = lerp(y0, hy, E.ease.outQuad(u)); this.z = lerp(z0, -depth, Math.pow(u, 1.6)) + hop * Math.sin(Math.PI * u);
         this.rig = { hang: u > .3, hangZ: Math.max(0, -this.z), air: u <= .3, expr: 'shout' };
@@ -822,7 +824,7 @@ function MOV_hang(h, to) {
         if (out < K.push * .5) fresh = true;   // (let go of, or turned, since he caught the lip: a push away from here on is meant)
         away = this.letgo || (fresh && !h.bot && out > K.push) ? away + dt : 0;
         if (away > K.away) { part = 'fall'; t = 0; sfx('whoosh', { vol: .6, pitch: .6 }); return true; }
-        const roll = h.dodgeQ > 0 || (h.bot && !h.bot.linger); if (roll) h.dodgeQ = 0;   // (the autopilot comes up as a player in a hurry does)
+        const roll = quick || h.dodgeQ > 0 || (h.bot && !h.bot.linger); if (roll) { quick = false; h.dodgeQ = 0; }   // (the autopilot comes up as a player in a hurry does)
         if (!away && (roll || out < -K.push || h.slotQ || t >= TUNE.ledgeWait || (this.HK_up && t >= .13))) {
           this.ownClimb = !!(roll || out < -K.push || h.slotQ);   // (a pull from across the gap gives way to his own press, 28e-hook.js)
           part = 'climb'; const speed = roll ? 1.6 : 1;
