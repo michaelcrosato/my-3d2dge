@@ -1244,9 +1244,10 @@
     "skills.extra.tier": "Rune tier {tier}: {ranks} to the skill",
     "art.prompt.read": "Read the tome",
     "art.verb.read": "Read",
-    "art.waits": "{art} is yours. Choose its slot in Skills ({key:skills})",
-    "art.waits.pad": "Skills are in the menu ({key:pause})",
-    "art.waits.touch": "Tap the skill bar",
+    "art.waits": "Slot {art}",
+    "art.waits.mouse": "Skills ({key:skills})",
+    "art.waits.pad": "{key:pause} → Skills",
+    "art.waits.touch": "Menu → Skills",
     "art.kind.name": "Arts",
     "art.kind.note": "Found in the depths, never bought",
     "art.kind.short": "Found, not bought",
@@ -1264,10 +1265,10 @@
     "gallery.pose.charging.desc": "Low behind the shoulder, the blade arm thrown back: through the pack, into the wall",
     "gallery.pose.art_read.name": "Reading a tome",
     "gallery.pose.art_read.desc": "A hand on the page, and the light goes up the arm",
-    "art.lies.guard": "They say it lies on a rock in the Hollow Caverns, the third depth, where a bone thrower keeps watch over the chasm.",
+    "art.lies.guard": "They say it lies on a rock out over the chasm of the third depth, and a bone thrower keeps watch there.",
     "guard.parry": "Parry",
     "skill.guard.name": "Ember Guard",
-    "skill.guard.desc": "Hold it up and walk behind it. Blows and shots from ahead stop on it, for ember. Raised just as one lands it parries: the striker is thrown open, a shot goes back for {back} weapon damage. Attack to bash: {dmg} weapon damage, and it is off its feet. What glows pink goes through.",
+    "skill.guard.desc": "Hold to guard ahead as you walk. Blocks cost Ember. Raise on impact to parry, exposing a foe or returning a shot for {back} weapon damage. Attack to bash a foe down for {dmg} weapon damage. Pink goes through.",
     "skill.guard.rune.reckoning.name": "Reckoning",
     "skill.guard.rune.reckoning.desc": "What the guard has stopped stays in it, and bursts out ahead of you in fire when you let it go.",
     "skill.guard.rune.reckoning.desc_short": "Let go, and what it stopped bursts out ahead.",
@@ -1280,7 +1281,7 @@
     "gallery.pose.guard_bash.desc": "Out of the guard, from the shoulder: somebody is off their feet",
     "art.lies.shieldride": "They say it lies in the Rime Deep, the sixth depth, at the end of a long run of ice.",
     "skill.shieldride.name": "Shield Ride",
-    "skill.shieldride.desc": "Ride your shield. Push to lean into a turn. Bowl over small foes for {dmg} weapon damage and cut those beside you for {cut}. Ride twice as far on ice and water. At a gap, leap up to {tiles} tiles from takeoff to landing. Attack to plunge.",
+    "skill.shieldride.desc": "Push to lean and steer. Bowl over small foes for {dmg} weapon damage and cut those beside you for {cut}. Ride twice as far on ice or water. Leap up to {tiles} tiles from takeoff to landing. Attack to plunge.",
     "skill.shieldride.rune.runaway.name": "Runaway",
     "skill.shieldride.rune.runaway.desc": "Leave it and the shield runs on alone, through whoever is there, and comes back to your hand.",
     "skill.shieldride.rune.runaway.desc_short": "Left, it runs on alone and comes back.",
@@ -1291,7 +1292,7 @@
     "gallery.pose.board.desc": "Side on, knees deep, leaning into the turn",
     "art.lies.batter": "They say the light of it burns where the Cinder King falls, in the fifth depth.",
     "skill.batter.name": "Batter",
-    "skill.batter.desc": "The flat of your blade: a keg, a crystal, a skull, a slime or a shot goes across the room to where you aim, for {dmg} weapon damage. Hold to draw back, and shots near you slow down. A person is only turned round.",
+    "skill.batter.desc": "Send a keg, crystal, skull, slime or shot where you aim for {dmg} weapon damage. Hold to draw back and slow nearby shots. A person just spins round.",
     "skill.batter.rune.full_swing.name": "Full Swing",
     "skill.batter.rune.full_swing.desc": "Drawn back until the blade glints, it sends a person flying too, up to a knight in armor.",
     "skill.batter.rune.full_swing.desc_short": "Drawn all the way back, it sends people flying too.",
@@ -2936,6 +2937,9 @@
     "gate.deed.flood": "Sealed: it opens at low water",
     "gate.deed.webs": "Spun shut: burn it",
     "gate.deed.dark": "It wakes in a lantern’s light",
+    "art.lies.again": "No copy this visit. Try this depth again.",
+    "art.lies.later": "A copy may turn up in a side room deeper down.",
+    "art.lies.here": "A copy lies on this floor. Seek the little room with three candles.",
     "depth.name.plain": "The {noun}",
     "depth.name.composed": "The {adjectives} {noun}",
     "depth.noun.deep": "Deep",
@@ -6702,9 +6706,10 @@
     "skills.extra.tier": "In a skill's tooltip: {tier}: its rune's tier in Roman numerals; {ranks}: the ranks it adds, with its sign (+1).",
     "art.prompt.read": "A prompt over the screen's bottom, after the key or button that does it ([E] Read the tome): beside an old book that lies open on a stand in a light of its own, in a hidden room. Reading it teaches the hero a new skill (an art) at once.",
     "art.verb.read": "The touch screen's Use button beside that book (art.prompt.read): a short order, on a small round button.",
-    "art.waits": "A notice in capitals after a hero has read a tome while all six of his skill slots are full: the new skill is his, and he has to put it in a slot himself. {art} is the skill's name (Shoulder Charge); Skills is the name of the panel, {key:skills} the key that opens it (left out on a controller or a touch screen).",
-    "art.waits.pad": "The second sentence of the same notice, on a controller only: the Skills panel is reached from the pause menu; {key:pause} is the button that opens it.",
-    "art.waits.touch": "The second sentence of the same notice, on a touch screen only: tapping the row of skill slots at the foot of the screen opens the Skills panel. An order.",
+    "art.waits": "After reading a tome with all six slots full. An order to put {art}, the skill he has just learned, in a slot. In capitals, followed by how to reach the Skills panel.",
+    "art.waits.mouse": "After art.waits with a keyboard or mouse. The panel and the key that opens it.",
+    "art.waits.pad": "After art.waits with a controller. Press the pause button to open the menu, then choose Skills.",
+    "art.waits.touch": "After art.waits on a touch screen. Tap Menu, then Skills.",
     "art.kind.name": "A heading in the list of the Skills panel, shown in capitals: arts are skills that no level and no point can buy. Each is learned from a book found in the depths.",
     "art.kind.note": "Beside that heading, small: what arts are.",
     "art.kind.short": "The same note where there is less room.",
@@ -6722,10 +6727,10 @@
     "gallery.pose.charging.desc": "Under that name: what is seen, and what it is for.",
     "gallery.pose.art_read.name": "The name of a pose in the Gallery's POSES reel: the hero learns a skill from an old book.",
     "gallery.pose.art_read.desc": "Under that name: what is seen.",
-    "art.lies.guard": "In the Skills panel, under a skill that is not known yet (Ember Guard): where its book is said to be found, as a rumour. The Hollow Caverns are the third level of the dungeon, islands of rock over a chasm; a bone thrower is a skeleton that throws bones from afar.",
+    "art.lies.guard": "In the Skills panel, under a skill that is not known yet (Ember Guard): where its book is said to be found, as a rumour. The third level of the dungeon is islands of rock over a chasm; a bone thrower is a skeleton that throws bones from afar.",
     "guard.parry": "Shown in capitals over the hero for a second when he raised his shield at the very moment a blow landed.",
     "skill.guard.name": "The name of a skill: a shield made of the hero's own ember (his fire, the resource his skills spend), held up as long as the key is down.",
-    "skill.guard.desc": "The skill's description in the Skills panel and its tooltip. {back} and {dmg} are percentages (220%). \"What glows pink\": warnings on the floor of attacks that no shield can stop are drawn in pink.",
+    "skill.guard.desc": "The skill's description in the Skills panel and its tooltip. {back} and {dmg} are percentages (220%). \"Pink\": warnings on the floor of attacks that no shield can stop are drawn in pink.",
     "skill.guard.rune.reckoning.name": "The name of a rune (a variant) of Ember Guard: the day of reckoning, when what was done to him is paid back.",
     "skill.guard.rune.reckoning.desc": "What that rune does.",
     "skill.guard.rune.reckoning.desc_short": "The same, short, after the skill's own description.",
@@ -8106,6 +8111,9 @@
     "gate.deed.flood": "What a sealed stone door says to who stands at it, at the bottom of the screen, with no key before it: there is nothing to press. The door carries the sign of the level's own element, and it opens by itself when the hero has done what that element is about, near by; each deed lights one of the stones over it. Here: it opens when the water in the level is at its lowest.",
     "gate.deed.webs": "What a sealed stone door says to who stands at it, at the bottom of the screen, with no key before it: there is nothing to press. The door carries the sign of the level's own element, and it opens by itself when the hero has done what that element is about, near by; each deed lights one of the stones over it. Here: it is covered in spiders' silk, and any fire burns that off.",
     "gate.deed.dark": "What a sealed stone door says to who stands at it, at the bottom of the screen, with no key before it: there is nothing to press. The door carries the sign of the level's own element, and it opens by itself when the hero has done what that element is about, near by; each deed lights one of the stones over it. Here: nothing is seen of it until the light of a lantern falls on it, and it opens in that light.",
+    "art.lies.again": "Before the description of where to find an unread art, for someone who joined too late to find its book on this visit.",
+    "art.lies.later": "In the Skills panel, under a skill that is not known yet, after the sentence that says where its book is said to be found: for a player who is deeper than that already. It lies in one of the small rooms of a deeper level now and then.",
+    "art.lies.here": "In Skills for an unread art. On this particular visit, its book was placed in the side room with kneeling guards.",
     "depth.name.plain": "A depth's name, on the level card, the HUD and the list of depths: \"The\" and a place noun ({noun}: Vaults, Caverns), for a depth with no element of play of its own.",
     "depth.name.composed": "The name of a depth past the planned ones, on the level card, the HUD and the list of depths: {adjectives} is each of its elements' adjectives (mech.*.adj: Blasted, Howling), newest first, as a short list (Molten, Howling); {noun} is a place noun of its look (theme.*.noun_*: Crypts, Foundry, Sky Gardens, some plural, some not). Written as a title, in capitals on the level card. The adjectives may not agree with every noun: choose the form that fits most.",
     "depth.noun.deep": "A place noun for a depth whose look has none of its own: the deep, the dark depths under the world. Goes into \"The {noun}\".",
@@ -50254,7 +50262,7 @@ sprites: {
 
 </script>
 <script>
-/* ---- inlined from src/emberdeep (00-core.js, 01-tune.js, 05-elements.js, 10-combat.js, 15-stats.js, 17-hands.js, 18-characters.js, 19-heroes.js, 20-hero.js, 21-codex.js, 22-char-dan.js, 23-executions.js, 23a-finishers.js, 23b-throw.js, 24-moves.js, 24a-stand-ins.js, 24b-feelings.js, 24b-step-and-blade.js, 24c-step-bodies.js, 24d-hero-falls.js, 24e-hero-ails.js, 25-skills-core.js, 26-skills-melee.js, 27-skills-spells.js, 28-progression.js, 28a-arts.js, 28b-guard.js, 28c-shield-ride.js, 28d-batter.js, 29-codex-skills.js, 30-foe-acts.js, 30-foe-ails.js, 30-foe-falls.js, 30-monsters-core.js, 31-monsters.js, 31a-taken-shield.js, 32-wardens.js, 33-beasts.js, 33a-at-rest.js, 33a-beasts-by-hand.js, 34-fangs.js, 34a-holds.js, 34b-hold-bodies.js, 35-bosses-core.js, 35a-boss-rides.js, 35b-giants.js, 36-bosses.js, 40-loot-core.js, 41-loot.js, 42-inventory.js, 45-mechanics-core.js, 46-mechanics-a.js, 47-mechanics-b.js, 48-rooms.js, 48a-hands-a.js, 48b-hands-b.js, 48c-room-book.js, 48d-gates.js, 50-levels-core.js, 51-themes.js, 52-layouts.js, 52a-shapes.js, 53-scenes.js, 54-treasure.js, 54a-mimic.js, 54b-altars.js, 54c-braziers.js, 54c-hound.js, 54d-banner.js, 55-town-core.js, 56-town.js, 56a-animals.js, 56b-town-life.js, 57-quarter.js, 58-way-down.js, 59-opening.js, 60-ui-core.js, 60a-rows.js, 61-controls.js, 62-developer.js, 63-character-menu.js, 64-menu.js, 70-audio.js, 71-hands.js, 72-music.js, 85-join.js, 86-party.js, 87-versus.js, 88-split.js, 89-feelings.js, 90-scenes.js, 91-attract.js, 91-reel.js, 92-gallery.js, 93-autopilot.js, 93-door.js, 93-playground.js, 94-tips.js, 95-perf.js, 96-hero-manners.js, 97-rumble.js, 98-hub-card.js, 98-hub.js, 98-net.js, 99-start.js) ---- */
+/* ---- inlined from src/emberdeep (00-core.js, 01-tune.js, 05-elements.js, 10-combat.js, 15-stats.js, 17-hands.js, 18-characters.js, 19-heroes.js, 20-hero.js, 21-codex.js, 22-char-dan.js, 23-executions.js, 23a-finishers.js, 23b-throw.js, 24-moves.js, 24a-stand-ins.js, 24b-feelings.js, 24b-step-and-blade.js, 24c-step-bodies.js, 24d-hero-falls.js, 24e-hero-ails.js, 25-skills-core.js, 26-skills-melee.js, 27-skills-spells.js, 28-progression.js, 28a-arts.js, 28b-guard.js, 28c-shield-ride.js, 28d-batter.js, 29-codex-skills.js, 30-foe-acts.js, 30-foe-ails.js, 30-foe-falls.js, 30-monsters-core.js, 31-monsters.js, 31a-taken-shield.js, 32-wardens.js, 33-beasts.js, 33a-at-rest.js, 33a-beasts-by-hand.js, 34-fangs.js, 34a-holds.js, 34b-hold-bodies.js, 35-bosses-core.js, 35a-boss-rides.js, 35b-giants.js, 36-bosses.js, 40-loot-core.js, 41-loot.js, 42-inventory.js, 45-mechanics-core.js, 46-mechanics-a.js, 47-mechanics-b.js, 48-rooms.js, 48a-hands-a.js, 48b-hands-b.js, 48c-room-book.js, 48d-gates.js, 48e-arts-lie.js, 50-levels-core.js, 51-themes.js, 52-layouts.js, 52a-shapes.js, 53-scenes.js, 54-treasure.js, 54a-mimic.js, 54b-altars.js, 54c-braziers.js, 54c-hound.js, 54d-banner.js, 55-town-core.js, 56-town.js, 56a-animals.js, 56b-town-life.js, 57-quarter.js, 58-way-down.js, 59-opening.js, 60-ui-core.js, 60a-rows.js, 61-controls.js, 62-developer.js, 63-character-menu.js, 64-menu.js, 70-audio.js, 71-hands.js, 72-music.js, 85-join.js, 86-party.js, 87-versus.js, 88-split.js, 89-feelings.js, 90-scenes.js, 91-attract.js, 91-reel.js, 92-gallery.js, 93-autopilot.js, 93-door.js, 93-playground.js, 94-tips.js, 95-perf.js, 96-hero-manners.js, 97-rumble.js, 98-hub-card.js, 98-hub.js, 98-net.js, 99-start.js) ---- */
 (()=>{"use strict"
 const E=My3D2dge,{px:px,clamp:clamp,lerp:lerp,approach:approach,TAU:TAU}=E
 const qs=new URLSearchParams(location.search)
@@ -50544,7 +50552,7 @@ knob("world","Cracked walls and the charge",1,"wallBlows","Blows that bring down
 knob("world","Cracked walls and the charge",1,"chargeFar","Shoulder Charge: how far",150,40,320,5,"","How far a Shoulder Charge runs if nothing stops it (world units; 16 = one tile).","28a-arts.js (CHG_cast)")
 knob("world","Cracked walls and the charge",1,"chargeHit","Shoulder Charge: bowled over",1.2,0,10,.05,"x","What it does to each monster it runs through, in blows of your weapon (half of it to the one it picks up).","28a-arts.js (CHG_cast)")
 knob("world","Cracked walls and the charge",1,"chargeCrash","Shoulder Charge: into the wall",3,0,20,.1,"x","What it does to the monster it carries when that meets a wall, in blows of your weapon. Whoever stands there is thrown off his feet.","28a-arts.js (CHG_cast)")
-knob("world","Rooms and gates",1,"madeRooms","Rooms made by hand",2,0,5,1,"","How many rooms off the way a depth has, from the third on, that somebody laid out by hand: a ring with a prize, a cell with somebody in it, a barracks asleep, a sealed vault. 0: none.","48c-room-book.js (placer: rooms)")
+knob("world","Rooms and gates",1,"madeRooms","Rooms made by hand",2,0,5,1,"","How many side rooms to try to place from depth 3 on, including cells, barracks and sealed vaults. At zero there are no such rooms or spare copies of books. The original books of the arts keep their places.","48c-room-book.js (placer: rooms)")
 knob("world","Rooms and gates",1,"roomLoot","What they hold",1,0,6,.05,"x","How much gold and how many items the prizes of those rooms hold.","48c-room-book.js (RMB_pays)")
 knob("world","Rooms and gates",1,"gateHit","How hard a gate comes down",4,0,20,.1,"x","What an iron gate does to a monster that stands under it as it falls, in blows of your weapon. You are only pushed aside.","48d-gates.js (GAT_lands)")
 knob("world","Rooms and gates",2,"gateWind","How long a windlass takes",1.6,.3,8,.1,"s","How long you hold the use button at a windlass until what hangs from it is hauled in. Let go, it runs back slowly.","48d-gates.js (GAT_windlass)")
@@ -50559,6 +50567,7 @@ knob("world","Arts you find",1,"guardCost","Ember Guard: ember a blow costs",14,
 knob("world","Arts you find",2,"guardWalk","Ember Guard: walking behind it",.5,0,1,.05,"x","How fast you walk with the guard up, as a share of your run.","28b-guard.js (GRD_cast)")
 knob("world","Arts you find",1,"guardBash","Ember Guard: bash",.9,0,10,.05,"x","What the blow out of the guard does, in blows of your weapon. It throws the first before you off its feet.","28b-guard.js (GRD_cast)")
 knob("world","Arts you find",1,"boardFar","Shield Ride: how far",170,40,600,5,"","How far the shield carries you over stone if nothing stops it (world units; 16 = one tile). On ice, on water and down a gust it goes twice as far.","28c-shield-ride.js (SRD_cast)")
+knob("world","Arts you find",1,"iceRanks","Shield Ride: foes on the ice",5,0,8,1,"","How many foes rise in a line on the ice when somebody first reads the book of Shield Ride. Fewer if somebody stands in the way. 0 leaves the ice clear.","48e-arts-lie.js (LIE_rises)")
 knob("world","Arts you find",1,"boardHit","Shield Ride: bowled over",1.1,0,10,.05,"x","What it does to each monster you ride down, in blows of your weapon.","28c-shield-ride.js (SRD_cast)")
 knob("world","Arts you find",1,"boardCut","Shield Ride: cut in passing",.7,0,10,.05,"x","What your blade does to whoever stands beside your way, in blows of your weapon.","28c-shield-ride.js (SRD_cast)")
 knob("world","Arts you find",1,"batHit","Batter: what it does",2,0,15,.1,"x","What a skull, the head of a crystal or a slime does to whoever it meets when you have struck it across the room, in blows of your weapon.","28d-batter.js (BTR_ball)")
@@ -51341,6 +51350,7 @@ if(clip){botKeg(h)
 botRope(h)
 if(h.act)return null}u=!clip&&!h.act&&MOV_useNear(h)||HND_best(h,L0,cur,q=>!q.foe&&!q.by)
 if(!u)return null
+if(u.beforeLoot)return u
 pickupPrompt(h,true)
 return promptOf(h)?null:u}function HND_line(h,u){const text=typeof u.text==="function"?u.text(h,u):u.text||"",verb=typeof u.verb==="function"?u.verb(h,u):u.verb||null
 if(!useDoes(u))return[text,null]
@@ -51749,10 +51759,10 @@ return K&&K.name||"P"+(heroSeat(h)+1)}function uiBusy(h){return UI.modal&&(!ED.n
 return}UI.prompt=text
 UI.promptVerb=verb
 UI.promptFn=fn}function playerKeys(){return ED.heroes.length>1?game.players:[game.input]}const SEAT_NOTE=200
-function heroNote(h,text,color,dur){if(!heroSeat(h)){notify(text,color,dur)
+function heroNote(h,text,color,dur,data){if(!heroSeat(h)){notify(text,color,dur,data)
 return}const s=keyText(text,heroKeys(h)||undefined)
 if(s===String(text)&&E.font.width(s)<=SEAT_NOTE)P.text(h.x,h.y,(h.z||0)+(h.head||26)+12,s,color)
-else if(!h.net)notify(TX("party.note",{name:seatName(h),text:s}),seatColor(h),dur)}function promptOf(h){return heroSeat(h)?h.prompt&&h.prompt.text||null:UI.prompt}function promptFnOf(h){return heroSeat(h)?h.prompt&&h.prompt.fn||null:UI.promptFn}function PTY_flow(L0){const H=ED.heroes
+else if(!h.net)notify(TX("party.note",{name:seatName(h),text:s}),seatColor(h),dur,data)}function promptOf(h){return heroSeat(h)?h.prompt&&h.prompt.text||null:UI.prompt}function promptFnOf(h){return heroSeat(h)?h.prompt&&h.prompt.fn||null:UI.promptFn}function PTY_flow(L0){const H=ED.heroes
 if(!L0.flow)return
 if(H.length<2){const h=H[0]
 if(h&&h.alive){const g=MOV_ground(h)
@@ -58874,16 +58884,18 @@ V.cy=clamp(V.cy,-S,S)
 if(V.zt<PRG_zMin())V.zt=PRG_zMin()}const PRG_KINDS={basic:{label:CAPS(TX("skills.kind.basic.name")),note:TX("skills.kind.basic.note"),short:TX("skills.kind.basic.short"),color:"#d8c8a8"},core:{label:CAPS(TX("skills.kind.core.name")),note:TX("skills.kind.core.note"),short:TX("skills.kind.core.short"),color:"#ff9a4a"},mobility:{label:CAPS(TX("skills.kind.mobility.name")),note:TX("skills.kind.mobility.note"),short:TX("skills.kind.mobility.short"),color:"#8fe3ff"},ultimate:{label:CAPS(TX("skills.kind.ultimate.name")),note:TX("skills.kind.ultimate.note"),short:TX("skills.kind.ultimate.short"),color:"#d8a0ff"},art:{label:CAPS(TX("art.kind.name")),note:TX("art.kind.note"),short:TX("art.kind.short"),color:"#ffc46a"}}
 const PRG_TAGS={melee:TX("skills.tag.melee"),attack:TX("skills.tag.attack"),spell:TX("skills.tag.spell"),proj:TX("skills.tag.proj"),aoe:TX("skills.tag.aoe"),channel:TX("skills.tag.channel"),movement:TX("skills.tag.movement"),chain:TX("skills.tag.chain"),summon:TX("skills.tag.summon"),shout:TX("skills.tag.shout"),mobility:TX("skills.tag.mobility"),buff:TX("skills.tag.buff")}
 function skillTagName(tag){return PRG_TAGS[tag]||tag}const PRG_KIND_ORDER=["basic","core","mobility","ultimate","art"]
-const PRG_K={sel:null,armed:null,slotRow:false,slotFocus:0,scroll:0,follow:false,rows:[],flash:[0,0,0,0,0,0],fx:[],pulse:null,runeShow:null,press:null,maxS:0,rowH:20,dirty:false,hud:false}
+const PRG_picks=new WeakMap,PRG_picker=()=>MOV.off?PRG_K:UI_hero()||PRG_K
+const PRG_K={get sel(){return PRG_picks.get(PRG_picker())||null},set sel(id){PRG_picks.set(PRG_picker(),id)},armed:null,slotRow:false,slotFocus:0,scroll:0,follow:false,rows:[],flash:[0,0,0,0,0,0],fx:[],pulse:null,runeShow:null,press:null,maxS:0,rowH:20,dirty:false,hud:false}
 function PRG_skillRows(){const groups={}
 for(const id in REG.skills){if(!skillAvailable(UI_hero(),REG.skills[id])||REG.skills[id].art&&!ART_found(UI_hero(),id))continue
 const k=REG.skills[id].art?"art":REG.skills[id].kind||"core";(groups[k]||(groups[k]=[])).push(id)}const kinds=PRG_KIND_ORDER.filter(k=>groups[k]).concat(Object.keys(groups).filter(k=>!PRG_KIND_ORDER.includes(k)).sort()),rows=[]
+const comes=id=>(ART_LIES[id]||{}).depth||REG.skills[id].unlock||1
 for(const k of kinds){rows.push({head:k})
-groups[k].sort((a,b)=>(REG.skills[a].unlock||1)-(REG.skills[b].unlock||1)||E.lang.compare(REG.skills[a].name,REG.skills[b].name))
+groups[k].sort((a,b)=>comes(a)-comes(b)||E.lang.compare(REG.skills[a].name,REG.skills[b].name))
 for(const id of groups[k])rows.push({id:id})}return rows}const PRG_base=(h,id)=>h.skills[id]&&h.skills[id].rank||0
 function PRG_canRank(h,id){if(!skillAvailable(h,REG.skills[id]))return{ok:false,why:TX("skills.why.signature")}
 const S=REG.skills[id],r=PRG_base(h,id),lv=S.unlock||1
-if(S.art&&!ART_knows(h,id))return{ok:false,why:S.art.lies}
+if(S.art&&!ART_knows(h,id))return{ok:false,why:ART_says(h,id)}
 if(!r&&h.level<lv)return{ok:false,why:TX("skills.why.unlocks",{level:NUM(lv)})}
 if((h.pts.skill||0)<1)return{ok:false,why:TX("skills.why.no_points"),mastery:r>=5}
 if(r>=5)return{ok:true,why:TX("skills.why.mastery",{mastery:NUM(PRG_mast(h,id)+1)}),mastery:true}
@@ -58917,6 +58929,7 @@ return false}const was=h.slots.indexOf(id)
 if(was===i)return true
 if(was>=0){h.slots[was]=h.slots[i]||null
 PRG_K.flash[was]=.5}h.slots[i]=id
+ART_slot(h)
 PRG_K.flash[i]=.6
 PRG_K.dirty=true
 sfx("confirm",{vol:.6})
@@ -58990,6 +59003,7 @@ hot(cx,scy,SC,SV,{click:()=>{if(K.armed===i)K.armed=null
 else{K.armed=i
 if(id)K.sel=id
 K.follow=true}sfx("select",{vol:.5})},rclick:()=>{if(h.slots[i]){h.slots[i]=null
+if(!MOV.off)ART_slot(h)
 K.dirty=true
 sfx("cancel",{vol:.5})}},tip:()=>(id&&REG.skills[id]?skillTip(h,id):[{t:TX("skills.slot.empty",{slot:slotKey(i)}),c:"#9a90b0"}]).concat([{t:"",sep:true},{t:ctlDevice()==="touch"?K.armed===i?TX("skills.slot.armed.touch"):TX("skills.slot.touch"):K.armed===i?TX("skills.slot.armed.mouse"):TX("skills.slot.mouse"),c:"#c8c0d8"}])})}const RH=(thb?clamp(thb+1,20,49):tall?clamp(UI_finger(),20,48):20)+up,LX=x+8,LY=Math.max(y+45+2*up,scy+SV+kbH),LW=tall?w-16:Math.min(clamp(Math.round(w*.43),150,196),thb?Math.max(150,w-48-6*thb):196),LH=tall?Math.round((hh-(LY-y)-8)*.5):hh-(LY-y)-8,HH=UI_bh(12,UI_tf()),rh=r0=>r0.head?HH:RH
 const rowTop=[]
@@ -59145,7 +59159,18 @@ PRG_txt(g,s,bx0,y3,c,bf)
 bx0+=E.font.width(s,bf)+8}const kw=Math.max(...SLOT_ACTS.map((a,i)=>E.font.width(slotKey(i))+4)),aR=Math.floor((dw-14)/6)-2>=kw?1:2
 const thb=PRG_thumb(),bh=UI_bh(Math.max(14,thb)),ah=UI_bh(Math.max(11,thb)),aH=aR*ah+(aR-1)*2,beside=bh>=24,rf=tv?{}:{font:"tiny"},lf0=UI_tf(),gapR=beside?4:13+UI_up(lf0),gd=beside?7:10,rlh=UI_lh(tv?9:6,rf),up=UI_up()
 const runes=(S.runes||[]).slice(0,2),open=eff>=2,descY=Math.max(y3+UI_lh(11,bf),E.lang.big?iy+40:0),desc=typeof S.desc==="function"?S.desc(Math.max(1,eff),k.rune||null):S.desc||""
-const room=dy+dh-10-gd-aH-bh-gapR-descY,cw=Math.floor((dw-16)/2),tw=dw-14,cardH=n=>14+up+rlh*n,dlN=UI_lh(9),dlT=UI_lh(7,{font:"tiny"})
+if(S.art&&!base&&!MOV.off){let top=descY
+const line=(text,color,small=false)=>{const font=small?UI_tf():undefined,[x,style]=UI_rtl(dx+7,dw-14,font)
+for(const l of E.font.wrap(text,dw-14,font)){if(!o.measure)PRG_txt(g,l,x,top,color,style)
+top+=UI_lh(small&&!tv?7:9,font)}}
+line(cr.why,GOLD)
+top+=4
+line(desc,"#d8d0ec",dh<210)
+top+=4
+if(!o.measure)px.rect(g,dx+6,top,dw-12,1,"#4a3a66")
+for(const ru of runes){top+=5
+line(ru.name,"#ffb070")
+line(ru.desc,"#b8b0d0",true)}return top-dy+9}const room=dy+dh-10-gd-aH-bh-gapR-descY,cw=Math.floor((dw-16)/2),tw=dw-14,cardH=n=>14+up+rlh*n,dlN=UI_lh(9),dlT=UI_lh(7,{font:"tiny"})
 const tierW=ru=>ru.id===k.rune&&tier>=2?E.font.width(PRG_roman(tier),UI_tf())+6:0,nmR=runes.map(ru=>tv||E.font.width(ru.name)<=cw-18-tierW(ru)?[ru.name]:E.font.wrap(CAPS(ru.name),cw-18-tierW(ru),{font:"tiny"}))
 const nmX=nmR.map(R=>Math.ceil(Math.max(0,R.length-1)*UI_lh(6,{font:"tiny"})/UI_lh(tv?9:6,rf)))
 const rl=runes.map(ru=>E.font.wrap(ru.desc||"",cw-17,rf)),need=runes.length?Math.max(cardH(Math.max(3,...rl.map((l,i)=>l.length+nmX[i]))),thb):16
@@ -59169,7 +59194,8 @@ const av=dRoom-UI_lh(10),fN=E.font.wrap(focus.desc||"",tw),fT=E.font.wrap(focus.
 const row=(l,yy,o)=>{const[lx,lo]=UI_rtl(dx+7,tw,o)
 PRG_txt(g,l,lx,yy,"#f0dcc8",lo)}
 if(tv||fN.length*dlN<=av)PRG_clip(fN,Math.floor(av/dlN)).forEach((l,i)=>row(l,descY+UI_lh(10)+i*dlN))
-else PRG_clip(fT,Math.floor(av/dlT)).forEach((l,i)=>row(l,descY+UI_lh(10)+i*dlT,{font:"tiny"}))}else{const lh=useN?dlN:dlT,lines=dRoom<lh&&E.lang.big?[]:PRG_clip(useN?dN:dT,Math.floor(dRoom/lh))
+else PRG_clip(fT,Math.floor(av/dlT)).forEach((l,i)=>row(l,descY+UI_lh(10)+i*dlT,{font:"tiny"}))}else{const lh=useN?dlN:dlT,fits=!useN&&S.art&&beside&&!MOV.off?ry-5-descY+lh-E.font.height(1,{font:"tiny"}):dRoom
+const lines=fits<lh&&E.lang.big?[]:PRG_clip(useN?dN:dT,Math.floor(fits/lh))
 lines.forEach((l,i)=>{const[lx,lo]=UI_rtl(dx+7,tw,useN?undefined:{font:"tiny"})
 PRG_txt(g,l,lx,descY+i*lh,"#d8d0ec",lo)})
 if(lines.length<(useN?dN:dT).length)hot(dx+4,lines.length?descY:iy,dw-8,lines.length?lines.length*lh:descY-iy,{tip:[{t:S.name,c:GOLD},{t:desc,c:"#e8e0f8"}]})}px.rect(g,dx+6,ry-4,dw-12,1,"#2e2644")
@@ -59272,13 +59298,15 @@ UI.def("skills",{title:CAPS(TX("skills.title")),w:W=>Math.min(W-8,470),h:(W,H)=>
 if(K.armed!==null||K.slotRow){K.armed=null
 K.slotRow=false
 sfx("cancel",{vol:.4})
-return true}return false},open(d){const K=PRG_K,h=UI_hero()
+return true}return false},open(d){const K=PRG_K,h=UI_hero(),n=h&&h.ART_new
 PRG_hideHud(true,K)
 K.slotRow=false
 K.press=null
 K.armed=d&&d.slot!==undefined?d.slot:null
 if(h&&K.armed!==null&&h.slots[K.armed])K.sel=h.slots[K.armed]
-K.follow=true
+else if(K.armed===null&&n&&n.choose){n.choose=false
+K.sel=n.id
+K.pageS=0}K.follow=true
 K.dirty=false},close(){const K=PRG_K
 PRG_hideHud(false,K)
 K.armed=null
@@ -59289,19 +59317,26 @@ if(K.pageR&&K.pageMax>0&&PRG_inR(UI.mouse,K.pageR))K.pageS=clamp((K.pageS||0)+Ma
 else if(K.listR&&PRG_inR(UI.mouse,K.listR))K.scroll+=Math.sign(dir)},api:{K:PRG_K,rows:PRG_skillRows,pagePt:PRG_pagePt,rankUp:id=>PRG_rankUp(UI_hero(),id),assign:(i,id)=>PRG_assign(UI_hero(),i,id),rune:(id,r)=>PRG_setRune(UI_hero(),id,r),mastery:()=>autoAllocateMastery(UI_hero()),tier:id=>PRG_tier(UI_hero(),id),canSpend:()=>PRG_canSpend(UI_hero())}})}queueMicrotask(()=>{try{PRG_install()}catch(e){game.fail("28-progression install",e)}})
 const ART_all=()=>Object.values(REG.skills).filter(S=>S.art),ART_LIGHT="#ffc46a",ART_PALE="#fff3cc"
 const ART_knows=(h,id)=>!!h&&(!!h.arts&&h.arts.includes(id)||!!(h.skills&&h.skills[id]&&h.skills[id].rank))
-const ART_found=(h,id)=>ART_knows(h,id)||!(REG.skills[id].art.waits||ED.round||ED.net||PTY.vs)
+const ART_found=(h,id)=>ART_knows(h,id)||!REG.skills[id].art.waits&&(id==="charge"?!ED.round&&!ED.net&&!PTY.vs:LIE_open())
 function ART_learn(h,id){if(!h.arts)h.arts=[]
 if(!h.arts.includes(id))h.arts.push(id)
 if(!PRG_base(h,id))h.skills[id]={rank:1}
 const free=h.slots.includes(id)?h.slots.indexOf(id):[2,3,4,5,1,0].find(i=>!h.slots[i])
 if(free!==undefined)h.slots[free]=id
 h.ART_new={id:id,slot:free===undefined?-1:free,t:0}
+if(free===undefined&&!MOV.off)h.ART_new.choose=true
 computeStats(h)
-return h.ART_new.slot}BUS.on("skill",e=>{if(e.h&&e.h.ART_new&&e.h.ART_new.id===e.id)e.h.ART_new=null},"global")
+return h.ART_new.slot}function ART_slot(h){const n=h.ART_new
+if(!n)return
+n.slot=h.slots.indexOf(n.id)
+if(n.slot<0||MOV.off)return
+n.choose=false
+const i=NT.top.findIndex(q=>q.art===n)
+if(i>=0)NT.top.splice(i,1)}BUS.on("skill",e=>{if(e.h&&e.h.ART_new&&e.h.ART_new.id===e.id)e.h.ART_new=null},"global")
 BUS.on("step",e=>{for(const h of ED.heroes)if(h.ART_new)h.ART_new.t+=e.dt},"global")
-const ART_FLY={up:.95,home:1.42}
+const ART_FLY={up:.95,home:1.42,over:1.35}
 const ART_over=(r,h)=>r.w(h.x,h.y,(h.z||0)+((h.head||26)+15)*MOV_tall(r.view))
-const ART_caps=h=>!!h.ART_new&&h.ART_new.slot>=0&&h.ART_new.t>=ART_FLY.up&&!(h.cds[h.ART_new.id]>0)
+const ART_caps=h=>!!h.ART_new&&h.ART_new.slot>=0&&h.slots[h.ART_new.slot]===h.ART_new.id&&h.ART_new.t>=ART_FLY.up&&!(h.cds[h.ART_new.id]>0)
 function ART_sign(g,r,h,i,x,y,w,s){const N=h.ART_new
 if(!N||N.slot!==i||h.slots[i]!==N.id)return
 const t=game.real,F=ART_FLY
@@ -59322,7 +59357,7 @@ px.poly(g,[[cx-4,top-3],[cx+4,top-3],[cx,top+1]],ART_LIGHT)
 if(s)EXE_key(g,cx,top-9,s,ART_LIGHT)}E.addAssets({set:"art",format:1,shapes:{stand:{params:{lit:1},mats:{s:"#5d566f speck amount=.1",d:"#433d55 speck amount=.1",c:"#6a2a2a",p:"#b8a478",l:"#6e5a3c",q:"#f3dca0 none glow=1",w:"#b87830 none glow=1",r:"#b0463a",k:"#d8a038 metal"},make:({lit:lit})=>[["box","d",[0,0,0],[15,12,2]],["box","s",[0,0,2],[12,9.5,1.6]],["cyl","s",[0,0,3.6],3,7.4,{r2:2.3,seg:8}],["cyl","d",[0,0,10.4],3.4,1,{seg:8}],["group",[0,0,12.4],[34,0,0],[["box","s",[0,0,-1],[17,12,1.6]],["box","d",[0,5.8,-.2],[17,.9,1.8]],["box","c",[0,-.2,.6],[16,10.6,.7]],["mirror","x",["group",[.4,-.2,1.2],[0,-9,0],[["box","p",[3.6,0,0],[7,9.6,1.1]],["box",lit?"q":"p",[3.6,0,1.1],[6.6,9,.15]],["row",4,[0,2.1,0],["box",lit?"w":"l",[3.7,0,1.25],[4.8,.75,.1]]]]]],["mirror","x",["box","k",[7.8,4.8,.7],[.9,.9,.9]]],["box","r",[0,5.2,1.4],[1.2,2.6,.3]]]]]}}})
 const ART_READ={lay:.16,take:.72,all:.96}
 function ART_tome(L0,x,y,id,facing=Math.PI/2){const t=addThing(L0,{kind:"ART_tome",x:x,y:y,r:6.5,top:15,solid:true,hittable:false,keep:true,opens:"art",art:id,facing:facing,read:[],glow:1,sign:1,whirl:0,t:0,ph:(x*.3+y*.7)%TAU,mapColor:ART_LIGHT,update(dt){ART_tomeStep(this,dt)},draw(r){ART_drawTome(this,r)}})
-addUse(L0,{thing:t,r:12,many:true,fight:true,can:h=>!t.hidden&&!t.read.includes(TRS_who(h))&&!ART_knows(h,t.art),text:()=>TX("art.prompt.read"),verb:()=>TX("art.verb.read"),press:h=>{ART_read(h,t,t.use)
+addUse(L0,{thing:t,r:12,many:true,fight:true,beforeLoot:true,can:h=>!t.hidden&&!t.read.includes(TRS_who(h))&&!ART_knows(h,t.art),text:()=>TX("art.prompt.read"),verb:()=>TX("art.verb.read"),press:h=>{ART_read(h,t,t.use)
 return true}})
 return t}function ART_lies(L0,x,y,id,facing=Math.PI/2){if(!ED.heroes.length||!ED.heroes.every(h=>ART_knows(h,id)))return[ART_tome(L0,x,y,id,facing)]
 const S=TRS_of(L0),t=addThing(L0,TRS_chest(x,y,"plain",facing,1))
@@ -59350,7 +59385,8 @@ for(const[u0,u1,a]of[[.1,.45,.13],[.45,.75,.09],[.75,1,.05]])for(const w of[6,3]
 px.blend(g,a*k,"add",()=>px.poly(g,[[x-w0,y-H*u0],[x+w0,y-H*u0],[x+w1,y-H*u1],[x-w1,y-H*u1]],ART_LIGHT))}if(t.whirl>0)for(let i=0;i<5;i++){const u=(game.time*3.4+i/5)%1,a=Math.PI*u,dx=Math.cos(a)*7*zm,dz=Math.sin(a)*8*zm
 px.blend(g,.9*Math.min(1,t.whirl*3),"normal",()=>px.poly(g,[[x,y-1.5*zm],[x+dx,y-dz-1.5*zm],[x+dx+1.2*zm,y-dz+2.4*zm],[x+.6*zm,y+2.6*zm]],i%2?"#fff8e0":"#ecdcb4"))}if(S&&S.icon&&hv>.05){const s=zm>=1.7?2:1
 r.glowDisc(g,x,y2,12*zm,ART_LIGHT,.13*k)
-px.blend(g,Math.min(1,k*1.2)*hv,"normal",()=>S.icon(g,Math.round(x-8*s),Math.round(y2-8*s),s))}},{emissive:seen,bias:.06})}if(UI_bare())return
+px.blend(g,Math.min(1,k*1.2)*hv,"normal",()=>S.icon(g,Math.round(x-8*s),Math.round(y2-8*s),s))}},{emissive:seen,bias:.06})}if(t.LIE_coals)LIE_coal(t,r)
+if(UI_bare())return
 const C=[]
 for(const h of viewHeroes(r)){const s=h&&useOf(h)===t.use?EXE_cap(h):null
 if(s!==null)C.push({h:h,s:s,col:ART_LIGHT})}if(!C.length)return
@@ -59383,7 +59419,7 @@ const slot=ART_learn(h,id)
 ART_shine(h,id)
 handsEvent("read",{h:h,what:"tome",id:id,thing:t})
 if(ED.net!=="client")saveGame()
-if(S&&slot<0&&heroKeys(h))heroNote(h,CAPS(TXS(...["art.waits","art.waits.pad","art.waits.touch"].map(k=>[k,{art:S.name}]))),ART_LIGHT,6)}function ART_shine(h,id){const S=REG.skills[id],x0=h.x,y0=h.y
+if(S&&slot<0&&heroKeys(h))heroNote(h,CAPS(TXS(...["art.waits","art.waits.mouse","art.waits.pad","art.waits.touch"].map(k=>[k,{art:S.name}]))),ART_LIGHT,6,MOV.off?null:{art:h.ART_new})}function ART_shine(h,id){const S=REG.skills[id],x0=h.x,y0=h.y
 if(!S)return
 TRS_cardOff(h.x,h.y)
 sfx("powerup",{vol:.7})
@@ -59392,8 +59428,8 @@ shake(2.5)
 TRS_quiet(()=>{P.ring(x0,y0,4,46,ART_LIGHT,.45)
 P.glints(x0,y0,16,14,ART_PALE,18)})
 const flies=()=>!!h.ART_new&&h.ART_new.id===id&&h.ART_new.slot>=0&&heroKeys(h)&&!UI_bare()
-FX.visual(1.35,(r,u,f)=>{if(h.dead)return
-const go=flies(),k=E.ease.outBack(clamp(f.t/.2,0,1))*clamp(((go?ART_FLY.up:1.35)-f.t)/(go?.06:.25),0,1)
+FX.visual(ART_FLY.over,(r,u,f)=>{if(h.dead)return
+const go=flies(),k=E.ease.outBack(clamp(f.t/.2,0,1))*clamp(((go?ART_FLY.up:ART_FLY.over)-f.t)/(go?.06:.25),0,1)
 if(k<=.02)return
 const x=h.x,y=h.y,z=(h.z||0)+((h.head||26)+15)*MOV_tall(r.view)
 L.add(x,y,z,84,.7*k,{color:ART_LIGHT})
@@ -59741,7 +59777,7 @@ if(d<GRD.near&&s<least&&HNA_clear(h,u)){least=s
 best=a}}
 for(const m of ED.foes)if(m.alive&&!m.dormant&&!(m.spawnT>0)&&aimable(m)&&!(m.stunT>.3)&&(!m.ai||m.ai.aware||m.boss))say(m,m.atk&&m.atk.busy?.45:1)
 for(const p of ED.fx)if(p.kind==="bolt"&&p.team==="foe"){const dx=h.x-p.x,dy=h.y-p.y,d=Math.hypot(dx,dy)||1,v=Math.hypot(p.vx,p.vy)||1
-if((dx*p.vx+dy*p.vy)/(d*v)>.9)say(p,.35)}return best}def("skills","guard",{name:TX("skill.guard.name"),kind:"core",tags:["melee","attack","guard"],el:"phys",cost:0,cd:0,unlock:1,color:"#7a4a1e",noAuto:true,noRank:true,art:{lies:TX("art.lies.guard"),waits:true},stands:"husk",runes:[{id:"reckoning",name:TX("skill.guard.rune.reckoning.name"),desc:TX("skill.guard.rune.reckoning.desc")},{id:"stand_fast",name:TX("skill.guard.rune.stand_fast.name"),desc:TX("skill.guard.rune.stand_fast.desc")}],desc:(rank,rune)=>TX("skill.guard.desc",{dmg:SKM_pct(TUNE.guardBash,rank),back:SKM_pct(TUNE.parryBack,rank)})+(rune==="reckoning"?" "+TX("skill.guard.rune.reckoning.desc_short"):rune==="stand_fast"?" "+TX("skill.guard.rune.stand_fast.desc_short"):""),icon:(g,x,y,s)=>{const Q=SKM_P(x,y,s),W=Math.max(1,Math.round(s)),o=E.tones("#d8a45a"),c=Q(9.4,9)
+if((dx*p.vx+dy*p.vy)/(d*v)>.9)say(p,.35)}return best}def("skills","guard",{name:TX("skill.guard.name"),kind:"core",tags:["melee","attack","guard"],el:"phys",cost:0,cd:0,unlock:1,color:"#7a4a1e",noAuto:true,noRank:true,art:{lies:TX("art.lies.guard")},stands:"husk",runes:[{id:"reckoning",name:TX("skill.guard.rune.reckoning.name"),desc:TX("skill.guard.rune.reckoning.desc")},{id:"stand_fast",name:TX("skill.guard.rune.stand_fast.name"),desc:TX("skill.guard.rune.stand_fast.desc")}],desc:(rank,rune)=>TX("skill.guard.desc",{dmg:SKM_pct(TUNE.guardBash,rank),back:SKM_pct(TUNE.parryBack,rank)})+(rune==="reckoning"?" "+TX("skill.guard.rune.reckoning.desc_short"):rune==="stand_fast"?" "+TX("skill.guard.rune.stand_fast.desc_short"):""),icon:(g,x,y,s)=>{const Q=SKM_P(x,y,s),W=Math.max(1,Math.round(s)),o=E.tones("#d8a45a"),c=Q(9.4,9)
 px.disc(g,...c,5.8*s,o.deep)
 px.disc(g,...c,5.2*s,o.base)
 px.disc(g,...Q(9.1,8.7),4*s,"#2a141e")
@@ -59968,7 +60004,7 @@ px.glow(g,1)
 px.poly(g,at(GRD_SUN,.8),"#e8752a")
 const[a,b]=r.w(x,y,z+1)
 px.disc(g,a,b,1.3*k*(r.view.zoom||1),"#ffe6a0")
-px.glow(g,0)},{bias:.2})}def("skills","shieldride",{name:TX("skill.shieldride.name"),kind:"mobility",tags:["melee","attack","aoe","movement"],el:"phys",cost:14,cd:5,unlock:1,color:"#7a4a1e",noAuto:true,noRank:true,art:{lies:TX("art.lies.shieldride"),waits:true},stands:"husk",runes:[{id:"runaway",name:TX("skill.shieldride.rune.runaway.name"),desc:TX("skill.shieldride.rune.runaway.desc")},{id:"ricochet",name:TX("skill.shieldride.rune.ricochet.name"),desc:TX("skill.shieldride.rune.ricochet.desc")}],desc:(rank,rune)=>TX("skill.shieldride.desc",{dmg:SKM_pct(TUNE.boardHit,rank),cut:SKM_pct(TUNE.boardCut,rank),tiles:SRD.gap/T16})+(rune==="runaway"?" "+TX("skill.shieldride.rune.runaway.desc_short"):rune==="ricochet"?" "+TX("skill.shieldride.rune.ricochet.desc_short"):""),icon:(g,x,y,s)=>{const Q=SKM_P(x,y,s),W=Math.max(1,Math.round(s)),t=E.tones("#2f8f86"),b="#3b3552",k="#f1c7a0",o=E.tones("#d8a45a")
+px.glow(g,0)},{bias:.2})}def("skills","shieldride",{name:TX("skill.shieldride.name"),kind:"mobility",tags:["melee","attack","aoe","movement"],el:"phys",cost:14,cd:5,unlock:1,color:"#7a4a1e",noAuto:true,noRank:true,art:{lies:TX("art.lies.shieldride")},stands:"husk",runes:[{id:"runaway",name:TX("skill.shieldride.rune.runaway.name"),desc:TX("skill.shieldride.rune.runaway.desc")},{id:"ricochet",name:TX("skill.shieldride.rune.ricochet.name"),desc:TX("skill.shieldride.rune.ricochet.desc")}],desc:(rank,rune)=>TX("skill.shieldride.desc",{dmg:SKM_pct(TUNE.boardHit,rank),cut:SKM_pct(TUNE.boardCut,rank),tiles:SRD.gap/T16})+(rune==="runaway"?" "+TX("skill.shieldride.rune.runaway.desc_short"):rune==="ricochet"?" "+TX("skill.shieldride.rune.ricochet.desc_short"):""),icon:(g,x,y,s)=>{const Q=SKM_P(x,y,s),W=Math.max(1,Math.round(s)),t=E.tones("#2f8f86"),b="#3b3552",k="#f1c7a0",o=E.tones("#d8a45a")
 for(const[a,c,d,e,f]of[[1,14.6,4.6,12.6,"#ffb04a"],[.6,12.2,3.6,11.4,"#ffd36a"],[2.4,15.4,5.4,13.8,"#fff3cc"]])px.line(g,...Q(a,c),...Q(d,e),f,W)
 px.poly(g,[Q(4,12.6),Q(6,11.4),Q(13,11.8),Q(15.4,13),Q(13,14.4),Q(6.4,14)],o.deep)
 px.poly(g,[Q(4.6,12.4),Q(6.4,11.5),Q(12.8,11.9),Q(14.4,12.8),Q(12.6,13.4),Q(6.6,13.2)],o.base)
@@ -60261,10 +60297,11 @@ window.__edRide={SRD:SRD,slick:SRD_slick,over:SRD_over}
 const BTR={wind:.14,swing:.11,home:.26,reach:31,half:1.15,shots:40,slow:92,full:.55,walk:.5,most:3,mass:2.05,man:2.05,ball:310,far:170,finds:.3}
 const BTR_goes=(h,m,full)=>(m.build==="rig"?!!m.st.freeze||full:true)&&!holdNot(m,h,{act:"hurled",mass:m.build==="rig"?BTR.man:BTR.mass})
 function BTR_at(h,a,full=false){const on=(p,r=5,R=BTR.reach)=>{const dx=p.x-h.x,dy=p.y-h.y,d=Math.hypot(dx,dy)
-return d<R+r&&(d<h.r+r+4||Math.abs(E.angDiff(a,Math.atan2(dy,dx)))<BTR.half)&&HNA_clear(h,p)},L0=ED.L,by=(q,w)=>Math.hypot(q.x-h.x,q.y-h.y)-Math.hypot(w.x-h.x,w.y-h.y),out={shots:[],kegs:[],rimes:[],skulls:[],foes:[],n:0}
+return d<R+r&&(d<h.r+r+4||Math.abs(E.angDiff(a,Math.atan2(dy,dx)))<BTR.half)&&HNA_clear(h,p)},L0=ED.L,by=(q,w)=>Math.hypot(q.x-h.x,q.y-h.y)-Math.hypot(w.x-h.x,w.y-h.y),out={shots:[],kegs:[],rimes:[],coals:[],skulls:[],foes:[],n:0}
 for(const p of ED.fx)if(p.kind==="bolt"&&p.team==="foe"&&!p.ended&&(p.z||0)<(h.z||0)+(h.head||26)+10&&on(p,p.r||3,BTR.shots))out.shots.push(p)
 if(L0)for(const t of L0.things)if(!t.dead&&!t.hidden&&on(t,t.r||6)){if(t.kind==="keg"&&!t.heldBy&&!t.MOV_fly)out.kegs.push(t)
-else if(t.kind==="rime"&&t.grow>=1)out.rimes.push(t)}for(const m of ED.corpses)if(m.lies&&m.lies.parts&&Math.hypot(m.x-h.x,m.y-h.y)<BTR.reach+40)for(const p of m.lies.parts)if(p.kind==="skull"&&!p.gone&&p.z<12&&on(p,3))out.skulls.push([m,p])
+else if(t.kind==="rime"&&t.grow>=1)out.rimes.push(t)
+else if(t.LIE_coals&&t.LIE_coals.has(TRS_who(h)))out.coals.push(t)}for(const m of ED.corpses)if(m.lies&&m.lies.parts&&Math.hypot(m.x-h.x,m.y-h.y)<BTR.reach+40)for(const p of m.lies.parts)if(p.kind==="skull"&&!p.gone&&p.z<12&&on(p,3))out.skulls.push([m,p])
 for(const m of ED.foes)if(m.alive&&!(m.spawnT>0)&&!m.untargetable&&!(m.act&&m.act.noHit)&&(m.z||0)<30&&on(m,m.r))out.foes.push(m)
 out.kegs.sort(by)
 out.foes.sort(by)
@@ -60272,14 +60309,14 @@ out.skulls.sort((q,w)=>by(q[1],w[1]))
 out.kegs.length=Math.min(out.kegs.length,1)
 out.rimes.length=Math.min(out.rimes.length,1)
 out.skulls.length=Math.min(out.skulls.length,BTR.most)
-out.n=out.shots.length+out.kegs.length+out.rimes.length+out.skulls.length+out.foes.filter(m=>BTR_goes(h,m,full)).length
+out.n=out.shots.length+out.kegs.length+out.rimes.length+out.coals.length+out.skulls.length+out.foes.filter(m=>BTR_goes(h,m,full)).length
 return out}function BTR_mark(h,not=null){const I=heroInput(h),points=h.bot||h.net||!I||I.aimSource==="mouse"||I.aimSource==="pad"&&I.padAim
 let x=h.tx,y=h.ty
 if(!points){const S=MOV_stick(h),push=Math.hypot(S[0],S[1])>.3,a=push?Math.atan2(S[1],S[0]):h.aim,t=THR_best(h,not,a,push?.6:1.2,BTR.far)
 if(t){x=t[0]
 y=t[1]}else{x=h.x+Math.cos(a)*BTR.far*.8
 y=h.y+Math.sin(a)*BTR.far*.8}}const a=Math.atan2(y-h.y,x-h.x),d=clamp(Math.hypot(x-h.x,y-h.y),60,BTR.far)
-return[h.x+Math.cos(a)*d,h.y+Math.sin(a)*d,a]}function BTR_turns(h,m){const T=BTR_at(h,h.aim),go=[...T.shots,...T.kegs,...T.rimes,...T.skulls.map(q=>q[1]),...T.foes.filter(f=>BTR_goes(h,f,false))],all=go.length?go:T.foes,far=q=>Math.hypot(q.x-h.x,q.y-h.y)
+return[h.x+Math.cos(a)*d,h.y+Math.sin(a)*d,a]}function BTR_turns(h,m){const T=BTR_at(h,h.aim),go=[...T.shots,...T.kegs,...T.rimes,...T.coals,...T.skulls.map(q=>q[1]),...T.foes.filter(f=>BTR_goes(h,f,false))],all=go.length?go:T.foes,far=q=>Math.hypot(q.x-h.x,q.y-h.y)
 if(!all.length)return m[2]
 const near=all.reduce((a,q)=>far(q)<far(a)?q:a),b=Math.atan2(near.y-h.y,near.x-h.x),o=E.angDiff(b,m[2]),most=BTR.half*.8
 return Math.abs(o)<=most?m[2]:b+Math.sign(o)*most}function BTR_finds(x,y,w,had){let best=null,least=BTR.finds
@@ -60368,7 +60405,7 @@ for(const o of[-3,0,3]){const f=70*u+(o?6:0),l=(o?14:26)*(1-u),A=r.w(x+c*f-s*o,y
 px.blend(g,.8*(1-u),"add",()=>px.line(g,A[0],A[1],B[0],B[1],"#fff3cc",o?1:2))}},{emissive:true})})}
 const BTR_tell=(k,...q)=>{const f=()=>k==="ball"?BTR_ball(...q):k==="keg"?BTR_keg(...q):BTR_cracks(...q)
 return ED.net==="host"?asWorld(f):f()}
-def("skills","batter",{name:TX("skill.batter.name"),kind:"core",tags:["melee","attack","aoe"],el:"phys",cost:6,cd:.6,unlock:1,color:"#7a4a1e",noAuto:true,noRank:true,art:{lies:TX("art.lies.batter"),waits:true},stands:"slime",runes:[{id:"full_swing",name:TX("skill.batter.rune.full_swing.name"),desc:TX("skill.batter.rune.full_swing.desc")},{id:"fungo",name:TX("skill.batter.rune.fungo.name"),desc:TX("skill.batter.rune.fungo.desc")}],desc:(rank,rune)=>TX("skill.batter.desc",{dmg:SKM_pct(TUNE.batHit,rank)})+(rune==="full_swing"?" "+TX("skill.batter.rune.full_swing.desc_short"):rune==="fungo"?" "+TX("skill.batter.rune.fungo.desc_short"):""),icon:(g,x,y,s)=>{const Q=SKM_P(x,y,s),W=Math.max(1,Math.round(s)),b=E.tones("#e4dcc4")
+def("skills","batter",{name:TX("skill.batter.name"),kind:"core",tags:["melee","attack","aoe"],el:"phys",cost:6,cd:.6,unlock:1,color:"#7a4a1e",noAuto:true,noRank:true,art:{lies:TX("art.lies.batter")},stands:"slime",runes:[{id:"full_swing",name:TX("skill.batter.rune.full_swing.name"),desc:TX("skill.batter.rune.full_swing.desc")},{id:"fungo",name:TX("skill.batter.rune.fungo.name"),desc:TX("skill.batter.rune.fungo.desc")}],desc:(rank,rune)=>TX("skill.batter.desc",{dmg:SKM_pct(TUNE.batHit,rank)})+(rune==="full_swing"?" "+TX("skill.batter.rune.full_swing.desc_short"):rune==="fungo"?" "+TX("skill.batter.rune.fungo.desc_short"):""),icon:(g,x,y,s)=>{const Q=SKM_P(x,y,s),W=Math.max(1,Math.round(s)),b=E.tones("#e4dcc4")
 for(const[a,c,d,e]of[[5.4,7.6,8,5.2],[6.8,9.2,9.2,7],[7.6,11,10.2,8.8]])px.line(g,...Q(a,c),...Q(d,e),"#ffc46a",W)
 px.poly(g,[Q(1.2,14.8),Q(3.4,15.4),Q(8.4,8.4),Q(9,5.4),Q(6.6,6.8)].map((p,i)=>i===3?Q(7.8,4.6):p),"#7f93ab")
 px.poly(g,[Q(2.2,14),Q(3.2,14.6),Q(7.8,8),Q(7.6,5.4),Q(6.4,7)],"#dce8f1")
@@ -60435,7 +60472,10 @@ P.bits(c.x,c.y,10,12,["#ffffff","#dff8ff","#9fdfff"])
 const[w]=way(c.x,c.y)
 BTR_tell("ball",h,"shard",c.x,c.y,14,w)
 crack(c.x,c.y,.9)
-handsEvent("hurled",{thing:c,by:h,how:"bat",ang:w})}for(const[,p]of T.skulls){const x=p.x,y=p.y,[w]=way(x,y)
+handsEvent("hurled",{thing:c,by:h,how:"bat",ang:w})}for(const c of T.coals){c.LIE_coals.delete(TRS_who(h))
+const[w]=way(c.x,c.y)
+BTR_tell("ball",h,"coal",c.x,c.y,18,w)
+crack(c.x,c.y,.8)}for(const[,p]of T.skulls){const x=p.x,y=p.y,[w]=way(x,y)
 BTR_tell("ball",h,"skull",x,y,11,w)
 crack(x,y,.7)}let men=0
 for(const m of T.foes){const big=m.boss||m.arch.bossBody||(m.mass||1)>=3
@@ -60468,7 +60508,7 @@ if(!A||A.name!=="BTR_bats"||!A.hold||!A.mark||h.dead||h.bot&&!h.bot.manual||h.ne
 const full=A.t>=BTR.full&&h.skills.batter&&h.skills.batter.rune==="full_swing",T=BTR_at(h,h.facing,full),at=A.mark,p=game.reduceMotion?1:1+.1*Math.sin(game.time*9),ring=(x,y,R)=>{r.groundRing(x,y,R*p,"#ffd36a",.9)
 r.groundRing(x,y,(R-2)*p,"#ffd36a",.4)}
 if(!T.n)continue
-r.decal(()=>{for(const q of T.kegs.concat(T.rimes,T.foes.filter(m=>BTR_goes(h,m,full))))ring(q.x,q.y,(q.r||5)+4)
+r.decal(()=>{for(const q of T.kegs.concat(T.rimes,T.coals,T.foes.filter(m=>BTR_goes(h,m,full))))ring(q.x,q.y,(q.r||5)+4)
 for(const[,q]of T.skulls)ring(q.x,q.y,6)
 for(const q of T.shots)ring(q.x,q.y,6)
 const end=ED.L.map.ray({x:h.x,y:h.y,z:14},{x:at[0],y:at[1],z:14}),d=Math.hypot(end.x-h.x,end.y-h.y),c=Math.cos(at[2]),s=Math.sin(at[2])
@@ -62464,22 +62504,26 @@ if(Math.random()<dt*16*(1-k)){P.dust(m.x+(Math.random()-.5)*14,m.y+(Math.random(
 if(Math.random()<.3)P.bits(m.x,m.y,1,2,["#4a3a2a","#2a2018"])}}BUS.on("step",e=>{for(const m of ED.foes)if(m.MON_rise&&m.alive)MON_riseStep(m,e.dt)},"global")
 const MON_BONE=["#efe8d4","#d8cfb4","#a89c80"]
 const MON_THROW=MON_spec("throw",{reach:7.5,hold:.35,lean:.5},3.2)
-def("ai","thrower",{update(m,dt){const h=AI.target(m),a=m.ai,dx=h.x-m.x,dy=h.y-m.y,d=Math.hypot(dx,dy)||1,toH=Math.atan2(dy,dx)
+const MON_throwRange=d=>d<150&&d>26
+def("ai","thrower",{update(m,dt){const a=m.ai
+if(a.LIE_first&&(!m.tgt||!m.tgt.alive||m.tgt.dead||!ED.heroes.includes(m.tgt)))a.LIE_first=false
+const h=a.LIE_first?m.tgt:AI.target(m),dx=h.x-m.x,dy=h.y-m.y,d=Math.hypot(dx,dy)||1,toH=Math.atan2(dy,dx)
 if(!AI.aware(m,170)){AI.idle(m,dt)
 return}m.cool-=dt
 let mv=[0,0]
 if(!m.atk&&a.tel){a.tel.cancelled=true
 a.tel=null}if(m.stunT<=0&&!h.dead){const A=m.atk
 if(A){if(A.phase==="wind")AI.face(m,toH,dt,4)
-if(A.update(dt*statusSpeed(m))==="recover"){MON_javelin(m,h,{n:m.level>=10&&Math.random()<.35?3:1})
+if(A.update(dt*statusSpeed(m))==="recover"){if(a.LIE_first)a.LIE_first=false
+MON_javelin(m,h,{n:m.level>=10&&Math.random()<.35?3:1})
 a.tel=null}if(!A.busy){m.atk=null
 m.cool=2+Math.random()*1.4
 a.strafe=Math.random()<.5?1:-1}}else{const see=MON_los(m,h)
+if(a.LIE_first&&(!see||!MON_throwRange(d)))a.LIE_first=false
 if(d<58)mv=[-dx/d,-dy/d]
-else if(d>118||!see)mv=AI.steer(m,h.x,h.y)
-else{const s=a.strafe||1
-mv=[-dy/d*s*.55,dx/d*s*.55]}AI.face(m,d<118&&see||m.cool<.3?toH:Math.atan2(mv[1],mv[0]),dt,6)
-if(m.cool<=0&&see&&d<150&&d>26&&Math.abs(E.angDiff(m.facing,toH))<.5&&MON_rangedOk()){MON_rangedUsed()
+else if(d>118||!see){if(!a.LIE_first)mv=AI.steer(m,h.x,h.y)}else{const s=a.strafe||1
+mv=[-dy/d*s*.55,dx/d*s*.55]}AI.face(m,a.LIE_first||d<118&&see||m.cool<.3?toH:Math.atan2(mv[1],mv[0]),dt,6)
+if(m.cool<=0&&see&&MON_throwRange(d)&&Math.abs(E.angDiff(m.facing,toH))<.5&&MON_rangedOk()){MON_rangedUsed()
 m.atk=new E.Attack(MON_THROW)
 m.atk.start()
 a.tel=FX.telegraph({shape:"line",x:m.x,y:m.y,ang:toH,len:Math.min(d+16,160),w:5,dur:MON_THROW.wind,owner:m,follow:m,followAng:true})}}}AI.move(m,mv,dt,d<58?.85:1)}})
@@ -79175,6 +79219,197 @@ GAT_bars(t,ED.L,!!r[1])},step(t,dt,L0){GAT_step(t,dt,L0||ED.L)}},GAT_lever:{read
 else if(!r&&t.st)GAT_rises(t)},step(t,dt){GAT_plateStep(t,dt)}},GAT_windlass:{read:t=>t.st,put(t,r){t.st=r?1:0},step(t,dt){t.update(dt)}},GAT_seal:{read:t=>[t.n,t.st?1:0],put(t,r){if(r[1]&&!t.st){t.n=t.need
 GAT_unseals(t)}else if(!t.st&&r[0]!==t.n)GAT_burns(t,Math.min(r[0],t.need-1))},step(t,dt,L0){GAT_sealStep(t,dt,L0||ED.L)}}},makers:{GAT_spark:[()=>GAT_spark,f=>{GAT_spark=f}]}})
 window.__edGates={GAT:GAT,REG:REG.deeds,gate:GAT_gate,opens:GAT_opens,drops:GAT_drops,shut:GAT_shut,side:GAT_side,held:GAT_held,heaves:GAT_heaves,lever:GAT_lever,throws:GAT_throws,plate:GAT_plate,weighs:GAT_weighs,windlass:GAT_windlass,seal:GAT_seal,feeds:GAT_feeds,shows:GAT_shows,listens:GAT_listens,sign:GAT_sign,stone:GAT_stone}
+const LIE_open=()=>!MOV.off&&!MOV.noPlace&&!ED.round&&!ED.net&&!PTY.vs
+const ART_LIES={charge:{depth:1},guard:{depth:3,lay:LIE_rock},batter:{depth:5,falls:"cinderking"},shieldride:{depth:6,lay:LIE_run},hook:{depth:10,falls:"broodmother"}}
+const LIE_left=d=>Object.keys(ART_LIES).filter(id=>ART_LIES[id].depth<d&&REG.skills[id]&&ED.heroes.some(h=>!ART_knows(h,id)))
+function ART_says(h,id){const L0=ED.L,A=ART_LIES[id]||{},d=A.depth,past=h&&h.maxDepth>d
+if(LIE_open()&&ED.mode==="level"&&L0){if(L0.RMB&&L0.RMB.rooms.some(q=>q.page==="reading"&&q.art===id))return TX("art.lies.here")
+if(L0.depth===d&&!ART_knows(h,id)){const boss=ED.boss,coming=A.falls&&(boss&&boss.alive&&boss.bossDef.id===A.falls||(L0.LIE||[]).some(q=>q.art===id))
+if(!coming&&!L0.things.some(t=>t.kind==="ART_tome"&&t.art===id&&!t.dead))return TX("art.lies.again")+" "+REG.skills[id].art.lies}}return REG.skills[id].art.lies+(past&&LIE_open()&&TUNE.madeRooms>=.5?" "+TX("art.lies.later"):"")}def("placers","arts",{dressed:true,place(L0,R){const d=L0.depth||L0.rec&&L0.rec.depth||1
+if(!LIE_open()||!L0.exit)return
+for(const id in ART_LIES){const A=ART_LIES[id]
+if(A.depth!==d||!A.lay||!REG.skills[id])continue
+const q=A.lay(L0,id,R)
+if(!q)continue;(L0.LIE||(L0.LIE=[])).push(q)
+const t=q.made.find(o=>o.art===id)
+if(t)q.guide={t:t,from:q.way||q.line[q.line.length-1].map(n=>(n+.5)*T16)}}},start(L0,back){if(back)for(const q of L0.LIE||[])if(!q.page&&q.foes)RMB_again(q)}})
+BUS.on("draw",({r:r})=>{for(const q of ED.L&&ED.L.LIE||[]){if(!q.guide)continue
+const{t:t,from:[x,y]}=q.guide
+if(!viewHeroes(r).some(h=>h&&!ART_knows(h,t.art))||!r.visible((x+t.x)/2,(y+t.y)/2,0,152,152,30))continue
+const n=Math.ceil(Math.hypot(x-t.x,y-t.y)/22),phase=game.reduceMotion?.5:t.t*.74%1
+for(let i=0;i<n;i++){const u=(i+phase)/n,a=lerp(x,t.x,u),b=lerp(y,t.y,u),k=Math.min(1,u*12,(1-u)*5)*(.68+.32*Math.cos(TAU*(phase-i*.24)))
+if(k<.1||!foeGlowSeen(a,b,4))continue
+r.queue(a,b,3,g=>{const[sx,sy]=r.w(a,b,3+k*2),z=r.view.zoom||1,w=Math.max(1,Math.round(k*z*2))
+px.glow(g,1)
+r.glowDisc(g,sx,sy,4*z,ART_LIGHT,.09*k)
+px.blend(g,Math.min(1,k*1.25),"normal",()=>{px.rect(g,sx-w,sy,w*2+1,1,ART_LIGHT)
+px.rect(g,sx,sy-w,1,w*2+1,ART_LIGHT)
+px.dot(g,sx,sy,ART_PALE)})},{emissive:true})}}},"global")
+const LIE_keeps=(L0,x,y,r)=>addThing(L0,{kind:"RMB_keep",x:x,y:y,r:r,mark:false,hidden:true,solid:false,hittable:false,keep:true})
+const LIE_clear=(L0,x,y,r)=>!L0.things.some(t=>!t.dead&&!t.hidden&&(t.solid||t.kind==="rime"||t.hittable||t.use)&&Math.hypot(x-t.x,y-t.y)<r+(t.r||5))
+const LIE_DIR=[[0,1],[1,0],[0,-1],[-1,0]],LIE_ROCK={neck:3,rows:[[-1,2],[-2,3],[-2,3],[-2,3],[-1,2]],tome:2.6,apart:90}
+function LIE_rim(L0,W){const m=L0.map,tg=m.floorTags,w=L0.w,K=LIE_ROCK,deep=K.neck+K.rows.length,choices=[],had=RMB_of(L0).rooms.map(q=>q.door||RMB_mid(q))
+const dark=(x,y)=>x>0&&y>0&&x<w-1&&y<L0.h-1&&m.cells[y*w+x]===0&&tg[y*w+x]==="pit",plain=(x,y)=>m.walkable(x,y)&&!tg[y*w+x]
+if(!tg)return null
+for(let cy=2;cy<L0.h-2;cy++)for(let cx=2;cx<w-2;cx++){if(!plain(cx,cy))continue
+for(const[dx,dy]of LIE_DIR){const col=(k,j)=>cx+dx*k-dy*j,row=(k,j)=>cy+dy*k+dx*j,at=(k,j)=>[(col(k,j)+.5)*T16,(row(k,j)+.5)*T16]
+if(!dark(col(1,0),row(1,0))||!dark(col(deep+1,0),row(deep+1,0))||!plain(col(0,1),row(0,1))||!plain(col(-1,0),row(-1,0))||!plain(col(-1,1),row(-1,1)))continue
+const[a,b]=at(0,.5),off=W.off(...at(0,0))
+if(off<0||Math.hypot(a-L0.start.x,b-L0.start.y)<78||Math.hypot(a-L0.exit.x,b-L0.exit.y)<60||had.some(q=>Math.hypot(q[0]-a,q[1]-b)<K.apart))continue
+let ok=true
+for(let k=1;k<=deep+1&&ok;k++)for(let j=k<=K.neck?-1:-3;j<=(k<=K.neck?2:4)&&ok;j++)ok=k===1&&(j<0||j>1)||dark(col(k,j),row(k,j))
+if(!ok||!LIE_clear(L0,a,b,10)||!LIE_clear(L0,...at(-1,.5),8))continue
+const[x,y]=at(K.neck+K.tome,.5),s=(dx?2:0)+(W.seen(x,y)?4:0)+(W.seen(a,b)?1:0)-Math.abs(off-6)/24+E.hash2(cx*5+dx,cy*3+dy)*.4
+choices.push({cx:cx,cy:cy,dx:dx,dy:dy,col:col,row:row,at:at,x:x,y:y,s:s})}}for(const q of choices.sort((a,b)=>b.s-a.s)){const cells=[],put=(k,j)=>cells.push({cx:q.col(k,j),cy:q.row(k,j),wall:0,tag:null})
+for(let k=1;k<=K.neck;k++)for(const j of[0,1])put(k,j)
+K.rows.forEach(([a,b],i)=>{for(let j=a;j<=b;j++)put(K.neck+1+i,j)})
+const posts=LIE_across(L0,W,q.x,q.y,cells)
+if(posts.length)return Object.assign(q,{cells:cells,posts:posts})}return null}function LIE_rock(L0,id){const r0=LIE_rim(L0,TRS_way(L0))
+if(!r0)return null
+const{dx:dx,dy:dy,x:x,y:y,at:at,cells:cells,posts:posts}=r0,K=LIE_ROCK,back=Math.atan2(-dy,-dx)
+changeFloor(L0,cells,{force:true})
+const q={art:id,x:x,y:y,cells:cells,posts:posts,foes:[],way:at(-1,.5),made:ART_lies(L0,x,y,id,back)}
+for(const[k,j]of[[1.9,-1.4],[1.9,2.4]])RMS_LETTERS.c(L0,...at(K.neck+k,j))
+RMS_LETTERS.b(L0,...at(K.neck+4.6,1.6))
+RMS_LETTERS.k(L0,...at(K.neck+4.4,-.8))
+LIE_keeps(L0,x,y,46)
+LIE_keeps(L0,...at(1,.5),28)
+RMB_foe(L0,q,"bonethrower",...at(K.neck+3.4,2.2),back,"guards",++spawnPack.n,{near:70})
+const[a,b]=posts[0]
+q.watch=RMB_foe(L0,q,"bonethrower",a,b,Math.atan2(y-b,x-a),"guards",++spawnPack.n,{near:32})
+LIE_keeps(L0,a,b,14)
+return q}function LIE_across(L0,W,x,y,own){const m=L0.map,tg=m.floorTags,w=L0.w,mine=new Set(own.map(c=>c.cy*w+c.cx)),spots=[],dark=(a,b)=>{const k=Math.floor(b/T16)*w+Math.floor(a/T16)
+return tg[k]==="pit"&&!mine.has(k)}
+for(let cy=Math.max(1,Math.floor(y/T16)-8);cy<=Math.min(L0.h-2,Math.floor(y/T16)+8);cy++)for(let cx=Math.max(1,Math.floor(x/T16)-8);cx<=Math.min(w-2,Math.floor(x/T16)+8);cx++){if(!m.walkable(cx,cy)||tg[cy*w+cx])continue
+const a=(cx+.5)*T16,b=(cy+.5)*T16,d=Math.hypot(a-x,b-y)
+if(d<76||d>132||Math.hypot(a-L0.start.x,b-L0.start.y)<78||W.at(a,b)<0||!m.los(a,b,x,y))continue
+let n=0
+for(let k=1;k<12;k++)if(dark(a+(x-a)*k/12,b+(y-b)*k/12))n++
+if(n>=2&&LIE_clear(L0,a,b,9)&&!ED.foes.some(f=>f.alive&&Math.hypot(f.x-a,f.y-b)<14))spots.push([Math.abs(d-104)-n*5+(W.lane(a,b)?24:0),a,b])}return spots.sort((p,q)=>p[0]-q[0]).map(([,a,b])=>[a,b])}const LIE_ICE={least:7,most:14,apart:70},LIE_HALL=["icehall","icepass","icewing"]
+for(const id of LIE_HALL)def("rooms",id,{rows:["c.b.c","..T..",".....","..W..",...id==="icepass"?[" ... "," ... "," ... "]:[],id==="icewing"?"  MM ":" MMM "],put:{T:(L0,x,y,q)=>ART_lies(L0,x,y,"shieldride",q.side==="W"?0:Math.PI/2),W:(L0,x,y,q)=>{q.keeper=[x,y]
+return[]}},book:{may:()=>false}})
+function LIE_road(L0,W){const m=L0.map,w=L0.w,ok=new Int8Array(w*L0.h),far=RMB_of(L0).rooms.map(q=>q.door||RMB_mid(q))
+const free=(cx,cy)=>{if(!m.walkable(cx,cy))return false
+const k=cy*w+cx
+if(ok[k])return ok[k]>0
+const x=(cx+.5)*T16,y=(cy+.5)*T16,tag=m.floorTags[k]
+return(ok[k]=(!tag||tag==="ice")&&W.at(x,y)>6&&Math.hypot(L0.exit.x-x,L0.exit.y-y)>46&&far.every(([a,b])=>Math.hypot(a-x,b-y)>36)&&LIE_clear(L0,x,y,9)&&!L0.runes.some(q=>Math.hypot(q.x-x,q.y-y)<(q.r||0)+9)?1:-1)>0}
+const run=(x,y,dx,dy,dug)=>{const line=[]
+for(let k=1;k<=LIE_ICE.most;k++){const a=x+dx*k,b=y+dy*k
+if(k>dug&&!free(a,b))break
+line.push([a,b])}return line.length>=LIE_ICE.least?line:null}
+const cut=new Set
+for(const q of L0.rooms.extra||[])for(const c of q.cells||[])cut.add(c.cy*w+c.cx)
+let best=null,top=-Infinity
+for(const at of RMB_places(L0,W))for(const id of LIE_HALL){if(far.some(([a,b])=>Math.hypot(a-at.x,b-at.y)<LIE_ICE.apart)||!RMS_fits(L0,id,at))continue
+const[dx,dy]=RMS_OUT[at.side],n=REG.rooms[id].rows.length-2,offset=id==="icewing"?0:1,x=at.cx+offset*dy-dx*n,y=at.cy+offset*dx-dy*n,line=run(x,y,dx,dy,n)
+if(!line||RMS_cells(id,at).some(c=>cut.has(c.cy*w+c.cx)))continue
+const s=at.s+(dx?3:0)+line.length*.13+(W.seen((x+.5)*T16,(y+.5)*T16)?1:0)
+if(s>top){best={at:at,id:id,line:line}
+top=s}}if(best)return best
+const spots=[]
+for(let y=2;y<L0.h-2;y++)for(let x=2;x<w-2;x++){if(!free(x,y))continue
+const a=(x+.5)*T16,b=(y+.5)*T16,off=W.off(a,b)
+if(off<2||W.lane(a,b)||ED.foes.some(m=>m.alive&&Math.hypot(m.x-a,m.y-b)<46)||!LIE_clear(L0,a,b,20)||TRS_behind(L0,a,b))continue
+for(const[dx,dy]of LIE_DIR){const line=run(x,y,dx,dy,0)
+if(!line)continue
+const s=(W.seen(a,b)?3:0)+(!m.walkable(x-dx,y-dy)?2:0)-Math.abs(off-12)*.03+line.length*.15+(dx?1:0)+(dx+dy)*.2
+spots.push({s:s,x:a,y:b,dx:dx,dy:dy,line:line})}}return spots.sort((a,b)=>b.s-a.s).find(q=>TRS_solidAt(L0,q.x,q.y))}function LIE_freezes(L0,q){const m=L0.map,w=L0.w,lane=new Map,mine=new Set((q.cells||[]).map(c=>c.cy*w+c.cx)),[dx,dy]=[q.line[1][0]-q.line[0][0],q.line[1][1]-q.line[0][1]]
+q.line.forEach(([x,y],i)=>{for(const j of[-1,0,1]){const cx=x+dy*j,cy=y+dx*j,k=cy*w+cx
+if(m.walkable(cx,cy)&&(mine.has(k)||!m.floorTags[k]||m.floorTags[k]==="ice"))lane.set(k,{cx:cx,cy:cy,tag:"ice"})}if(i%2===0)LIE_keeps(L0,(x+.5)*T16,(y+.5)*T16,20)})
+changeFloor(L0,[...lane.values()],{force:true})
+L0.map.floors={}}function LIE_run(L0,id){const spot=LIE_road(L0,TRS_way(L0))
+if(!spot)return null
+const{x:x,y:y,dx:dx,dy:dy,line:line,at:at}=spot,f=at?at.side==="W"?0:Math.PI/2:Math.atan2(dy,dx)
+const q=at?RMB_digs(L0,spot.id,at,{id:spot.id}):{x:x,y:y,keeper:[x+dx*32,y+dy*32],made:ART_lies(L0,x,y,id,f)}
+if(!at)for(const s of[-1,1]){const a=x+s*dy*22,b=y-s*dx*22
+if(botWalkable(L0,a,b)&&LIE_clear(L0,a,b,6))RMS_LETTERS.c(L0,a,b)}Object.assign(q,{art:id,line:line})
+LIE_freezes(L0,q)
+const m=RMB_foe(L0,q,"bulwark",...q.keeper,f,"guards",++spawnPack.n,{near:76})
+if(m)m.packLead=true
+return q}function LIE_answers(q,h){const shot=(x,y)=>MON_throwRange(Math.hypot(x-h.x,y-h.y))&&ED.L.map.los(x,y,h.x,h.y)
+let m=q.watch
+if(!m||!m.alive||!ED.foes.includes(m)||!shot(m.x,m.y)){const spot=q.posts.find(([x,y])=>shot(x,y)&&botWalkable(ED.L,x,y)&&LIE_clear(ED.L,x,y,7)&&!standing().some(u=>Math.hypot(u.x-x,u.y-y)<18)&&!ED.foes.some(f=>f.alive&&Math.hypot(f.x-x,f.y-y)<f.r+7))
+if(!spot)return
+const[x,y]=spot
+m=q.watch=RMB_foe(ED.L,q,"bonethrower",x,y,Math.atan2(h.y-y,h.x-x),null,++spawnPack.n,{instant:false})}if(m){m.ai.aware=true
+m.ai.LIE_first=true
+m.ai.losUntil=0
+m.tgt=h
+m.tgtT=game.time+2
+m.cool=Math.max(m.cool,1)}}function LIE_rises(q,h){const line=q.line.map(([cx,cy])=>[(cx+.5)*T16,(cy+.5)*T16]).filter(([x,y])=>botWalkable(ED.L,x,y)&&ED.L.map.floorAt(x,y)==="ice"&&LIE_clear(ED.L,x,y,6)&&!standing().some(u=>Math.hypot(u.x-x,u.y-y)<30))
+const n=Math.min(Math.round(TUNE.iceRanks),line.length)
+if(!n)return
+const pack=++spawnPack.n
+for(let k=0;k<n;k++){const[x,y]=line[Math.floor((k+.5)*line.length/n)],m=spawnMonster(k%2?"husk":"skeleton",x,y)
+if(m){m.pack=pack
+m.homeX=x
+m.homeY=y
+m.ai.aware=true
+m.cool=1+k*.16
+m.facing=angTo(m,h)}}sfxAt("hnd_growl",{x:line[0][0],y:line[0][1]},{far:2,pitch:.8})}BUS.on("read",e=>{const L0=ED.L,q=e.what==="tome"&&L0&&L0.LIE&&L0.LIE.find(q=>q.art===e.id&&q.made&&q.made.includes(e.thing))
+if(!q||!LIE_open())return
+if(e.id==="batter"){e.thing.LIE_coals.add(TRS_who(e.h))
+return}if(q.woke)return
+q.woke=true
+for(const m of q.foes||[])if(m.alive&&!m.ai.aware)RMB_rouse(m)
+if(e.id==="guard")LIE_answers(q,e.h)
+if(e.id==="shieldride")LIE_rises(q,e.h)},"global")
+BUS.on("bossDown",({m:m})=>{const L0=ED.L
+if(!L0||L0.kind!=="level"||!LIE_open()||!mayPlace("arts")||!m.bossDef)return
+const id=Object.keys(ART_LIES).find(k=>REG.skills[k]&&ART_LIES[k].falls===m.bossDef.id&&ART_LIES[k].depth===ED.depth)
+if(!id||ED.heroes.every(h=>ART_knows(h,id))||(L0.LIE||[]).some(q=>q.art===id))return
+const q={art:id,made:[]};(L0.LIE||(L0.LIE=[])).push(q)
+addThing(L0,{kind:"LIE_embers",x:m.x,y:m.y,r:6,solid:false,hittable:false,mapColor:ART_LIGHT,q:q,t:0,update(dt){LIE_gathers(this,dt)},draw(r){if(!r.visible(this.x,this.y,0,60,60,60))return
+const k=.3+.7*Math.min(1,this.t/3)
+L.add(this.x,this.y,14,40+60*k,.9*k,{color:ART_LIGHT})
+r.decal(()=>r.groundRing(this.x,this.y,26-12*k,ART_LIGHT,.65*k),{emissive:.6})}})},"global")
+function LIE_near(L0,x,y){const w=L0.w,m=L0.map,cell=(a,b)=>Math.floor(b/T16)*w+Math.floor(a/T16),open=new Uint8Array(w*L0.h)
+for(let i=0;i<open.length;i++)open[i]=!m.cells[i]&&!m.blocked[i]&&!BOT_BAD_FLOOR[m.floorTags[i]]?1:0
+const reach=HND_flood(open,w,cell(L0.start.x,L0.start.y)),drops=ED.drops.filter(d=>d.kind==="item"),live=standing()
+const safe=(a,b)=>{if(!reach[cell(a,b)]||!TRS_free(L0,a,b,14)||live.some(h=>Math.hypot(h.x-a,h.y-b)<h.r+12))return false
+if(L0.things.some(t=>!t.dead&&(t.kind==="vent"||t.kind==="bosschest")&&Math.hypot(t.x-a,t.y-b)<(t.kind==="vent"?BOS_VENT_R+30:38)))return false
+for(let i=-1;i<=1;i++)for(let j=0;j<=3;j++)if(!botWalkable(L0,a+i*7,b+j*7))return false
+if(!m.los(a,b,a,b+22)||!LIE_clear(L0,a,b+16,8))return false
+for(let i=0;i<8;i++)if(!botWalkable(L0,a+Math.cos(i*TAU/8)*22,b+Math.sin(i*TAU/8)*22))return false
+return TRS_solidAt(L0,a,b)}
+const front=(a,b)=>{for(let i=-1;i<=1;i++)for(let j=0;j<=3;j++)if(!botWalkable(L0,a+j*7,b+i*7))return Math.PI/2
+return m.los(a,b,a+22,b)&&LIE_clear(L0,a+16,b,8)?0:Math.PI/2}
+let second=null
+for(let d=0;d<=192;d+=8)for(let i=0;i<(d?16:1);i++){const angle=(6+((i&1)*8+(i>>1))*3)*TAU/16,a=x+Math.cos(angle)*d,b=y+Math.sin(angle)*d
+if(!safe(a,b))continue
+if(drops.every(p=>Math.hypot(a-p.x,b-p.y)>=36))return[a,b,front(a,b)]
+if(!second)second=[a,b,front(a,b)]}if(second)return second
+const floor=[]
+for(let i=0;i<reach.length;i++)if(reach[i]){const a=(i%w+.5)*T16,b=(Math.floor(i/w)+.5)*T16
+floor.push([a,b,d2(a,b,x,y)])}const at=floor.sort((a,b)=>a[2]-b[2]).find(([a,b])=>safe(a,b))
+return at?[at[0],at[1],front(at[0],at[1])]:null}function LIE_gathers(t,dt){t.t+=dt/Math.max(.05,game.timeScale)
+const L0=ED.L,k=Math.min(1,t.t/4)
+TRS_quiet(()=>{if(Math.random()<dt*(20+70*k)){const a=Math.random()*TAU,d=34+40*Math.random()
+P.add({kind:"ember",x:t.x+Math.cos(a)*d,y:t.y+Math.sin(a)*d,z:TRS_r(0,10),vx:-Math.cos(a)*d*1.3,vy:-Math.sin(a)*d*1.3,vz:TRS_r(4,14),drag:.3,max:.8,color:Math.random()<.5?ART_LIGHT:"#ff8a3a"})}})
+if(t.t<(t.retry||0)||t.t<5&&!L0.things.some(v=>v.kind==="bosschest"&&v.landed))return
+const at=LIE_near(L0,t.x,t.y)
+if(!at){t.retry=t.t+.5
+return}t.dead=t.hidden=true
+const[x,y,facing]=at,book=ART_tome(L0,x,y,t.q.art,facing)
+t.q.made.push(book)
+if(book.art==="batter")book.LIE_coals=new Set
+sfxAt("hnd_secret",book,{far:2})
+shake(2)
+TRS_quiet(()=>{P.ring(x,y,4,80,ART_LIGHT,.6)
+P.glints(x,y,16,18,ART_PALE,24)
+P.fire(x,y,6,8,{size:3,speed:40})})}function LIE_coal(t,r){const H=viewHeroes(r),mine=h=>h&&t.LIE_coals.has(TRS_who(h))
+if(!UI_bare()&&H.some(h=>h&&Math.hypot(h.x-t.x,h.y-t.y)<52&&(mine(h)||!ART_knows(h,t.art)||h.act&&h.act.skill==="batter"))){const[a,b]=r.w(t.x,t.y,0),[,top]=r.w(t.x,t.y,56*MOV_tall(r.view)),z=r.view.zoom||1
+LOT_bubbles.push([a-42*z,top-6,84*z,b-top+13])}if(!t.LIE_coals.size||!H.some(mine))return
+const z=21+2*Math.sin(game.time*4+t.ph)
+L.add(t.x,t.y,z,46,.7,{color:"#ff8a3a"})
+r.queue(t.x,t.y,z,g=>{const[x,y]=r.w(t.x,t.y,z*MOV_tall(r.view))
+BTR_coal(g,x,y,t,r)},{emissive:true,bias:.06})}def("rooms","reading",{rows:["b.c.k","..T..","c...c",".P.P.","..P.."," MMM "],put:{T:(L0,x,y,q)=>{const A=LIE_left(L0.depth||1),id=A[Math.floor(E.hash2(x,y)*A.length)]
+q.art=id
+return id?ART_lies(L0,...RMB_before(q,x,y),id,q.side==="W"?0:Math.PI/2):[]},P:(L0,x,y,q)=>{(q.posts||(q.posts=[])).push([x,y])
+return[]}},book:{depth:4,share:3,may:L0=>LIE_open()&&mayPlace("arts")&&(L0.depth>PLANNED||RMB_visit(L0.depth)>1)&&LIE_left(L0.depth||L0.rec&&L0.rec.depth||1).length>0,after(L0,q){const pack=++spawnPack.n,a=q.side==="W"?Math.PI:-Math.PI/2,who=RMB_people(L0),id=who[Math.floor(E.hash2(q.x,q.y)*who.length)];(q.posts||[]).forEach(([x,y],i)=>{const m=RMB_foe(L0,q,id,x,y,a,"bends",pack,{near:44})
+if(m&&!i)m.packLead=true})}}})
+window.__edLie={LIES:ART_LIES,left:LIE_left,says:ART_says,rim:LIE_rim,near:LIE_near,open:LIE_open}
 const T16=16
 const PLAN=[null,{mech:"powder",theme:"crypt",layout:"halls"},{mech:"wards",theme:"crypt",layout:"halls"},{mech:"chasm",theme:"ruins",layout:"islands"},{mech:"gale",theme:"ruins",layout:"galleries"},{mech:"magma",theme:"forge",layout:"arena",boss:"cinderking"},{mech:"ice",theme:"frost",layout:"caves"},{mech:"brood",theme:"fungal",layout:"caves"},{mech:"pylons",theme:"mine",layout:"line"},{mech:"timewell",theme:"clockwork",layout:"works"},{mech:"webs",theme:"fungal",layout:"arena",boss:"broodmother"},{mech:"dark",theme:"abyss",layout:"caves"},{mech:"bloodrush",theme:"ossuary",layout:"nave"},{mech:"launch",theme:"sky",layout:"islands"},{mech:"flood",theme:"aqueduct",layout:"locks"},{mech:"quake",theme:"cavern",layout:"arena",boss:"wyrm"}]
 const PLANNED=PLAN.length-1
@@ -87484,6 +87719,7 @@ if(!cut)lines.forEach((l,i)=>UI_say(g,l,at,cy0-15-ty*2-up-(lines.length-1-i)*UI_
 if(touch){const F=Math.max(UI_finger(),16),fw=Math.max(wide+8,F),fh=Math.max(F,chip[3]+5)
 chipTop=cy0-3-fh
 hot(Math.round(at-fw/2),chipTop,fw,fh,{label:"POINTS",click:()=>{if(UI.panels.skills)UI.open(sk?"skills":"tree")}})}}UI.overBar=by-26-UI.chipLift-UI_up(UI_tf())-UI_up()-more
+if(!MOV.off&&!touch&&I&&ART_caps(h))UI.overBar=Math.min(UI.overBar,by-23-UI_lh(11))
 if(chipTop!==null)UI.overBar=Math.min(UI.overBar,chipTop-UI_lh(10))
 c.over=UI.overBar
 if(half){const y=c.goldY=H-48-ty-UI_up(UI_tf())
@@ -87644,11 +87880,12 @@ function NT_pull(){while(notes.length)NT_route(notes.shift())
 if(NT.named.length)NT.named=NT.named.filter(q=>game.real-q.t<1)}function NT_route(n){if(!n||UI.isOpen("death"))return
 {const e={text:String(n.text),color:n.color,t:0,dur:n.dur||3,n:1}
 if(n.tip){e.tip=n.tip
-e.first=!!n.first}const k=NT.named.findIndex(q=>q.name===e.text)
+e.first=!!n.first}if(n.art)e.art=n.art
+const k=NT.named.findIndex(q=>q.name===e.text)
 if(k>=0){const it=NT.named.splice(k,1)[0].it,same=NT.picks.find(q=>q.text===e.text&&q.t<q.dur-.6)
 if(same){same.n++
 same.t=Math.min(same.t,.2)}else{NT.picks.push({text:e.text,color:e.color,t:0,dur:3.4,n:1,it:it})
-if(NT.picks.length>6)NT.picks.shift()}return}const same=NT.top.find(q=>q.text===e.text)||NT.quick.find(q=>q.text===e.text)
+if(NT.picks.length>6)NT.picks.shift()}return}const same=NT.top.find(q=>q.text===e.text&&q.art===e.art)||NT.quick.find(q=>q.text===e.text&&q.art===e.art)
 if(same){same.n++
 same.t=Math.min(same.t,.2)
 same.dur=Math.max(same.dur,e.dur)
@@ -87668,13 +87905,14 @@ if(NT.top.length>12)NT.top.splice(NT.top[0].first?1:0,1)}}}const NT_card=()=>!UI
 const NT_clear=()=>{const h=ED.heroes.find(q=>q.act&&q.act.name==="leapin")
 return h&&!UI.modal?clamp(1-h.act.t/.15,0,.99):1}
 const NT_held=()=>NT_card()||NT_clear()<1
-function NT_age(dt){const held=NT_held(),tick=(list,n)=>{for(let i=0;i<list.length;i++)if(i<n)list[i].t+=dt
+const NT_waiting=n=>n.art&&(n.art.t<ART_FLY.over||UI.isOpen("skills"))&&ED.heroes.some(h=>h.ART_new===n.art)
+function NT_age(dt){const held=NT_held(),tick=(list,n)=>{for(let i=0;i<list.length;i++)if(i<n&&!NT_waiting(list[i]))list[i].t+=dt
 for(let i=list.length-1;i>=0;i--)if(list[i].t>list[i].dur)list.splice(i,1)}
 if(UI.modal)tick(NT.top,NT.top.length)
 else if(!held){const n=NT.top[0]&&NT.top[0].first?1:NT.shown||1,q=NT.top[0]
 if(q&&!q.first&&NT.top.length-n>3)q.dur=Math.min(q.dur,Math.max(q.t+.5,1.5))
 tick(NT.top,n)}tick(NT.quick,2)
-tick(NT.picks,6)}const NT_alpha=n=>n.t<.15?n.t/.15:n.t>n.dur-.5?(n.dur-n.t)/.5:1
+tick(NT.picks,6)}const NT_alpha=n=>n.art&&(n.art.t<ART_FLY.over||UI.isOpen("skills"))?0:n.t<.15?n.t/.15:n.t>n.dur-.5?(n.dur-n.t)/.5:1
 const NT_line=(g,s,x,y,c,a)=>px.blend(g,a,"normal",()=>E.font.text(g,s,x,y,c,{align:"center",shadow:"#05040a",outline:"#0c0818"}))
 const NT_label=n=>keyText(n.text,game.input)+(n.n>1?"  x"+NUM(n.n):"")
 function drawNoticeFeed(g,W,H,rect,hud){NT_pull()
@@ -89937,15 +90175,16 @@ HUD_pass(r,null,(g,f)=>{const F=UI.frame,x=TOUCH.el&&F.actT>0&&F.actL-F.l<=f.W/2
 let y=f.H-48-hh-4,most=0
 for(const h of list){const over=ED.heroes.some(q=>{const[a,b]=f.w(q.x,q.y,(q.z||0)+14)
 return a>x-8&&a<x+PTY_plateW+8&&b>y-14&&b<y+hh+16})
-px.blend(g,over?.4:1,"normal",()=>{most=Math.max(most,PTY_plate(g,x,y,hh,h))})
+px.blend(g,over?.4:1,"normal",()=>{most=Math.max(most,PTY_plate(g,x,y,hh,h,f))})
 PTY.plates.push({h:h,x:x+F.l,y:y+F.t,hh:hh,over:over})
-y-=hh+4}PTY.wide=most})}const PTY_plateW=106
+y-=hh+4+PTY_capRoom(h)}PTY.wide=most})}const PTY_plateW=106
+const PTY_capRoom=h=>h.alive&&!h.dead&&ART_caps(h)?18:0
 const PTY_plateH=()=>(UI_tv()?29:26)+UI_up(UI_tf())
 const PTY_right=()=>Math.max(PTY_plateW,PTY.wide)+8
 function PTY_platesTop(f){const n=ED.heroes.length-1
-return n>0?f.H-48-n*(PTY_plateH()+4):f.H}function PTY_clearOf(c,w){if(c.half||c.view||ED.heroes.length<2||c.over>c.H-52)return c.mid
+return n>0?f.H-48-n*(PTY_plateH()+4)-ED.heroes.slice(1).reduce((s,h)=>s+PTY_capRoom(h),0):f.H}function PTY_clearOf(c,w){if(c.half||c.view||ED.heroes.length<2||c.over>c.H-52)return c.mid
 return Math.max(c.mid,Math.min(PTY_right()+w/2,c.W-3-w/2))}function PTY_beside(c,w,y){if(c.half||c.view||ED.heroes.length<2||y>=c.H-52||c.mid-w/2>=PTY_right())return c.mid
-return Math.max(c.mid,Math.min(PTY_right()+w/2,c.W-3-w/2))}function PTY_plate(g,x,y,hh,h){const c=seatColor(h),f=UI_tf({outline:false}),name=seatName(h),lv=CAPS(TX("hud.lv",{level:NUM(h.level)})),tv=!f.font,ny=y+(tv?2:3)-UI_nm(name)
+return Math.max(c.mid,Math.min(PTY_right()+w/2,c.W-3-w/2))}function PTY_plate(g,x,y,hh,h,frame=null){const c=seatColor(h),f=UI_tf({outline:false}),name=seatName(h),lv=CAPS(TX("hud.lv",{level:NUM(h.level)})),tv=!f.font,ny=y+(tv?2:3)-UI_nm(name)
 const col=Math.max(E.font.width(name)+5,E.font.width(lv,f))+5,w=Math.max(PTY_plateW,col+78),ix=x+col+4,by=y+hh-9,down=h.dead||!h.alive
 px.blend(g,.82,"normal",()=>px.rect(g,x,y,w,hh,"#0c0818"))
 px.rect(g,x,y,2,hh,c)
@@ -89962,7 +90201,9 @@ if(!S)continue
 drawSkillIcon(g,id,sx,sy,.67)
 const cd=h.cds[id],full=S.cd?skillCd(h,S):0
 if(cd>0&&full)px.blend(g,.7,"normal",()=>px.rect(g,sx,sy,11,Math.max(1,Math.round(11*Math.min(1,cd/full))),"#05040a"))
-else if(h.ember<skillCost(h,S))px.blend(g,.5,"normal",()=>px.rect(g,sx,sy,11,11,"#101848"))}const bar=(yy,t,u,a,b)=>{px.rect(g,x+5,yy,w-44,t,"#2a1420")
+else if(h.ember<skillCost(h,S))px.blend(g,.5,"normal",()=>px.rect(g,sx,sy,11,11,"#101848"))
+if(frame&&h.ART_new&&h.ART_new.slot===i){const I=heroKeys(h)
+ART_sign(g,frame,h,i,sx,sy,11,I&&ctlDevice(I)!=="touch"?slotKey(i,true,I):"")}}const bar=(yy,t,u,a,b)=>{px.rect(g,x+5,yy,w-44,t,"#2a1420")
 const q=Math.round((w-44)*clamp(u,0,1))
 if(q>0){px.rect(g,x+5,yy,q,t,a)
 px.rect(g,x+5,yy,q,1,b)}}
@@ -90281,7 +90522,7 @@ if(SPL_underCard(S.x+5,S.y+c.dy+4,SPL.nameW,22+2*UI_up()))c.leftW=SPL.nameW
 else{HUD_down(g,c.dy,()=>HUD_place(g,f,h,c))
 SPL.nameW=c.leftW}if(S.hud){HUD_vitals(g,f,h,c)
 HUD_buffs(g,f,h,c)}else{const hh=PTY_plateH(),y=f.H-hh-4
-if(!SPL_underCard(S.x+4,S.y+y,PTY_right()-4,hh)){PTY_plate(g,4,y,hh,h)
+if(!SPL_underCard(S.x+4,S.y+y,PTY_right()-4,hh)){PTY_plate(g,4,y,hh,h,f)
 PTY.plates.push({h:h,x:S.x+4,y:S.y+y,hh:hh,over:false})}UI.barTop=y
 UI.overBar=c.over=y-12
 UI.promptShown=false
@@ -92500,14 +92741,14 @@ for(const m of ED.foes)if(m.alive&&!m.untargetable&&!(m.act&&m.act.noTarget)&&Ma
 sx+=m.x
 sy+=m.y}for(const m of rivalsOf(h))if(Math.hypot(m.x-x,m.y-y)<r){n++
 sx+=m.x
-sy+=m.y}return{n:n,x:n?sx/n:x,y:n?sy/n:y}}function botThink(h,dt){const B=h.bot,I=B.input,L0=ED.L
+sy+=m.y}return{n:n,x:n?sx/n:x,y:n?sy/n:y}}function botAtBook(L0,m){return m.act&&m.act.name==="guards"&&L0.LIE&&L0.LIE.some(q=>q.foes&&q.foes.includes(m))}function botThink(h,dt){const B=h.bot,I=B.input,L0=ED.L
 I.clear()
 I._d={}
 if(!L0||!L0.map||!h.alive)return
 B.t+=dt
 B.think-=dt
 if(B.L!==L0){B.L=L0
-B.total=Math.max(1,ED.foes.filter(m=>m.alive).length)
+B.total=Math.max(1,ED.foes.filter(m=>m.alive&&!botAtBook(L0,m)).length)
 B.ignore.clear()
 B.flow=null
 B.ft=[-1,-1]
@@ -92541,7 +92782,7 @@ F=B.me}const pathD=m=>{if(!F||!F.d)return null
 const cx=Math.floor(m.x/T16),cy=Math.floor(m.y/T16)
 return cx<0||cy<0||cx>=MW||cy>=MH?1e9:F.d[cy*MW+cx]}
 let foe=null,fp=1e9,alive=0
-for(const m of PTY.vs?ED.foes.concat(rivalsOf(h)):ED.foes){if(!m.alive)continue
+for(const m of PTY.vs?ED.foes.concat(rivalsOf(h)):ED.foes){if(!m.alive||botAtBook(L0,m))continue
 alive++
 const e=Math.hypot(m.x-h.x,m.y-h.y)
 if(m.spawnT>0||m.untargetable||m.act&&m.act.noTarget||m.fade!==undefined&&m.fade<.2&&!m.boss&&e>30||(B.ignore.get(m)||0)>B.t)continue
