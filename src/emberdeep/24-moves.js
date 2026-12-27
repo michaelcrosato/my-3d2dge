@@ -798,7 +798,7 @@ function MOV_lip(L0, to, x, y) {
  * dies of a burn, the level is left) he is put on `to`. By a rope bridge that is coming down he hangs from the rock at its
  * end instead (HNB_firm, 48b-hands-b.js), and one who hangs by its planks as they go throws himself over to it from there
  */
-function MOV_hang(h, to) {
+function MOV_hang(h, to, hooked = false) {
   const L0 = ED.L, was = h && h.act; if (MOV.off || !L0 || !h || !h.alive || h.dead) return false; to = HNB_firm(L0, h, to);
   if (was && was.name === 'MOV_hang' && !was.done) { if (was.part === 'fall') { was.to.x = to.x; was.to.y = to.y; return true; } was.done = true; }   // (he has let go already: that is where he comes back to)
   const E0 = HNB_edge(L0, to, MOV_lip(L0, to, h.x, h.y)), { nx, ny } = E0, v = game.view, r = h.r || 4.5,   // (HNB_edge: a rope bridge's lip is its planks', 48b-hands-b.js)
@@ -846,7 +846,8 @@ function MOV_hang(h, to) {
   });
   h.x = x0; h.y = y0; h.z = z0;   // (whatever he was at has not put him elsewhere as it ended)
   h.drawExtra = (g, ox, oy, view) => { if (h.z < 0 && h.act === act) MOV_hideUnder(g, ox, oy, view, h.x, h.y, MOV_drawZ(h, view), nx, ny); };
-  if (!h.bot) MOV_tip(h, 'ledge', TX('tip.ledge.hang'));
+  if (hooked) act.HK_up = true;   // (his thread is already bringing him up. Keep the ledge tip for his first real slip)
+  else if (!h.bot) MOV_tip(h, 'ledge', TX('tip.ledge.hang'));
   return true;
 }
 /** how much taller a view draws a body than a height on its ground: 1, but in a steep view (Top-down: it draws bodies from a

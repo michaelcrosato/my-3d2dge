@@ -7,11 +7,12 @@ async function point(G, q, from, high, zoom = 1.25, kind = 'ring') {
   h.cds = {}; h.ember = 100; g.setZoom(zoom); g.cam.snap = true; await G.step(16);
   const [px, py, pz] = high ? page.window.__edHook.at({ kind, p: q }) : [q.x, q.y, 0];
   const [x, y] = g.view.p(px, py, pz * E.charView(g.view).bz / g.view.bz);
+  const half = g.viewports?.[0], ox = half ? Math.floor(half.cam.x - half.x) : s.ix, oy = half ? Math.floor(half.cam.y - half.y) : s.iy;
   const move = dx => s.canvas.dispatchEvent(new page.window.Event('pointermove', { pointerId: 1, pointerType: 'mouse', isPrimary: true,
-    clientX: ((x - s.ix + dx) * s.S + s.OX) / s.dpr, clientY: ((y - s.iy) * s.S + s.OY) / s.dpr }));
+    clientX: ((x - ox + dx) * s.S + s.OX) / s.dpr, clientY: ((y - oy) * s.S + s.OY) / s.dpr }));
   move(-14); move(0); await G.step(4);
   const m = page.window.__edHook.marks(h)[0];
-  return { hit: m?.p === q, kind: m?.kind, view: v.id, aim: h.aim, ground: [h.tx, h.ty], on: g.input.aimSource === 'mouse' && x > s.ix && x < s.ix + g.W && y > s.iy && y < s.iy + g.H };
+  return { hit: m?.p === q, kind: m?.kind, view: v.id, aim: h.aim, ground: [h.tx, h.ty], on: g.input.aimSource === 'mouse' && x > ox && x < ox + (half?.w || g.W) && y > oy && y < oy + (half?.h || g.H) };
 }
 async function take(G, q, from, high, label, zoom) {
   const { page, h } = G, mark = await point(G, q, from, high, zoom);
@@ -54,9 +55,31 @@ async function take(G, q, from, high, label, zoom) {
     const mark = await point(G, m, { x, y }, true, 1.25, kind);
     check(mark.on && mark.hit && mark.kind === kind, id + ' at ' + d + ': the line goes to the point it draws', mark);
   }
+  G.clear(); const first = G.foe('bonethrower', x + 48, y), next = G.foe('husk', x + 74, y + 15); G.foe('husk', x + 31, y - 29);
+  h.skills.hook.rune = 'twine';
+  const aimed = await point(G, first, { x, y }, true, 1.25, 'light'), two = K.marks(h);
+  check(aimed.hit && two[1]?.p === next, 'Twin Barbs finds a second foe beside the one under the mouse, not beside the patch of floor behind it', [aimed, two.map(q => [q.kind, q.p.x - x, q.p.y - y])]);
+  h.skills.hook.rune = null;
   G.clear(); const m = G.foe('brute', x + 72, y), other = G.foe('husk', x + 35, y - 38); m.facing = Math.PI;
   const mark = await point(G, m, { x, y }, true, 1.25, K.weight(m));
   page.key('keydown', 'Digit1'); await G.step(2); page.key('keyup', 'Digit1'); await G.step(45);
   check(mark.hit && h.act?.marks?.[0].p === m && other.act?.name !== 'snared', 'the chest in front of the pointer wins over the other body’s feet behind it', [mark, h.act?.marks?.[0].kind, other.act?.name]);
+}
+{
+  const G = await game({ depth: 5, heroes: 2, size: [1280, 720], draw: 4 }), { h, X, page } = G, [x, y] = G.open(8);
+  X.party.split(true); G.put(G.hs[1], x - 65, y + 24); h.inv = 99;
+  const m = G.foe('brute', x + 45, y), mark = await point(G, m, { x, y }, true, 1.25, 'heavy');
+  check(mark.hit && mark.on && X.game.viewports.length === 2, 'a split uses the camera on the mouse player’s half', mark);
+}
+{
+  const G = await game({ depth: 13, draw: 0 }), { h, X, L, page } = G, ring = L.HK_rings[0]; L.HK_rings = [];
+  player(G, h); G.put(h, ring.from.x, ring.from.y, Math.atan2(ring.y - ring.from.y, ring.x - ring.from.x));
+  page.window.__edArts.learn(h, 'hook'); h.slots[2] = 'hook'; h.ART_new = null; h.inv = 99; X.UI.cardT = 0;
+  await G.step(6); page.key('keydown', 'Digit1'); await G.step(2); page.key('keyup', 'Digit1');
+  const at = await G.until(() => h.act?.name === 'MOV_hang' && h.act.HK_up, 180);
+  await G.step(154);
+  check(at > 0 && !h.act && !h.tips.includes('ledge'), 'the hook climbs the far lip without spending the ledge tip', [at, h.act?.name, h.tips]);
+  const slips = X.MOV.stage('ledge'); await G.step(30);
+  check(slips && h.act?.part === 'hang' && h.tips.includes('ledge'), 'a real slip still gets its ledge tip', [slips, h.act?.part, h.tips]);
 }
 done();

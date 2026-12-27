@@ -92,9 +92,10 @@ function HK_marks(h, a = h.aim, rune = (h.skills.hook || {}).rune) {
     if (!kind) return;
     const d = HK_far(h, p); if (d < 4 || !HK_reaches(d)) return;
     const angle = dir(p), tip = pointer ? pointer(p, kind) : Infinity, direct = tip < clamp(r, 7, 12), gap = point ? Math.hypot(h.tx - p.x, h.ty - p.y) : Infinity, under = direct || gap < r + 7;
-    if ((!under && angle > (kind === 'light' && rune === 'twine' ? HK.mate : HK.fan)) || !HNA_clear(h, p)) return;
+    const mate = kind === 'light' && rune === 'twine' && (pointer || angle <= HK.mate);
+    if ((!under && !mate && angle > HK.fan) || !HNA_clear(h, p)) return;
     const score = (direct ? -2 + tip / 32 : under ? -1 + gap / 32 : angle + d / 3800) + (kind === 'friend' && !HK_hanging(p) && !under ? .055 : 0);
-    marks.push({ kind, p, angle, score, ...more });
+    marks.push({ kind, p, angle, score, direct, ...more });
   };
   if (ED.mode !== 'town') for (const f of PTY.all || ED.heroes) if (HK_friend(h, f)) see(f, 'friend' /* not words */, f.r);
   if (!ED.round) {
@@ -108,7 +109,14 @@ function HK_marks(h, a = h.aim, rune = (h.skills.hook || {}).rune) {
     if (q.angle > HK.fan && q.score >= 0) continue;
     if (!HK_valid(h, q)) continue;
     if (q.kind !== 'light' || rune !== 'twine') return [q];
-    const b = options.find(o => o !== q && o.kind === 'light' && HK_far(o.p, q.p) <= 108 && HK_valid(h, o) && HK_width(o.p, q.p, 4));
+    // The second barb fans out from the first. Where a chest was picked on screen the floor under it may be in quite another direction.
+    const line = angTo(h, q.p); let b = null, best = Infinity;
+    for (const o of options) {
+      if (o === q || o.kind !== 'light' || HK_far(o.p, q.p) > 108) continue;
+      const gap = q.direct ? Math.abs(E.angDiff(line, angTo(h, o.p))) : o.angle, score = q.direct ? gap + HK_far(h, o.p) / 3800 : o.score;
+      if ((score >= 0 && gap > HK.mate) || score >= best || !HK_valid(h, o) || !HK_width(o.p, q.p, 4)) continue;
+      best = score; b = o;
+    }
     return b ? [q, b] : [q];
   }
   const p = !ED.round && HK_lip(h, a); return p ? [{ kind: 'lip', p, to: p }] : [];
@@ -248,7 +256,7 @@ function HK_across(h, A, q, ctx, u) {
   h.x = x - dx * k; h.y = y - dy * k; A.z = h.z = Math.sin(u * Math.PI) * (q.kind === 'ring' ? 27 : 17) + (lip ? 4 * k : 0);
   A.rig = HK_pose('reel', u, h); if (u < 1) return true;
   A.across = true; A.noShadow = false; A.collide = true; A.noDown = false; A.cancel = true;
-  if (lip) { MOV_hang(h, to); if (h.act !== A) h.act.HK_up = true; return true; }
+  if (lip) { MOV_hang(h, to, true); return true; }
   HK_land(h, 1.3); h.rig.kick(-5);
   if (q.kind === 'heavy' && q.p.alive && HK_far(h, q.p) < h.r + q.p.r + 19 && HNA_clear(h, q.p)) {
     if (HLD_open(q.p) && HLD_ride(h, q.p, .1)) return true;
