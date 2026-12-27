@@ -12,7 +12,7 @@
  * Knobs: Ways over the void. Its words: 28e-hook.lines.json. Private names start with HK_. window.__edHook is for tests and films.
  * ============================================================================= */
 const HK = { wind: .16, shoot: .065, fly: 740, bite: .066, tug: .27, home: .21, turn: .64, radius: 33, wait: 1.4, fan: .26, mate: .58, mass: 2.5, silk: '#a4e6fa', gold: '#ffca71' };
-const HK_up = () => !MOV.off && !PTY.vs && ED.L && ED.L.map && (ED.mode === 'level' || ED.mode === 'proving' || !!ED.staged);
+const HK_up = () => !MOV.off && !PTY.vs && ED.L && ED.L.map && (ED.mode === 'level' || ED.mode === 'proving' || ED.mode === 'gallery' || !!ED.staged || (ED.mode === 'town' && ED.foes.length > 0));
 const HK_far = (h, m) => Math.hypot(m.x - h.x, m.y - h.y);
 // All bearings share the outermost point of the cast. Reconstructing a diagonal from its direction costs the last bit sometimes.
 const HK_reaches = d => d <= TUNE.hookReach + 1e-7;
@@ -83,10 +83,10 @@ function HK_marks(h, a = h.aim, rune = (h.skills.hook || {}).rune) {
     const score = (under ? -1 + Math.hypot(h.tx - p.x, h.ty - p.y) / 32 : angle + d / 3800) + (kind === 'friend' && !HK_hanging(p) && !under ? .055 : 0);
     marks.push({ kind, p, angle, score, ...more });
   };
-  for (const f of PTY.all || ED.heroes) if (HK_friend(h, f)) see(f, 'friend' /* not words */, f.r);
+  if (ED.mode !== 'town') for (const f of PTY.all || ED.heroes) if (HK_friend(h, f)) see(f, 'friend' /* not words */, f.r);
   if (!ED.round) {
     for (const m of ED.foes) see(m, HK_weight(m), m.r || 6);
-    for (const t of L0.things) see(t, HK_loose(t), t.r || 5);
+    if (ED.mode !== 'town') for (const t of L0.things) see(t, HK_loose(t), t.r || 5);
     for (const m of ED.corpses) if (m.lies && m.lies.parts) for (const p of m.lies.parts) if (p.kind === 'skull' && !p.gone && p.z < 12) see(p, 'skull' /* not words */, 4, { bones: m });
     for (const p of L0.HK_rings || []) if (!p.dead && HK_far(h, p) > 25) see(p, 'ring' /* not words */, 10);
   }
