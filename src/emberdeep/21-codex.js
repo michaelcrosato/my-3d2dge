@@ -679,6 +679,9 @@ class CodexRig {
 			quick = Math.max(quick, 1 + ((o.quick || 1) - 1 + (A.quick || 0)) * w);
 		}
 
+		// At the end of a complete turn about the last bar the angle on the way out says the same pitch a whole turn less.
+		// Keep the spring's speed through the join, without sending the folio round again while the hands let go.
+		if (s.wayBar && this.S.pitch) this.S.pitch[0] = P.pitch + E.angDiff(P.pitch, this.S.pitch[0]);
 		/* ---- carry every part toward its pose ---- */
 		const down = fallen > 0.02,
 			snap = out > 0 ? 0.6 : 0.85; // a release overshoots a little; the rest settles without a wobble

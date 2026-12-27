@@ -186,7 +186,7 @@ function HK_tether(h, m) {
     if (k > 0 && EXE_open(L0, x, y, m.r)) { m.x = x; m.y = y; } else if (d > 42) return false;
     m.facing = E.approachAng(m.facing, w, dt * 15); m.z = EXE_LOW[m.build] || 0; a.rig = { hooked: 'held', expr: 'wince' }; return true;
   };
-  a.end = why => { if (why === 'done') { foeTold('freed', { m, by: h, why }); HK_kneel(m); } };
+  a.end = why => { if (why === 'done') { foeTold('freed', { m, by: h, why: 'let go' /* not words */ }); HK_kneel(m); } };
 }
 def('foeActs', 'trailing', { ...THR_HAD, noTarget: false, rank: 4, wear: { ...THR_WORN, rig: () => ({ hooked: 'held', expr: 'wince' }), worm: () => ({ jaw: .4 }) } });
 /** A cut over a drop uses the nearer dry bank of the same crossing. Never the floor behind a wall, or a point from a different depth. */

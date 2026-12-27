@@ -1,5 +1,5 @@
 /* =============================================================================
- * WYSS OVER THE VOID (DESIGN.md: Hands, the hook). An old, broken aqueduct. Along one wall its steps are worn bright. Where three bars are left across the gap, his hands can take him over.
+ * WAYS OVER THE VOID (DESIGN.md: Hands, the hook). An old, broken aqueduct. Along one wall its steps are worn bright. Where three bars are left across the gap, his hands can take him over.
  *
  * PLACING. Both ends already lead to the waystone on foot. Nothing is dug out, blocked, moved or added to the level's stream of dice. The ways lie where there is a chasm (depths 3, 13 and the mixes), never on a
  * bridge or in a round. Wide gaps first for the bars (one crossing at 13). The shortest way to a pack, a straight run on either bank and a view from the side all count. A room of one's own can ask for a crossing
@@ -98,7 +98,7 @@ function WYS_place(L0) {
     for (const { p } of ranked.sort((a, b) => b.k - a.k)) if (WYS_lay(L0, kind, p.a, p.b, p.side)) { used.push(p); return true; }
     return false;
   };
-  if (spires) where('bars', 8, 15, 12) || where('bars', 8, 16, 10) || where('bars', 8, 16, 12, true);
+  if (spires) where('bars', 8, 16, 12) || where('bars', 8, 16, 12, true);
   where('wall', 4, 8, 6) || where('wall', 3, 10, 5) || where('wall', 3, 10, 6, true) || where('wall', 2, 12, 4);
   where('ring', 5, 10, 8) || where('ring', 3, 10, 6) || where('ring', 3, 10.9, 7, true) ||
     // A single usable gap: a wall can have the rings too. They stay over the dark and take no use button.
@@ -121,7 +121,7 @@ function WYS_strike(h, v, hit, last) {
     dealDamage(m, damage); sfxAt('hnd_body_body', m, { vol: .78 }); P.impact(m.x, m.y, 12, 9, WYS.brass); game.freeze(.038); shake(2.5);
   }
 }
-function WYS_blow(v, u, step) {
+function WYS_blow(u) {
   const n = Math.sin(u * Math.PI);
   return { air: true, attack: E.move('flyingkick', u < .25 ? u * 4 : u < .8 ? (u - .25) / .55 : (u - .8) * 5, u < .25 ? 'wind' : u < .8 ? 'active' : 'recover'), wayKick: n, expr: 'shout', gait: true };
 }
@@ -133,7 +133,7 @@ function WYS_bar(h, s, a) {
   if (h.rig instanceof E.Humanoid) return;
   const r = s.barR || 17, d = r * Math.sin(turn) * k;
   h.x -= Math.cos(a) * d; h.y -= Math.sin(a) * d; h.z += (r * Math.cos(turn) + 11.6 - (h.rig.gripZ || 34)) * k;
-  if (k > .24) { s.swing = turn; s.air = false; s.vx = s.vy = s.vz = 0; }
+  if (k > .13) { s.swing = turn * k; s.air = false; s.vx = s.vy = s.vz = 0; }
 }
 /** First choose where he may come down, then towards a body in the pack, still on that bank. The very last test is made again by STB_dive. */
 function WYS_plunge(h, v) {
@@ -156,6 +156,8 @@ function WYS_go(h, v) {
   MOV.applied = true;
   const met = new Set(); let beat = '', step = -1, off = 0, held = false;
   const A = startAction(h, { name: bars ? 'WYS_bars' /* not words */ : 'WYS_wall' /* not words */, v, from, to, quiet: true, through: true, noShadow: true, noDown: true, moveK: 0, cancel: false, interrupt: false, collide: false, face: v.a, unsaid: true, z: 0, rig: { air: true }, atUse: v.use,
+    // Retain the very button he pressed on a phone. Removing its DOM target releases it, even with his thumb still there.
+    use: () => bars ? [null, TX('ways.bars.verb'), null] : null,
     dives: () => bars && beat === 'over' && h.z >= 6,
     update(dt) {
       if (L0 !== ED.L || !h.alive || !WYS_on()) return false;
@@ -171,6 +173,7 @@ function WYS_go(h, v) {
       }
       if (bars) {
         if (useDown(h)) { if (this.t >= WYS.hold) held = true; } else if (held) this.plunge = true;
+        if (beat === 'leap' && !s.bar) s.reach = true;
         WYS_bar(h, s, v.a);
       } else {
         const d = (by.x - v.from.x) * v.c + (by.y - v.from.y) * v.s;
@@ -180,7 +183,7 @@ function WYS_go(h, v) {
           if (step !== i) {
             step = i; const p = WYS_point(v, d, v.side * WYS.wall); P.bits(p.x, p.y, h.z + 3, 4, ['#b6a58a', '#82645b', WYS.brass]); sfxAt('hnd_body_wall', h, { pitch: 1.3 + (i % 2) * .15, vol: .42 });
           }
-        } else if (beat === 'off') { off += dt; Object.assign(s, WYS_blow(v, clamp(off / .2, 0, 1), step)); }
+        } else if (beat === 'off') { off += dt; Object.assign(s, WYS_blow(clamp(off / .2, 0, 1))); }
         if (beat === 'run' || beat === 'off') WYS_strike(h, v, met, beat === 'off');
       }
       this.z = h.z; this.face = s.facing === undefined ? v.a : s.facing;
@@ -235,12 +238,12 @@ def('shows', 'crossings', { step(h, I, B) {
 } });
 
 /* ---------- three bodies ---------- */
-def('moves', 'wall_run', { word: 'wayWall', state: { wayWall: 1, wallRun: 1, wallStride: .24, vx: 145, z: 11, air: true }, vs: { vx: 145, air: true }, side: true, rank: 4, rate: [27, 15], secs: .32, gives: 'none', instead: ['hurt', 'air'], like: { air: true, dash: true },
+def('moves', 'wall_run', { word: 'wayWall', state: { wayWall: 1, wallRun: 1, wallStride: .24, vx: 145, z: 11, air: true }, vs: { vx: 145, air: true }, side: true, rank: 4, rate: [16, 10], secs: .32, gives: 'none', instead: ['hurt', 'air'], like: { air: true, dash: true },
   stage: { name: 'wall_run' /* not words */, depth: 3, act: 'WYS_wall' /* not words */, secs: 1.45, begin: (h, L0, way) => WYS_stage(h, L0, 'wall', way) },
   gallery: t => ({ wayWall: 1, wallRun: 1, wallStride: t * 8, vx: 145, z: 9 + 2 * Math.sin(t * 7), air: true }),
   codex(x, t, s) {
-    const p = (s.wallStride || 0) % 1;
-    return { z: 12 + 1.6 * Math.sin(TAU * p), at: [.5, -3], tilt: [.68, -.84], turn: -.1, shut: .82, quick: 5, R: [8 - p * 16, 5.5, 4], L: [3, 14, 14], palm: [1, 0, -.1], quill: [-1, -.15, .12], mask: [-2, 0, 3], nod: .14, leaves: [4, 8, 2], halo: [1, 5, 1], bound: 1 };
+    const p = (s.wallStride || 0) % 2, lift = p > 1 ? Math.sin((p - 1) * Math.PI) : 0;
+    return { z: 12 + 1.6 * Math.sin(TAU * p), at: [.5, -3], tilt: [.68, -.84], turn: -.1, shut: .82, quick: 5, R: [9.5 - (p < 1 ? p : 2 - p) * 19, 5.5 - 4 * lift, 4 + 7 * lift], L: [3, 14, 14], palm: [1, 0, -.1], quill: [-1, -.15, .12], mask: [-2, 0, 3], nod: .14, leaves: [4, 8, 2], halo: [1, 5, 1], bound: 1 };
   },
   dan(x, t, s) {
     const p = (s.wallStride || 0) % 2, foot = q => q < 1 ? [9.5 - 19 * q, 5.5, 2] : [-9.5 + 19 * (q - 1), 2.5, 3 + 4 * Math.sin((q - 1) * Math.PI)];
@@ -253,7 +256,7 @@ def('moves', 'bar_wheel', { word: 'wayBar', state: { wayBar: 1.5, bar: 1.5, swin
   codex: x => ({ nod: -.23, gripL: 1, gripR: 1, shut: .65 + .27 * Math.cos(x), leaves: [4, 9, 3], halo: [3, 9, .8], quick: 5, bound: 1 }),
   dan: x => ({ jaw: .4, tail: [4, 2, 1], heel: 35 + 28 * Math.sin(x) })
 });
-def('moves', 'wall_kick_off', { word: 'wayKick', state: { wayKick: 1, attack: E.move('flyingkick', .5, 'active'), air: true, z: 9 }, rank: 5, rate: [30, 12], secs: .17, gives: 'none', instead: ['hurt', 'air', 'attack'], like: { air: true, dash: true },
+def('moves', 'wall_kick_off', { word: 'wayKick', state: { wayKick: 1, attack: E.move('flyingkick', .5, 'active'), air: true, z: 9 }, rank: 5, rate: [17, 11], secs: .17, gives: 'none', instead: ['hurt', 'air', 'attack'], like: { air: true, dash: true },
   codex: x => ({ quick: 5, tilt: [-.6 * x, -.47], shut: .62, gripL: 1, gripR: 1, hands: [14, 4, 11], leaves: [3, 11, 5] }),
   dan: x => ({ z: 9, tilt: [-.5 * x, -.32], feet: [12, 3, 8], heel: 55, armL: [-6, 8, -4, -10, 29], armR: [3, 7, 1, 30, 4], jaw: .75, tail: [8, -3, 1] })
 });
@@ -261,24 +264,35 @@ def('moves', 'wall_kick_off', { word: 'wayKick', state: { wayKick: 1, attack: E.
 /* ---------- what stands there ---------- */
 /** The cut face and its footing. Each slab sorted on its own. From behind it the runner is seen through the worn stone. */
 function WYS_face(r, v) {
-  const tall = MOV_tall(r.view), s = r.view.zoom || 1, n = Math.max(2, Math.round((v.d - 16) / 17)), w = (v.d - 16) / n, side = v.side, front = (v.c * r.view.fy - v.s * r.view.fx) * side > .1;
-  const point = (i, j, z) => { const p = WYS_point(v, i, side * (WYS.wall + j)); return r.w(p.x, p.y, z * tall); };
+  const tall = MOV_tall(r.view), s = r.view.zoom || 1, n = Math.max(4, Math.round((v.d - 14) / 13)), w = (v.d - 14) / n, side = v.side, front = (v.c * r.view.fy - v.s * r.view.fx) * side > .1;
+  const point = (d, z, j = 0) => { const p = WYS_point(v, d, side * (WYS.wall + j)); return r.w(p.x, p.y, z * tall); };
+  // The same voussoir corners on either side of a seam. A continuous arch carries the dark underside from bank to bank.
+  const arch = i => -16 + 20 * Math.pow(Math.max(0, Math.sin(Math.PI * i / n)), .62), high = 25, pale = ED.depth === 13;
+  const stone = pale ? ['#9a8990', '#a99593', '#cabbac', '#f2d8ae', '#5d4e68'] : ['#51495f', '#5f5369', '#807186', '#b59da6', '#292038'];
   for (let i = 0; i < n; i++) {
-    const a = 8 + i * w, b = a + w, d = (a + b) / 2, p = WYS_point(v, d, side * WYS.wall), u = i / n, high = 25 + (i % 3 === 1 ? 2 : 0), low = -11 - i * 7 % 13, lit = .52 + .18 * Math.cos(game.time * 4 - 9 * u);
-    const left = (d - 8) / (v.d - 16), up = 7 + Math.sin(Math.PI * left) * 11;
+    const a = 7 + i * w, b = a + w, d = (a + b) * .5, p = WYS_point(v, d, side * WYS.wall), hi = arch(i), lo = arch(i + 1), u = (i + .5) / n;
+    const light = .58 + .21 * Math.cos(game.time * 4 - 9 * u), up = 7 + Math.sin(Math.PI * u) * 11;
     r.queue(p.x, p.y, 8, g => {
-      const at = (i1, z, j = 0) => point(i1, j, z);
-      px.blend(g, front ? .48 : .96, 'normal', () => {
-        px.poly(g, [at(a, low), at(b, low - 4), at(b, high), at(a, high)], '#252134');
-        px.poly(g, [at(a + .6, 1), at(b - .5, -3), at(b - .4, high - .6), at(a + .4, high - .4)], i % 2 ? '#4e4254' : '#594b5a');
-        px.poly(g, [at(a, high), at(b, high), at(b, high, 5), at(a, high, 5)], '#817181');
-        px.line(g, ...at(a, high), ...at(b, high), '#ad9190', s);
-        px.line(g, ...at(a, high - 3), ...at(b, high - 3), '#352d42', 1.4 * s);
-        px.line(g, ...at(a, 1), ...at(d - 1, 4), '#706270', s);
-        for (const f of [a + 2, b - 2]) px.disc(g, ...at(f, high - 1.6), 1.2 * s, '#ba8a5e');
+      const at = point, line = (v0, v1, c, k = 1) => px.line(g, ...v0, ...v1, c, Math.max(1, k * s));
+      px.blend(g, front ? .53 : .96, 'normal', () => {
+        px.poly(g, [at(a, hi), at(b, lo), at(b, high), at(a, high)], stone[i % 2]);
+        px.poly(g, [at(a, hi), at(b, lo), at(b, lo + 3), at(a, hi + 3)], stone[4]);
+        line(at(a, hi + 3.5), at(b, lo + 3.5), stone[2]);
+        line(at(a, hi), at(a, high - 1), stone[4]);
+        line(at(a + 1, hi + 4), at(a + 1, high - 4), stone[2]);
+        line(at(a, high - 3), at(b, high - 3), stone[4], 1.8);
+        line(at(a, high - 2), at(b, high - 2), stone[2]);
+        if (i % 2) { line(at(a, 12), at(d, 15), stone[4]); line(at(d, 15), at(d + 1, 17), stone[4]); }
+        px.poly(g, [at(a, high), at(b, high), at(b, high, 5), at(a, high, 5)], stone[2]);
+        line(at(a, high), at(b, high), stone[3]);
+        line(at(a, high), at(a, high, 5), stone[4]);
+        px.disc(g, ...at(d, high - 1.5), 1.4 * s, '#624352'); px.disc(g, ...at(d, high - 1.1), .8 * s, WYS.brass);
       });
-      px.blend(g, lit, 'add', () => { px.line(g, ...at(d - 5, up), ...at(d + 3, up + 1), WYS.brass, 2.6 * s); px.line(g, ...at(d + 4, up + 1.3), ...at(d + 6, up + 1.2), WYS.light, 2.2 * s); });
-    }, { gives: true, emissive: .28 });
+      // Pairs of worn footmarks, each a sole and a heel. No solid rule across the gap that could be mistaken for a walkable bridge.
+      const tilt = i % 2 ? -1 : 1, from = at(d - 3, up - tilt * .9), to = at(d + 1, up + tilt * .75);
+      line(from, to, '#543b48', 3.1); px.disc(g, ...at(d + 3.4, up + tilt * 1.6), 1.3 * s, '#543b48');
+      px.blend(g, light, 'add', () => { line(from, to, WYS.brass, 2); px.disc(g, ...at(d + 3.4, up + tilt * 1.6), s, WYS.light); });
+    }, { gives: true, emissive: .25 });
   }
 }
 /** Three iron bars hung from the rock above on lengths of chain. The player sees the bright grips from the side even when he looks along the shaft. */
