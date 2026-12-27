@@ -1,7 +1,9 @@
 # The critics' finds that are still open
 
-Six critics played the hands' first wave on 2026-12-23 (a newcomer, a veteran, two players, by touch, by eye, from the engine room). These sixteen of their forty-two finds are not mended yet. Line numbers and
+Six critics played the hands' first wave on 2026-12-23 (a newcomer, a veteran, two players, by touch, by eye, from the engine room). Fifteen of the forty-two finds remain. Line numbers and
 places are of that day: search for the names. Take each with whatever touches the same part; a find that no longer holds is struck here with a word why.
+
+Resolved in #565. The key for a new art now stays over the right icon on each guest's plate until its first use. The `arts-first` suite checks the keyboard and pad labels for two to four players.
 
 ## Depth 3's waystone is held by a rare wisp and eight more that hover over the void, where a sword hardly reaches them
 
@@ -128,15 +130,6 @@ places are of that day: search for the names. Take each with whatever touches th
 - **Scenario:** The giant's slam took 39 of 106 life; a thrown bone for 10 finished him. The panel says SLAIN BY Bonethrower, with the 39 in a row of nameless numbers. He does not learn that it was the giant.
 - **Fix:** Where one of the last blows was at least twice the final one, the row of blows before names its owner ('39 from Zergrim the Rotten'); RUN.hits has the name already. Done: that death shows it and fits on every layout of the panel.
 - **Evidence:** build/wave/newcomer/R5/dead-124.png; log R5 at 117 to 121 s: life 55 to 17 in the slam, then 10 and 10. Older than this wave; giants in depth 2 make it matter.
-
-## A guest with a plate is not told which button his first art is on
-
-*words, nit*
-
-- **Where:** 86-party.js PTY_plate; the sign is 28a-arts.js ART_sign, which only HUD_vitals calls
-- **Scenario:** Player 2 as the Wanderer on a 1280 x 720 screen, or any guest of three or four, reads the tome. The art goes into his third slot, and all he sees of it is a ten-pixel picture on his plate: no light round it, no key.
-- **Fix:** While h.ART_new is set, his key as a cap over that picture on his plate, until he has used it. Done: seen on a plate by pad and by keys.
-- **Evidence:** build/wave/together/pics/artplate-plate.png beside artplate-half.png.
 
 ## Two placers make the step that enters a depth up to 18 ms longer (some 70 on a slow phone)
 

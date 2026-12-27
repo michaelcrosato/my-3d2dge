@@ -58,6 +58,7 @@ The **core** files are:
 48-rooms.js         rooms made by hand, cut into the rock behind a cracked wall: def('rooms', id, { rows, put }), RMS_cut() (Hands: rooms and arts)
 48c-room-book.js    the rooms themselves, each a small story, and where they stand; a plinth to leap from; walls before who shoots (Hands: rooms and gates)
 48d-gates.js        a grate, a lever, a plate, a windlass, a door that asks for what the depth is about: def('deeds') (Hands: rooms and gates)
+48e-arts-lie.js     where the arts lie, who guards each book, and the first chance to use it (Hands: where the arts lie)
 50-levels-core.js   PLAN (the planned depths), recipe(), levelName(), the 'halls' layout, the 'crypt' theme, buildLevel()
 52-layouts.js       every other layout, and what a layout may say of itself: its plan (Shapes); 52a-shapes.js what a shape brings with it (rails, turning floors, a nave's organ, the floors that are its own)
 54-treasure.js      a depth's chests, all that breaks, the camp's fire, a great find; 54a-mimic.js the chest that bites; 54b-altars.js the altars' boons (Hands: treasure); 54c-braziers.js the Rime Deep's braziers (Hands: what ails them)
@@ -495,6 +496,34 @@ What a depth keeps behind its walls (`48-rooms.js`), and the skills nobody can b
 - **Batter** (`28d-batter.js`) can pitch a beast at whoever is behind it. Selection, the dotted guide and the hit respect the same high wall. Like a bash it reaches over low cover.
 - **For the next art:** its skill here or in a file of its own with `art`, `noAuto`, `noRank`, two runes, `stands: 'husk'` if it carries bodies off (the Gallery's dummies are too heavy); a row of `def('moves')` for Codex and Dan; a room or a boss that holds its tome.
 - **Tests:** `node tools/ed-hands-test.mjs rooms arts charge charge-wire guard shield-ride batter taken-shield arts-wire`; films: `node tools/move-film.mjs charge`, `opening`. Knobs: Physics & world, Hands: rooms and arts.
+
+### Hands: where the arts lie
+
+`ART_LIES` in `48e-arts-lie.js` gives each book a depth and either a room or the name of the boss who keeps it. A room laid out by hand can ask this table. The Skills panel reads the same order.
+Before a hero learns an art, its page gives directions in gold above the description and both runes. No press or hover is needed to see them. When the hero has been deeper there is a line about other copies. If this very floor has one, the directions name the room and its three candles.
+
+| Depth | Book | What to look for |
+| --- | --- | --- |
+| 1 | Shoulder Charge | Light through a cracked wall. The opening repeats while anyone in the party still needs this book. |
+| 3 | Ember Guard | A narrow neck of stone runs out over the chasm. One Bonethrower guards the stand. A second watches from across the gap. Reading draws a real shot from that bank, with time to raise the shield and send it back. If the sentry fell on the way in, another rises in its place. |
+| 5 | Batter | Light gathers where the Cinder King falls. As his chest lands, the book appears on clear ground out of reach of the vents. One live coal waits on the page for each reader. Strike it with Batter and it flies and bursts like the ember of Fungo. No new foe comes after the victory. |
+| 6 | Shield Ride | Follow the ice to a Bulwark. When the first hero reads, a rank rises out of the ice on the way back. A straight run of at least seven tiles leaves room to ride through them. `iceRanks` in Physics & world → Arts you find sets their number. At zero the path stays clear. |
+
+A few flecks of gold lead from the turn to a book on the rock or the ice. They go out for a view once everybody in it knows the art.
+The placers prefer an east–west approach so the same lesson reads from the side. Turning the camera never changes the place. The ice can end in a chamber cut into rock or an open alcove. The full run is checked before the floor changes.
+The waystone remains reachable without crossing the new chamber.
+
+Every local player reads separately, including a guest whose companion already knows the art. The first reading rouses the watch or the rank once for the party. The book stays lit for the others.
+A loose item at the reader's feet can wait for the next tap, even with a full bag. A guest's small plate shows the new skill's own key above its slot until first use. Choosing a slot in Skills moves the sign with it.
+When everyone already knows an art, the rock and the ice have a chest instead. The King still drops his own chest.
+
+On later visits and past depth 15, the book of rooms can deal a `reading` room with kneeling guards. It holds one book missed by someone here at a shallower depth.
+The first planned visits keep their original rooms. With `madeRooms` at zero there are no extra copies, and the first four lessons keep their places.
+Depth 10 reserves the Brood Mother's place in the table. An entry without a skill has no book or panel row.
+
+No new books in rounds, races, versus or worlds shared over 52in1. The ordinary autopilot never reads them. A show may use an art it has. With `?moves=off` the panel and levels keep their previous behaviour.
+
+`node tools/ed-hands-test.mjs arts-lie arts-first levels` checks the places, the second chances, the first use of each skill and the guest keys. `node tools/move-film.mjs arts-lie --seed 1` shows the approaches, reading, parry, embers, first swing and ride with all three heroes in all three views.
 
 ### Hands: rooms and gates
 

@@ -75,4 +75,24 @@ for (const [d, id] of [[3, 'guard'], [5, 'batter'], [6, 'shieldride']]) {
 { const G = await newGame(); G.X.TUNE.iceRanks = 0; await visit(G, 6); alone(G); await read(G, G.h, find(G, 'shieldride'));
   check(!G.ED.foes.length, 'with the ice rank at zero the lesson leaves the way clear');
 }
+// The small plates are the guest's whole bar. Catch what was actually painted in the engine font, at the right position, on each of the three guest seats, with their own controls.
+for (const [n, device] of [[2, 'keyboard'], [3, 'gamepad'], [4, 'gamepad']]) {
+  const G = await game({ depth: 1, size: [1280, 720], keep: true, draw: 0 }), { X, E } = G, A = G.page.window.__edArts, P = X.party; P.remove(1);
+  for (let i = 1; i < n; i++) P.add({ character: 'wanderer' });
+  await visit(G, 3); alone(G); const t = find(G, 'guard'), words = [], guests = G.hs.slice(1); G.put(G.h, t.x - 80, t.y);
+  for (const [i, h] of guests.entries()) {
+    player(G, h); h.input.lastDevice = device;
+    const use = A.learn(h, 'guard'), key = device === 'gamepad' ? ['L1', 'R1', 'L2'][i] : 'F';
+    h.input.label = a => a === 's' + use ? key : a;
+    G.put(h, t.x - 14 - i * 18, t.y); words.push([key, h, use]);
+  }
+  const seen = [], text = E.font.text; E.font.text = function (g, s, x, y, ...rest) { if (words.some(([key]) => key === s)) seen.push([s, x, y]); return text.call(this, g, s, x, y, ...rest); };
+  const paint = () => { seen.length = 0; X.game.advance(1 / 120, { draw: true }); };
+  try {
+    await G.step(188); paint(); const plates = P.plates();
+    check(plates.length === guests.length && words.every(([key, h, i], k) => i >= 0 && seen.some(([s, x, y]) => s === key && x >= plates[k].x && x <= plates[k].x + 106 && y < plates[k].y && y > plates[k].y - 22)) && plates.slice(1).every((p, k) => plates[k].y - p.y >= 44), `${n} players on ${device}, a cap over every guest's new art clear of the next life bar`, [seen, plates]);
+    for (const [, h] of words) X.BUS.emit('skill', { h, id: 'guard' }); paint();
+    check(!seen.length && guests.every(h => !h.ART_new), 'after the skill is used, the cap goes', seen);
+  } finally { E.font.text = text; }
+}
 done();

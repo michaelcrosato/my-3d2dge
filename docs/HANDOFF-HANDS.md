@@ -1,6 +1,6 @@
 # Handoff: hands
 
-> **Status (2026-12-27, UTC)** — The five reviews and repairs are in #564. Next is A6g, the books of the arts.
+> **Status (2026-12-27, UTC)** — A6g places the books of the three arts (#565). Next is A9g, the hook and the ways over a chasm.
 > Read [the builder notes](hands/builder.md) for the rules of play and testing. The remaining work is listed below.
 
 ## The goal, in the owner's words
@@ -26,11 +26,10 @@ The Spring Court (#563) has handsprings, a handstand, a pike and a layout in the
 **What it costs** (`tools/bench.mjs`, this against 0.186.0, one run on a desktop, 2026-12-24): the middle frame in the town 3.2 to 3.4 ms, depth 1 3.9 to 4.6, depth 5 the same, depths 9 and 14 5.3 to 5.6 and 5.0 to 5.6, the Proving Grounds and a crowd of 150 the same. The longest frame on the way
 into a depth grew most in depth 8 (86 to 157 ms) and 12 (93 to 126): the placers of the rooms and of the packs at rest are where to look. The title is there some 40 ms later.
 
-**What six critics found** in the first wave: all ten that had to be mended before a release are, and 16 more. The sixteen still open are told in full, with where and how, in [`docs/hands/open-finds.md`](hands/open-finds.md).
+**What six critics found** in the first wave: all ten that had to be mended before a release are, and 17 more. The fifteen still open are told in full, with where and how, in [`docs/hands/open-finds.md`](hands/open-finds.md).
 
 ### Next, in this order
 
-2. **A6g, the books of the arts.**
 3. **A9g, the hook and the ways over a chasm.**
 4. **B6, Emberhold.**
 5. **B4c, what is heavy.**
@@ -225,20 +224,13 @@ Newest last. Pull requests are of `michaelcrosato/my-3d2dge`.
   - Beasts. A slain beast can slip off a wall and the bloater's warning follows it on every screen. Its last burst has to finish even if the picture of the body goes away. Its warning comes back with it on returning from town, whether it was killed or had just begun to swell.
   - Arts. The Bash and Batter must reach their marks, the guard must give the next press back to the blade, and a shield must come to rest even in a narrow corridor. The three books still wait for their places.
   - Testing. A single group of playground cases had taken 44 minutes. Group the growing hands, moves and station suites by their measured time. Every file still runs and a new one gets a place automatically.
+- **A6g, the books of the arts** (#565). A book now teaches its use where the player finds it. A light leads to Ember Guard across the chasm in depth 3, with a javelin to send back. Batter lies where the Cinder King falls in depth 5. One coal for each reader gives the swing a target even after the room is clear. Shield Ride waits beyond a straight run of ice in depth 6, with a line of foes for the return trip.
+  A waystone route never needs an art. An unread book can turn up on a return visit further down, or beyond depth 15. The Skills panel gives directions without a purchase or a hover. A full set of skills stays in place. A guest sees which key got the new art on their own plate.
+  The placement table leaves depth 10 for the hook. The level print changes only where books and their rooms are placed, apart from the placer's empty rows. The third visit to depth 3 keeps all four sides in the ledge tests.
 
 ## Specs of what is not built yet
 
 As they would have been given to a builder. `maps/` is [`docs/hands/maps/`](hands/maps/); a prefix such as `TVN_` marks a part's private names.
-
-### A6g. The arts he finds: where they lie
-
-Built and on main: the guard with its parry and its bash, the shield ridden, the batter, each with two runes and a body for all three heroes, and a Bulwark's shield that is anybody's. What is left is that somebody finds them. Until then `art: { waits: true }` keeps them out of the panel: it goes with the placing.
-Read first: `28a-arts.js` whole (what an art is, the tome, `ART_learn`, the sign over its slot), `48-rooms.js` and `48c-room-book.js` (how a tome gets into a depth, how a room stands off the way), DESIGN.md "Hands: rooms and arts".
-
-- **One table, `ART_LIES`,** that a room by hand can ask: the guard in depth 3 (archers over the chasm: the first bolt goes back to one), batter from the Cinder King's first fall (5: it lies in the light where he fell), the shield ridden in depth 6 (ice), and a place for the hook (10: what the Brood Mother hung by).
-- A tome on its stand in its light, in a room off the way that shows it, with somebody guarding it; past 15 and on later visits whatever he has not read is somewhere now and then. Whoever has read it finds something worth his while instead (`ART_lies`). The panel says where one that is not known is said to lie, and it must be true.
-- Codex's and Dan's six slots are full: it waits in the panel. Not in rounds, versus or races; the plain autopilot never learns them, a show's may use one it is given.
-- A page for them in DESIGN.md; the levels' print written anew; a suite that finds each of them where the panel says, with each hero; a suite of its own for the taken shield (it has films and none).
 
 ### A9g. The hook, a wall to run along, bars over the void
 
