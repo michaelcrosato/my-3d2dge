@@ -114,7 +114,7 @@ function HK_marks(h, a = h.aim, rune = (h.skills.hook || {}).rune) {
     for (const m of ED.foes) see(m, HK_weight(m), m.r || 6);
     if (ED.mode !== 'town') for (const t of L0.things) see(t, HK_loose(t), t.r || 5);
     for (const m of ED.corpses) if (m.lies && m.lies.parts) for (const p of m.lies.parts) if (p.kind === 'skull' && !p.gone && p.z < 12) see(p, 'skull' /* not words */, 4, { bones: m });
-    for (const p of L0.HK_rings || []) if (!p.dead && HK_far(h, p) > 25) see(p, 'ring' /* not words */, 10);
+    for (const p of L0.HK_rings || []) if (!p.dead && HK_far(h, p) > (p.book ? 12 : 25)) see(p, 'ring' /* not words */, 10);
   }
   const options = marks.sort((p, q) => p.score - q.score);
   for (const q of options) {
@@ -171,7 +171,11 @@ function HK_lesson(L0, book) {
   const g = book.facing, b = { x: book.x + 16 * Math.cos(g), y: book.y + 16 * Math.sin(g) };
   for (const d of [104, 88, 72, 56, 40]) for (const da of [0, Math.PI, .48, -.48, 2.7, -2.7, Math.PI / 2, -Math.PI / 2]) {
     const p = { x: b.x + Math.cos(da) * d, y: b.y + Math.sin(da) * d, z: 30, book };
-    if (!HK_clearExit(L0, b, p) || HK_far(book, p) < 35 || !EXE_open(L0, p.x, p.y, 7) || !HK_width(b, p, 6) || L0.things.some(t => !t.dead && t.solid && HK_far(t, p) < 23)) continue;
+    // Leave room for somebody reading on the other side of the book, even at the shortest reach in Settings.
+    const span = HK_far(book, p), room = TUNE.hookReach - 16;
+    if (span < 35) continue;
+    if (span > room) { p.x = lerp(book.x, p.x, room / span); p.y = lerp(book.y, p.y, room / span); }
+    if (!HK_clearExit(L0, b, p) || !EXE_open(L0, p.x, p.y, 7) || !HK_width(b, p, 6) || L0.things.some(t => !t.dead && t.solid && HK_far(t, p) < 23)) continue;
     (L0.HK_rings || (L0.HK_rings = [])).push(p); return p;
   }
 }

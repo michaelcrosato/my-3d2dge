@@ -39,6 +39,20 @@ for (const [id, visit, n] of [['wanderer', 1, 1], ['codex', 2, 1], ['dan', 1, 1]
   check(mark?.p === ring && high > 20 && Math.hypot(h.x - ring.x, h.y - ring.y) < 6 && !h.ART_new && !h.act && X.botWalkable(L, h.x, h.y),
     'the first press from the page carries the reader to the ring and clears the bouncing key', [mark?.kind, high, h.x, h.y, ring.x, ring.y, h.act?.name]);
 }
+// At the shortest legal reach the practice ring still works from either side of the page.
+for (const id of ['wanderer', 'codex', 'dan']) {
+  const G = await hall(id), { h, X, L } = G;
+  X.TUNE.hookReach = 48; await strike(G); await G.until(() => !!tome(G), 1200);
+  const t = tome(G), ring = L.HK_rings?.find(q => q.book === t);
+  if (!ring) { check(false, id + ' finds a ring on a short thread'); continue; }
+  G.ED.foes.length = 0; const seen = [];
+  for (const a of [t.facing, t.facing + Math.PI]) {
+    G.put(h, t.x + 15 * Math.cos(a), t.y + 15 * Math.sin(a), a + Math.PI);
+    h.bot.input.aimAt = [ring.x, ring.y]; await G.step(6);
+    seen.push(G.page.window.__edHook.marks(h)[0]?.p === ring);
+  }
+  check(seen.every(Boolean), id + ' can aim at the first ring from either side with reach at its minimum', seen);
+}
 {
   const G = await hall('wanderer'); G.page.window.__edArts.learn(G.h, 'hook');
   check(!await strike(G), 'where everybody knows it, only the Mother’s own reward');
