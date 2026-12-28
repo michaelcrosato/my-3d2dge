@@ -508,7 +508,7 @@ Before a hero learns an art, its page gives directions in gold above the descrip
 | 3 | Ember Guard | A narrow neck of stone runs out over the chasm. One Bonethrower guards the stand. A second watches from across the gap. Reading draws a real shot from that bank, with time to raise the shield and send it back. If the sentry fell on the way in, another rises in its place. |
 | 5 | Batter | Light gathers where the Cinder King falls. As his chest lands, the book appears on clear ground out of reach of the vents. One live coal waits on the page for each reader. Strike it with Batter and it flies and bursts like the ember of Fungo. No new foe comes after the victory. |
 | 6 | Shield Ride | Follow the ice to a Bulwark. When the first hero reads, a rank rises out of the ice on the way back. A straight run of at least seven tiles leaves room to ride through them. `iceRanks` in Physics & world → Arts you find sets their number. At zero the path stays clear. |
-| 10 | Silk Hook | The Brood Mother hung by this thread. Light gathers where she falls. Look for a brass ring hanging by a thread within casting distance of the open book. The first pull takes the reader to it. |
+| 10 | Silk Hook | The Brood Mother hung by this thread. Light gathers where she falls. Look for a brass ring hanging by a thread within casting distance of the open book. The first pull takes the reader to it, even with reach at its shortest in Settings. |
 
 A few flecks of gold lead from the turn to a book on the rock or the ice. They go out for a view once everybody in it knows the art.
 The placers prefer an east–west approach so the same lesson reads from the side. Turning the camera never changes the place. The ice can end in a chamber cut into rock or an open alcove. The full run is checked before the floor changes.
@@ -548,7 +548,7 @@ The wall can appear in depths 3 and 13 and mixes with a chasm. A mix with no ope
 Run along the wall’s line into its bright steps or tap use at the edge. A foe in reach takes a blow as you pass, another can take the kick as you leave the wall. By the bars, tap use to swing over, all the way around the last.
 Hold and release for a plunge onto the far bank. It is the same plunge as from a rope, with the same test of the landing. The ordinary autopilot needs none of these routes. The show can take them, and the Skills reel shows the two runes and the full turn.
 
-Physics & world → Ways over the void holds the reach, blow, duration of the Leash and wall kick. `node tools/ed-hands-test.mjs hook-book hook hook-hands hook-wire hook-show ways` plays the lessons and crossings, including the co-op rescue.
+Physics & world → Ways over the void holds the reach, blow, duration of the Leash and wall kick. `node tools/ed-hands-test.mjs hook-book hook hook-aim hook-gate hook-hands hook-wire hook-show ways` plays the lessons and crossings, including the co-op rescue.
 `node tools/move-film.mjs hook` and `node tools/move-film.mjs over-void` show the three heroes. Add `--measure` to see how far the hands are from the iron.
 
 ### Hands: rooms and gates
