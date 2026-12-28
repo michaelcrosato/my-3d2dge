@@ -188,7 +188,7 @@ function WYS_go(h, v) {
       }
       this.z = h.z; this.face = s.facing === undefined ? v.a : s.facing;
       s.x = h.x; s.y = h.y; s.z = h.z; this.rig = s;
-      if (this.plunge && this.dives() && WYS_plunge(h, v)) return true;
+      if (this.plunge && this.dives() && WYS_plunge(h, v)) { if (h.act) h.act.WYS_plunge = true; return true; }
       if (go) return true;
       this.done = true; h.x = to.x; h.y = to.y; h.z = this.z = 0; HK_bank(h, from, to);
       HK_land(h, .85); h.rig.kick(-4); handsEvent('landed', { h, k: .72 }); return false;
@@ -219,6 +219,64 @@ BUS.on('step', ({ dt }) => {
     if (!go) h.WYS_run = null;
   }
 }, 'global');
+/* ---------- the picture ---------- */
+/** The whole figure on screen about the point it is drawn at. At the top of the wheel even the feet, hocks and tail can be above the head. */
+function WYS_box(r, C, x = 0, y = 0, b = { l: Infinity, r: -Infinity, t: Infinity, b: -Infinity }) {
+  for (const j of ['head', 'crest', 'hipC', 'shC', 'handL', 'handR', 'elbowL', 'elbowR', 'footL', 'footR', 'kneeL', 'kneeR', 'hockL', 'hockR', 'tipL', 'tipR', 'tail5']) if (r.J[j]) {
+    const [u, v] = C.p(...r.worldOffset(r.J[j]));
+    b.l = Math.min(b.l, u + x); b.r = Math.max(b.r, u + x); b.t = Math.min(b.t, v + y); b.b = Math.max(b.b, v + y);
+  }
+  return b;
+}
+/** The engine takes the outline in a 256 square, the feet at (128, 200). At close zoom a turn over the grip, even a claw cast out, reaches beyond it.
+ *  Shift the anchor just enough to fit the body (both bodies on a giant), undo the shift inside its picture in whole pixels and keep the original depth. */
+function WYS_actor(r, u, z, draw, o) {
+  const a = u.act, v = r.view;
+  if (!a || v.zoom < 1.5 || !u.rig.J || !u.rig.worldOffset || MOV.off) return r.actor(u.x, u.y, z, draw, o);
+  const pair = a.pair, h = pair && pair.his && pair.kind === 'ride' && (pair.hooked || pair.m.kind === 'brute') && pair.h;
+  if (!h && !a.WYS_plunge && !a.WYS_land && !['WYS_bars', 'WYS_wall', 'HK_cast', 'HK_saved'].includes(a.name)) return r.actor(u.x, u.y, z, draw, o);   // (not words: names of actions)
+  const C = E.charView(v), b = WYS_box(u.rig, C);
+  if (h && h !== u && !HLD_apart(pair, v) && h.rig.J && h.rig.worldOffset) {
+    const [x, y] = C.p(h.x - u.x, h.y - u.y, h.z - (u.z || 0)); WYS_box(h.rig, C, x, y, b);
+  }
+  const dx = Math.round(Math.max(b.r - 108, Math.min(0, b.l + 108))), dy = Math.round(a.name === 'WYS_bars' ? (b.t + b.b) * .5 + 70 : Math.max(b.b - 46, Math.min(0, b.t + (h && h.character === 'codex' ? 145 : 166))));
+  if (!dx && !dy) return r.actor(u.x, u.y, z, draw, o);
+  const w = dx / (v.ax * v.ax + v.ay * v.ay), x = u.x + w * v.ax, y = u.y + w * v.ay, up = z + dy / v.bz;
+  o.bias = (o.bias || 0) + v.order(u.x, u.y, z) - v.order(x, y, up);
+  return r.actor(x, y, up, (g, ox, oy) => draw(g, ox - dx, oy - dy), o);
+}
+/** Lend a solo camera a quicker follow for this step alone. A split has a separate lag in each view, set in SPL_cams. */
+let WYS_lag = null;
+function WYS_restore() { if (WYS_lag !== null) { game.cam.smooth = WYS_lag; WYS_lag = null; } }
+game.hook('input', WYS_restore); game.hook('enter', WYS_restore);
+/** At close quarters the top of the arc can be a pair of boots or the end of Dan's tail. Make room as he leaves the second bar, before the full turn.
+ *  Measure heights at the scale of a figure, never the ground's. Give a rider the same room while gathering himself for the leap from the line. */
+function WYS_look(h, at) {
+  const a = h.act; if (!a || MOV.off || ED.round || (PTY.frame.length && !SPL.on) || a.BRD_cam) return at;
+  const bars = a.name === 'WYS_bars', rider = a.pair && a.pair.hooked, cast = a.name === 'HK_cast' && a.marks && a.marks[0], line = cast && ['heavy', 'ring', 'lip'].includes(cast.kind);
+  if (!bars && !rider && !line && !a.WYS_plunge && !a.WYS_land && a.name !== 'WYS_wall') return at;
+  const v = game.view, C = E.charView(v), V = SPL.on ? game.viewports[SPL_viewOf(h)] : null, k = -C.bz, half = (V ? V.h : game.H) / (2 * k);
+  const tight = clamp((95 - (V ? V.w : game.W) / (2 * v.scale)) / 45, 0, 1), short = clamp((68 - half) / 26, 0, 1);
+  const turn = bars && (a.beat === 'fly2' || (a.beat === 'bar3' && a.rig.wayBar < Math.PI * 1.25)), to = line ? (cast.to || cast.p) : bars ? a.to : null;
+  const ahead = to ? clamp(-v.p(to.x - h.x, to.y - h.y, 0)[1] * .42 / k, 0, 30) : 0;
+  const high = bars ? WYS.high + (turn ? 47 : 36 + Math.min(ahead, 8)) : rider ? 82 : a.WYS_plunge ? 66 : line ? (cast.kind === 'ring' ? 73 : 67) + ahead : 50;
+  const need = Math.max(0, high - half), close = clamp(need / 12, 0, 1), come = line ? E.ease.inOut(clamp(a.t / HK.wind, 0, 1)) : bars ? E.ease.outQuad(clamp(a.t / (half < 36 ? .023 : .045), 0, 1)) : 1;
+  const lag = Math.min(game.cam.smooth, lerp(.2, .045, Math.max(tight, short)));
+  if (V) a.WYS_smooth = lag; else if (lag < game.cam.smooth) { WYS_lag = game.cam.smooth; game.cam.smooth = lag; }
+  if (tight && (bars || rider || a.WYS_land)) { at[0] = lerp(at[0], h.x, tight); at[1] = lerp(at[1], h.y, tight); }
+  if (need > 0) {
+    const up = v.p(at[0] - h.x, at[1] - h.y, at[2])[1]; let want = Math.max(need, -up / k);
+    // A very short picture must leave the floor behind as the body turns. Keep both edges of the figure in the frame, even when the root is at his wrists.
+    if (half < 60 && h.rig.J && h.rig.worldOffset) {
+      const z = MOV_drawZ(h, v) * v.bz / C.bz, b = WYS_box(h.rig, C), top = z - b.t / k + 9, bottom = z - b.b / k;
+      const rise = bars && a.beat === 'leap' ? Math.max(0, 24 - h.z) : 0;
+      if (rider) want = Math.min(want, z + 22);   // (he runs round the bent back before going up)
+      want = clamp(want, top - half, Math.max(top - half, bottom + half - (h.character === 'wanderer' && bars ? 19 : 15) + rise));
+    }
+    at[2] += (up + k * want) * close * come / -v.bz;
+  }
+  return at;
+}
 /** A staged approach on either side, the last swing played to the ground. */
 function WYS_stage(h, L0, kind, which = 0) {
   const q = (L0.WYS || []).find(q => q.kind === kind);

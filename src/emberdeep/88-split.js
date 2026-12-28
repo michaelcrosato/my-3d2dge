@@ -69,7 +69,7 @@ function SPL_cams(snap) {
   for (const v of game.viewports) {
     const h = SPL_heroAt(v.i), [l, t, r, b] = SPL_inset(v), g = (l || t || r || b) && game.view.inv ? game.view.toGround((r - l) / 2, (b - t) / 2) : [0, 0], at = lookFor(h);
     v.focus(at[0] + g[0], at[1] + g[1], at[2]);
-    v.cam.smooth = h.act && h.act.BRD_cam ? h.act.BRD_cam.smooth : game.cam.smooth; if (snap || game.cam.snap || SPL.who[v.i] !== h) v.cam.snap = true; SPL.who[v.i] = h;
+    v.cam.smooth = h.act && h.act.BRD_cam ? h.act.BRD_cam.smooth : (h.act && h.act.WYS_smooth) || game.cam.smooth; if (snap || game.cam.snap || SPL.who[v.i] !== h) v.cam.snap = true; SPL.who[v.i] = h;
   }
 }
 /** the end of the world's step (worldStep) */

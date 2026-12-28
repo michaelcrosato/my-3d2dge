@@ -548,7 +548,10 @@ The wall can appear in depths 3 and 13 and mixes with a chasm. A mix with no ope
 Run along the wall’s line into its bright steps or tap use at the edge. A foe in reach takes a blow as you pass, another can take the kick as you leave the wall. By the bars, tap use to swing over, all the way around the last.
 Hold and release for a plunge onto the far bank. It is the same plunge as from a rope, with the same test of the landing. The ordinary autopilot needs none of these routes. The show can take them, and the Skills reel shows the two runes and the full turn.
 
-Physics & world → Ways over the void holds the reach, blow, duration of the Leash and wall kick. `node tools/ed-hands-test.mjs hook-book hook hook-aim hook-gate hook-hands hook-wire hook-show ways` plays the lessons and crossings, including the co-op rescue.
+The upper end of a turn over a bar can be a boot, a tail or the folio. `WYS_look` makes room for it before the third grip and restores the usual follow. Each split has its own camera. At close zoom `WYS_actor` centres the drawing surface on the extended figure without moving its world position.
+A Brute and rider use one drawing while they touch. As the rider comes in or springs clear, two drawings keep the outstretched limbs inside the canvas. `ways-view` checks the whole arc in short views and after interruptions.
+
+Physics & world → Ways over the void holds the reach, blow, duration of the Leash and wall kick. `node tools/ed-hands-test.mjs hook-book hook hook-aim hook-gate hook-hands hook-wire hook-show ways ways-view` plays the lessons and crossings, including the co-op rescue.
 `node tools/move-film.mjs hook` and `node tools/move-film.mjs over-void` show the three heroes. Add `--measure` to see how far the hands are from the iron.
 
 ### Hands: rooms and gates

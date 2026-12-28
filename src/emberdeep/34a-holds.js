@@ -215,6 +215,7 @@ const HLD_climbs = (h, m) => HLD_free(h) && !(h.dodgeT > 0) && HLD_open(m);
 /** hero h leaps up onto foe m's shoulders: his action and its act 'ridden', for as long as he is up. The pair, or false. sprung: so many seconds of his crouch have gone by already */
 function HLD_ride(h, m, sprung = 0) {
   const S = HLD_mount(m); if (!S || !HLD_climbs(h, m)) return false; MOV.applied = true; const p = Object.assign(HLD_pair('ride' /* not words */, S, h, m), { seat: typeof S.seat === 'function' ? () => S.seat(m) : S.seat, way: m.facing, v: 0, gait: 0, next: S.first, swings: 0, slung: 0, fist: null, hits: new Map(), off: null, lands: null, bolt: 0, brink: 0, heard: m.HLD_n, hurt: h.NET_hn, far: THR_far(h) }); m.reelT = 0;
+  if (h.act && h.act.name === 'HK_cast') p.hooked = true;   // (the camera follows the leap up from the line, 48f-ways.js)
   const had = HLD_binds(p, { name: 'HLD_rides' /* not words */, tall: !!m.rig, leash(dx, dy) { if (p.its) { m.x += dx; m.y += dy; } }, takes: (hit, amt) => HLD_struck(p, hit, amt), says: () => (p.its && p.E0.phase === 'on' /* not words */ ? [NET.idOf(m), netR1(m.x), netR1(m.y), netR2(p.way), Math.round(p.v), netR2(p.E0.grip)] : null),
     use: () => (p.off ? null : ['{key:interact} ' + TX('holds.prompt.leap'), TX('holds.verb.leap'), () => HLD_used(p)]) }, 'ridden' /* not words */, HLD_ridden);
   p.E0 = HLD_sized(p, () => new E.Ride(h, m, { map: ED.L && ED.L.map, rig: HLD_body(h), onto: S.onto, seat: p.seat, every: 0, gain: 0, stab: 0, stabTime: S.stabTime, wear: p.far ? 0 : S.notch / (.2759 * S.k * TUNE.rideGrip) })); if (!had) { HLD_ends(p, 'gone' /* not words */); return false; }   // (.2759: what the engine's lurch wears at 1, over all of it)
@@ -307,7 +308,7 @@ function HLD_down(p) {
   const { h, m } = p, s = p.act.rig, lie = s && s.down > 0 ? s.lie || 'back' : null, q = p.lands; p.his = false; h.z = 0; m.HLD_rest = game.time + p.S.rests;
   if (h.act === p.act && h.alive) {
     if (p.off === 'thrown' /* not words */) { h.hitA = h.facing; heroKnocked(h, .4, lie); sfxBody(h, { hard: .8 }); shake(2); P.dust(h.x, h.y, 0, 9, { speed: 50 }); }
-    else { handsEvent('landed', { h, k: .5 }); P.dust(h.x, h.y, 0, 7, { speed: 44 }); if (!(q && q.roll && MOV_roll(h, q.dir))) endAction(h); }
+    else { handsEvent('landed', { h, k: .5 }); P.dust(h.x, h.y, 0, 7, { speed: 44 }); if (!(q && q.roll && MOV_roll(h, q.dir))) endAction(h); else if (p.hooked) h.act.WYS_land = true; }
   } HLD_through(p);
 }
 /** one of the two has done with it: with nobody left in it the pair is over */
@@ -468,19 +469,23 @@ function HLD_botRides(p, dt) {
 function HLD_whom(m) {
   const a = m.act; if (!a || !m.alive || !a.spec.both) return undefined; const p = a.pair, h = p ? (p.his && p.its === a && !p.over ? p.h : null) : a.net ? a.by : null; return h && !h.dead && h.rig ? h : undefined;
 }
+/** Before he has hold of the Brute at all, and once he has let go, the pair can span more than a whole actor canvas at close zoom. Draw each at its own place until the grip joins them. */
+function HLD_apart(p, v) {
+  return !!(v && v.zoom >= 1.5 && !MOV.off && p && p.kind === 'ride' && p.m.kind === 'brute' && p.E0 && p.E0.phase !== 'on' && !HLD_clings(p));
+}
 /** foe m and that hero as one picture: each limb of either before or behind the other's by where it is, a dark line between them. False: there is nobody, or it has no person's body (m.rig), and it is drawn alone: a beast of many parts paints them each at its own place among whoever
  *  stands about, and so does it with him: he is drawn by himself, in his place on its back or in its mouth.
  *  (From A12e on the engine joins two Humanoids that have hold of each other by itself, its section 36, but without what they wear, drawExtra: a Brute's collar and stitches. This draws them once there too, dress and all.
  *  To leave a pair to the engine: false here, and in HLD_joined, where h.rig is a Humanoid) */
 function HLD_one(m, g, ox, oy, view) {
-  const h = m.act && m.rig ? HLD_whom(m) : undefined; if (!h) return false; const part = (u, near, draw) => ({ x: u.x, y: u.y, z: u.z || 0, near, draw }), cv = E.charView(view), deep = j => (m.rig && m.rig.J && m.rig.J[j] ? cv.depth(...m.rig.worldOffset(m.rig.J[j])) : 0);
+  const h = m.act && m.rig ? HLD_whom(m) : undefined; if (!h || HLD_apart(m.act.pair, view)) return false; const part = (u, near, draw) => ({ x: u.x, y: u.y, z: u.z || 0, near, draw }), cv = E.charView(view), deep = j => (m.rig && m.rig.J && m.rig.J[j] ? cv.depth(...m.rig.worldOffset(m.rig.J[j])) : 0);
   const X = m.drawExtra, own = !X ? [] : X.length < 5 ? [part(m, deep('head') + 1, X)] : [part(m, deep('head') + 1, (c, x, y, v) => X(c, x, y, v, 'head')), part(m, Math.max(deep('handL'), deep('handR'), deep('elbowL'), deep('elbowR')) + 1, (c, x, y, v) => X(c, x, y, v, 'arms'))];   // (what it wears goes with the part of it that wears it)
   const W = m.rig.bosWorn; if (W) { if (W[0]) own.push(part(m, -99, W[0])); if (W[1]) own.push(part(m, deep('head') + 1, W[1])); }   // (a boss's dress, 36-bosses.js)
   E.drawTogether(g, ox, oy, view, [m.rig, ...own, h.rig instanceof E.Humanoid ? h.rig : part(h, 0, (c, x, y, v) => h.rig.draw(c, x, y, v)), h.drawExtra && part(h, 1, h.drawExtra)]); return true;
 }
 /** is hero h drawn with the foe who has him, or whom he rides (drawHero leaves him out then) */
 function HLD_joined(h, r) {
-  const p = h.act && h.act.pair, m = p ? p.m : ED.net === 'client' && h.net ? ED.foes.find(q => q.act && HLD_whom(q) === h) : null; if (!m || !m.rig || HLD_whom(m) !== h) return false; const s = m.scale || 1; return r.visible(m.x, m.y, m.z, 60 * s, 40 * s, 110 * s);
+  const p = h.act && h.act.pair, m = p ? p.m : ED.net === 'client' && h.net ? ED.foes.find(q => q.act && HLD_whom(q) === h) : null; if (!m || !m.rig || HLD_whom(m) !== h || HLD_apart(p, r.view)) return false; const s = m.scale || 1; return r.visible(m.x, m.y, m.z, 60 * s, 40 * s, 110 * s);
 }
 /** the use button's cap as hero h's own player has it: '' where he has none to look for (by touch the Use button has the word; an autopilot needs none, and another device shows its own). any: where any button will do (in its arms) a pad shows
  *  the attack's: its use button is the click of the very stick that the arrows want thrown from side to side, and the hardest of all to press five times in a second */
