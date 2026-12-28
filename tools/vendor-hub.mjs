@@ -1,6 +1,6 @@
 // Vendors 52in1's own files into vendor/hub/ (git show c90d6af:docs/HANDOFF-52IN1.md, call 4; D147): the session client a game pastes
 // unmodified as its first script (session.js: the AI Hub Session Protocol), the harness that tests a game in each online
-// mode (harness.html, with the bridge and the round it loads), the catalogue's checker (catalogue-check.mjs) and their
+// mode (harness.html, with the bridge, the round and the motion checks it loads), the catalogue's checker (catalogue-check.mjs) and their
 // licence (MIT). The one code in a game that this repository did not write, and the tools that judge a game as the hub
 // will: pinned by sha256 here, so a page carries the client byte for byte (the hub swaps an unmodified copy for each new
 // version) and a check runs offline. Upgrading is a deliberate change: run with --update, read what changed in 52in1's
@@ -17,14 +17,15 @@ import { createHash } from 'node:crypto';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 /** where the files come from, the day they were last read there, the client's version, and each file's pin */
 export const HUB = {
-  dir: 'vendor/hub', source: 'https://52in1.com/lib/hub/', fetched: '2026-12-23', client: '1.4.0', license: 'MIT',
-  note: 'AI Hub Session Protocol v1 (client 1.4.0), AI Hub Catalogue v1 and its checker, as 52in1 published them. session.js is pasted unmodified as the first script of a page that plays sessions (hub:session 1); harness.html loads bridge.js and round.js beside it; catalogue-check.mjs runs with node (no dependencies).',
+  dir: 'vendor/hub', source: 'https://52in1.com/lib/hub/', fetched: '2026-12-27', client: '1.5.0', license: 'MIT',
+  note: 'AI Hub Session Protocol v1 (client 1.5.0), AI Hub Catalogue v1 and its checker, as 52in1 published them. session.js is pasted unmodified as the first script of a page that plays sessions (hub:session 1); harness.html loads bridge.js and round.js beside it; catalogue-check.mjs runs with node (no dependencies).',
   PINS: {
-    'session.js': '6ab6be43898e2db069bc21a94757d77d9c3f2a0cb76f01186490d3bd88d8717a',
-    'harness.html': 'cf5206a9808521e24b252bb8232949827c4e9945fec3c53d079316c3e5cdb1cc',
-    'bridge.js': '2e8353fa04b94c7b06075c4a18ab92936080aec918b2c53d8851cd8a9318e55b',
-    'round.js': '65f1027ec7c37078ecf3ff79add1e5a4fc18905aae156b5dffc6f3ef01da1eba',
-    'catalogue-check.mjs': '22a889aa0f2ff7441169e30df076f0b1020b97eeb7a046da69477bb92744a611',
+    'session.js': 'bccd29d5da330efbbb82d8c2bd19662ad21a55404bef524e7072285077e3022f',
+    'harness.html': 'f51955044ee9ec3a012fba863ce027fa436974c353f6a5a23be7a738c5fbfe95',
+    'bridge.js': 'c6dd12fad2df37baab39c9cda234560cb80382a8edb8d8299e8ea7706b390c35',
+    'round.js': '8670adebe700d0ab7b4a515ac2130c67bc51c3028777e689990496305fc9678a',
+    'smooth.js': '3c9f100e0968c2611c28cde54790d5353b04c1e7dede0437fe13f51738a570d3',
+    'catalogue-check.mjs': '603caf8087301b66c6b3297553822c1e40c99e3daeabca85def5d67ce0e8fcb0',
     LICENSE: '8cef5e5cd1e7e5310ae7ed27b245d5abc3f8e8e4bc05e1731dcfa710d58d2d53'
   }
 };

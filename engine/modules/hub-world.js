@@ -9,9 +9,10 @@ player's input, predict him, and draw the rest a little behind. Inert outside a 
   state: b => W.state(b) }). With no game, call W.tick(dt) each step, after S.tick().
 - kinds: { name: {...} }, the same on every copy. list() -> the game's own live array; id(o): an id of the game's own (a
   player's things: his), else numbered; skip(o): scenery, never counted.
-  The host's: pack(o) -> its record, a flat JSON array or object (no key i), sent when it changes, twice more, then each
-  refresh (1); born(o) -> what makes it (null: not sent); why(o): its death's data; prio(o) (1): its weight when a frame
-  is full; first: true: before all others.
+  The host's: pack(o) -> its record, a flat JSON array or object (no key i), small enough to fit in one packet with its
+  id, kind and the frame's header. Sent when it changes, twice more, then each refresh (1); born(o) -> what makes it
+  (null: not sent); why(o): its death's data; prio(o) (1): its weight when a frame is full; first: true: before the
+  others, save one record past stale (.25 s), the longest waiting.
   A client's: make(id, data) -> o; apply(o, rec, dt, rate): the record as it was at W.now (lerp, angles: its fields that
   move; area: one never slid across; rate(k): k's change a second); gone(o, why); held(o): in the player's own hand, its
   records wait (1 s at most); local(o): keep it, though the world has none.
@@ -141,8 +142,9 @@ class NetInput {
 /** one world for every player of a 52in1 shared-world round (the manual above; E.HubWorld.join makes it) */
 class HubWorld {
   /** the page's world on S, an E.Hub session: E.HubWorld.join(S, { game, kinds, input, avatar, places, frame, most, tail,
-   *  stale, delay }); frame (1,150): the characters a world frame fills, most (2,300) what it may reach for records that
-   *  waited longer than stale (.25 s); tail (2): how many more frames carry a record after its last change; delay (.1 s):
+   *  stale, delay }); frame (1,150): the bytes a world frame fills, most (2,300) what it may reach for records that
+   *  waited longer than stale (.25 s), both capped by the room in one packet (b.bytes); tail (2): how many more
+   *  frames carry a record after its last change; delay (.1 s):
    *  how far a client draws behind the host's lag. input.steady: true: each frame of
    *  a player's is read as long after it was sent as nearly every one of his takes to come, so he moves there as he did
    *  on his own copy; avatar.loose(o): true while an action (a leap, a roll) has him: where he is then says when it
@@ -179,7 +181,7 @@ class HubWorld {
     this.stats = { frames: 0, records: 0, births: 0, deaths: 0, events: 0, messages: 0, acks: 0, error: 0, corrections: 0, snaps: 0, wait: 0, bad: 0, faults: 0 };
     this.ref = this.ref.bind(this);   // (handed to plain)
     const A = this.o.avatar, I = this.o.input;
-    this._kinds = Object.keys(this.o.kinds).map(name => { const k = this.o.kinds[name], lerp = k.lerp || [], angles = k.angles || []; return { name, o: k, lerp, angles, keys: lerp.concat(angles.filter(a => !lerp.includes(a))), first: !!k.first || !!(A && A.kind === name), next: 1, ids: new Map(), things: new Map(), tracks: new Map() }; });
+    this._kinds = Object.keys(this.o.kinds).map(name => { const k = this.o.kinds[name], lerp = k.lerp || [], angles = k.angles || []; return { name, tag: E.Hub.bytes(text(name)) + 3, o: k, lerp, angles, keys: lerp.concat(angles.filter(a => !lerp.includes(a))), first: !!k.first || !!(A && A.kind === name), next: 1, ids: new Map(), things: new Map(), tracks: new Map() }; });
     if (I && I.actions.length > ACTS) E.warn('hub-world-actions', 'E.HubWorld: input.actions takes ' + ACTS + ' at most; the rest are left out');
     this._acts = I ? I.actions.slice(0, ACTS) : [];
     this._h = {}; this._hooked = this._hidden = this._driving = false; this._t = 0; this._ticked = -Infinity; this._inputs = new Map(); this._inbox = [];
@@ -232,7 +234,7 @@ class HubWorld {
     } else {
       const tr = S.track(S.host);
       if (tr && tr.frames.length && finite(now)) {
-        const want = Math.max(0, tr.lag) + this.o.delay, e = Math.max(0, now - this._clock) * .1;
+        const want = Math.max(0, tr.viewLag) + this.o.delay, e = Math.max(0, now - this._clock) * .1;
         this._d = this._d === null || now < 0 ? want : clamp(want, this._d - e, this._d + e);   // (a tenth of time's pace, as E.Hub's Track.view; free before play)
         this._clock = now; this.now = Math.max(this.now, now - this._d);
       }
@@ -291,15 +293,25 @@ class HubWorld {
 
   /* ---- the host ---- */
   /** the host's world frame (E.Hub.join's world): { w, k, r }, the records that changed, by priority within the bytes b
-   *  leaves; null on any other copy */
+   *  leaves; null when even the header has no room, or on any other copy */
   world(b = {}) {
     if (!this.host) return null;
-    const t = finite(b.t) ? b.t : this.S.now, max = finite(b.bytes) ? b.bytes : 16000, o = this.o, k = {}, r = {}, due = [];
-    this._frames++; this.stats.frames++;
+    const t = finite(b.t) ? b.t : this.S.now, max = finite(b.bytes) ? b.bytes : 16000, o = this.o, k = {}, r = Object.create(null), first = [], due = [];
     for (const [id, I] of this._inputs) if (id !== this.S.me && I.n !== null) k[id] = [I.n, Math.round((this._t - I.at) * 1000)];
-    const f = { w: this.epoch, k, r }; if (!this._open) return f;
-    let used = text(f).length;
-    const put = d => { (r[d.K.name] || (r[d.K.name] = [])).push(Array.isArray(d.rec) ? [d.T.id, ...d.rec] : Object.assign({}, d.rec, { i: d.T.id })); used += d.size; d.T.wait = 0; d.T.tail--; this.stats.records++; this.stats.wait = Math.max(this.stats.wait, t - d.T.due); d.T.due = null; d.T.sent = t; };
+    const f = { w: this.epoch, k, r };
+    let used = E.Hub.bytes(text(f)), comma = 0, oldest = null;
+    if (used > max) return null;
+    this._frames++; this.stats.frames++; if (!this._open) return f;
+    // An input ack beside an older place would make a client correct its own hero to the wrong step.
+    const miss = ({ K, T }) => { if (o.avatar && K.name === o.avatar.kind && own(k, T.id)) { delete k[T.id]; used = E.Hub.bytes(text(f)); } };
+    // Pay for "kind":[] once, on putting its first record, not on looking at each candidate before the sort.
+    const put = (d, limit) => {
+      const { K, T, rec } = d, group = r[K.name], size = d.size + (group ? 1 : comma + K.tag);
+      if (used + size > limit) return false;
+      (group || (r[K.name] = [])).push(Array.isArray(rec) ? [T.id, ...rec] : Object.assign({}, rec, { i: T.id }));
+      used += size; comma = 1; T.wait = 0; T.tail--; T.order = ++this.stats.records; this.stats.wait = Math.max(this.stats.wait, t - T.due); T.due = null; T.sent = t;
+      return true;
+    };
     for (const K of this._kinds) {
       this._scan(K);
       if (!K.o.pack) continue;
@@ -309,15 +321,23 @@ class HubWorld {
         if (s !== T.text) { T.text = s; T.tail = o.tail + 1; }
         if (T.tail <= 0 && t - T.sent < (K.o.refresh || 1)) continue;
         if (T.due === null) T.due = t;
-        const d = { K, T, rec, size: s.length + text(T.id).length + 7 + (r[K.name] ? 0 : K.name.length + 6) };
-        if (K.first) { if (used + d.size <= max) put(d); } else { const p = K.o.prio ? this._call(K, 'prio', T.o) : 1; T.wait += finite(p) && p > 0 ? p : 0; due.push(d); }
+        // The id costs its own JSON and a comma unless [] or {}; an object also takes "i":.
+        const d = { K, T, rec, size: E.Hub.bytes(s) + T.idSize + (Array.isArray(rec) ? 0 : 4) + (s.length > 2 ? 1 : 0) };
+        if (used + K.tag + d.size > max) { miss(d); E.warn('hub-record-' + K.name, 'E.HubWorld: a ' + K.name + ' record cannot fit in a packet by itself: shorten its pack'); continue; }
+        if (t - T.due > o.stale && (!oldest || T.due < oldest.T.due)) oldest = d;
+        if (K.first) first.push(d); else { const p = K.o.prio ? this._call(K, 'prio', T.o) : 1; T.wait += finite(p) && p > 0 ? p : 0; due.push(d); }
       }
     }
+    // No bigger packet for a record forever too large to go behind all the players. Give the oldest one a turn.
+    // If even the players cannot all go together, send those who missed a frame first next time. Break a tie
+    // in the order they went last time, so the same seat is never the one always at the back.
+    if (oldest) put(oldest, max);
+    first.sort((a, b) => a.T.due - b.T.due || a.T.order - b.T.order);
+    for (const d of first) if (d !== oldest && !put(d, max)) miss(d);
     due.sort((x, y) => y.T.wait - x.T.wait);
-    const soft = Math.min(o.frame, max), hard = Math.min(Math.max(o.frame, o.most), max); let alone = true;
+    const soft = Math.min(o.frame, max), hard = Math.min(Math.max(o.frame, o.most), max); let alone = !oldest || oldest.K.first;
     for (const d of due) {
-      const n = used + d.size, stale = t - d.T.due > o.stale;
-      if (n <= soft || (stale && n <= hard) || (stale && alone && n <= max)) { put(d); alone = false; }   // (a record too big for any frame goes with the first of one, when it has waited)
+      if (d !== oldest && put(d, t - d.T.due > o.stale ? (alone ? max : hard) : soft)) alone = false;
     }
     return f;
   }
@@ -337,7 +357,7 @@ class HubWorld {
   }
   _enter(K, o, id, known) {
     if (id === undefined) id = K.next++;
-    const T = { id, o, text: null, tail: 0, sent: -Infinity, due: null, wait: 0, mute: false }; K.things.set(id, T); K.ids.set(o, id);
+    const T = { id, idSize: E.Hub.bytes(text(id)), o, text: null, tail: 0, sent: -Infinity, due: null, wait: 0, order: 0, mute: false }; K.things.set(id, T); K.ids.set(o, id);
     if (known) return id;
     const d = K.o.born ? this._call(K, 'born', o) : undefined;
     if (d === undefined || d === null) T.mute = !!K.o.born || !K.o.id;   // (a client could not make it: it is this copy's alone; one with an id of the game's own each copy has by itself)

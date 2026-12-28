@@ -15,8 +15,12 @@ const errors = () => R.cells.flatMap(c => R.errors(c)), quiet = () => { for (con
 /** the hero of player p put at (x, y) on the host's copy and his own at once, and time for the two to settle */
 const put = async (p, x, y) => { const X = all.find(q => q.HUB.me === p), h = H.ED.heroes.find(q => q.pid === p); for (const q of [h, X.ED.heroes[0]]) { q.x = x; q.y = y; q.vx = q.vy = 0; } await run(.8); };
 /** the uses the sample part put there, five (beside them stand the depth's own: a chest's, a fire's, a chain's) */
-const its = X => X.ED.L.HND.uses.filter(u => !u.thing || /^SMP_/.test(u.thing.kind));
+const its = X => X.ED.L.HND.uses.filter(u => u.thing ? /^SMP_/.test(u.thing.kind) : u.id !== 'HK_save');
 await run(1.5); quiet();
+// The spring stands alone. A rescue travels with a player. Count the two sorts separately, even on copies that put their own player first.
+const rescues = X => X.ED.L.HND.uses.filter(u => u.id === 'HK_save');
+check(all.every(X => rescues(X).length === 3 && X.ED.heroes.every(h => rescues(X).some(u => u.of === h))),
+  'each copy also assigns exactly one rescue to each of the three players', all.map(X => rescues(X).map(u => u.of?.pid)));
 check(new Set(all.map(X => X.net.X.place.print)).size === 1 && all.every(X => its(X).length === 5), 'every copy built the same place, with what the part puts into it', all.map(X => [X.net.X.place.print, X.ED.L.HND && its(X).length]));
 
 // ---------- a tap ----------

@@ -1,0 +1,38 @@
+{
+  "lines": {
+    "art.lies.hook": "The Brood Mother hung by this thread. Look in the light where she fell, in the tenth depth.",
+    "skill.hook.name": "Silk Hook",
+    "skill.hook.desc": "Pull a foe to your feet for {dmg} weapon damage. Hold to swing it around you, release to throw. Strip a shield, catch a loose pot or keg, fly to a giant, ring or ledge. Pull a friend to safety.",
+    "skill.hook.rune.twine.name": "Twin Barbs",
+    "skill.hook.rune.twine.desc": "Catch two light foes in the same cast. They collide on the way in.",
+    "skill.hook.rune.twine.desc_short": "Two light foes collide.",
+    "skill.hook.rune.tether.name": "Leash",
+    "skill.hook.rune.tether.desc": "A foe you pull in stays on the line and follows you for {time} seconds. A wall breaks the thread.",
+    "skill.hook.rune.tether.desc_short": "Tow one foe for {time} seconds.",
+    "hook.throw.pot": "Throw the pot",
+    "hook.throw.skull": "Throw the skull",
+    "hook.throw.shard": "Throw the crystal",
+    "hook.rescue": "Pull {name} to safety",
+    "hook.verb": "Rescue",
+    "gallery.pose.silk_hook.name": "Silk Hook",
+    "gallery.pose.silk_hook.desc": "A cast of the thread and a pull with all your weight"
+  },
+  "notes": {
+    "art.lies.hook": "The Skills panel gives this clue before the player learns the art. The Brood Mother is the spider boss of depth 10.",
+    "skill.hook.name": "An art found in a book, a grappling hook on spider silk.",
+    "skill.hook.desc": "Description of the skill in the panel. {dmg} is a percentage of weapon damage.",
+    "skill.hook.rune.twine.name": "Name of a rune. Two hooks fly from the same hand.",
+    "skill.hook.rune.twine.desc": "Description of the first rune.",
+    "skill.hook.rune.twine.desc_short": "Short form used with the skill description.",
+    "skill.hook.rune.tether.name": "Name of a rune. The hook keeps its hold even as the player moves.",
+    "skill.hook.rune.tether.desc": "Description of the second rune. {time} is the duration in seconds.",
+    "skill.hook.rune.tether.desc_short": "Short form used with the skill description. {time} is a number.",
+    "hook.throw.pot": "Use prompt once the hook brings a pot or urn into the hero’s hands.",
+    "hook.throw.skull": "Use prompt once the hook lifts a skull out of a fallen skeleton.",
+    "hook.throw.shard": "Use prompt for throwing the head of a broken crystal.",
+    "hook.rescue": "A cooperative use prompt. {name} is a fellow player hanging from a ledge.",
+    "hook.verb": "Short label on the touch button to pull a friend off a ledge.",
+    "gallery.pose.silk_hook.name": "Name of the cast in the Gallery.",
+    "gallery.pose.silk_hook.desc": "Short description of the cast in the Gallery."
+  }
+}

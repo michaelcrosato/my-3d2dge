@@ -442,8 +442,13 @@ function HOU_scene(L0, R, x, y, pack = null) {
   const K = HOU_which(R, L0.theme && L0.theme.id), t = addThing(L0, HOU_stray(x + 4, y + 11, R() * TAU, K, x, y)), S = L0.HOU = { stray: t }; addUse(L0, HOU_strayUse(t));
   addThing(L0, { kind: 'HOU_grave' /* not words */, x, y, r: 6, top: 13, solid: false, hittable: false, keep: true, K, draw(r) { HOU_grave(this, r); }, looks: { facing: .5 + Math.PI / 2, scale: .62, mats: { a: '#4a4038 noise' /* not words */ } } });
   if (!pack) { pack = []; const kinds = HOU_DEAD.filter(id => REG.archetypes[id]), id = ++spawnPack.n; for (let i = 0; i < 3; i++) { const a = i * TAU / 3 + R.range(-.2, .2), px0 = t.x + Math.cos(a) * 27, py0 = t.y + Math.sin(a) * 27, ok = L0.map.walkable(Math.floor(px0 / T16), Math.floor(py0 / T16)), m = spawnMonster(R.pick(kinds), ok ? px0 : t.x, ok ? py0 : t.y, { instant: true, rng: R }); if (!m) continue; m.pack = id; m.homeX = m.x; m.homeY = m.y; m.facing = a + Math.PI; pack.push(m); } }
-  // the five nearest go round it, as far from one another as they can be; any more stand behind them
-  const by = pack.slice().sort((a, b) => HOU_far(a, t) - HOU_far(b, t)), ring = (list, R0) => { const q = list.map(m => [Math.atan2(m.y - t.y, m.x - t.x), m]).sort((a, b) => a[0] - b[0]); q.forEach(([, m], i) => { t.foes.push(m); foeAct(m, { name: 'baits', dog: t, w: q[0][0] + i * TAU / q.length, R: R0, there: HOU_far(m, t) < 34, way: i & 1 ? 1 : -1, next: .4 + i * .9 }); }); }; ring(by.slice(0, 5), 27); if (by.length > 5) ring(by.slice(5), 47);
+  // The five nearest go round it, as far from one another as they can be; any more stand behind them. A client
+  // builds the same pack with stand-in acts from the first frame. Only the host may rouse the dog (98-net.js netActPut).
+  const by = pack.slice().sort((a, b) => HOU_far(a, t) - HOU_far(b, t)), ring = (list, R0) => {
+    const q = list.map(m => [Math.atan2(m.y - t.y, m.x - t.x), m]).sort((a, b) => a[0] - b[0]);
+    q.forEach(([, m], i) => { t.foes.push(m); foeAct(m, ED.net === 'client' ? { name: 'baits', net: true } : { name: 'baits', dog: t, w: q[0][0] + i * TAU / q.length, R: R0, there: HOU_far(m, t) < 34, way: i & 1 ? 1 : -1, next: .4 + i * .9 }); });
+  };
+  ring(by.slice(0, 5), 27); if (by.length > 5) ring(by.slice(5), 47);
   return S;
 }
 /** its master's: a heap of stones, his sword in it with his helm on the hilt, a rag of his cloak; and somebody has left two candles, so that the dog and whoever has it at bay are seen from afar in the dark, black against their light */
@@ -472,7 +477,7 @@ def('moves', 'pet', { when: s => s.act === 'pet' && HOU_low(s, 1), state: { act:
   dan: (x, t, s, rig) => { const f = s.toolF || 11, r = s.toolR || 0; return { z: 8.4, at: [f * .3 - 5, clamp(r * .5, -3, 3)], tilt: [1.02, 0], L: [2, 9, 6, -30, 60], R: [2, 9, 6, -30, 60], feet: [1, 6.5, 0], nod: .1, look: clamp(r / 7, -.9, .9), jaw: .08, tail: [3, 4.5 * Math.sin(rig.t * 13), 1] }; } });
 
 /* ---------- for another player's screen ---------- */
-netFile({ local: { thing: ['HOU_stray.jabT' /* not words */] }, makers: { HOU_tells: [() => HOU_tells, f => { HOU_tells = f; }] },
+netFile({ makers: { HOU_tells: [() => HOU_tells, f => { HOU_tells = f; }] },
   allies: { hound: { born: a => ({ x: netR1(a.x), y: netR1(a.y), f: netR2(a.facing), n: a.K.n, c: a.K.c }), make(d, h) { h.hound = { n: netNum(d.n, 1), c: netNum(d.c) }; const a = HOU_ally(h, { x: netNum(d.x), y: netNum(d.y), facing: netNum(d.f) }); BUS.emit('hound', { h, d: a }); return a; },
     read: a => [netR1(a.z || 0), HOU_IS.indexOf(a.mood), netR2(a.u), a.lx === undefined ? null : netR1(a.lx), a.ly === undefined ? null : netR1(a.ly)], put(a, v) { a.z = netNum(v[0]); HOU_mood(a, HOU_IS[v[1] | 0] || 'heel', netNum(v[2]), typeof v[3] === 'number' ? { x: v[3], y: netNum(v[4]) } : null); } } },
   things: { HOU_grave: { still: true }, HOU_stray: { lerp: true, read: t => [netR1(t.x), netR1(t.y), netR1(t.z || 0), netR2(t.facing), t.st, HOU_IS.indexOf(t.mood), netR2(t.u), t.lx === undefined ? null : netR1(t.lx), t.ly === undefined ? null : netR1(t.ly)],

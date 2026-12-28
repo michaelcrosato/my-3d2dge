@@ -16,7 +16,7 @@
  *     moment: { verb, secs, win, hero, stand, prep, botStep, card } (Part F: a 52in1 moment, below) })
  * The heroes' numbers are TUNING.md's ("Clips"). Part G appends its clips at the end, so the takes' numbers stay.
  * A MOMENT (52in1's round of moments; 98-hub.js plays it): verb (the protocol's: reach, defeat, destroy, survive, throw),
- * secs (3 to 60), win: 'waystone' (0.7 s on it), 'boss' (its fall), 'blasts:N' (N foes slain by kegs he set off),
+ * secs (3 to 15; the eleven older ones keep their times as short challenges), win: 'waystone' (0.7 s on it), 'boss' (its fall), 'blasts:N' (N foes slain by kegs he set off),
  * 'tosses:N' (N foes slain by the blasts of kegs he threw and of those they set off: 24-moves.js MOV.tossKills) or
  * 'survive' (standing at the end); its own hero, stand, prep and botStep in place of the clip's; card: true keeps the
  * depth's card its whole time from the 3-2-1 (its tip is how the moment is won), else it is gone by GO. Its id is its

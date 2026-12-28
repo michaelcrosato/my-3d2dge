@@ -38,6 +38,7 @@
 
 ## 52in1
 
-- **Who puts a build there:** agents after every merged playable change, or only you? Until you say, they ask first.
-- **The hand-in:** a package after a change to the games (`node tools/package.mjs --check` on a clean main), handed in by
+- **Hands milestones.** You asked for the current build on the wall and in the Lab at the pause after #566, after the lost delvers and at completion. These updates use the existing entry without a release or version bump.
+- **Outside this plan**, who puts a build there after a merged playable change? Until you say, agents ask first.
+- **The usual hand-in:** a package after a change to the games (`node tools/package.mjs --check` on a clean main), handed in by
   you (`git show c90d6af:docs/HANDOFF-52IN1.md`, Part M). `drive-emberdeep-foundry` stays on 52in1 until you remove it.

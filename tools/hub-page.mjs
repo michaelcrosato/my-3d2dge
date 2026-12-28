@@ -30,7 +30,7 @@ function clock() {
 /** a copy of the page: its window's clock kept at the round's (sync), its frames run by hand (frame) */
 async function copyOf(C, file, search, toBridge, o = {}) {
   let at = C.T; const c = { alive: true, hidden: false, sent: [] };   // (sent: each message to the others: [its time, its characters, whether it is reliable])
-  const parent = { postMessage: m => { const d = JSON.parse(JSON.stringify(m)); if (d.type === 'send') c.sent.push([C.T, JSON.stringify(d.data === undefined ? null : d.data).length, d.reliable !== false]); C.setTimeout(() => { if (c.alive) toBridge(d); }, 0); } };
+  const parent = { postMessage: m => { const d = JSON.parse(JSON.stringify(m)); if (d.type === 'send') c.sent.push([C.T, Buffer.byteLength(JSON.stringify(d.data === undefined ? null : d.data)), d.reliable !== false]); C.setTimeout(() => { if (c.alive) toBridge(d); }, 0); } };
   // (the head's tags, which the stand-in page leaves out: E.Hub's hello reads its modes and seats there)
   const tag = sel => { const m = /^meta\[name="([^"]+)"\]$/.exec(sel), hit = m && headOf(file).find(([k]) => k === m[1]); return hit ? { getAttribute: k => k === 'content' ? hit[1] : null, setAttribute() {} } : null; };
   const page = c.page = open(file, { search, width: o.width || 960, height: o.height || 600, before: w => { w.parent = parent; vm.runInContext('Math', w).random = rngOf(o.rnd || 1); vm.runInContext('Date', w).now = () => 1.7e12 + C.T; const D = w.document, q0 = D.querySelector; D.querySelector = sel => /^meta\[/.test(sel) ? tag(sel) : q0(sel); } });
@@ -138,7 +138,9 @@ async function play(o) {
   for (const [k, m] of epochs) { const p = new Set(m.values()); if (p.size > 1) fail(`${k} was built differently: ${JSON.stringify([...m])}`); if (m.size < R.cells.length && !left) fail(`${k}: only ${[...m.keys()]} went there`); }
   notes.places = epochs.size;
   for (const c of R.cells) {
-    const X = c.copy.ed(), S = X.net.stats, e = bare(R.errors(c)), said = bare(R.said(c)).filter(l => !/unreliable frame of \d+ bytes/.test(l) && !(c === left) && !(left && /host-left|host left/.test(l)));
+    const X = c.copy.ed(), S = X.net.stats, e = bare(R.errors(c)), said = bare(R.said(c)).filter(l => !(c === left) && !(left && /host-left|host left/.test(l)));
+    const big = c.copy.sent.filter(([, size, reliable]) => !reliable && size > 1100);
+    if (big.length) fail(`${c.key}: ${big.length} unreliable packets over 1,100 B, up to ${most(big.map(a => a[1]))} B`);
     if (e.length) fail(`${c.key}: page errors: ${e.slice(0, 3).join(' | ')}`); if (said.length) fail(`${c.key}: said ${said.slice(0, 3).join(' | ')}`);
     if (S.faults || S.bad) fail(`${c.key}: ${S.faults} faults, ${S.bad} bad messages`); if (X.HUB.stats.refused) fail(`${c.key}: ${X.HUB.stats.refused} messages refused`);
   }
@@ -179,7 +181,7 @@ export async function main(args) {
     if (co) { bad += await shouldered(file, seed, 'co-op'); await run('co-op at 2', { n: 2 }, done); }
     if (vs) { bad += await shouldered(file, seed, 'versus'); await versus(file, seed, has('quick'), run); }
     if (co && !has('quick')) {
-      await run('co-op at 3', { n: 3 }, done); await run('a server at 2', { n: 2, scenario: 'server' }, done);
+      await run('co-op at 3', { n: 3 }, done); await run('co-op at 4', { n: 4 }, done); await run('a server at 2', { n: 2, scenario: 'server' }, done);
       for (const hz of [30, 144]) await run(`co-op at 2, ${hz} Hz`, { n: 2, hz, secs: 40 });
       await run('the host leaves at 3', { n: 3, leave: 8, secs: 20 }, (r, name) => { if (!/host-left/.test(r.notes.ended)) r.fails.push(`${name}: ${r.notes.ended}`); delete r.notes.seen; return r; });
       const a = await play({ file, n: 2, hz: 60, seed, search: `&hubtest=bot${SHOW}&hubgoal=2`, scenario: 'standard', secs: 15 }), b = await play({ file, n: 2, hz: 60, seed, search: `&hubtest=bot${SHOW}&hubgoal=2`, scenario: 'standard', secs: 15 });

@@ -508,6 +508,7 @@ Before a hero learns an art, its page gives directions in gold above the descrip
 | 3 | Ember Guard | A narrow neck of stone runs out over the chasm. One Bonethrower guards the stand. A second watches from across the gap. Reading draws a real shot from that bank, with time to raise the shield and send it back. If the sentry fell on the way in, another rises in its place. |
 | 5 | Batter | Light gathers where the Cinder King falls. As his chest lands, the book appears on clear ground out of reach of the vents. One live coal waits on the page for each reader. Strike it with Batter and it flies and bursts like the ember of Fungo. No new foe comes after the victory. |
 | 6 | Shield Ride | Follow the ice to a Bulwark. When the first hero reads, a rank rises out of the ice on the way back. A straight run of at least seven tiles leaves room to ride through them. `iceRanks` in Physics & world → Arts you find sets their number. At zero the path stays clear. |
+| 10 | Silk Hook | The Brood Mother hung by this thread. Light gathers where she falls. Look for a brass ring hanging by a thread within casting distance of the open book. The first pull takes the reader to it, even with reach at its shortest in Settings. |
 
 A few flecks of gold lead from the turn to a book on the rock or the ice. They go out for a view once everybody in it knows the art.
 The placers prefer an east–west approach so the same lesson reads from the side. Turning the camera never changes the place. The ice can end in a chamber cut into rock or an open alcove. The full run is checked before the floor changes.
@@ -517,15 +518,41 @@ Every local player reads separately, including a guest whose companion already k
 A loose item at the reader's feet can wait for the next tap, even with a full bag. A guest's small plate shows the new skill's own key above its slot until first use. Choosing a slot in Skills moves the sign with it.
 If all six slots are full, the next direct visit to Skills selects the newly learned art. An explicit choice on the skill bar still opens that slot. Each hero remembers a separate selection.
 The notice waits until the sign has cleared. Assigning the art dismisses just its notice. The guest's key follows it if its slot changes.
-When everyone already knows an art, the rock and the ice have a chest instead. If someone then joins who missed that book, the panel tells them to return. The King still drops his own chest.
+When everyone already knows an art, the rock and the ice have a chest instead. If someone then joins who missed that book, the panel tells them to return. The King and the Mother still drop their own chests.
 
 On later visits and past depth 15, the book of rooms can deal a `reading` room with kneeling guards. It holds one book missed by someone here at a shallower depth.
-The first planned visits keep their original rooms. With `madeRooms` at zero there are no extra copies, and the first four lessons keep their places.
-Depth 10 reserves the Brood Mother's place in the table. An entry without a skill has no book or panel row.
+The first planned visits keep their original rooms. With `madeRooms` at zero there are no extra copies, and the first five lessons keep their places.
 
 No new books in rounds, races, versus or worlds shared over 52in1. The ordinary autopilot never reads them. A companion leaves a sentry on watch until the party rouses it. Otherwise the companion can run ahead and kill the very foe whose first shot teaches the guard. A show may use an art it has. With `?moves=off` the panel and levels keep their previous behaviour.
 
 `node tools/ed-hands-test.mjs arts-lie arts-first arts-panel arts-watch levels` checks the places, the second chances, the first use of each skill and the guest keys. `node tools/move-film.mjs arts-lie --seed 1` shows the approaches, reading, parry, embers, first swing and ride with all three heroes in all three views.
+
+### Hands: the hook and ways over a chasm
+
+The Silk Hook is an art in a skill slot (`28e-hook.js`, its poses and line in `28f-hook-bodies.js`). Point and press. The small pair of barbs marks what the thread can reach. A mouse can pick an archer behind a nearer foe.
+A fresh press is required. With nothing to catch there is no cost. If the target moves beyond reach or a wall comes between, the thread comes back empty. It never switches to another target in flight.
+Aim at the visible barb on the body or the ring, or at the floor beneath it. When two overlap, a direct hit on the barb wins. The second barb fans out from the first when you pick a chest or shoulder.
+A shot fits between shut bars. A body on a line does not, so the hook checks the full grate when it bites and again as it pulls. A falling gate can cut the line. A hero caught over its sill comes down against the nearer face.
+
+- A light foe comes off its feet and lands on its knees. A tap of use finishes it, a hold can lift it. Keep the skill held through the tug to swing the foe once around you, bowling the others over. Let go to throw it where you aim.
+  The existing hurl handles its flight and whatever it strikes. Twin Barbs knocks two foes together on the way in. The Leash keeps a foe on the end of the line for three seconds after a pull. You can walk, fight and tow it. A wall breaks the thread.
+- A Bulwark gives up its shield. Anybody can pick it up. A keg, a crystal’s head, a skull or a pot comes into your hands. Use or a skill throws it. The silk pinches a burning fuse on the way in. It burns again in your hands.
+  A skull bounces and a shard freezes as they do under Batter. The pot breaks where it lands, with whatever it already held.
+- A Brute, an elite or a boss draws you in, boots first. A giant open to a ride takes you on its back. A ring carries you to its bank. A bare lip takes your fingers and you climb up.
+- You can pull a friend in from across a gap or out of a crowd. A dodge, an attack or a push away during the cast can refuse it. A co-op round gives everyone a rescue with use when a friend clings to a ledge. This needs no book or slot.
+  The host gives a guest’s own climb priority over a rescue. The wait for a press on its way is bounded by the round’s existing dodge grace. An automatic climb can still yield to the line. The hero record carries the thread, and `HK_ferry` tells the rescued player’s copy to play the flight. No hostile hooks in rounds and none against rivals in versus.
+
+The crossings in `48f-ways.js` use banks that can already be reached on foot. No floor or pack moves for them. The old rope ends and cable posts are planned first (`MOV_plan`) and appear on the same step as before.
+The wall can appear in depths 3 and 13 and mixes with a chasm. A mix with no open gap between safe banks has no crossing. In 13 one crossing has three bars. Each way goes both ways. A room can ask for one with `WYS_lay`.
+
+Run along the wall’s line into its bright steps or tap use at the edge. A foe in reach takes a blow as you pass, another can take the kick as you leave the wall. By the bars, tap use to swing over, all the way around the last.
+Hold and release for a plunge onto the far bank. It is the same plunge as from a rope, with the same test of the landing. The ordinary autopilot needs none of these routes. The show can take them, and the Skills reel shows the two runes and the full turn.
+
+The upper end of a turn over a bar can be a boot, a tail or the folio. `WYS_look` makes room for it before the third grip and restores the usual follow. Each split has its own camera. At close zoom `WYS_actor` centres the drawing surface on the extended figure without moving its world position.
+A Brute and rider use one drawing while they touch. As the rider comes in or springs clear, two drawings keep the outstretched limbs inside the canvas. `ways-view` checks the whole arc in short views and after interruptions.
+
+Physics & world → Ways over the void holds the reach, blow, duration of the Leash and wall kick. `node tools/ed-hands-test.mjs hook-book hook hook-aim hook-gate hook-hands hook-wire hook-show ways ways-view` plays the lessons and crossings, including the co-op rescue.
+`node tools/move-film.mjs hook` and `node tools/move-film.mjs over-void` show the three heroes. Add `--measure` to see how far the hands are from the iron.
 
 ### Hands: rooms and gates
 
@@ -569,6 +596,7 @@ On four legs, all of them the engine's beasts (section 33): a friend, two foes, 
 
 - **The hound** (`54c-hound.js`). In depth 2, and in 3 if he has passed it by, a stray stands over its master's grave, at bay before some of the dead: a pack of the depth's own where one lies in a fit place, else three who come with it.
   The place is chosen so that it is seen (`HOU_place`): past the depth's title, by the way, no ward's light before it, hardly anybody else about. He comes, they turn on him, and it has one of them by the leg.
+  In a shared world only the host plays the pack that has it at bay. A client gives them stand-in acts (`baits`, `net: true`) from the moment it builds the depth.
   Free, it sits, looks at him and whines; the use key from 58 off holds out his hand (whatever else is in his reach, as long as he looks its way), and in some two seconds it is his: `h.hound` `{ n: its name's number, c: its coat's }`, in his save, for good. Later a depth in two has one (`houndOdds`), until somebody of the party has it.
   - *An ally* of the kind `hound` (`ED.allies`): no body stops at it, foes do not hunt it, and it can neither kill (`leaves: 1`) nor be lost. It keeps at his heel, leaps the gaps he crosses (an `E.FlowField` with `jump`), and comes up again when it is left far behind.
   - *In a fight* it takes whoever is about to hurt him, a shooter or one at his back, and holds it 1.8 s (`houndHold`; the foe act `dogged`). Only then is a blow for it: the others beat it off him, and the third time in a row it lies until his hand or `houndDown` seconds have it up. At his heel it is no target: it hops out from under a blow that is his.
@@ -1611,7 +1639,7 @@ Emberdeep plays 52in1's online rounds (AI Hub Session Protocol v1; `git show c90
 D156 to D160, D169 to D171, D235 to D240) through the engine's module `engine/modules/hub.js` (`E.Hub`, its header the manual).
 The round is the Descent, raced by 1 to 4 players, each on their own device: depth 1 down to the Cinder King, the fastest to slay him winning;
 in **parallel** (1 to 4) each plays alone, in a **ghost** race (2 to 4) each also sees the others where they are, as ghosts (below).
-A round of **moments** (1 to 4) is three short scenes instead, each cleared or failed (below).
+A round of **moments** (1 to 4) plays one longer challenge or three moments, each cleared or failed (below).
 
 - **`HUB`** is the page's session, joined in `00-core.js` right after `new E.Game` (the hello leaves at once, and E.Hub's input lock runs ahead of every `'input'` hook after it).
   Outside a session it is inert: `HUB.active` is false, every call does nothing, and Emberdeep plays exactly as before.
@@ -1703,6 +1731,7 @@ A round of **moments** (1 to 4) is three short scenes instead, each cleared or f
   `hubGhostNames` (an overlay, with the HUD) puts each name over its body: faded out within a few steps of the hero (every seat starts and rises on his spot), faint across his body,
   a row of its own off the names before it, below the round's clock and chips and off the minimap.
   BUS `minimap` puts a dot in each seat's colour on the minimap.
+  On each picture `HUB.drawn` tells the harness where this player's hero and every visible ghost stand in the world.
   A ghost is in no list of `ED`'s (`foes`, `allies`, `corpses`, `fx`).
   A body that reads a field of its hero for its look (Dan's brood) names it in its character's `ghostFields` (18-characters.js).
 - **Moments** (Part F, D169 to D171).
@@ -1726,11 +1755,14 @@ A round of **moments** (1 to 4) is three short scenes instead, each cleared or f
   the `bossDown` listener, before the depth would wake its waystone with a word; `c.bossAt` the net) or the blasts (`c.blasts`, counted in 91-attract.js while a keg he set off goes up:
   `REEL_mine`) or the tosses (`MOV.tossKills`, 24-moves.js: foes slain by a thrown keg's blast or by those of the kegs it set off) clear it, and at the limit a moment to survive is cleared, any other failed;
   the hub's time-up comes to the same answer in the same task (its listener, then `hubFinal`).
-  `momentEnd` sends `result({ won })` once (E.Hub puts the hub's clock in as its time), makes him untouchable and stops the clock, and a slain boss's waystone wakes with no word (open at once,
+  The eleven original timed tags keep their durations. The hub runs those over 15 seconds as short challenges. New moments last 3 to 15 seconds.
+  Each reports the best score, target and label, even on a fall. Count kills for kegs, seconds for survival, and percentages for damage dealt to a boss or distance closed on a waystone. Reserve the last point for actually winning.
+  If the hub calls time early, a hero who stood through it has survived for the seconds played.
+  `momentEnd` calls `momentResult` and reports once (E.Hub puts the hub's clock in as its time), makes him untouchable and stops the clock, and a slain boss's waystone wakes with no word (open at once,
   as at the Descent's finish); the world runs on, the presses that act in it dropped.
   `momentHud` draws the 3-2-1 and GO, the goal under them until 2 s after GO (above the skill bar: `UI.barTop`, 60-ui-core.js, and above an interaction prompt's line while one shows,
   as the keg toss's Lift the keg does from GO; with `?moves=off` only in a moment won by throws, the others as before Part G; the count a little higher or smaller where the letters are taller;
-  it steps aside for a boss's name card shown low, which names him), the time left at the top (amber in its last 5 s), a count's progress (2 of 6 blown up, never past its goal) and once done a band,
+  it steps aside for a boss's name card shown low, which names him, and GO stands above that card), the time left at the top (amber in its last 5 s), a count's progress (2 of 6 blown up, never past its goal) and once done a band,
   CLEARED or FAILED (`round.cleared`, `round.failed`, under him, above a boss's name card shown low: 36-bosses.js keeps its top, `BOS_card.top`), and that the others still play.
   Nothing is sent in a moment (no progress, no frames).
   The levelStart, bossDown and levelClear listeners of the Descent pass a moment by.
@@ -1751,7 +1783,7 @@ A round of **moments** (1 to 4) is three short scenes instead, each cleared or f
   a moment to reach's waystone on the map and its stands quiet and apart, the autopilot clearing it and a hero left alone failing it, one result each;
   `--measure` is TUNING.md's Moments table and its bars (a fight a moment holds costs the autopilot life).
   `node tools/hub-test.mjs` plays Emberdeep in 52in1's own harness on a poor network, as 52in1's check does (parallel and moments at 1 and 2, ghost at 2, 3 and 4, the host leaving;
-  every moment at least once, three a round), and its finish.
+  every challenge singly as well as the rounds of three), and its finish.
 
 ### The 52in1 standards
 
@@ -1760,7 +1792,7 @@ done and folded: `git show c90d6af:docs/HANDOFF-52IN1.md`, The standards, with w
 
 | Standard | Where | Its tool |
 | --- | --- | --- |
-| Sessions | https://52in1.com/lib/hub/README.md | the client `session.js` (1.4.0, MIT) and the harness (`harness.html`, `bridge.js`, `round.js`) |
+| Sessions | https://52in1.com/lib/hub/README.md | the client `session.js` (1.5.0, MIT) and the harness (`harness.html`, `bridge.js`, `round.js`, `smooth.js`) |
 | Catalogue | https://52in1.com/lib/hub/catalogue.md | `catalogue-check.mjs` |
 | Languages | https://52in1.com/lib/hub/languages.md | the engine's side is done: section 6b, `docs/LANGUAGES.md`, `tools/lines.mjs` |
 | Attract mode | my-game-matrix `matrix.config.json`, `dimensions.attractMode`, `attr-10s-v3` (quoted in Part E) | `my-ai-marketing/tools/footage/capture.mjs` films it |
@@ -1776,6 +1808,8 @@ All of it is `98-net.js` on the engine's module `engine/modules/hub-world.js` (`
 - **`ED.net`** is `'host'`, `'client'` or null.
   Null everywhere else: alone, a party on one screen, a parallel, ghost or moments round plays exactly as it did.
   `NET` is the page's world (on `HUB`), `NET.server` a host with no player.
+  The world and each input go 30 times a second, each unreliable message within one packet of 1,100 bytes including its stamp. A record that cannot fit behind all four heroes gets its turn ahead of them.
+  `netDrawHero` tells the harness where each player is drawn (`HUB.drawn`), including the glide on this copy's own hero.
   What the part changes of the game it wraps when such a round begins (`netWrap`) and never before; the core files hold only a check of `ED.net` each.
 - **Every copy builds each place itself**, from the round's numbers, its heroes in player order (`netEnter`, under `hubSeeded`);
   the host's word of it carries the visit, the seats and a print of the lists (`netPrint`), and a copy that built another leaves the round (`HUB.fail`).

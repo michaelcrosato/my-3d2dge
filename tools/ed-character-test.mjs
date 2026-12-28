@@ -163,12 +163,14 @@ for (const C of list) {
         ED.fx.length = ED.allies.length = ED.foes.length = 0;
         if (!h.skills[id] || !h.skills[id].rank) h.skills[id] = { rank: 3 };
         h.slots[0] = id; __ed.dressHero(h);
-        const m = __ed.spawnMonster('dummy', h.x + dist, h.y, { instant: true }); m.spawnT = 0; m.hp = m.maxHp = 1e6;
+        // As in the Gallery, try a skill that carries bodies away on the body named by the skill. The fixed dummy is too heavy to show the pull.
+        const m = __ed.spawnMonster(__ed.REG.skills[id].stands || 'dummy', h.x + dist, h.y, { instant: true }); m.spawnT = 0; m.hp = m.maxHp = 1e6;
         h.bot.input.aimAt = [m.x, m.y]; h.aim = h.facing = 0; h.tx = m.x; h.ty = m.y;
         { const C = __ed.characterOf(h); if (C.prime) C.prime(h); }   // its own resource full, as the gallery does (Dan's brood)
         const cast = !!__ed.useSlot(h, 0); let echo = null;
         for (let f = 0; f < frames; f++) { game.hitstop = 0; game._step(1 / 60); if (f % 15 === 0) game._frame(); const e = ED.allies.find(a => a.kind === 'echo'); if (e) echo = e.rig && e.rig.constructor === h.rig.constructor; }
         out[id] = { cast, hit: hits.has(id), echo };
+        if (id === 'hook' && cast && !(Math.hypot(m.x - h.laneAt[0], m.y - h.laneAt[1]) < dist - 3)) throw new Error('the Silk Hook did not bring its target in');
       }
       __ed.BUS.off('hit', on);
       return { out, errors: game.errors.slice() };

@@ -440,7 +440,7 @@ function MOV_alpha(h) {
 const MOV_KEG = { th: 12, hw: 5, grab: .1, lift: .3, toss: .24, out: .4, near: 38 };
 const MOV_KEG_COL = ['#8a3a2a', '#7a4a2a', '#8a5a32'];   // (makeKeg's own colours, by its v: 45-mechanics-core.js)
 /** can a keg be lifted: an unlit powder keg on the floor, not held, not flying, not gone */
-const MOV_kegFree = k => !!k && k.kind === 'keg' && !k.dead && !(k.fuse >= 0) && !k.heldBy && !k.MOV_fly;
+const MOV_kegFree = (k, caught = false) => !!k && k.kind === 'keg' && !k.dead && (caught === true || !(k.fuse >= 0)) && !k.heldBy && !k.MOV_fly;
 /** the keg he could lift now (within his width, its own and 8), the nearest; or null */
 function MOV_kegNear(h, extra = 8) {
   const L0 = ED.L; let best = null, bd = 1e9; if (!L0 || !L0.things) return null;
@@ -468,6 +468,7 @@ function MOV_wrap(k) {
   if (k.MOV_w) return; k.MOV_w = true;
   const up0 = k.update;
   k.update = function (dt, L1) {
+    if (this.HK_pin) return;   // (the Silk Hook has pinched its fuse only while it draws the keg in)
     if (!this.MOV_thrown || this.fuse < 0) return up0.call(this, dt, L1);
     const L0 = ED.L, unlit = this.fuse - dt <= 0 && L0 ? L0.things.filter(t => t !== this && t.kind === 'keg' && !t.dead && !(t.fuse >= 0)) : null;   // (it blows this step: the kegs still unlit)
     const was = MOV.tossing; MOV.tossing = true;
@@ -484,8 +485,8 @@ function MOV_wrap(k) {
  * it at TUNE.carrySpeed of his run. A throw (act.throwAt, or a skill's press parked in h.slotQ: MOV_fly) once it is up.
  * Its end, any way but the throw (a roll, a flask, a hit, another action, his death), sets the keg down (MOV_setDown)
  */
-function MOV_lift(h, k) {
-  if (MOV.off || !h || !h.alive || h.dead || !MOV_kegFree(k) || !ED.L) return false;
+function MOV_lift(h, k, caught = false) {
+  if (MOV.off || !h || !h.alive || h.dead || !MOV_kegFree(k, caught) || !ED.L) return false;
   MOV.applied = true; MOV_wrap(k);
   k.heldBy = h; k.solid = false; k.hittable = false; k.hidden = true;
   const K = MOV_KEG, ang = Math.atan2(k.y - h.y, k.x - h.x), d0 = clamp(Math.hypot(k.x - h.x, k.y - h.y), h.r + 2, 16), up = (h.head || 26) + 4;
@@ -493,7 +494,7 @@ function MOV_lift(h, k) {
     rig: { hold: [d0, 0, K.hw, K.th] }, use() { return this.toss < 0 && this.t >= K.lift && !this.throwAt ? ['{key:interact} ' + TX('move.prompt.throw'), TX('move.verb.throw'), () => { this.throwAt = MOV_aim(h); }] : null; },
     update(dt) {
       this.t += dt;
-      if (h.potionT > 0 && this.toss < 0) return false;   // (the flask needs a hand: he sets it down)
+      if ((this.keg && this.keg.dead) || (h.potionT > 0 && this.toss < 0)) return false;   // (the flask needs a hand: he sets it down)
       if (this.toss < 0) {
         const e = this.lift = E.ease.inOut(clamp((this.t - K.grab) / (K.lift - K.grab), 0, 1)), up0 = this.t < K.lift;
         this.moveK = up0 ? 0 : TUNE.carrySpeed; this.face = up0 ? ang : null;
@@ -521,7 +522,7 @@ function MOV_lift(h, k) {
  *  feet; into the dark where he stands over the void, on the last open floor he stood on where he is in deep water. It is
  *  a thing again (solid, hittable, drawn). MOV.dropped knows it, for the hit that may have done it ('hurt' below) */
 function MOV_setDown(h, k) {
-  if (!k || k.dead) return;
+  if (!k) return; if (k.dead) { k.heldBy = null; return; }   // (the last of a burning fuse in his hands)
   const L0 = ED.L; k.heldBy = null; k.MOV_fly = false; k.hidden = false; k.solid = true; k.hittable = true;
   if (L0 && L0.map && MOV_pit(L0, h.x, h.y)) { k.dead = true; return; }   // (over the void: gone into the dark)
   let x = h.x, y = h.y; const safe = L0 && L0.map && MOV_deep(L0, x, y) ? MOV_dry(h) : null;
@@ -592,15 +593,15 @@ function MOV_kegAt(rig, s, head = 26) {
   return [(L[0] + R[0]) / 2, (L[1] + R[1]) / 2, (L[2] + R[2]) / 2 - th * lerp(.45 * (1 - over), .5, tp)];
 }
 /** a keg drawn at a world point (its bottom's middle), as makeKeg draws one (45-mechanics-core.js): its colour v */
-function MOV_drawKeg(r, x, y, z, v) {
+function MOV_drawKeg(r, x, y, z, v, lit = false) {
   r.prop('barrel', x, y, z, { color: MOV_KEG_COL[v | 0] || MOV_KEG_COL[2], size: 1.1 });
-  r.queue(x, y, z, g => { const [a, b] = r.w(x, y, z), [w, h] = KEG_size(r.view); KEG_mark(g, Math.round(a), Math.round(b), w, h, false); }, { bias: .01 });
+  r.queue(x, y, z, g => { const [a, b] = r.w(x, y, z), [w, h] = KEG_size(r.view); KEG_mark(g, Math.round(a), Math.round(b), w, h, lit); }, { bias: .01 });
 }
 /** the keg in his hands (the carry's draw): on the floor until his hands reach it, then at them */
 function MOV_drawHeld(r, h, a) {
   const k = a.keg; if (!k || k.dead) return;
   const g = clamp((a.t - MOV_KEG.grab + .04) / .08, 0, 1), p = MOV_kegAt(h.rig, a.rig, h.head);
-  MOV_drawKeg(r, lerp(a.kx, p[0], g), lerp(a.ky, p[1], g), Math.max(0, p[2] * g), k.v);
+  MOV_drawKeg(r, lerp(a.kx, p[0], g), lerp(a.ky, p[1], g), Math.max(0, p[2] * g), k.v, k.fuse >= 0);
 }
 /** the keg in a ghost's hands (the row's held: 18-characters.js), its foot's middle at (x, y) of that ghost's own canvas; none once the heave has let it go */
 function MOV_paintKeg(g, x, y, o) {
@@ -797,18 +798,20 @@ function MOV_lip(L0, to, x, y) {
  * dies of a burn, the level is left) he is put on `to`. By a rope bridge that is coming down he hangs from the rock at its
  * end instead (HNB_firm, 48b-hands-b.js), and one who hangs by its planks as they go throws himself over to it from there
  */
-function MOV_hang(h, to) {
+function MOV_hang(h, to, hooked = false) {
   const L0 = ED.L, was = h && h.act; if (MOV.off || !L0 || !h || !h.alive || h.dead) return false; to = HNB_firm(L0, h, to);
   if (was && was.name === 'MOV_hang' && !was.done) { if (was.part === 'fall') { was.to.x = to.x; was.to.y = to.y; return true; } was.done = true; }   // (he has let go already: that is where he comes back to)
   const E0 = HNB_edge(L0, to, MOV_lip(L0, to, h.x, h.y)), { nx, ny } = E0, v = game.view, r = h.r || 4.5,   // (HNB_edge: a rope bridge's lip is its planks', 48b-hands-b.js)
      face = Math.atan2(-ny, -nx), K = MOV_LIP;
   const o = h.rig instanceof E.Humanoid ? h.rig.o : null, chin = nx * v.fx + ny * v.fy < -.2, hx = E0.x + nx * r * .8, hy = E0.y + ny * r * .8, x0 = h.x, y0 = h.y, z0 = was && was.done && was.name === 'MOV_hang' ? h.z : Math.max(0, h.z), far = Math.hypot(hx - x0, hy - y0), over = Math.max(K.over, far / K.reach), hop = z0 < 0 ? Math.min(26, 8 + far * .2) : 0;   // (hop: from his hands, up off what goes and across)
   const depth = Math.max((h.head || 26) * (chin ? K.chin : K.full), o ? (o.hipZ + o.torso + 1) * o.size : 0);   // (a Humanoid's hands never go lower than its shoulders: they stay on the lip)
-  MOV.applied = true; h.inv = Math.max(h.inv, .15); let part = 'over', t = 0, climb = null, away = 0, fresh = false;
+  MOV.applied = true; h.inv = Math.max(h.inv, .15); let part = 'over', t = 0, climb = null, away = 0, fresh = false, quick = false;
   const act = startAction(h, { name: 'MOV_hang' /* not words */, slots: true, cancel: false, interrupt: false, noDown: true, noShadow: true, quiet: true, collide: false, moveK: 0, face, z: z0, to, lip: E0, depth, done: false, letgo: false, alpha: undefined,
     rig: { air: true, hang: false, hangZ: 0 },
     update(dt) {
       this.t += dt; t += dt; MOV_hold(h); this.part = part;
+      // His own copy spent that press coming up the lip, so no roll was sent (netInput). Hear the press here alone, even if the automatic climb has just begun: a friend's hook gives way to it.
+      if (h.net && !h.bot && !PTY.vs && h.dodges > 0 && h.net.pressed('dodge')) quick = this.ownClimb = true;
       if (part === 'over') {
         const u = Math.min(1, t / over); h.x = lerp(x0, hx, E.ease.outQuad(u)); h.y = lerp(y0, hy, E.ease.outQuad(u)); this.z = lerp(z0, -depth, Math.pow(u, 1.6)) + hop * Math.sin(Math.PI * u);
         this.rig = { hang: u > .3, hangZ: Math.max(0, -this.z), air: u <= .3, expr: 'shout' };
@@ -821,8 +824,9 @@ function MOV_hang(h, to) {
         if (out < K.push * .5) fresh = true;   // (let go of, or turned, since he caught the lip: a push away from here on is meant)
         away = this.letgo || (fresh && !h.bot && out > K.push) ? away + dt : 0;
         if (away > K.away) { part = 'fall'; t = 0; sfx('whoosh', { vol: .6, pitch: .6 }); return true; }
-        const roll = h.dodgeQ > 0 || (h.bot && !h.bot.linger); if (roll) h.dodgeQ = 0;   // (the autopilot comes up as a player in a hurry does)
-        if (!away && (roll || out < -K.push || h.slotQ || t >= TUNE.ledgeWait)) {
+        const roll = quick || h.dodgeQ > 0 || (h.bot && !h.bot.linger); if (roll) { quick = false; h.dodgeQ = 0; }   // (the autopilot comes up as a player in a hurry does)
+        if (!away && (roll || out < -K.push || h.slotQ || t >= TUNE.ledgeWait || (this.HK_up && t >= .13))) {
+          this.ownClimb = !!(roll || out < -K.push || h.slotQ);   // (a pull from across the gap gives way to his own press, 28e-hook.js)
           part = 'climb'; const speed = roll ? 1.6 : 1;
           climb = new E.Action('climbUp', { body: h, from: { x: hx, y: hy, z: -depth }, to: { x: to.x, y: to.y, z: 0, facing: face, edge: [E0.x, E0.y] }, reach: depth + 1, speed }); climb.update(.28 / speed);   // (its hang beat is behind him)
         }
@@ -842,7 +846,8 @@ function MOV_hang(h, to) {
   });
   h.x = x0; h.y = y0; h.z = z0;   // (whatever he was at has not put him elsewhere as it ended)
   h.drawExtra = (g, ox, oy, view) => { if (h.z < 0 && h.act === act) MOV_hideUnder(g, ox, oy, view, h.x, h.y, MOV_drawZ(h, view), nx, ny); };
-  if (!h.bot) MOV_tip(h, 'ledge', TX('tip.ledge.hang'));
+  if (hooked) act.HK_up = true;   // (his thread is already bringing him up. Keep the ledge tip for his first real slip)
+  else if (!h.bot) MOV_tip(h, 'ledge', TX('tip.ledge.hang'));
   return true;
 }
 /** how much taller a view draws a body than a height on its ground: 1, but in a steep view (Top-down: it draws bodies from a
@@ -934,11 +939,23 @@ function MOV_clear(L0, cx, cy, R0) {
   return !(L0.torches || []).some(b => near(b, 20)) && !L0.things.some(t => !t.dead && !t.mark && near(t, (t.kind === 'ward' ? 6 : t.r || 5) + 12)) && !(L0.props || []).some(p => near(p, 10))
     && !(L0.runes || []).some(q => Math.hypot(q.x - x, q.y - y) < Math.max(R0, q.r + 6));
 }
+/* The last placer may ask where the lines WILL be, to keep its ends clear of them (48f-ways.js). Keep those same ropes and posts,
+ * built by the level's usual rule and stream. Install them when they were always installed: the first step, after the print of the level. */
+function MOV_plan(L0) {
+  if (L0.MOV) return L0.MOV; if (L0.MOV_plan) return L0.MOV_plan.V;
+  const preview = Object.assign({}, L0, { things: L0.things.slice() }), V = MOV_place(preview);
+  L0.MOV_plan = { V, extra: preview.things.slice(L0.things.length), version: L0.map.version }; return V;
+}
 /** the level's ropes and lines (L0.MOV = { ropes, cables }), placed once, on its first step (by then every mechanic, a test
  *  mix's too, and the scenes' props are in it), from a stream of the level's own seed, so a level is otherwise what it was and every copy
  *  of a round has the same. A rope where a chasm runs, a line where launch pads are */
 function MOV_place(L0) {
   if (L0.MOV) return L0.MOV;
+  const p = L0.MOV_plan;
+  if (p) {
+    delete L0.MOV_plan;
+    if (!MOV.off && !MOV.noPlace && L0.map.version === p.version) { L0.things.push(...p.extra); return (L0.MOV = p.V); }
+  }
   const V = L0.MOV = { ropes: [], cables: [] }; if (MOV.off || MOV.noPlace || !L0.map || !L0.map.floorTags || !L0.start || !L0.exit) return V;
   const R = RNG('emberdeep:moves:' + ((L0.rec && L0.rec.seed) || 1)), M = L0.mechs || [];
   if (M.includes('chasm')) MOV_ropes(L0, R, V.ropes);
@@ -1242,7 +1259,7 @@ function MOV_heroStep(h) { if (!MOV.off && h.alive && !h.dead) { MOV_rolledOff(h
 BUS.on('draw', e => {
   if (MOV.off) return;
   const r = e.r; for (const h of viewHeroes(r)) MOV_heroDraw(h, r);
-  for (const f of MOV.flying) if (!f.k.dead) MOV_drawKeg(r, f.x, f.y, Math.max(0, f.z), f.k.v);
+  for (const f of MOV.flying) if (!f.k.dead) MOV_drawKeg(r, f.x, f.y, Math.max(0, f.z), f.k.v, f.k.fuse >= 0);
   const V = ED.L && ED.L.MOV, H = viewHeroes(r); if (V) { for (const R0 of V.ropes) if (!R0.dead || R0.busy) MOV_drawRope(R0, r, MOV_byEnd(H, R0)); for (const C of V.cables) if (!C.dead || C.busy) MOV_drawCable(C, r, MOV_byEnd(H, C)); }
 }, 'global');
 /** whose nearness lights a rope's or a line's rings: of the heroes a view shows, the one nearest an end of it */

@@ -3,19 +3,21 @@
 // matters): served from the repository's root by a static server (the harness and the page share an origin), at
 // hub-check's counts (parallel and moments at 1 and 2 players, ghost and a shared world at 2, 3 and 4; once more with
 // the host leaving, at 2 or 3; a shared world, for each way it is played, once more at 2 hosted by a copy with no
-// player, &scenario=server), each on its poor network (&latency=150&jitter=50&loss=5&play=8000; &momentMinimum=5 and
+// player, &scenario=server, and with seat 1 hosting), each on its poor network (&latency=150&jitter=50&loss=5&upload=3&play=8000; &momentMinimum=5 and
 // &sendMinimum=30, a new page's). A run fails on any of the harness's checks (window.__hubCheck), on a console line
 // starting [AIHub] (the client's warnings) and on an error in the harness's page; and here also on a copy whose E.Hub
-// refused a send (S.stats.refused), and at 4 players on a copy not ready within 12 s of the round (in a round of
+// refused a send (S.stats.refused), or two players left in a shared world or ghost race without a picture of one another
+// (AIHub.drawn), and at 4 players on a copy not ready within 12 s of the round (in a round of
 // moments, of each moment: the harness allows 20), and in a ghost race on a copy of a page that counts its ghosts
 // (Emberdeep's __ed.hub.ghostStats) that never drew the n - 1 others at once, and in a shared world run by E.HubWorld
 // (the fixture's, or a page's __ed.net) on a client that took no record or no birth of the host's world, or any copy
 // that counted a fault or a malformed message, and on a page that draws its own card and says so (Emberdeep's
 // __ed.hub.card) on a player's copy that never drew it once its first card event came, or a server's copy that drew one
-// (not in moments: the frames read at the end are the last moment's). Per page: its client is exactly one copy, 52in1's 1.4.0 byte for byte
+// (not in moments: the frames read at the end are the last moment's). Per page: its client is exactly one copy, 52in1's 1.5.0 byte for byte
 // (pasted, or loaded from vendor/hub/session.js); and the page on its own, as hub-check opens it (Enter and Space
 // pressed: no error, AIHub there and inactive, Math.random not seeded, something drawn). With the fixture, one round
-// more in the scripted hub (tools/fixtures/hub-host.html): ghost at 2, driven step by step. A page's own moments
+// more in the scripted hub (tools/fixtures/hub-host.html): ghost at 2, driven step by step. A round of each kind, then
+// every challenge singly (&scenario=every), as the hub does. A page's own moments
 // (hub:moment) are each played at least once besides the rounds the hub would deal it: three a round at 1 player in the head's order
 // (&moment=a,b,c; the last round wraps to the first). The fixture with its own card (hub.html?card=1: E.Hub answers
 // Enter, Cross, T and Triangle) plays parallel at 2, ghost at 4, moments at 2 and co-op hosted by a server, where the
@@ -43,7 +45,7 @@ import { createServer } from 'node:http';
 import { createHash } from 'node:crypto';
 import { readFileSync, existsSync, statSync } from 'node:fs';
 import { join, extname } from 'node:path';
-import { modesOf, isOnline, parseMoments, pickChallenges, SELF_REPORTED } from '../vendor/hub/round.js';
+import { modesOf, isOnline, parseMoments, pickChallenges, kindsOf, everyChallenge, SELF_REPORTED } from '../vendor/hub/round.js';
 import { root } from './engine-lib.mjs';
 
 const args = process.argv.slice(2), opt = k => { const i = args.indexOf('--' + k); return i >= 0 ? args[i + 1] : null; };
@@ -58,7 +60,7 @@ const PAGE_MS = 300000, READY_AT_4 = 12;
 // 52in1's released clients, banner to last line with LF endings (52in1's scripts/lib/hub-client.mjs RELEASES; the one
 // pinned in vendor/hub/VERSION.json), and where a pasted copy starts and ends. Written in two parts, so this file never
 // holds the banner a page's copy is found by
-const RELEASES = { '1.4.0': '529eac78c54cfff0e60d375a9c63f66d1a594327ddcc262a2bdf9b1f2fb6582a' };
+const RELEASES = { '1.5.0': '150930b39fc4d8670ca68a039e4adb2a66e16a0cd187282e16b6f801f1dd1679' };
 const BANNER = '/*! aihub' + '-session ', CLIENT_END = "})(typeof window !== 'undefined' ? window : globalThis);";
 
 /** the copies of the client in a text: [{ version, pristine }] (52in1's findClients) */
@@ -87,24 +89,31 @@ function headOf(page) {
   for (const m of head.matchAll(/<meta\b([^>]*)>/gi)) { const a = {}; for (const x of m[1].matchAll(/([\w:-]+)="([^"]*)"/g)) a[x[1]] = x[2]; if (a.name) metas.push([a.name, a.content || '']); }
   const one = k => (metas.find(([n]) => n === k) || [])[1] ?? null;
   return { session: one('hub:session'), sessionMode: one('hub:session-mode'), sessionPlayers: one('hub:session-players'), multiplayer: one('hub:multiplayer'), players: one('hub:players'), minutes: one('hub:session-minutes'),
-    tags: (one('hub:tags') || '').split(',').map(t => t.trim()).filter(Boolean), moments: metas.filter(([n]) => n === 'hub:moment').map(([, c]) => c), short: metas.filter(([n]) => n === 'hub:short').map(([, c]) => c) };
+    tags: (one('hub:tags') || '').split(',').map(t => t.trim()).filter(Boolean), moments: metas.filter(([n]) => n === 'hub:moment').map(([, c]) => c),
+    ...Object.fromEntries(['short', 'medium', 'long'].map(k => [k, metas.filter(([n]) => n === 'hub:' + k).map(([, c]) => c)])) };
 }
 /** hub-check's plan for a page: each online mode at its counts, the host leaving, a server once for each shared world's play */
 function planOf(page) {
-  const modes = modesOf(headOf(page)).filter(isOnline), plan = [];
+  const head = headOf(page), modes = modesOf(head).filter(isOnline), plan = [];
   for (const m of modes) {
     if (ONLY && m.where !== ONLY) continue;
-    const counts = (ASKED || (m.where === 'parallel' || m.where === 'moments' ? '1,2' : '2,3,4')).split(',').map(Number).filter(n => n >= 1 && n <= 4 && (ASKED || (n >= m.seats[0] && n <= m.seats[1])));
-    // in the moments mode, what the hub deals a page (round.js pickChallenges: three moments, or one short challenge, as which it plays a moment over 15 s), by a seed of the run's
-    // own: the harness, left to itself, still draws three moments of any length
-    const deal = seed => m.where === 'moments' && !page.startsWith(FIXTURE) ? { dealt: true, moment: pickChallenges(headOf(page), seed).map(x => x.id).join(',') } : {};
+    const counts = (ASKED || (m.where === 'parallel' || m.where === 'moments' ? '1,2' : '1,2,3,4')).split(',').map(Number).filter(n => n >= 1 && n <= 4 && (ASKED || (n >= m.seats[0] && n <= m.seats[1])));
+    // The first kind the page offers, as the hub deals it. The older moments over 15 s are dealt singly as short challenges.
+    const kinds = m.where === 'moments' ? kindsOf(head) : [];
+    const deal = seed => m.where === 'moments' && !page.startsWith(FIXTURE) ? { dealt: true, moment: pickChallenges(head, seed, kinds.slice(0, 1)).map(x => x.id).join(',') } : {};
     for (const n of counts) plan.push({ mode: m, n, scenario: 'standard', ...deal(n) });
     const leaving = Math.max(2, Math.min(3, Math.max(...counts, 0)));
     if (ASKED || leaving <= m.seats[1]) plan.push({ mode: m, n: leaving, scenario: 'host-leave', ...deal(3) });
     if (!SELF_REPORTED.includes(m.where) && (ASKED || (m.seats[0] <= 2 && m.seats[1] >= 2))) plan.push({ mode: m, n: 2, scenario: 'server' });
+    if (m.where === 'shared-world' && (ASKED || leaving <= m.seats[1])) plan.push({ mode: m, n: leaving, scenario: 'standard', host: 1 });
+    if (m.where === 'moments' && !ASKED) {
+      for (const kind of kinds.slice(1)) plan.push({ mode: m, n: Math.min(2, m.seats[1]), scenario: 'standard', kind });
+      const all = everyChallenge(head).map(c => c.id);
+      for (let i = 0; i < all.length; i += 12) plan.push({ mode: m, n: m.seats[0], scenario: 'every', moment: all.slice(i, i + 12).join(',') });
+    }
     // a page's own moments (not the fixture's): every one played at least once, three a round in the head's order at 1
     // player (the round wraps to the first), on top of the hub's deals
-    const ids = m.where === 'moments' && !page.startsWith(FIXTURE) ? parseMoments(headOf(page).moments).moments.map(x => x.id) : [];
+    const ids = m.where === 'moments' && !page.startsWith(FIXTURE) ? parseMoments(head.moments).moments.map(x => x.id) : [];
     for (let i = 0; i < ids.length && !ASKED; i += 3) plan.push({ mode: m, n: 1, scenario: 'standard', moment: [0, 1, 2].map(k => ids[(i + k) % ids.length]).join(',') });
   }
   const quick = r => r.scenario === 'standard' && (page.startsWith(FIXTURE) ? (r.mode.where === 'parallel' && r.n === 1) || (r.mode.where === 'ghost' && r.n === 2) || (r.mode.where === 'shared-world' && r.n === 2)
@@ -146,14 +155,14 @@ const say = (pass, label, checks) => {
 
 /** one harness run: its checks, with this suite's; o: { play (ms, 8000), limit (s, the hub's), timed (every copy's result
  *  must be a time: Emberdeep's finish) } */
-async function harness(page, { mode, n, scenario, moment }, o = {}) {
+async function harness(page, { mode, n, scenario, moment, host, kind }, o = {}) {
   const context = await browser.newContext({ viewport: { width: 1280, height: 860 } });
   await context.addInitScript(watch);
   const tab = await context.newPage(), pageErrors = [], warnings = [], notes = [];
   tab.on('pageerror', e => pageErrors.push(e.message));
   tab.on('console', m => { const t = m.text(); if (t.startsWith('[AIHub]')) warnings.push(t); else if (t.startsWith('my-3D2dge: E.Hub')) notes.push(t); });
-  const play = o.play || 8000, waitMs = Math.max(PAGE_MS, play / 2 + 120000);
-  const query = { game: page, players: n, latency: 150, jitter: 50, loss: 5, auto: 1, scenario, play, ...(o.limit ? { limit: o.limit } : {}), mode: mode.where, ...(mode.play ? { how: mode.play } : {}), ...(mode.where === 'moments' ? { momentMinimum: 5, ...(moment ? { moment } : {}) } : { sendMinimum: 30 }) };
+  const play = o.play || 8000, waitMs = Math.max(PAGE_MS, play / 2 + 120000) + (scenario === 'every' ? moment.split(',').length * 60000 : 0);
+  const query = { game: page, players: n, latency: 150, jitter: 50, loss: 5, upload: 3, strict: 1, auto: 1, scenario, play, ...(o.limit ? { limit: o.limit } : {}), mode: mode.where, ...(mode.play ? { how: mode.play } : {}), ...(host ? { host } : {}), ...(kind ? { kind } : {}), ...(mode.where === 'moments' ? { momentMinimum: 5, ...(moment ? { moment } : {}) } : { sendMinimum: 30 }) };
   const started = Date.now();
   await tab.goto(`${BASE}/vendor/hub/harness.html?${new URLSearchParams(query)}`);
   const finished = await tab.waitForSelector('body[data-complete="true"]', { timeout: waitMs }).then(() => true, () => false);
@@ -169,6 +178,11 @@ async function harness(page, { mode, n, scenario, moment }, o = {}) {
     { name: 'harness page has no errors', pass: !pageErrors.length, detail: pageErrors.join('; ') },
     { name: 'E.Hub refused no send on any copy', pass: !refused.length && seen.length > 0, detail: seen.map(s => `p${s.me}: sent ${s.stats.sent}, refused ${s.stats.refused}, ${s.phase}`).join('; ') || 'no copy\'s E.Hub found' }
   ];
+  if ((mode.where === 'ghost' || mode.where === 'shared-world') && n >= 2 && (scenario !== 'host-leave' || (mode.where === 'ghost' && n > 2))) {
+    const pictures = report.smooth?.pictures || [];
+    extra.push({ name: 'the harness heard where the players were drawn, each on the other copies too', pass: pictures.length > 0 && pictures.every(p => p.seen > 0),
+      detail: pictures.map(p => `${p.viewer} saw ${p.owner} on ${p.seen} frames`).join(', ') || 'no motion reports' });
+  }
   const drew = seen.filter(s => s.ghosts);   // (a page that draws its ghosts and says so: Emberdeep's __ed.hub.ghostStats)
   if (mode.where === 'ghost' && drew.length) extra.push({ name: 'every copy drew the others as ghosts on its depth, all at once', pass: drew.length === seen.length && drew.every(s => s.ghosts.most >= n - 1 && s.ghosts.draws > 0),
     detail: drew.map(s => `p${s.me}: ${s.ghosts.most} at once, ${s.ghosts.draws} frames drawn with ghosts`).join('; ') });
@@ -262,7 +276,7 @@ try {
     const client = clientCheck(page); say(client.pass, `${page}  its client`, [client]);
     for (const run of planOf(page)) {
       const r = await harness(page, run);
-      say(r.pass, `${page}  ${run.mode.key}  ${run.n} player${run.n > 1 ? 's' : ''}  ${run.scenario}${run.moment ? '  ' + run.moment : ''}  (${r.secs.toFixed(0)} s)`, r.checks);
+      say(r.pass, `${page}  ${run.mode.key}  ${run.n} player${run.n > 1 ? 's' : ''}  ${run.scenario}${run.host ? ' host ' + run.host : ''}${run.kind ? ' ' + run.kind : ''}${run.moment ? '  ' + run.moment : ''}  (${r.secs.toFixed(0)} s)`, r.checks);
     }
     const a = await alone(page); say(a.every(c => c.pass), `${page}  on its own`, a);
     if (isPlay(page) && !ONLY) { const b = await broken(page); say(b.every(c => c.pass), `${page}  in the scripted hub, its home broken`, b); }

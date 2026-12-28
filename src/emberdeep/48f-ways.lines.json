@@ -1,0 +1,22 @@
+{
+  "lines": {
+    "ways.wall": "Run along the wall",
+    "ways.wall.verb": "Wall run",
+    "ways.bars": "Swing across. Hold and release to plunge",
+    "ways.bars.verb": "Swing",
+    "gallery.pose.wall_run.name": "Wall Run",
+    "gallery.pose.wall_run.desc": "A run along the face of the rock, with the void below",
+    "gallery.pose.bar_wheel.name": "Over the Bar",
+    "gallery.pose.bar_wheel.desc": "Three swings, a full turn and a leap to shore"
+  },
+  "notes": {
+    "ways.wall": "Use prompt at the end of a wall over a gap.",
+    "ways.wall.verb": "Short touch label for the wall.",
+    "ways.bars": "Use prompt under the first of three bars. Tap to swing across, hold the same button and release it to dive on the far side.",
+    "ways.bars.verb": "Short touch label for the bars.",
+    "gallery.pose.wall_run.name": "Name of a move in the Gallery.",
+    "gallery.pose.wall_run.desc": "Description of the wall run in the Gallery.",
+    "gallery.pose.bar_wheel.name": "Name of the move with three bars in the Gallery.",
+    "gallery.pose.bar_wheel.desc": "Description of the swings in the Gallery."
+  }
+}

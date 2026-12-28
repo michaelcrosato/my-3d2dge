@@ -40,10 +40,15 @@ const heard = {};   // ghost: the others' one-offs by sender, as they came (hub-
 const CARD = /[?&]card=1\b/.test(location.search);   // (its own card: tools/hub-test.mjs's runs of hub.html?card=1)
 const S = E.Hub.join({ game, ready: true, card: CARD, moreKeys: ['KeyT'],
   score: () => ({ score: Math.floor(tau() * 10), label: Math.floor(tau()) + ' s on the ring' }),
-  final: () => S.mode === 'moments' ? { won: /^hold-on$/.test(S.moment) } : S.mode === 'shared-world' ? finish() : null,
+  final: () => S.mode === 'moments' ? report(/^hold-on$/.test(S.moment)) : S.mode === 'shared-world' ? finish() : null,
   state: b => S.mode === 'ghost' ? { a: 1, x: +me.x.toFixed(1), y: +me.y.toFixed(1), vx: +me.vx.toFixed(1), vy: +me.vy.toFixed(1) } : W.state(b),
   world: b => W.world(b) });
 const tau = () => S.active ? Math.max(0, S.now) : game.time;   // the dot's clock: the hub's in a session, the game's alone
+const report = won => {
+  const hold = S.moment === 'hold-on', target = hold ? S.limit || 5 : 80;
+  const ran = hold ? Math.floor(tau()) : Math.floor(me.r - 20);
+  return { won, score: won ? (hold ? Math.min(target, ran) : target) : Math.min(target - 1, Math.max(0, ran)), target, label: hold ? 'seconds' : 'radius gained' };
+};
 const input = () => { const m = game.input.move(); return [m[0], m[1]]; };
 S.on('message', (d, from) => { if (d && Number.isInteger(d.k)) (heard[from] || (heard[from] = [])).push(d.k); });
 // ---- the shared world ----
@@ -114,7 +119,7 @@ game.start({
     me.vx = -me.r * SPIN * Math.sin(a); me.vy = me.r * SPIN * Math.cos(a); me.x = x; me.y = y;
     if (S.mode === 'moments' && !S.reported) {
       if (fate === null) fate = /^reach-|^hold-on$/.test(S.moment) ? Infinity : 1 + 3 * S.rng(S.moment)();
-      if (me.r >= 100) S.result({ won: true }); else if (t >= fate) S.result({ won: false });
+      if (me.r >= 100) S.result(report(true)); else if (t >= fate) S.result(report(false));
     }
     if (S.mode === 'shared-world') together(dt);
   },
@@ -125,11 +130,11 @@ game.start({
       g.strokeStyle = '#2a3560'; g.beginPath(); g.arc(CX, CY, R, 0, Math.PI * 2); g.stroke();
       if (S.mode === 'shared-world') {
         for (const m of world.motes) dot(m.x, m.y, '#5a6aa8', .8, 2); for (const s of world.sparks) dot(s.x, s.y, '#ffe9a0', .9, 2);
-        for (const d of world.dots) { const p = S.players.find(q => q.id === d.id), off = d.id === S.me ? W.offset() : [0, 0], x = d.x + off[0], y = d.y + off[1]; dot(x, y, p.color, 1, d.id === S.me ? 5 : 4); E.font.text(g, p.name.slice(0, 12) + (S.play === 'versus' ? ' ' + d.hits : ''), x, y - 12, p.color, { align: 'center' }); }
+        for (const d of world.dots) { const p = S.players.find(q => q.id === d.id), off = d.id === S.me ? W.offset() : [0, 0], x = d.x + off[0], y = d.y + off[1]; dot(x, y, p.color, 1, d.id === S.me ? 5 : 4); S.drawn(d.id, x, y); E.font.text(g, p.name.slice(0, 12) + (S.play === 'versus' ? ' ' + d.hits : ''), x, y - 12, p.color, { align: 'center' }); }
       }
       else {
-        for (const o of S.others(1)) { const f = o.age < .5 ? 1 : Math.max(0, 1 - (o.age - .5)); dot(o.s.x, o.s.y, o.color, .5 * f); E.font.text(g, o.name.slice(0, 12), o.s.x, o.s.y - 12, o.color, { align: 'center' }); }
-        if (!S.server) dot(me.x, me.y, S.active ? (S.players.find(p => p.id === S.me) || {}).color || '#fff' : '#ffd040', 1, 5);
+        for (const o of S.others(1)) { const f = o.age < .5 ? 1 : Math.max(0, 1 - (o.age - .5)); dot(o.s.x, o.s.y, o.color, .5 * f); if (f) S.drawn(o.id, o.s.x, o.s.y); E.font.text(g, o.name.slice(0, 12), o.s.x, o.s.y - 12, o.color, { align: 'center' }); }
+        if (!S.server) { dot(me.x, me.y, S.active ? (S.players.find(p => p.id === S.me) || {}).color || '#fff' : '#ffd040', 1, 5); S.drawn(S.me, me.x, me.y); }
       }
     });
     const n = S.now, head = !S.active ? 'ALONE  ' + Math.floor(game.time) + ' S' : (S.mode || 'joining').toUpperCase() + '  ' + S.phase.toUpperCase() + (n > -Infinity ? '  ' + n.toFixed(1) : '');

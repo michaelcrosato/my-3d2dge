@@ -262,6 +262,10 @@ function galSkill(h, dt) {
   I.clear(); I._d = {}; I.worldMove = [0, 0]; I.aimAt = [kx, cy];
   if (!S) return;
   const dx = GAL.markX - h.x, dy = cy - h.y, d = Math.hypot(dx, dy);
+  // The Leash on the third cast is still his. Take two steps so the end follows him, then walk back to his usual mark for the last cast.
+  if (id === 'hook' && GAL.fired === 3 && !h.act && GAL.t < GAL.next && ED.foes.some(m => m.act && m.act.name === 'trailing' && m.act.by === h)) {
+    I.worldMove = dx < 23 ? [-1, 0] : [0, 0]; h.speedK = .6; return;
+  }
   if (S.stands && !h.act && !GAL.stood && d < 34 && GAL.fired && GAL.fired < 4) { GAL.stood = true; galStand(id); }   // (those he carried off or bowled over: new ones, behind his back)
   if (!h.act && d > 3 && GAL.t > .3) { I.worldMove = [dx / d, dy / d]; I.aimAt = null; h.speedK = d < 10 ? .5 : 1; return; }   // back to his mark (a walk, not a jump cut)
   h.speedK = 0;
@@ -272,7 +276,13 @@ function galSkill(h, dt) {
     { const C = characterOf(h); if (C.prime) C.prime(h); }   // a character's own resource, full for the demo (Dan's brood)
     // the takes run through the skill's runes: plain, the first rune, the second, plain again (runes change the animation too)
     const rn = S.runes && S.runes[[-1, 0, 1, -1][GAL.fired]]; if (h.skills[id]) h.skills[id].rune = rn ? rn.id : null; GAL.rune = rn || null;
-    if (useSlot(h, 5)) { GAL.fired++; if (h.act && h.act.hold) GAL.hold = 1.8; }
+    if (useSlot(h, 5)) {
+      GAL.fired++;
+      if (h.act && h.act.hold) {
+        if (id !== 'hook') GAL.hold = 1.8;
+        else if (GAL.fired === 4) { I._d.s5 = true; GAL.hold = 1.2; }   // (a press held from the start of this very step, so he swings the fourth one round and lets it fly)
+      }
+    }
   }
   if (h.act) { GAL.next = GAL.t + 1.1; GAL.stood = false; }   // the next take starts a beat after this one ends
 }
@@ -341,7 +351,8 @@ const galleryScene = {
     if (GAL.reel === 1 || GAL.reel === 2) for (const m of ED.foes) if (m.alive) { const R = GAL.reel === 2 ? 76 : 58, dx = m.x - cx, dy = m.y - cy, d = Math.hypot(dx, dy); if (d > R) { m.x = cx + dx / d * R; m.y = cy + dy / d * R; } }
     if (GAL.reel === 1 && h.act === null && GAL.mon) { h.facing = E.approachAng(h.facing, angTo(h, GAL.mon), dt * 6); h.aim = h.facing; }
     // the camera frames what matters: the hero and the dummies, the monster (at its height: flyers too), or the hero alone
-    const m = GAL.mon, tgt = GAL.reel === 0 ? [(GAL.markX + cx + GAL_K) / 2 + 4, cy, 10]
+    const m = GAL.mon, tgt = GAL.reel === 0 && GAL.cur === 'hook' ? [lerp(h.x, cx + GAL_K, .4), cy, 17]
+      : GAL.reel === 0 ? [(GAL.markX + cx + GAL_K) / 2 + 4, cy, 10]
       : (GAL.reel === 1 || GAL.reel === 2) && m ? [(h.x + m.x) / 2, (h.y + m.y) / 2, 8 + Math.max(0, (m.z || 0)) * .5 + (GAL.reel === 2 ? 14 : 0)]
       : GAL.reel === 4 ? [ED.L.w * 8 - 4, ED.L.h * 8, 16] : GAL.reel === 5 ? [cx - 10, cy, 14] : [h.x, h.y, h.rigState && h.rigState.swim ? 6 : h.rigState && (h.rigState.hang || h.rigState.swing !== undefined) ? 28 : 19];   // (a swimmer lies low, one on a rope hangs high)
     const c = GAL.cam || (GAL.cam = tgt.slice()), k = Math.min(1, dt * 3); for (let i = 0; i < 3; i++) c[i] += (tgt[i] - c[i]) * k;

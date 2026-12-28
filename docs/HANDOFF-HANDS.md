@@ -1,7 +1,7 @@
 # Handoff: hands
 
-> **Status (2026-12-27, UTC)** — A6g places the books of the three arts (#565). Next is A9g, the hook and the ways over a chasm.
-> Read [the builder notes](hands/builder.md) for the rules of play and testing. The remaining work is listed below.
+> **Status (2026-12-28, UTC)** — Paused at the owner's request after step 3 of 9. The five reviews (#564), books (#565) and Silk Hook and crossings (#566) are on main. Resume with **step 4, B6, Emberhold inside and by hand**. The plan is still open.
+> Read `CLAUDE.md`, this handoff and [the builder notes](hands/builder.md) in full before working. Check the newest Tests run on main. A failure there comes first.
 
 ## The goal, in the owner's words
 
@@ -26,11 +26,10 @@ The Spring Court (#563) has handsprings, a handstand, a pike and a layout in the
 **What it costs** (`tools/bench.mjs`, this against 0.186.0, one run on a desktop, 2026-12-24): the middle frame in the town 3.2 to 3.4 ms, depth 1 3.9 to 4.6, depth 5 the same, depths 9 and 14 5.3 to 5.6 and 5.0 to 5.6, the Proving Grounds and a crowd of 150 the same. The longest frame on the way
 into a depth grew most in depth 8 (86 to 157 ms) and 12 (93 to 126): the placers of the rooms and of the packs at rest are where to look. The title is there some 40 ms later.
 
-**What six critics found** in the first wave: all ten that had to be mended before a release are, and 17 more. The fifteen still open are told in full, with where and how, in [`docs/hands/open-finds.md`](hands/open-finds.md).
+**What six critics found** in the first wave: all ten that had to be mended before a release are, and 17 more. The fifteen still open and a later finding about close views of a giant are in [`docs/hands/open-finds.md`](hands/open-finds.md).
 
 ### Next, in this order
 
-3. **A9g, the hook and the ways over a chasm.**
 4. **B6, Emberhold.**
 5. **B4c, what is heavy.**
 6. **A10g, lost delvers and friends.**
@@ -39,6 +38,21 @@ into a depth grew most in depth 8 (86 to 157 ms) and 12 (93 to 126): the placers
 9. **The six critics and the remaining finds.**
 
 An open find goes best with whatever of these touches the same part. Two packages that share no file can be built side by side: one at a time on a foe's body, one on the hero's, a few on the levels, the yard and the town. When all of it is done, `docs/hands/` goes, this file says so in its status, and the second half is done. The owner requested updates to the existing 52in1 wall and Lab entry at milestones and completion. There is no release or version bump.
+
+### Starting again after #566
+
+- Fetch all branches and start `claude/hands-town` from the latest green main. B6 has no partial implementation to collect. Keep the fifteen original open finds and the later close-up check in [the critics' list](hands/open-finds.md) until each has been verified.
+- An older branch, `claude/beautiful-heisenberg-i2lsbg`, preserved useful work that was missing from the earlier main. The first reviews and books have already been reconciled. For step 9 inspect `b14eb2df`, `51afe72e`, `f41f91df` and `40835416` on that history.
+  They contain earlier attempts at the remaining finds. Reproduce each on current main, port only what still holds and keep newer work. Leave the old branch alone. Never merge its older handoff or generated files.
+- Each numbered step has one pull request. The owner requires a builder, a separate reviewer who looks at the pictures before the code and plays, and a separate mender. The coordinator also inspects the three heroes in iso, top-down and side.
+  After the final push check the Codex bot's issue comments, reviews and inline threads. Request `@codex review` if the final head has no review. Resolve findings with tests, wait for the exact head's green `tests` job, squash and refresh main. Keep this file true on every merge.
+- The bot's **Built files** commit follows the squash. Fetch again before making the next branch or a package. For the final proof, if that latest main commit has no Tests run, dispatch `gh workflow run tests.yml --ref main` and wait for all shares and `tests` on that SHA.
+- The owner explicitly asked for the **existing 52in1 wall and Lab entry** to be refreshed at the pause, after step 6 and when finished. These are same-version updates. At resume, check both `data/games.json` and `data/lab.json` on 52in1 for `my-3d2dge`. The first milestone is #566.
+  Build a clean checkout at the matching main tip, run `node tools/package.mjs --check --out check-output/hand-in`, then follow Part M of `git show c90d6af:docs/HANDOFF-52IN1.md` and the current hosting repository's replacement procedure.
+  Use a separate branch and pull request in `michaelcrosato/52in1`. Preserve the listing, first date and existing language tables. Update its caption and patch note, scan the wall and Lab, check the site and verify the deployed bytes and three covers. No release or version bump.
+  No generated files belong in an engine pull request. Never push to main in either repository. If a merge is refused, keep the pull request green, note why and work on from that branch.
+- At the end, six independent critics play the whole game as a newcomer, a veteran, a pair, by touch, by eye and from the engine room. Mend all must-fixes and all still-valid open finds. Put owner-only questions in [the owner's list](HANDOFF-OWNER.md). Preserve decisions and reasons in the design notes.
+  Only then delete `docs/hands/`, remove its links and mark this plan done. The final reply needs fresh `gh api` proof for steps 1–9, Tests on the latest main SHA, a clean main build, `node tools/quick-check.mjs`, `node tools/yard-names-test.mjs`, no open task PRs, the handoff status and the player-facing outcome.
 
 ### How to go on, in a cloud session
 
@@ -229,28 +243,13 @@ Newest last. Pull requests are of `michaelcrosato/my-3d2dge`.
   With no free slot, the next direct opening of Skills selects the new art for that player. Reaching Shield Ride used to take Codex 25 presses on a controller. Tapping a particular slot still chooses that slot. The sentry across the chasm holds its post for one real throw. A missed angle must never call a second sentry on top of it.
   A companion leaves those keepers on watch until they are roused, so the first fight and the decision to go for a book are the player's.
   The placement table leaves depth 10 for the hook. The level print changes only where books and their rooms are placed, apart from the placer's empty rows. The third visit to depth 3 keeps all four sides in the ledge tests.
+- **A9g, the hook and the ways over a chasm** (#566). The Brood Mother's thread lies by her chest in depth 10. A ring in reach of the reader gives the first cast a target. A tap brings a light foe to the hero's boots. Hold through the tug and it bowls over the pack before flying where the player lets go. Twin Barbs knocks two together and Leash tows one. Shields, kegs, pots, skulls and crystal heads can all come loose. A heavy foe draws the hero across instead, straight onto the back of a spent giant. Dan casts a claw and Codex rides like a kite.
+  A wall run in depths 3 and 13 and later chasms can end in a kick. Three bars over the void in depth 13 give a plunge into the pack. The old paths remain. A player can refuse an ally's line and the only hook in a round is the rescue of a friend hanging from a ledge. There is no hook in versus. A closed grate stops the line even if it falls during the pull.
+  For the owner's first 52in1 milestone the game speaks the current 1.5.0 round protocol. The shared world fits one update in 1,100 bytes and an old packet cannot offer the same kick twice.
 
 ## Specs of what is not built yet
 
 As they would have been given to a builder. `maps/` is [`docs/hands/maps/`](hands/maps/); a prefix such as `TVN_` marks a part's private names.
-
-### A9g. The hook, a wall to run along, bars over the void
-
-Branch `claude/hands-hook`, once the arts' books lie (A6g): the hook is an art like them. The engine's part is on main (section 35, "Ways": the hook, wall run, bars, rail, skates, rope), and so is the yard's (93-playground.js, the gorge: a station of each, `wall_run`, `rail`, `far_bars`, `high_bars`; `tools/stations/hook.mjs` and `ways.mjs`: look there first at what each looks like when it is right, and at what the yard learnt: each rule of section 35 is on only where it is meant, the stick bent to a narrow line he runs at, he is never moved). Nothing of the yard is yours.
-Read first: 28a-arts.js and the arts beside it (ART_LIES has a place for this one: 10), 23b-throw.js (how a throw finds its mark, flingFoe, the pack as skittles), 17-hands.js, 48-rooms.js and 48b-hands-b.js (edges, fingers on the lip, islets), 24-moves.js (the roll over a gap, the rope down into the chasm), DESIGN.md "Hands". Reports: docs/hands/maps/gaps-action.md (gaps 10, 13, 18, 20, 28, 31; section 4 frame D), ed-levels.md (depths 3 and 13).
-
-1. **The hook** (an art; what the Brood Mother hung by: it lies in the light where she first fell, and the panel says so). One press throws it where he looks, and what it bites answers by its weight:
-   - *the light come to him*: off their feet, through the air, down at his boots on their knees or their backs, his to finish or to lift; one that hangs back (an archer, a caster) is what it is for;
-   - *a shield comes off its arm* and lies there (31a's shield: anybody may snatch it up);
-   - *a keg, a crystal, a skull, a pot* comes into his hands, lit or not;
-   - *what will not come he goes to*: a Brute, a boss, an elite: over the heads of what stands between, both boots first; into a spent giant's back and he is up on it;
-   - *a ring*, over any gap, and a lip (his own fingers on it, and up);
-   - *a friend* over a gap to him, or out of a crowd's middle.
-   Held, on a light one: it goes round him on the line once, bowling its own over, and flies on where he looks as he lets go. Two runes: two lines at once, and what they bite is knocked together; a line that stays in one for three seconds, so that it goes where he goes.
-   The line is drawn taut, hangs when it is slack, and the bite, the pull and the landing are three different sounds.
-2. **A wall to run along** (3 and 13, and the mixes that have a chasm): where rock stands beside the void between two pieces of floor, or a slab of it is set there by hand: he runs at it along its line and is over, body leaning out, a blow on the way for who stands beside, off it with a kick. A short way, or a way to an islet with something on it. Never the only way.
-3. **Bars over the void** (13, one place; a room by hand may ask for it): three in a row; he leaps, swings, flies to the next; let go over a pack and it is a plunge.
-All three heroes, each its own way (Codex is carried on its line like a kite; Dan's own claw is the hook). A show's autopilot does each when it is staged. Not in rounds and versus (hooks of friends only). A shared world: the line and who hangs on it are seen by all (foeTold, netFile; `hub-sim --purity` clean).
 
 ### B6. Emberhold, inside and by hand
 
