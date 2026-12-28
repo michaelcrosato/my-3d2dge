@@ -11,14 +11,15 @@
 <head>
 <meta charset="utf-8">
 <script>
-/*! aihub-session 1.4.0 — AI Hub Session Protocol v1 client. Paste it into your game unmodified. */
+/*! aihub-session 1.5.0 — AI Hub Session Protocol v1 client. Paste it into your game unmodified. */
 (function (root) {
   'use strict';
   if (root.AIHub) return;
 
-  var VERSION = '1.4.0';
+  var VERSION = '1.5.0';
   var HELLO_EVERY_MS = 500;
-  var HELLO_TIMEOUT_MS = 10000;
+  /** Unanswered hellos before the game plays alone: ten seconds of them. */
+  var HELLO_TRIES = 20;
   var PROGRESS_EVERY_MS = 1000;
   /** The hub's welcome may change these; a newer hub never needs a newer copy of this file for it. */
   var limits = { maxBytes: 16384, ratePerS: 20, burst: 40 };
@@ -181,6 +182,7 @@
   var tokens = limits.burst;
   var refilled = now();
   var probeFn = null;
+  var drawnFn = null;
   var lastProgress = -Infinity;
   var nextProgress = null;
   var progressTimer = null;
@@ -269,28 +271,31 @@
       return;
     }
     if (!welcomed || ended) return;
+    // Every field of an event reaches the game, an event this client has never heard of too.
+    var detail = {};
+    for (var k in m) if (own(m, k) && k !== 'aihub' && k !== 'type') detail[k] = m[k];
     if (m.type === 'start') {
-      goAt = now() + Number(m.in || 0);
-      emit('start', [{ in: Number(m.in || 0) }]);
+      // `posted` is when the hub's page said this, by the clock of the device both are on: a page busy just then hears
+      // it late, and its play still begins when everyone's does.
+      detail.in = Number(m.in || 0) - Math.min(Math.max(Date.now() - m.posted, 0) || 0, 5000);
+      delete detail.posted;
+      goAt = now() + detail.in;
     } else if (m.type === 'message') {
-      emit('message', [m.data, m.from]);
+      delete detail.data;
+      delete detail.from;
+      // When it was sent, on this copy's own time(); when it came, where the hub can't tell.
+      if (typeof m.sent !== 'number' || !isFinite(m.sent)) detail.sent = hub.time();
+      return emit('message', [m.data, m.from, detail]);
     } else if (m.type === 'leave') {
       hub.players = hub.players.filter(function (p) {
         return p.id !== m.id;
       });
-      emit('leave', [{ id: m.id, reason: m.reason }]);
-    } else if (m.type === 'time-up') {
-      emit('time-up', [{ graceMs: m.graceMs }]);
     } else if (m.type === 'end') {
       ended = true;
       if (progressTimer) clearTimeout(progressTimer);
-      emit('end', [{ reason: m.reason, standings: m.standings || null }]);
-    } else {
-      // An event this client has never heard of: hand it on as it came.
-      var detail = {};
-      for (var k in m) if (own(m, k) && k !== 'aihub' && k !== 'type') detail[k] = m[k];
-      emit(m.type, [detail]);
+      detail.standings = m.standings || null;
     }
+    emit(m.type, [detail]);
   }
 
   function info() {
@@ -314,10 +319,12 @@
     }
     opts = opts || {};
     root.addEventListener('message', onMessage);
-    var started = now();
+    var tries = 0;
     var hello = function () {
       if (welcomed) return;
-      if (now() - started > HELLO_TIMEOUT_MS) {
+      // Counted in hellos, not by the clock: the hub's answer waits behind a page too busy loading to hear it, and such
+      // a page is not one with no hub, however long it took.
+      if (tries++ >= HELLO_TRIES) {
         standAlone();
         warn('no hub answered; playing normally');
         done(null);
@@ -387,6 +394,7 @@
     tokens -= 1;
     var fields = { data: JSON.parse(text), reliable: opts.reliable !== false };
     if (opts.to !== undefined && opts.to !== null) fields.to = opts.to;
+    if (goAt !== null) fields.sent = Math.round(hub.time());
     post('send', fields);
     return true;
   };
@@ -477,6 +485,16 @@
     else if (!progressTimer) progressTimer = setTimeout(sendProgress, wait);
   };
 
+  /** On every frame, where this copy shows a player, its own included, in the game's world. Only the harness listens. */
+  hub.drawn = function (id, x, y, z) {
+    if (drawnFn) drawnFn(id, x, y, z);
+  };
+
+  /** For the harness: fn(id, x, y, z) hears each drawn(). */
+  hub.drawnTo = function (fn) {
+    drawnFn = typeof fn === 'function' ? fn : null;
+  };
+
   /** For the harness, in or out of a session: fn() → { scene, menu, world, input }, read with inspect(). */
   hub.probe = function (fn) {
     probeFn = typeof fn === 'function' ? fn : null;
@@ -520,7 +538,7 @@
 <meta name="hub:session-goal" content="Descend five depths and slay the Cinder King">
 <meta name="hub:session-howto" content="WASD to move; mouse to aim; click, right click or 1–4 for skills; Space to dodge">
 <meta name="hub:session-minutes" content="10">
-<meta name="hub:session-goal-moments" content="Three trials from the depths: clear each in time">
+<meta name="hub:session-goal-moments" content="Clear each trial before time runs out">
 <meta name="hub:session-minutes-moments" content="4">
 <meta name="hub:session-goal-co-op" content="Descend together and slay the Cinder King">
 <meta name="hub:session-howto-co-op" content="WASD to move; mouse to aim; click or 1–4 for skills; E to raise a friend">
@@ -1301,6 +1319,22 @@
     "skill.batter.rune.fungo.desc_short": "With nothing to strike, you strike an ember.",
     "gallery.pose.batting.name": "Batter",
     "gallery.pose.batting.desc": "The flat of the blade over the shoulder, and level through",
+    "art.lies.hook": "The Brood Mother hung by this thread. Look in the light where she fell, in the tenth depth.",
+    "skill.hook.name": "Silk Hook",
+    "skill.hook.desc": "Pull a foe to your feet for {dmg} weapon damage. Hold to swing it around you, release to throw. Strip a shield, catch a loose pot or keg, fly to a giant, ring or ledge. Pull a friend to safety.",
+    "skill.hook.rune.twine.name": "Twin Barbs",
+    "skill.hook.rune.twine.desc": "Catch two light foes in the same cast. They collide on the way in.",
+    "skill.hook.rune.twine.desc_short": "Two light foes collide.",
+    "skill.hook.rune.tether.name": "Leash",
+    "skill.hook.rune.tether.desc": "A foe you pull in stays on the line and follows you for {time} seconds. A wall breaks the thread.",
+    "skill.hook.rune.tether.desc_short": "Tow one foe for {time} seconds.",
+    "hook.throw.pot": "Throw the pot",
+    "hook.throw.skull": "Throw the skull",
+    "hook.throw.shard": "Throw the crystal",
+    "hook.rescue": "Pull {name} to safety",
+    "hook.verb": "Rescue",
+    "gallery.pose.silk_hook.name": "Silk Hook",
+    "gallery.pose.silk_hook.desc": "A cast of the thread and a pull with all your weight",
     "skill.cx_quill.name": "Quillshot",
     "skill.cx_quill.desc": "Flick a luminous quill. Hits generate Ember and inscribe a page. At three pages, your next Codex spell is Illuminated: 50% stronger.",
     "skill.cx_quill.rune.fork.name": "Double Script",
@@ -2940,6 +2974,14 @@
     "art.lies.again": "No copy this visit. Try this depth again.",
     "art.lies.later": "A copy may turn up in a side room deeper down.",
     "art.lies.here": "A copy lies on this floor. Seek the little room with three candles.",
+    "ways.wall": "Run along the wall",
+    "ways.wall.verb": "Wall run",
+    "ways.bars": "Swing across. Hold and release to plunge",
+    "ways.bars.verb": "Swing",
+    "gallery.pose.wall_run.name": "Wall Run",
+    "gallery.pose.wall_run.desc": "A run along the face of the rock, with the void below",
+    "gallery.pose.bar_wheel.name": "Over the Bar",
+    "gallery.pose.bar_wheel.desc": "Three swings, a full turn and a leap to shore",
     "depth.name.plain": "The {noun}",
     "depth.name.composed": "The {adjectives} {noun}",
     "depth.noun.deep": "Deep",
@@ -6065,8 +6107,7 @@
     "lineup.mode.co_op": "Co-op",
     "lineup.mode.versus": "Versus",
     "lineup.goal.descent": "Descend five depths and slay the Cinder King",
-    "lineup.goal.moments": "Three trials from the depths: clear each in time",
-    "lineup.goal.first": "First: {goal}",
+    "lineup.goal.challenges": "Clear each trial before time runs out",
     "lineup.you": "You",
     "lineup.state.ready": "Ready",
     "lineup.state.left": "Left",
@@ -6079,6 +6120,9 @@
     "lineup.paused": "Paused for more time",
     "lineup.asking": {"one":"{count} player asked for more time","other":"{count} players asked for more time"},
     "lineup.asked": "You asked for more time",
+    "round.seconds": "Seconds",
+    "round.damage": "Boss damage (%)",
+    "round.approach": "Approach (%)",
     "round.progress": {"one":"Depth {depth} · {count} kill","other":"Depth {depth} · {count} kills"},
     "round.go": "Go",
     "round.rising": {"one":"Rising in {count}","other":"Rising in {count}"},
@@ -6763,6 +6807,22 @@
     "skill.batter.rune.fungo.desc_short": "The same, short, after the skill's own description.",
     "gallery.pose.batting.name": "The name of a pose in the Gallery's POSES reel: the hero swings the flat of his blade as a bat.",
     "gallery.pose.batting.desc": "Under that name: what is seen.",
+    "art.lies.hook": "The Skills panel gives this clue before the player learns the art. The Brood Mother is the spider boss of depth 10.",
+    "skill.hook.name": "An art found in a book, a grappling hook on spider silk.",
+    "skill.hook.desc": "Description of the skill in the panel. {dmg} is a percentage of weapon damage.",
+    "skill.hook.rune.twine.name": "Name of a rune. Two hooks fly from the same hand.",
+    "skill.hook.rune.twine.desc": "Description of the first rune.",
+    "skill.hook.rune.twine.desc_short": "Short form used with the skill description.",
+    "skill.hook.rune.tether.name": "Name of a rune. The hook keeps its hold even as the player moves.",
+    "skill.hook.rune.tether.desc": "Description of the second rune. {time} is the duration in seconds.",
+    "skill.hook.rune.tether.desc_short": "Short form used with the skill description. {time} is a number.",
+    "hook.throw.pot": "Use prompt once the hook brings a pot or urn into the hero’s hands.",
+    "hook.throw.skull": "Use prompt once the hook lifts a skull out of a fallen skeleton.",
+    "hook.throw.shard": "Use prompt for throwing the head of a broken crystal.",
+    "hook.rescue": "A cooperative use prompt. {name} is a fellow player hanging from a ledge.",
+    "hook.verb": "Short label on the touch button to pull a friend off a ledge.",
+    "gallery.pose.silk_hook.name": "Name of the cast in the Gallery.",
+    "gallery.pose.silk_hook.desc": "Short description of the cast in the Gallery.",
     "skill.cx_quill.name": "A spell's name: Codex's basic attack, a glowing quill (a feather pen) flicked at an enemy like a dart. A made-up word, quill and shot.",
     "skill.cx_quill.desc": "Ember is the resource the hero spends on skills; a page is one of the manuscript's three. Illuminated is Codex's charged state (codex_skills.illuminated).",
     "skill.cx_quill.rune.fork.name": "A rune of Quillshot: two quills at once (script: writing).",
@@ -8114,6 +8174,14 @@
     "art.lies.again": "Before the description of where to find an unread art, for someone who joined too late to find its book on this visit.",
     "art.lies.later": "In the Skills panel, under a skill that is not known yet, after the sentence that says where its book is said to be found: for a player who is deeper than that already. It lies in one of the small rooms of a deeper level now and then.",
     "art.lies.here": "In Skills for an unread art. On this particular visit, its book was placed in the side room with kneeling guards.",
+    "ways.wall": "Use prompt at the end of a wall over a gap.",
+    "ways.wall.verb": "Short touch label for the wall.",
+    "ways.bars": "Use prompt under the first of three bars. Tap to swing across, hold the same button and release it to dive on the far side.",
+    "ways.bars.verb": "Short touch label for the bars.",
+    "gallery.pose.wall_run.name": "Name of a move in the Gallery.",
+    "gallery.pose.wall_run.desc": "Description of the wall run in the Gallery.",
+    "gallery.pose.bar_wheel.name": "Name of the move with three bars in the Gallery.",
+    "gallery.pose.bar_wheel.desc": "Description of the swings in the Gallery.",
     "depth.name.plain": "A depth's name, on the level card, the HUD and the list of depths: \"The\" and a place noun ({noun}: Vaults, Caverns), for a depth with no element of play of its own.",
     "depth.name.composed": "The name of a depth past the planned ones, on the level card, the HUD and the list of depths: {adjectives} is each of its elements' adjectives (mech.*.adj: Blasted, Howling), newest first, as a short list (Molten, Howling); {noun} is a place noun of its look (theme.*.noun_*: Crypts, Foundry, Sky Gardens, some plural, some not). Written as a title, in capitals on the level card. The adjectives may not agree with every noun: choose the form that fits most.",
     "depth.noun.deep": "A place noun for a depth whose look has none of its own: the deep, the dark depths under the world. Goes into \"The {noun}\".",
@@ -11218,12 +11286,11 @@
     "manners.level_up.desc": "The caption of \"Level up\" (Gallery, Poses reel). He: the hero.",
     "lineup.mode.parallel": "On the card before an online round on 52in1 (several players, each on their own device, about to race down the same depths: the screen where they line up and say they are ready): under the game's name, in capitals, what kind of round this is. Here each player races alone and the fastest to the end wins.",
     "lineup.mode.ghost": "On the card before an online round on 52in1, under the game's name, in capitals: a race in which each player also sees the others where they are, as see-through ghosts.",
-    "lineup.mode.moments": "On the card before an online round on 52in1, under the game's name, in capitals: a round of three short trials (moments), each a little task to clear in time.",
+    "lineup.mode.moments": "On the card before an online round on 52in1, under the game's name, in capitals. This mode offers one longer trial or three brief ones.",
     "lineup.mode.co_op": "On the card before an online round on 52in1, under the game's name, in capitals: the players play together in one world, on the same side.",
     "lineup.mode.versus": "On the card before an online round on 52in1, under the game's name, in capitals: the players play in one world against each other.",
     "lineup.goal.descent": "On the card before an online race on 52in1, in capitals: how to win. The same words as the game's page tells the site (its race goal). The Cinder King is the boss at the bottom of the fifth depth.",
-    "lineup.goal.moments": "On the card before an online round of three short trials (moments) on 52in1, in capitals: how to win. The same words as the game's page tells the site.",
-    "lineup.goal.first": "On the card before an online round of moments, under lineup.goal.moments, in capitals: what the first trial asks. {goal} is that trial's own goal (for example 'Defeat the Cinder King').",
+    "lineup.goal.challenges": "How to win in the moments mode on 52in1. A round can have one trial or three. In capitals, above the opening trial's goal on the card. The game's page gives the site the same words.",
     "lineup.you": "On the card before an online round on 52in1: a small label with an arrow over this player's own hero among the players lined up.",
     "lineup.state.ready": "On the card before an online round on 52in1: under a player's hero, in capitals, once that player has said they are ready to start.",
     "lineup.state.left": "On the card before an online round on 52in1: under the hero of a seat whose player left the round, in capitals.",
@@ -11236,6 +11303,9 @@
     "lineup.paused": "On the card before an online round on 52in1, in capitals, in place of the seconds left: the countdown has stopped because more than half of the players asked for more time (or the only player did). Under it, how many asked, where more than one did.",
     "lineup.asking": "On the card before an online round on 52in1, in capitals, under the seconds left: how many players asked for more time ({count}: never who).",
     "lineup.asked": "On the card before an online round on 52in1, in capitals, under the seconds left while they still run: this player asked for more time (others may have too).",
+    "round.seconds": "Time survived in an online challenge.",
+    "round.damage": "Percentage of the boss life removed during an online challenge.",
+    "round.approach": "Best percentage of the initial distance closed on the waystone in an online challenge.",
     "round.progress": "In an online race on 52in1 (several players, each on their own device, racing down the same depths): the line the site's scoreboard shows beside this player while the race runs, how far down they are and how many monsters they have slain. {depth} is a number (which depth: 3), {count} the monsters slain. Very little room.",
     "round.go": "In an online race: shown huge in capitals after the countdown 3, 2, 1, the moment the race starts and the players may move. A starter's order.",
     "round.rising": "In an online race: shown in capitals while the fallen hero lies dead, before he rises again at the depth's entrance by himself; {count} is the seconds left (3, 2, 1).",
@@ -12019,8 +12089,7 @@
     "lineup.mode.co_op": 16,
     "lineup.mode.versus": 16,
     "lineup.goal.descent": 60,
-    "lineup.goal.moments": 60,
-    "lineup.goal.first": 72,
+    "lineup.goal.challenges": 60,
     "lineup.you": 8,
     "lineup.state.ready": 12,
     "lineup.state.left": 12,
@@ -12033,6 +12102,9 @@
     "lineup.paused": 32,
     "lineup.asking": 40,
     "lineup.asked": 32,
+    "round.seconds": 24,
+    "round.damage": 24,
+    "round.approach": 24,
     "round.progress": 24,
     "round.stat.depth": 16,
     "round.stat.kills": 16,
@@ -12067,8 +12139,8 @@
      and hub:session 1 with its hub:session-* tags and hub:multiplayer say what a round is: the Descent, raced in parallel
      by 1 to 4 or as a ghost race by 2 to 4, each seeing the others as ghosts (src/emberdeep/98-hub.js; hub:session-minutes
      measured: TUNING.md, The round; the ghost race's goal, length and controls are parallel's, so it has no card lines of
-     its own; ghost from 2, since a ghost race of one is a parallel round: D160), or played as moments by 1 to 4: three
-     short scenes a round, one hub:moment each (ID VERB SECONDS GOAL) in the order 91-reel.js defines them, each GOAL its
+     its own; ghost from 2, since a ghost race of one is a parallel round: D160), or played as moments by 1 to 4: one
+     longer challenge or three moments, one hub:moment each (ID VERB SECONDS GOAL) in the order 91-reel.js defines them, each GOAL its
      line moment.<id>.goal word for word (src/emberdeep/91-reel.js; their card's goal and length their own: TUNING.md,
      Moments; D169), or as one world by 2 to 4, run by the host's copy (shared-world co-op: src/emberdeep/98-net.js; its card's
      goal, controls and measured length its own: TUNING.md, A shared world; D222), or against each other there, in the Proving Grounds
@@ -44093,10 +44165,15 @@ protocol's are milliseconds).
   -Infinity before start); S.playing.
 - S.ready() once, no key (before the welcome it waits). S.answer('ready' | 'more') on the game's own card (never on a
   server).
-- S.result({ time | score, won, stats, awards }) once (moments: time defaults to now; a time of 0 or less is no time);
+- S.result({ time | score, won, stats, awards }) once (moments: score, target and label, leave won out for Most,
+  time defaults to now; a time of 0 or less is no time).
   S.finish({ standings, scores, won, ... }) the host's, once play has begun (standings made whole). Both -> bool. On
   time-up the game's handlers run, then final() goes if nothing did.
-- S.send(data, { to, reliable }) -> bool, ghost and shared world: within the hub's limits, else false.
+- S.send(data, { to, reliable }) -> bool, ghost and shared world: within the hub's limits, else false. A state or world
+  gets b.bytes of JSON (E.Hub.bytes(JSON.stringify(data))), the space in one packet of 1,100 bytes after its stamp and
+  number. A state that takes more goes as a beat. Reliable one-offs still have the hub's 16 KB.
+- S.drawn(id, x, y, z) in ghost and shared world: call each frame for each player drawn, this copy's own too, where
+  the game draws them in the world (z optional). Only the harness listens.
 - S.others(area) -> [{ id, name, color, s, age }]: the other players' frames as drawn now, a little behind their
   arrival, in area; S.track(id): a player's E.Hub.Track. S.on(event, fn) -> off: card, start, play, message, frame,
   leave, time-up, end (kept until a handler attaches). S.rng(label) is AIHub.rng(label); E.Hub.rng(label, seed) the
@@ -44131,15 +44208,22 @@ if (!E) throw new Error('my-3D2dge module HUB: load engine/my-3d2dge.js first');
 const ROOT = typeof window !== 'undefined' ? window : globalThis;
 const MODES = ['parallel', 'ghost', 'moments', 'shared-world'], ALIAS = { race: 'ghost', 'co-op': 'shared-world', versus: 'shared-world' };
 const modeOf = w => { w = String(w == null ? '' : w).trim().toLowerCase(); return MODES.includes(w) ? w : ALIAS[w] || null; };   // (round.js's modeOf)
-// the limits a send keeps to: the welcome's (a hub from client 1.3.0 on sends them), else what client 1.4.0 itself keeps
+// the limits a send keeps to: the welcome's (a hub from client 1.3.0 on sends them), else what client 1.5.0 itself keeps
 // to before one does (20 a second, bursts of 40, 16 KB) and the bytes the hub's bridge holds a copy to
 const LIMITS = { maxBytes: 16384, ratePerS: 20, burst: 40, bytesPerS: 327680, byteBurst: 655360 };
 const EVENTS = ['card', 'start', 'play', 'message', 'frame', 'leave', 'time-up', 'end'];
 const READY_KEYS = ['Enter', 'NumpadEnter', 'Pad0'], MORE_KEYS = ['Pad3'];   // the card's answers: Enter or Cross, Triangle
 const COLORS = ['#e8443a', '#3b82f6', '#22c55e', '#f5b700'];   // the hub's seat colours (a local round's)
-const SILENT = 3, EASE = .1, PACKET = 1200, LABEL = 24, ONE_OFFS = 64, RIDE = 8;
+const SILENT = 3, EASE = .1, PACKET = 1100, LABEL = 24, ONE_OFFS = 64, RIDE = 8;
 const finite = v => typeof v === 'number' && isFinite(v);
 const text = v => { try { return JSON.stringify(v); } catch (e) { return undefined; } };   // a message's size is its JSON's length, as the client and the hub measure it
+/** the number of UTF-8 bytes in JSON text, for a frame's b.bytes. Most records are ASCII. A pair of surrogates takes
+ *  four bytes, two beyond their length here, as does one character of three bytes */
+const bytes = s => {
+  let n = s.length;
+  if (/[^\x00-\x7f]/.test(s)) for (const c of s) { const u = c.codePointAt(0); if (u >= 128) n += u < 2048 ? 1 : 2; }
+  return n;
+};
 const plain = v => { const t = text(v); return t === undefined ? undefined : JSON.parse(t); };
 // FNV-1a over a label's UTF-16 units, as the client's rng(label) hashes it
 const fnv1a = s => { let h = 2166136261; s = String(s === undefined ? '' : s); for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
@@ -44188,9 +44272,9 @@ class Track {
    *  ['vx', 'vy']: the fields carried on past the newest */
   constructor(o = {}) {
     /** o: its options; frames: { t, s, n, at } oldest first; lag: the 90th percentile of the last 60 frames' lateness
-     *  (s); last: the newest frame; heard: the hub time the latest arrived */
+     *  (s); viewLag: the share a picture waits for (view); last: the newest frame; heard: the hub time the latest arrived */
     this.o = Object.assign({ delay: .1, ahead: .2, keep: 1, angles: [], area: null, snap: 64, pos: ['x', 'y', 'z'], vel: ['vx', 'vy'] }, o);
-    this.frames = []; this.lag = 0; this.last = null; this.heard = -Infinity; this._lags = []; this._v = null;
+    this.frames = []; this.lag = this.viewLag = 0; this.last = null; this.heard = -Infinity; this._lags = []; this._v = null;
   }
   /** a frame stamped t (hub seconds) that arrived at `at`, numbered n: out-of-order frames slot in, a duplicate t is
    *  dropped, frames older than keep behind the newest are forgotten; false when dropped */
@@ -44205,6 +44289,10 @@ class Track {
     this.last = F[F.length - 1]; if (at > this.heard) this.heard = at;
     const L = this._lags; L.push(at - t); if (L.length > 60) L.shift();
     const q = L.slice().sort((a, b) => a - b); this.lag = q[Math.min(q.length - 1, Math.max(0, Math.ceil(q.length * .9) - 1))];
+    // A burst of late messages (a page busy painting a new place) can hold the 90th percentile high for two
+    // seconds. Beyond .2 s, draw behind the quick ones (5th percentile) plus one frame if sooner. Never borrow
+    // more than the track can carry past its newest frame. A host still has the full lag for steady input.
+    this.viewLag = Math.min(this.lag, Math.max(.2, q[Math.floor(q.length * .05)] + 1 / 30, this.lag - this.o.ahead));
     return F[0].t <= t;
   }
   /** the frames read at t: numbers lerped (angles the short way), every other field from the older frame; never across
@@ -44233,12 +44321,12 @@ class Track {
     const F = this.frames, z = F[F.length - 1], y = F.length > 1 ? F[F.length - 2] : null, K = this.o.area, V = this.o.vel;
     return this.o.pos.map((p, i) => finite(s[V[i]]) ? s[V[i]] : y && z.t > y.t && (!K || y.s[K] === z.s[K]) && finite(y.s[p]) && finite(z.s[p]) ? (z.s[p] - y.s[p]) / (z.t - y.t) : 0);
   }
-  /** what to draw now (hub seconds): at(now - lag - delay), where the lag it draws behind follows lag at a tenth of
+  /** what to draw now (hub seconds): at(now - viewLag - delay), where the lag it draws behind follows viewLag at a tenth of
    *  time's pace (so it never runs backwards); a late frame that moves it by more than a step's motion is eased in over
    *  .1 s, a jump past snap (a respawn) is not. The same now gives the same answer. null with no frames */
   view(now) {
     if (!this.frames.length) return null;
-    const V = this._v, want = Math.max(0, this.lag) + this.o.delay;
+    const V = this._v, want = Math.max(0, this.viewLag) + this.o.delay;
     if (V && now === V.now) return V.out;
     const d = V && now > V.now ? Math.max(V.d - (now - V.now) * .1, Math.min(V.d + (now - V.now) * .1, want)) : want;
     const raw = this.at(now - d), P = this.o.pos, K = this.o.area;
@@ -44514,18 +44602,24 @@ class Session {
       let e = null, ride = 0;   // the bytes the ride adds: ,"e":[ and ] (7) with the first entry, a comma with each next
       if (ghost) for (const r of this._ride) { const add = r.size + (e ? 1 : 7); if ((e && e.length >= RIDE) || head + ride + add > max) break; (e || (e = [])).push(r); ride += add; }
       if (e) this._ride.splice(0, e.length);
-      const b = { bytes: Math.max(0, Math.min(max - 64, Math.floor(this._fill(t).bytes / (owed - k))) - ride), n, t: this.now };
+      // The packet includes the frame's own JSON and the five characters ,"d": before the state. A ghost with
+      // one-offs aboard travels reliably, with room for them to the full message size.
+      const room = Math.min(e ? max : Math.min(max, PACKET), Math.floor(this._fill(t).bytes / (owed - k)));
+      const b = { bytes: Math.max(0, room - head - 5 - ride), n, t: this.now };
       let d = null; if (fn) try { d = fn(b); } catch (x) { this._oops('state', x); }
       if (d != null) f.d = d;
       if (e) f.e = e.map(r => r.x);
-      let size = sz(f);
+      let size = e ? sz(f) : bytes(text(f) || '');
       if (!fits(size) && 'd' in f && !fits(sz({ h: 's', t: T, n, d }))) {   // the state alone is over (or not JSON): a beat
         delete f.d; size = sz(f);
         if (!this._big) { this._big = true; E.warn('hub-big', 'E.Hub: a frame over ' + max + ' bytes (or not JSON) went as a beat'); }
       }
       while (!fits(size) && e && e.length > 1) { this._ride.unshift(e.pop()); f.e = e.map(r => r.x); size = sz(f); }   // the last wait for the next frame
       if (!fits(size) && e) { delete f.d; size = sz(f); }   // the state and the first one-off are over together: the one-off goes in a beat
-      if (!e && size > PACKET && !this._packets) { this._packets = true; E.warn('hub-packet', 'E.Hub: an unreliable frame of ' + size + ' bytes travels as several packets, and is lost whole if one is'); }
+      if (!e && size > PACKET) {
+        if (!this._packets) { this._packets = true; E.warn('hub-packet', 'E.Hub: an unreliable frame of ' + size + ' bytes would travel as several packets: sent as a beat. Keep state and world within b.bytes'); }
+        delete f.d; size = head;
+      }
       if (!fits(size)) { this.stats.refused++; continue; }   // (a guard: a one-off of send()'s size fits in a beat)
       if (!this._post(f, size, to, !!e, t) && e) this._ride.unshift(...e);
     }
@@ -44536,7 +44630,7 @@ class Session {
   }
   _spare(size, t) { const B = this._fill(t); return B.tokens - 1 >= this._rate && B.bytes >= size; }
   /** ghost and shared world: data (JSON, within the hub's size) to every other copy, or o.to's; o.reliable (true) false
-   *  for data that may be lost. A ghost's rides in this copy's next frame; a shared world's goes at once when the bucket
+   *  for data that may be lost (a shared world's: one packet including the envelope). A ghost's rides in this copy's next frame; a shared world's goes at once when the bucket
    *  keeps the stream's next second, else waits in order (64 at most). The receiver's 'message' gets the data alone */
   send(data, o = {}) {
     const m = this.mode;
@@ -44548,7 +44642,8 @@ class Session {
     if (to !== null && (to === this.me || !Number.isInteger(to) || (to !== this.host && !this.players.some(p => p.id === to)))) return false;
     // (a ghost's entry [to, data] is the data and 7 bytes at most: in a beat beside a frame's head of 50 or less, within maxBytes)
     if (m === 'ghost') { if (this._ride.length >= ONE_OFFS) return false; const x = [to, d]; this._ride.push({ x, size: text(x).length }); return true; }
-    const msg = { h: 'm', d }, t = this._ms(), rel = o.reliable !== false, mine = (text(msg) || '').length;
+    const msg = { h: 'm', d }, t = this._ms(), rel = o.reliable !== false, mine = rel ? (text(msg) || '').length : bytes(text(msg));
+    if (!rel && mine > PACKET) { E.warn('hub-size', 'E.Hub: an unreliable message must fit in one packet of ' + PACKET + ' bytes'); return false; }
     if (!this._out.length && this._spare(mine, t)) return this._post(msg, mine, to, rel, t);
     if (this._out.length >= ONE_OFFS) return false;
     this._out.push([msg, mine, to, rel]); return true;
@@ -44568,14 +44663,20 @@ class Session {
     this._emit('message', d && typeof d === 'object' && d.h === 'm' ? d.d : d, from);
   }
   /** this copy's result, once: parallel and ghost { time (s, more than 0: lower wins) | score (higher wins), stats,
-   *  awards }; moments { won, time (defaults to now) }. false before start, after one, in a shared world, or with no
+   *  awards }; moments { won (omit for Most), score, target, label, time (defaults to now) }. false before start, after one, in a shared world, or with no
    *  time or score */
   result(r) {
     if (!this.active || !this.info || this.ended || this.reported || !r || typeof r !== 'object') return false;
     const m = this.mode, f = {};
     if (m === 'shared-world') return this._no('result', 'a shared world\'s host calls finish, not result');
     if (this._phase === 'card') return this._no('early', 'result before start');
-    if (m === 'moments') { f.won = !!r.won; f.time = Math.round(Math.max(0, finite(r.time) ? r.time : this.now) * 1000); }
+    if (m === 'moments') {
+      if (r.won !== undefined || !finite(r.score)) f.won = !!r.won;
+      f.time = Math.round(Math.max(0, finite(r.time) ? r.time : this.now) * 1000);
+      if (finite(r.score)) f.score = r.score;
+      if (finite(r.target) && r.target > 0) f.target = r.target;
+      if (typeof r.label === 'string') f.label = r.label.slice(0, LABEL);
+    }
     else {
       if (finite(r.time) && r.time > 0) f.time = r.time * 1000;   // (a time of 0 or less is no time: the score goes alone)
       if (finite(r.score)) f.score = r.score;
@@ -44603,6 +44704,11 @@ class Session {
     this.reported = true; this.outcome = Object.assign({ type: 'finish' }, f); this._c.finish(f); return true;
   }
   _no(key, why) { E.warn('hub-' + key, 'E.Hub: ' + why); return false; }
+  /** ghost and shared world, each frame: where this copy draws a player, in world units, after any easing. Only the
+   *  harness listens. A server has no picture and an older client has no drawn */
+  drawn(id, x, y, z) {
+    if (this.active && !this.ended && !this.server && (this.mode === 'ghost' || this.mode === 'shared-world') && this._c.drawn) this._c.drawn(id, x, y, z);
+  }
   /** a copy's Track (another player's frames, or a shared world's host's), made on first use; null for this copy, a
    *  player gone or none */
   track(id) {
@@ -44671,6 +44777,8 @@ const Hub = {
   rng(label, seed = 0) { return E.rng(seedOf(label, seed)); },
   /** (seed ^ fnv1a(label)) >>> 0: the seed of rng(label, seed), for a game's own stream */
   seedOf(label, seed = 0) { return seedOf(label, seed); },
+  /** the number of UTF-8 bytes in a string of JSON, for a frame's b.bytes */
+  bytes: bytes,
   /** new E.Hub.Pace(perS = 30, cap = 30): messages owed on a clock (pace.due(t), pace.reset()) */
   Pace: Pace,
   /** new E.Hub.Track(o): a remote thing's frames, drawn a little behind (track.push(t, s, at, n), at(t), view(now), since(n), lag, last) */
@@ -44695,9 +44803,10 @@ player's input, predict him, and draw the rest a little behind. Inert outside a 
   state: b => W.state(b) }). With no game, call W.tick(dt) each step, after S.tick().
 - kinds: { name: {...} }, the same on every copy. list() -> the game's own live array; id(o): an id of the game's own (a
   player's things: his), else numbered; skip(o): scenery, never counted.
-  The host's: pack(o) -> its record, a flat JSON array or object (no key i), sent when it changes, twice more, then each
-  refresh (1); born(o) -> what makes it (null: not sent); why(o): its death's data; prio(o) (1): its weight when a frame
-  is full; first: true: before all others.
+  The host's: pack(o) -> its record, a flat JSON array or object (no key i), small enough to fit in one packet with its
+  id, kind and the frame's header. Sent when it changes, twice more, then each refresh (1); born(o) -> what makes it
+  (null: not sent); why(o): its death's data; prio(o) (1): its weight when a frame is full; first: true: before the
+  others, save one record past stale (.25 s), the longest waiting.
   A client's: make(id, data) -> o; apply(o, rec, dt, rate): the record as it was at W.now (lerp, angles: its fields that
   move; area: one never slid across; rate(k): k's change a second); gone(o, why); held(o): in the player's own hand, its
   records wait (1 s at most); local(o): keep it, though the world has none.
@@ -44827,8 +44936,9 @@ class NetInput {
 /** one world for every player of a 52in1 shared-world round (the manual above; E.HubWorld.join makes it) */
 class HubWorld {
   /** the page's world on S, an E.Hub session: E.HubWorld.join(S, { game, kinds, input, avatar, places, frame, most, tail,
-   *  stale, delay }); frame (1,150): the characters a world frame fills, most (2,300) what it may reach for records that
-   *  waited longer than stale (.25 s); tail (2): how many more frames carry a record after its last change; delay (.1 s):
+   *  stale, delay }); frame (1,150): the bytes a world frame fills, most (2,300) what it may reach for records that
+   *  waited longer than stale (.25 s), both capped by the room in one packet (b.bytes); tail (2): how many more
+   *  frames carry a record after its last change; delay (.1 s):
    *  how far a client draws behind the host's lag. input.steady: true: each frame of
    *  a player's is read as long after it was sent as nearly every one of his takes to come, so he moves there as he did
    *  on his own copy; avatar.loose(o): true while an action (a leap, a roll) has him: where he is then says when it
@@ -44865,7 +44975,7 @@ class HubWorld {
     this.stats = { frames: 0, records: 0, births: 0, deaths: 0, events: 0, messages: 0, acks: 0, error: 0, corrections: 0, snaps: 0, wait: 0, bad: 0, faults: 0 };
     this.ref = this.ref.bind(this);   // (handed to plain)
     const A = this.o.avatar, I = this.o.input;
-    this._kinds = Object.keys(this.o.kinds).map(name => { const k = this.o.kinds[name], lerp = k.lerp || [], angles = k.angles || []; return { name, o: k, lerp, angles, keys: lerp.concat(angles.filter(a => !lerp.includes(a))), first: !!k.first || !!(A && A.kind === name), next: 1, ids: new Map(), things: new Map(), tracks: new Map() }; });
+    this._kinds = Object.keys(this.o.kinds).map(name => { const k = this.o.kinds[name], lerp = k.lerp || [], angles = k.angles || []; return { name, tag: E.Hub.bytes(text(name)) + 3, o: k, lerp, angles, keys: lerp.concat(angles.filter(a => !lerp.includes(a))), first: !!k.first || !!(A && A.kind === name), next: 1, ids: new Map(), things: new Map(), tracks: new Map() }; });
     if (I && I.actions.length > ACTS) E.warn('hub-world-actions', 'E.HubWorld: input.actions takes ' + ACTS + ' at most; the rest are left out');
     this._acts = I ? I.actions.slice(0, ACTS) : [];
     this._h = {}; this._hooked = this._hidden = this._driving = false; this._t = 0; this._ticked = -Infinity; this._inputs = new Map(); this._inbox = [];
@@ -44918,7 +45028,7 @@ class HubWorld {
     } else {
       const tr = S.track(S.host);
       if (tr && tr.frames.length && finite(now)) {
-        const want = Math.max(0, tr.lag) + this.o.delay, e = Math.max(0, now - this._clock) * .1;
+        const want = Math.max(0, tr.viewLag) + this.o.delay, e = Math.max(0, now - this._clock) * .1;
         this._d = this._d === null || now < 0 ? want : clamp(want, this._d - e, this._d + e);   // (a tenth of time's pace, as E.Hub's Track.view; free before play)
         this._clock = now; this.now = Math.max(this.now, now - this._d);
       }
@@ -44977,15 +45087,25 @@ class HubWorld {
 
   /* ---- the host ---- */
   /** the host's world frame (E.Hub.join's world): { w, k, r }, the records that changed, by priority within the bytes b
-   *  leaves; null on any other copy */
+   *  leaves; null when even the header has no room, or on any other copy */
   world(b = {}) {
     if (!this.host) return null;
-    const t = finite(b.t) ? b.t : this.S.now, max = finite(b.bytes) ? b.bytes : 16000, o = this.o, k = {}, r = {}, due = [];
-    this._frames++; this.stats.frames++;
+    const t = finite(b.t) ? b.t : this.S.now, max = finite(b.bytes) ? b.bytes : 16000, o = this.o, k = {}, r = Object.create(null), first = [], due = [];
     for (const [id, I] of this._inputs) if (id !== this.S.me && I.n !== null) k[id] = [I.n, Math.round((this._t - I.at) * 1000)];
-    const f = { w: this.epoch, k, r }; if (!this._open) return f;
-    let used = text(f).length;
-    const put = d => { (r[d.K.name] || (r[d.K.name] = [])).push(Array.isArray(d.rec) ? [d.T.id, ...d.rec] : Object.assign({}, d.rec, { i: d.T.id })); used += d.size; d.T.wait = 0; d.T.tail--; this.stats.records++; this.stats.wait = Math.max(this.stats.wait, t - d.T.due); d.T.due = null; d.T.sent = t; };
+    const f = { w: this.epoch, k, r };
+    let used = E.Hub.bytes(text(f)), comma = 0, oldest = null;
+    if (used > max) return null;
+    this._frames++; this.stats.frames++; if (!this._open) return f;
+    // An input ack beside an older place would make a client correct its own hero to the wrong step.
+    const miss = ({ K, T }) => { if (o.avatar && K.name === o.avatar.kind && own(k, T.id)) { delete k[T.id]; used = E.Hub.bytes(text(f)); } };
+    // Pay for "kind":[] once, on putting its first record, not on looking at each candidate before the sort.
+    const put = (d, limit) => {
+      const { K, T, rec } = d, group = r[K.name], size = d.size + (group ? 1 : comma + K.tag);
+      if (used + size > limit) return false;
+      (group || (r[K.name] = [])).push(Array.isArray(rec) ? [T.id, ...rec] : Object.assign({}, rec, { i: T.id }));
+      used += size; comma = 1; T.wait = 0; T.tail--; T.order = ++this.stats.records; this.stats.wait = Math.max(this.stats.wait, t - T.due); T.due = null; T.sent = t;
+      return true;
+    };
     for (const K of this._kinds) {
       this._scan(K);
       if (!K.o.pack) continue;
@@ -44995,15 +45115,23 @@ class HubWorld {
         if (s !== T.text) { T.text = s; T.tail = o.tail + 1; }
         if (T.tail <= 0 && t - T.sent < (K.o.refresh || 1)) continue;
         if (T.due === null) T.due = t;
-        const d = { K, T, rec, size: s.length + text(T.id).length + 7 + (r[K.name] ? 0 : K.name.length + 6) };
-        if (K.first) { if (used + d.size <= max) put(d); } else { const p = K.o.prio ? this._call(K, 'prio', T.o) : 1; T.wait += finite(p) && p > 0 ? p : 0; due.push(d); }
+        // The id costs its own JSON and a comma unless [] or {}; an object also takes "i":.
+        const d = { K, T, rec, size: E.Hub.bytes(s) + T.idSize + (Array.isArray(rec) ? 0 : 4) + (s.length > 2 ? 1 : 0) };
+        if (used + K.tag + d.size > max) { miss(d); E.warn('hub-record-' + K.name, 'E.HubWorld: a ' + K.name + ' record cannot fit in a packet by itself: shorten its pack'); continue; }
+        if (t - T.due > o.stale && (!oldest || T.due < oldest.T.due)) oldest = d;
+        if (K.first) first.push(d); else { const p = K.o.prio ? this._call(K, 'prio', T.o) : 1; T.wait += finite(p) && p > 0 ? p : 0; due.push(d); }
       }
     }
+    // No bigger packet for a record forever too large to go behind all the players. Give the oldest one a turn.
+    // If even the players cannot all go together, send those who missed a frame first next time. Break a tie
+    // in the order they went last time, so the same seat is never the one always at the back.
+    if (oldest) put(oldest, max);
+    first.sort((a, b) => a.T.due - b.T.due || a.T.order - b.T.order);
+    for (const d of first) if (d !== oldest && !put(d, max)) miss(d);
     due.sort((x, y) => y.T.wait - x.T.wait);
-    const soft = Math.min(o.frame, max), hard = Math.min(Math.max(o.frame, o.most), max); let alone = true;
+    const soft = Math.min(o.frame, max), hard = Math.min(Math.max(o.frame, o.most), max); let alone = !oldest || oldest.K.first;
     for (const d of due) {
-      const n = used + d.size, stale = t - d.T.due > o.stale;
-      if (n <= soft || (stale && n <= hard) || (stale && alone && n <= max)) { put(d); alone = false; }   // (a record too big for any frame goes with the first of one, when it has waited)
+      if (d !== oldest && put(d, t - d.T.due > o.stale ? (alone ? max : hard) : soft)) alone = false;
     }
     return f;
   }
@@ -45023,7 +45151,7 @@ class HubWorld {
   }
   _enter(K, o, id, known) {
     if (id === undefined) id = K.next++;
-    const T = { id, o, text: null, tail: 0, sent: -Infinity, due: null, wait: 0, mute: false }; K.things.set(id, T); K.ids.set(o, id);
+    const T = { id, idSize: E.Hub.bytes(text(id)), o, text: null, tail: 0, sent: -Infinity, due: null, wait: 0, order: 0, mute: false }; K.things.set(id, T); K.ids.set(o, id);
     if (known) return id;
     const d = K.o.born ? this._call(K, 'born', o) : undefined;
     if (d === undefined || d === null) T.mute = !!K.o.born || !K.o.id;   // (a client could not make it: it is this copy's alone; one with an id of the game's own each copy has by itself)
@@ -50262,7 +50390,7 @@ sprites: {
 
 </script>
 <script>
-/* ---- inlined from src/emberdeep (00-core.js, 01-tune.js, 05-elements.js, 10-combat.js, 15-stats.js, 17-hands.js, 18-characters.js, 19-heroes.js, 20-hero.js, 21-codex.js, 22-char-dan.js, 23-executions.js, 23a-finishers.js, 23b-throw.js, 24-moves.js, 24a-stand-ins.js, 24b-feelings.js, 24b-step-and-blade.js, 24c-step-bodies.js, 24d-hero-falls.js, 24e-hero-ails.js, 25-skills-core.js, 26-skills-melee.js, 27-skills-spells.js, 28-progression.js, 28a-arts.js, 28b-guard.js, 28c-shield-ride.js, 28d-batter.js, 29-codex-skills.js, 30-foe-acts.js, 30-foe-ails.js, 30-foe-falls.js, 30-monsters-core.js, 31-monsters.js, 31a-taken-shield.js, 32-wardens.js, 33-beasts.js, 33a-at-rest.js, 33a-beasts-by-hand.js, 34-fangs.js, 34a-holds.js, 34b-hold-bodies.js, 35-bosses-core.js, 35a-boss-rides.js, 35b-giants.js, 36-bosses.js, 40-loot-core.js, 41-loot.js, 42-inventory.js, 45-mechanics-core.js, 46-mechanics-a.js, 47-mechanics-b.js, 48-rooms.js, 48a-hands-a.js, 48b-hands-b.js, 48c-room-book.js, 48d-gates.js, 48e-arts-lie.js, 50-levels-core.js, 51-themes.js, 52-layouts.js, 52a-shapes.js, 53-scenes.js, 54-treasure.js, 54a-mimic.js, 54b-altars.js, 54c-braziers.js, 54c-hound.js, 54d-banner.js, 55-town-core.js, 56-town.js, 56a-animals.js, 56b-town-life.js, 57-quarter.js, 58-way-down.js, 59-opening.js, 60-ui-core.js, 60a-rows.js, 61-controls.js, 62-developer.js, 63-character-menu.js, 64-menu.js, 70-audio.js, 71-hands.js, 72-music.js, 85-join.js, 86-party.js, 87-versus.js, 88-split.js, 89-feelings.js, 90-scenes.js, 91-attract.js, 91-reel.js, 92-gallery.js, 93-autopilot.js, 93-door.js, 93-playground.js, 94-tips.js, 95-perf.js, 96-hero-manners.js, 97-rumble.js, 98-hub-card.js, 98-hub.js, 98-net.js, 99-start.js) ---- */
+/* ---- inlined from src/emberdeep (00-core.js, 01-tune.js, 05-elements.js, 10-combat.js, 15-stats.js, 17-hands.js, 18-characters.js, 19-heroes.js, 20-hero.js, 21-codex.js, 22-char-dan.js, 23-executions.js, 23a-finishers.js, 23b-throw.js, 24-moves.js, 24a-stand-ins.js, 24b-feelings.js, 24b-step-and-blade.js, 24c-step-bodies.js, 24d-hero-falls.js, 24e-hero-ails.js, 25-skills-core.js, 26-skills-melee.js, 27-skills-spells.js, 28-progression.js, 28a-arts.js, 28b-guard.js, 28c-shield-ride.js, 28d-batter.js, 28e-hook.js, 28f-hook-bodies.js, 29-codex-skills.js, 30-foe-acts.js, 30-foe-ails.js, 30-foe-falls.js, 30-monsters-core.js, 31-monsters.js, 31a-taken-shield.js, 32-wardens.js, 33-beasts.js, 33a-at-rest.js, 33a-beasts-by-hand.js, 34-fangs.js, 34a-holds.js, 34b-hold-bodies.js, 35-bosses-core.js, 35a-boss-rides.js, 35b-giants.js, 36-bosses.js, 40-loot-core.js, 41-loot.js, 42-inventory.js, 45-mechanics-core.js, 46-mechanics-a.js, 47-mechanics-b.js, 48-rooms.js, 48a-hands-a.js, 48b-hands-b.js, 48c-room-book.js, 48d-gates.js, 48e-arts-lie.js, 48f-ways.js, 50-levels-core.js, 51-themes.js, 52-layouts.js, 52a-shapes.js, 53-scenes.js, 54-treasure.js, 54a-mimic.js, 54b-altars.js, 54c-braziers.js, 54c-hound.js, 54d-banner.js, 55-town-core.js, 56-town.js, 56a-animals.js, 56b-town-life.js, 57-quarter.js, 58-way-down.js, 59-opening.js, 60-ui-core.js, 60a-rows.js, 61-controls.js, 62-developer.js, 63-character-menu.js, 64-menu.js, 70-audio.js, 71-hands.js, 72-music.js, 85-join.js, 86-party.js, 87-versus.js, 88-split.js, 89-feelings.js, 90-scenes.js, 91-attract.js, 91-reel.js, 92-gallery.js, 93-autopilot.js, 93-door.js, 93-playground.js, 94-tips.js, 95-perf.js, 96-hero-manners.js, 97-rumble.js, 98-hub-card.js, 98-hub.js, 98-net.js, 99-start.js) ---- */
 (()=>{"use strict"
 const E=My3D2dge,{px:px,clamp:clamp,lerp:lerp,approach:approach,TAU:TAU}=E
 const qs=new URLSearchParams(location.search)
@@ -50574,6 +50702,10 @@ knob("world","Arts you find",1,"batHit","Batter: what it does",2,0,15,.1,"x","Wh
 knob("world","Arts you find",1,"batBack","Batter: a shot struck back",3,0,15,.1,"x","What a bolt or a bone does to whoever it meets when you have struck it back, in blows of your weapon.","28d-batter.js (BTR_cast)")
 knob("world","Arts you find",1,"batSlow","Batter: shots near you",.45,.1,1,.05,"x","How fast the monsters’ shots go near you while you have the blade drawn back, so that you can meet them. 1: as fast as ever.","28d-batter.js (BTR_drag)")
 knob("world","Arts you find",1,"shieldThrow","A Bulwark’s shield, thrown",2.4,0,20,.1,"x","What a shield you have taken off a Bulwark does to everybody in the line you throw it along, in blows of your weapon. On your arm it takes three blows for you.","31a-taken-shield.js (SHD_flies)")
+knob("world","Ways over the void",1,"hookReach","Silk Hook: reach",180,48,300,4,"","How far you can cast over a gap or a crowd (world units, 16 to a tile).","28e-hook.js (HK_marks)")
+knob("world","Ways over the void",1,"hookHit","Silk Hook: the pull",1.4,0,12,.1,"x","What the pull, kick or swinging body does, in blows of your weapon. A foe pulled to your feet lives for you to finish.","28e-hook.js (HK_hit)")
+knob("world","Ways over the void",2,"hookTime","Silk Hook: Leash",3,.5,8,.5,"s","How long the Leash rune keeps a monster on the line after you pull it in.","28e-hook.js (HK_tether)")
+knob("world","Ways over the void",1,"wayKick","Wall run: kick",1.6,0,15,.1,"x","What a kick off a wall does, in blows of your weapon.","48f-ways.js (WYS_strike)")
 knob("world","What ails them",1,"wetLeap","Lightning between the wet",.5,0,1,.05,"x","Whoever comes out of the water is wet for a few seconds, monsters and heroes: lightning that strikes one of them always shocks it and leaps on to the next wet one near, for this share of the blow, and on from there. 0: it does neither (in floodwater the water still carries it).","30-foe-ails.js (AIL_leap)")
 knob("world","What ails them",1,"brinkTotter","Tottering at a brink",.55,0,2,.05,"s","How long a monster with a person’s body totters when a shove leaves it on the very edge of a drop: any touch then, a blow or your shoulder, sends it over. 0: it stands there as anywhere.","48b-hands-b.js (HNB_brinks)")
 knob("world","What ails them",1,"iceShake","Shaking yourself out of the ice",.1,0,.6,.01,"s","Frozen, each time you throw the stick to its other side, and each button you press, takes so much off the time you stand in the ice (.6 seconds in all). 0: you wait it out.","24e-hero-ails.js (HAI_iced)")
@@ -52234,7 +52366,7 @@ if(ghost)h.lastGhost=t
 const V=W?W.view:view,dz=MOV_drawZ(h,view),fl=h.flash>0?["#ffe6d8",.3]:W&&W.mix>0?[W.color,W.mix]:heroCharred(h)||(ailIce(h)>0?null:statusTint(h))
 const lay=foeAslant(h,V,heroDowned(h)&&!flat)
 if(h.dead&&h.lies&&!(h.z>1)&&!flat&&h.lies.t>.3)foeLiesShadow(h,r,1,lay)
-if(!(W&&W.alpha===0)&&!HLD_joined(h,r))r.actor(h.x,h.y,dz,(g,ox,oy)=>{ailThrough(h,()=>{if(!CHG_two(h,g,ox,oy,lay))h.rig.draw(g,ox,oy,lay)})
+if(!(W&&W.alpha===0)&&!HLD_joined(h,r))WYS_actor(r,h,dz,(g,ox,oy)=>{ailThrough(h,()=>{if(!CHG_two(h,g,ox,oy,lay))h.rig.draw(g,ox,oy,lay)})
 if(W&&W.cut)W.cut(g,ox,oy,dz)
 drawFlask(h,g,ox,oy,lay)
 if(h.drawExtra)h.drawExtra(g,ox,oy,lay)
@@ -52596,7 +52728,8 @@ heels+=E.angDiff(0,(o.over||0)+(A.over||0))*w
 shake=k(shake,"shake")
 shakeL=lerp(shakeL,shake,m.l)
 shakeR=lerp(shakeR,shake,m.r)
-quick=Math.max(quick,1+((o.quick||1)-1+(A.quick||0))*w)}const down=fallen>.02,snap=out>0?.6:.85
+quick=Math.max(quick,1+((o.quick||1)-1+(A.quick||0))*w)}if(s.wayBar&&this.S.pitch)this.S.pitch[0]=P.pitch+E.angDiff(P.pitch,this.S.pitch[0])
+const down=fallen>.02,snap=out>0?.6:.85
 const B=this.B={pitch:this.spring("pitch",P.pitch,11*quick,.55),roll:this.spring("roll",P.roll,11*quick,.6),yaw:this.spring("yaw",P.yaw,13*quick,.6),shut:this.spring("shut",P.shut,24,.5),f:this.spring("bf",ahead,20,.8),r:this.spring("br",aside,20,.8),z:0}
 this.flare=Math.max(-.2,this.spring("flare",P.flare,16,.6))
 B.z=this.spring("z",high,14*quick,down?.4:.75)
@@ -53125,6 +53258,7 @@ cap(V.add(sh,[-.3,0,.9]),V.add(sh,[.5,sd*.9,-.2]),1.7,1.3,tone(sd,pl),{line:fals
 cap(sh,el,1.75,1.35,T)
 cap(el,wr,1.35,1.55,T)
 cap(V.lerp(el,wr,.3),V.lerp(el,wr,.9),1,1.15,tone(sd,pl),{line:false,bias:.02})
+if(this.state.silkLine&&(sd<0||this.state.silkLine.length>5))continue
 const Wp=S(wr),Tp=S(tp),mid=S(V.lerp(wr,tp,.5)),body=S(shC)
 add(Math.max(Wp[2],Tp[2])+.03,()=>{const dx=Tp[0]-Wp[0],dy=Tp[1]-Wp[1],l=Math.hypot(dx,dy)||1
 let nx=-dy/l,ny=dx/l
@@ -54439,7 +54573,7 @@ h.blinkUntil=game.time+TUNE.hurtInv}function MOV_alpha(h){if(h&&h.act&&h.act.alp
 if(MOV.off||!h||!(h.blinkUntil>game.time)||!(h.inv>0))return 1
 return game.reduceMotion?.7:Math.floor(game.time*12)&1?.4:1}const MOV_KEG={th:12,hw:5,grab:.1,lift:.3,toss:.24,out:.4,near:38}
 const MOV_KEG_COL=["#8a3a2a","#7a4a2a","#8a5a32"]
-const MOV_kegFree=k=>!!k&&k.kind==="keg"&&!k.dead&&!(k.fuse>=0)&&!k.heldBy&&!k.MOV_fly
+const MOV_kegFree=(k,caught=false)=>!!k&&k.kind==="keg"&&!k.dead&&(caught===true||!(k.fuse>=0))&&!k.heldBy&&!k.MOV_fly
 function MOV_kegNear(h,extra=8){const L0=ED.L
 let best=null,bd=1e9
 if(!L0||!L0.things)return null
@@ -54455,13 +54589,14 @@ if(c.n<n0)continue
 if(!best||c.n>best.n||c.n===best.n&&d<best.d)best={x:c.x,y:c.y,n:c.n,d:d}}return best}function MOV_wrap(k){if(k.MOV_w)return
 k.MOV_w=true
 const up0=k.update
-k.update=function(dt,L1){if(!this.MOV_thrown||this.fuse<0)return up0.call(this,dt,L1)
+k.update=function(dt,L1){if(this.HK_pin)return
+if(!this.MOV_thrown||this.fuse<0)return up0.call(this,dt,L1)
 const L0=ED.L,unlit=this.fuse-dt<=0&&L0?L0.things.filter(t=>t!==this&&t.kind==="keg"&&!t.dead&&!(t.fuse>=0)):null
 const was=MOV.tossing
 MOV.tossing=true
 try{return up0.call(this,dt,L1)}finally{MOV.tossing=was
 if(unlit)for(const t of unlit)if(t.fuse>=0){t.MOV_thrown=true
-MOV_wrap(t)}}}}function MOV_lift(h,k){if(MOV.off||!h||!h.alive||h.dead||!MOV_kegFree(k)||!ED.L)return false
+MOV_wrap(t)}}}}function MOV_lift(h,k,caught=false){if(MOV.off||!h||!h.alive||h.dead||!MOV_kegFree(k,caught)||!ED.L)return false
 MOV.applied=true
 MOV_wrap(k)
 k.heldBy=h
@@ -54470,7 +54605,7 @@ k.hittable=false
 k.hidden=true
 const K=MOV_KEG,ang=Math.atan2(k.y-h.y,k.x-h.x),d0=clamp(Math.hypot(k.x-h.x,k.y-h.y),h.r+2,16),up=(h.head||26)+4
 return!!startAction(h,{name:"MOV_carry",keg:k,holds:k,slots:true,aims:()=>MOV_aim(h),kx:k.x,ky:k.y,cancel:true,moveK:0,face:ang,toss:-1,lift:0,out:false,throwAt:null,rig:{hold:[d0,0,K.hw,K.th]},use(){return this.toss<0&&this.t>=K.lift&&!this.throwAt?["{key:interact} "+TX("move.prompt.throw"),TX("move.verb.throw"),()=>{this.throwAt=MOV_aim(h)}]:null},update(dt){this.t+=dt
-if(h.potionT>0&&this.toss<0)return false
+if(this.keg&&this.keg.dead||h.potionT>0&&this.toss<0)return false
 if(this.toss<0){const e=this.lift=E.ease.inOut(clamp((this.t-K.grab)/(K.lift-K.grab),0,1)),up0=this.t<K.lift
 this.moveK=up0?0:TUNE.carrySpeed
 this.face=up0?ang:null
@@ -54487,8 +54622,9 @@ MOV_fly(h,this.keg,this.at)
 this.keg=this.holds=null}if(this.toss>=1)return false}if(this.keg){const p=this.t<K.grab?[this.kx,this.ky]:MOV_kegAt(h.rig,this.rig,h.head)
 this.keg.x=p[0]
 this.keg.y=p[1]}return true},end(){if(this.keg)MOV_setDown(h,this.keg)
-this.keg=this.holds=null},draw(r){if(this.keg)MOV_drawHeld(r,h,this)}})}function MOV_setDown(h,k){if(!k||k.dead)return
-const L0=ED.L
+this.keg=this.holds=null},draw(r){if(this.keg)MOV_drawHeld(r,h,this)}})}function MOV_setDown(h,k){if(!k)return
+if(k.dead){k.heldBy=null
+return}const L0=ED.L
 k.heldBy=null
 k.MOV_fly=false
 k.hidden=false
@@ -54558,12 +54694,12 @@ if(k.onHit&&k.fuse<0)k.onHit({src:f.h,amount:0,tags:["toss"]})
 k.fuse=.01
 k.src=isHero(f.h)?f.h:foeCredit(f.h)}function MOV_kegAt(rig,s,head=26){const L=rig.hand("L"),R=rig.hand("R"),hd=s&&s.hold,th=hd?hd[3]:MOV_KEG.th
 const over=hd?clamp((hd[1]/(head+4)-.55)/.2,0,1):1,tp=s&&s.toss?clamp(s.toss/.3,0,1):0
-return[(L[0]+R[0])/2,(L[1]+R[1])/2,(L[2]+R[2])/2-th*lerp(.45*(1-over),.5,tp)]}function MOV_drawKeg(r,x,y,z,v){r.prop("barrel",x,y,z,{color:MOV_KEG_COL[v|0]||MOV_KEG_COL[2],size:1.1})
+return[(L[0]+R[0])/2,(L[1]+R[1])/2,(L[2]+R[2])/2-th*lerp(.45*(1-over),.5,tp)]}function MOV_drawKeg(r,x,y,z,v,lit=false){r.prop("barrel",x,y,z,{color:MOV_KEG_COL[v|0]||MOV_KEG_COL[2],size:1.1})
 r.queue(x,y,z,g=>{const[a,b]=r.w(x,y,z),[w,h]=KEG_size(r.view)
-KEG_mark(g,Math.round(a),Math.round(b),w,h,false)},{bias:.01})}function MOV_drawHeld(r,h,a){const k=a.keg
+KEG_mark(g,Math.round(a),Math.round(b),w,h,lit)},{bias:.01})}function MOV_drawHeld(r,h,a){const k=a.keg
 if(!k||k.dead)return
 const g=clamp((a.t-MOV_KEG.grab+.04)/.08,0,1),p=MOV_kegAt(h.rig,a.rig,h.head)
-MOV_drawKeg(r,lerp(a.kx,p[0],g),lerp(a.ky,p[1],g),Math.max(0,p[2]*g),k.v)}function MOV_paintKeg(g,x,y,o){const pr=o.s.toss>=MOV_KEG.out?null:E.prop("barrel",{color:MOV_KEG_COL[2],size:1.1*o.zoom})
+MOV_drawKeg(r,lerp(a.kx,p[0],g),lerp(a.ky,p[1],g),Math.max(0,p[2]*g),k.v,k.fuse>=0)}function MOV_paintKeg(g,x,y,o){const pr=o.s.toss>=MOV_KEG.out?null:E.prop("barrel",{color:MOV_KEG_COL[2],size:1.1*o.zoom})
 if(!pr)return null
 const spr=pr.frames[0],x0=Math.round(x)-Math.floor(spr.w/2),y0=Math.round(y)-spr.h
 px.sprite(g,spr,x0,y0,false)
@@ -54674,7 +54810,7 @@ if(MOV_pit(L0,qx,qy)){const cx=Math.floor(qx/T),cy=Math.floor(qy/T),sx=cx-Math.f
 if(sx&&!sy)return{x:(sx>0?cx:cx+1)*T,y:qy,nx:sx,ny:0}
 if(sy&&!sx)return{x:qx,y:(sy>0?cy:cy+1)*T,nx:0,ny:sy}
 return{x:qx,y:qy,nx:dx/l,ny:dy/l}}px0=qx
-py0=qy}return{x:x,y:y,nx:dx/l,ny:dy/l}}function MOV_hang(h,to){const L0=ED.L,was=h&&h.act
+py0=qy}return{x:x,y:y,nx:dx/l,ny:dy/l}}function MOV_hang(h,to,hooked=false){const L0=ED.L,was=h&&h.act
 if(MOV.off||!L0||!h||!h.alive||h.dead)return false
 to=HNB_firm(L0,h,to)
 if(was&&was.name==="MOV_hang"&&!was.done){if(was.part==="fall"){was.to.x=to.x
@@ -54684,11 +54820,12 @@ const o=h.rig instanceof E.Humanoid?h.rig.o:null,chin=nx*v.fx+ny*v.fy<-.2,hx=E0.
 const depth=Math.max((h.head||26)*(chin?K.chin:K.full),o?(o.hipZ+o.torso+1)*o.size:0)
 MOV.applied=true
 h.inv=Math.max(h.inv,.15)
-let part="over",t=0,climb=null,away=0,fresh=false
+let part="over",t=0,climb=null,away=0,fresh=false,quick=false
 const act=startAction(h,{name:"MOV_hang",slots:true,cancel:false,interrupt:false,noDown:true,noShadow:true,quiet:true,collide:false,moveK:0,face:face,z:z0,to:to,lip:E0,depth:depth,done:false,letgo:false,alpha:undefined,rig:{air:true,hang:false,hangZ:0},update(dt){this.t+=dt
 t+=dt
 MOV_hold(h)
 this.part=part
+if(h.net&&!h.bot&&!PTY.vs&&h.dodges>0&&h.net.pressed("dodge"))quick=this.ownClimb=true
 if(part==="over"){const u=Math.min(1,t/over)
 h.x=lerp(x0,hx,E.ease.outQuad(u))
 h.y=lerp(y0,hy,E.ease.outQuad(u))
@@ -54709,9 +54846,10 @@ away=this.letgo||fresh&&!h.bot&&out>K.push?away+dt:0
 if(away>K.away){part="fall"
 t=0
 sfx("whoosh",{vol:.6,pitch:.6})
-return true}const roll=h.dodgeQ>0||h.bot&&!h.bot.linger
-if(roll)h.dodgeQ=0
-if(!away&&(roll||out<-K.push||h.slotQ||t>=TUNE.ledgeWait)){part="climb"
+return true}const roll=quick||h.dodgeQ>0||h.bot&&!h.bot.linger
+if(roll){quick=false
+h.dodgeQ=0}if(!away&&(roll||out<-K.push||h.slotQ||t>=TUNE.ledgeWait||this.HK_up&&t>=.13)){this.ownClimb=!!(roll||out<-K.push||h.slotQ)
+part="climb"
 const speed=roll?1.6:1
 climb=new E.Action("climbUp",{body:h,from:{x:hx,y:hy,z:-depth},to:{x:to.x,y:to.y,z:0,facing:face,edge:[E0.x,E0.y]},reach:depth+1,speed:speed})
 climb.update(.28/speed)}return true}if(part==="climb"){const going=climb.update(dt)
@@ -54750,7 +54888,8 @@ h.x=x0
 h.y=y0
 h.z=z0
 h.drawExtra=(g,ox,oy,view)=>{if(h.z<0&&h.act===act)MOV_hideUnder(g,ox,oy,view,h.x,h.y,MOV_drawZ(h,view),nx,ny)}
-if(!h.bot)MOV_tip(h,"ledge",TX("tip.ledge.hang"))
+if(hooked)act.HK_up=true
+else if(!h.bot)MOV_tip(h,"ledge",TX("tip.ledge.hang"))
 return true}const MOV_tall=view=>view.bz?E.charView(view).bz/view.bz:1
 const MOV_drawZ=(h,view)=>{if(h.holdZ!==undefined&&h.holdK>0){const k=h.holdK*h.holdK*(3-2*h.holdK)
 return h.z+k*(h.holdZ-h.z)*(1-MOV_tall(view))}const a=h.act
@@ -54807,8 +54946,15 @@ if(!m.walkable(cx,cy))return false
 const tag=m.floorTags?m.floorTags[cy*m.w+cx]:null
 if(tag==="rail"||tag==="bridge"||tag==="span"||tag==="lava")return false
 const x=(cx+.5)*T,y=(cy+.5)*T,near=(p,d)=>Math.abs(p.x-x)<d&&Math.abs(p.y-y)<d
-return!(L0.torches||[]).some(b=>near(b,20))&&!L0.things.some(t=>!t.dead&&!t.mark&&near(t,(t.kind==="ward"?6:t.r||5)+12))&&!(L0.props||[]).some(p=>near(p,10))&&!(L0.runes||[]).some(q=>Math.hypot(q.x-x,q.y-y)<Math.max(R0,q.r+6))}function MOV_place(L0){if(L0.MOV)return L0.MOV
-const V=L0.MOV={ropes:[],cables:[]}
+return!(L0.torches||[]).some(b=>near(b,20))&&!L0.things.some(t=>!t.dead&&!t.mark&&near(t,(t.kind==="ward"?6:t.r||5)+12))&&!(L0.props||[]).some(p=>near(p,10))&&!(L0.runes||[]).some(q=>Math.hypot(q.x-x,q.y-y)<Math.max(R0,q.r+6))}function MOV_plan(L0){if(L0.MOV)return L0.MOV
+if(L0.MOV_plan)return L0.MOV_plan.V
+const preview=Object.assign({},L0,{things:L0.things.slice()}),V=MOV_place(preview)
+L0.MOV_plan={V:V,extra:preview.things.slice(L0.things.length),version:L0.map.version}
+return V}function MOV_place(L0){if(L0.MOV)return L0.MOV
+const p=L0.MOV_plan
+if(p){delete L0.MOV_plan
+if(!MOV.off&&!MOV.noPlace&&L0.map.version===p.version){L0.things.push(...p.extra)
+return L0.MOV=p.V}}const V=L0.MOV={ropes:[],cables:[]}
 if(MOV.off||MOV.noPlace||!L0.map||!L0.map.floorTags||!L0.start||!L0.exit)return V
 const R=RNG("emberdeep:moves:"+(L0.rec&&L0.rec.seed||1)),M=L0.mechs||[]
 if(M.includes("chasm"))MOV_ropes(L0,R,V.ropes)
@@ -55087,7 +55233,7 @@ function MOV_heroStep(h){if(!MOV.off&&h.alive&&!h.dead){MOV_rolledOff(h)
 MOV_waters(h)}useOffer(h)}BUS.on("draw",e=>{if(MOV.off)return
 const r=e.r
 for(const h of viewHeroes(r))MOV_heroDraw(h,r)
-for(const f of MOV.flying)if(!f.k.dead)MOV_drawKeg(r,f.x,f.y,Math.max(0,f.z),f.k.v)
+for(const f of MOV.flying)if(!f.k.dead)MOV_drawKeg(r,f.x,f.y,Math.max(0,f.z),f.k.v,f.k.fuse>=0)
 const V=ED.L&&ED.L.MOV,H=viewHeroes(r)
 if(V){for(const R0 of V.ropes)if(!R0.dead||R0.busy)MOV_drawRope(R0,r,MOV_byEnd(H,R0))
 for(const C of V.cables)if(!C.dead||C.busy)MOV_drawCable(C,r,MOV_byEnd(H,C))}},"global")
@@ -60541,6 +60687,485 @@ botDid("batter")
 return true}})
 netFile({makers:{BTR_ball:[()=>BTR_ball,f=>{BTR_ball=f}],BTR_keg:[()=>BTR_keg,f=>{BTR_keg=f}],BTR_cracks:[()=>BTR_cracks,f=>{BTR_cracks=f}]}})
 window.__edBatter={BTR:BTR,at:BTR_at,mark:BTR_mark,goes:BTR_goes,drag:BTR_drag}
+const HK={wind:.16,shoot:.065,fly:740,bite:.066,tug:.27,home:.21,turn:.64,radius:33,wait:1.4,fan:.26,mate:.58,mass:2.5,silk:"#a4e6fa",gold:"#ffca71"}
+const HK_up=()=>!MOV.off&&!PTY.vs&&ED.L&&ED.L.map&&(ED.mode==="level"||ED.mode==="proving"||ED.mode==="gallery"||!!ED.staged||ED.mode==="town"&&ED.foes.length>0)
+const HK_far=(h,m)=>Math.hypot(m.x-h.x,m.y-h.y)
+const HK_reaches=d=>d<=TUNE.hookReach+1e-7
+const HK_clear=(h,q)=>HK_reaches(HK_far(h,q))&&HK_lane(h,q)
+function HK_lane(a,b,r=0){if(!HNA_clear(a,b))return false
+for(const t of ED.L.things)if(t.shut&&t.kind==="GAT_gate"&&!t.dead){const x=GAT_side(t,a)+8-GAT.deep,y=GAT_off(t,a),u=GAT_side(t,b)+8-GAT.deep,v=GAT_off(t,b)
+const d=8+r,w=t.half+r
+if(Math.min(x,u)>=d||Math.max(x,u)<=-d||Math.min(y,v)>=w||Math.max(y,v)<=-w)continue
+if(Math.abs(x*v-u*y)<=d*Math.abs(v-y)+w*Math.abs(u-x))return false}return true}function HK_friend(h,f){if(PTY.vs||h===f||!(PTY.all||ED.heroes).includes(f)||!f.alive||f.dead||heroDodges(f,0)||f.potionT>0||uiBusy(f)||f.dodgeQ>0||f.slotQ)return false
+if(HK_hanging(f))return true
+const d=HK_far(h,f)
+if(f.act&&!f.act.free||f.z>1||d<22)return false
+const[x,y]=MOV_stick(f),c=(f.x-h.x)/d,n=(f.y-h.y)/d
+if(x*c+y*n>.35)return false
+for(let i=7;i<d-6;i+=6)if(MOV_pit(ED.L,h.x+i*c,h.y+i*n))return true
+let near=0
+for(const m of ED.foes)if(aimable(m)&&!m.dormant&&HK_far(m,f)<m.r+37&&HNA_clear(f,m)&&++near>=2)return true
+return false}const HK_hanging=f=>!!f.act&&f.act.name==="MOV_hang"&&!f.act.letgo&&!f.act.ownClimb&&(f.act.NET_stub||f.act.part==="hang"||f.act.part==="over"||f.act.part==="climb"&&f.z<0)
+function HK_width(h,p,radius){if(!HK_lane(h,p,radius))return false
+const r=radius/(HK_far(h,p)||1),u=(p.y-h.y)*r,v=(h.x-p.x)*r
+return[-1,1].every(k=>HNA_clear({x:h.x+u*k,y:h.y+v*k},{x:p.x+u*k,y:p.y+v*k}))}function HK_foot(h,at,a,d=0,other=h){for(const more of[0,6,12])for(const k of[0,.42,-.42,.9,-.9,1.6,-1.6]){const x=at.x+Math.cos(a+k)*(d+more),y=at.y+Math.sin(a+k)*(d+more)
+if(EXE_open(ED.L,x,y,other.r||5)&&HNA_clear(at,{x:x,y:y})&&HK_width(h,{x:x,y:y},other.r||5)&&(other.team!=="hero"||ED.heroes.length<2||THR_onScreen(other,x,y)))return{x:x,y:y}
+if(!d&&!more)break}return null}function HK_lip(h,a){const L0=ED.L,dx=Math.cos(a),dy=Math.sin(a)
+let edge=null,end=0
+for(let i=4;i<=TUNE.hookReach;i+=4){const x=h.x+dx*i,y=h.y+dy*i
+if(MOV_pit(L0,x,y)){if(!edge)edge=i
+end=i
+continue}if(!edge)continue
+if(i-end>16||end-edge<8)return null
+if(EXE_open(L0,x,y,h.r)&&HK_width(h,{x:x,y:y},h.r)&&(ED.heroes.length<2||THR_onScreen(h,x,y)))return{x:x,y:y,z:2,hookX:h.x+dx*(end+2),hookY:h.y+dy*(end+2)}}return null}function HK_weight(m){if(!aimable(m)||m.falling||m.dormant||m.exeBy||m.MON_decoy||m.act&&(m.act.noHit||m.act.rank>=5)||m.z>34)return null
+if(!m.SHD_off&&m.arch&&(m.arch.tags||[]).includes("shield")&&mayPlace("shields"))return"shield"
+return m.boss||m.arch.bossBody||m.elite||m.kind==="brute"||(m.mass||1)>HK.mass?"heavy":"light"}function HK_loose(t,mine){if(t.dead||t.hidden||t.heldBy||t.MOV_fly||t.HK_pin&&t.HK_pin!==(mine&&mine.pin))return null
+if(t.kind==="keg")return"keg"
+if(t.kind==="rime"&&t.grow>=1)return"shard"
+if(t.kind==="TRS_break"&&t.B.what==="pot"&&!t.p.hidden)return"pot"
+return null}function HK_pointer(h,I){if(I.aimSource!=="mouse"||!I.mouse||!I.mouse.active)return null
+const o=SPL_camera(h)
+if(!o)return null
+const v=game.view,tall=MOV_tall(v),V=SPL.on?game.viewports[SPL_viewOf(h)]:null,[u,w]=UI_hud(I.mouse.cx,I.mouse.cy)
+const inside=(x,y)=>V?x>=V.x&&x<V.x+V.w&&y>=V.y&&y<V.y+V.h:x>=0&&x<game.W&&y>=0&&y<game.H
+if(!inside(u,w))return null
+return(p,kind)=>{const[x,y,z]=HK_at({p:p,kind:kind}),[a,b]=v.p(x,y,z*tall),dx=a-o[0],dy=b-o[1]
+if(!inside(dx,dy)||v.isSide&&!game.r.shows(p.x,p.y,p.z||0,16,V?V.cut:undefined))return Infinity
+return Math.hypot(dx-u,dy-w)/(v.zoom||1)}}function HK_marks(h,a=h.aim,rune=(h.skills.hook||{}).rune){if(!HK_up()||h.dead||!h.alive)return[]
+const I=heroInput(h),pointer=HK_pointer(h,I),point=I.aimSource==="mouse"||I.aimSource==="bot"&&!!I.aimAt,L0=ED.L,marks=[],dir=q=>Math.abs(E.angDiff(a,angTo(h,q)))
+const see=(p,kind,r,more)=>{if(!kind)return
+const d=HK_far(h,p)
+if(d<4||!HK_reaches(d))return
+const angle=dir(p),tip=pointer?pointer(p,kind):Infinity,direct=tip<clamp(r,7,12),gap=point?Math.hypot(h.tx-p.x,h.ty-p.y):Infinity,under=direct||gap<r+7
+const mate=kind==="light"&&rune==="twine"&&(pointer||angle<=HK.mate)
+if(!under&&!mate&&angle>HK.fan||!HNA_clear(h,p))return
+const score=(direct?-2+tip/32:under?-1+gap/32:angle+d/3800)+(kind==="friend"&&!HK_hanging(p)&&!under?.055:0)
+marks.push({kind:kind,p:p,angle:angle,score:score,direct:direct,...more})}
+if(ED.mode!=="town")for(const f of PTY.all||ED.heroes)if(HK_friend(h,f))see(f,"friend",f.r)
+if(!ED.round){for(const m of ED.foes)see(m,HK_weight(m),m.r||6)
+if(ED.mode!=="town")for(const t of L0.things)see(t,HK_loose(t),t.r||5)
+for(const m of ED.corpses)if(m.lies&&m.lies.parts)for(const p of m.lies.parts)if(p.kind==="skull"&&!p.gone&&p.z<12)see(p,"skull",4,{bones:m})
+for(const p of L0.HK_rings||[])if(!p.dead&&HK_far(h,p)>(p.book?12:25))see(p,"ring",10)}const options=marks.sort((p,q)=>p.score-q.score)
+for(const q of options){if(q.angle>HK.fan&&q.score>=0)continue
+if(!HK_valid(h,q))continue
+if(q.kind!=="light"||rune!=="twine")return[q]
+const line=angTo(h,q.p)
+let b=null,best=Infinity
+for(const o of options){if(o===q||o.kind!=="light"||HK_far(o.p,q.p)>108)continue
+const gap=q.direct?Math.abs(E.angDiff(line,angTo(h,o.p))):o.angle,score=q.direct?gap+HK_far(h,o.p)/3800:o.score
+if(score>=0&&gap>HK.mate||score>=best||!HK_valid(h,o)||!HK_width(o.p,q.p,4))continue
+best=score
+b=o}return b?[q,b]:[q]}const p=!ED.round&&HK_lip(h,a)
+return p?[{kind:"lip",p:p,to:p}]:[]}function HK_valid(h,q){const{p:p,kind:kind}=q,a=angTo(h,p)
+if(!HK_up()||!HK_clear(h,p)||ED.round&&kind!=="friend")return false
+if(kind==="lip")return EXE_open(ED.L,p.x,p.y,h.r)&&HK_width(h,p,h.r)
+if(kind==="ring")return!p.dead&&!!(q.to=HK_foot(h,p,a))
+if(kind==="friend")return HK_friend(h,p)&&!!(q.to=HK_foot(p,h,a,h.r+p.r+4,p))
+if(kind==="heavy")return HK_weight(p)===kind&&!!(q.to=HK_foot(h,p,a+Math.PI,h.r+p.r+2))
+if(kind==="light")return HK_weight(p)===kind&&!holdNot(p,h,{act:"snared",mass:HK.mass})&&!!(q.to=HK_foot(p,h,a,h.r+p.r+8,p))
+if(kind==="shield")return HK_weight(p)===kind
+if(kind==="skull")return!p.gone&&ED.corpses.includes(q.bones)
+return HK_loose(p,q)===kind&&ED.L.things.includes(p)}def("skills","hook",{name:TX("skill.hook.name"),kind:"mobility",tags:["attack","melee","movement"],el:"phys",cost:10,cd:3,unlock:1,color:"#30526b",noAuto:true,noRank:true,art:{lies:TX("art.lies.hook")},stands:"husk",runes:[{id:"twine",name:TX("skill.hook.rune.twine.name"),desc:TX("skill.hook.rune.twine.desc")},{id:"tether",name:TX("skill.hook.rune.tether.name"),get desc(){return TX("skill.hook.rune.tether.desc",{time:TUNE.hookTime})}}],desc:(rank,rune)=>TX("skill.hook.desc",{dmg:SKM_pct(TUNE.hookHit,rank)})+(rune==="twine"?" "+TX("skill.hook.rune.twine.desc_short"):rune==="tether"?" "+TX("skill.hook.rune.tether.desc_short",{time:TUNE.hookTime}):""),icon(g,x,y,s){const p=SKM_P(x,y,s)
+for(const[w,c]of[[3,"#141d35"],[1,HK.silk]])for(const[u,v,a,b]of[[1,14,5,12],[5,12,3,9],[3,9,7,9],[7,9,10,5]])px.line(g,...p(u,v),...p(a,b),c,s*w)
+px.poly(g,[p(4,5),p(11,4),p(14,1),p(14,9),p(10,12),p(12,6),p(8,6),p(8,8)],"#bc7237")
+px.poly(g,[p(4,4),p(11,3),p(15,0),p(14,7),p(11,10),p(12,5),p(8,5),p(8,7)],HK.gold)
+px.line(g,...p(7,4),...p(13,3),"#fff6c5",s)
+px.disc(g,...p(10,5),s,"#fffdef")},bot:{ready:()=>false},cast(h,ctx){if(ctx.held||!HK_up()||heroDodges(h,0)||h.bot&&!h.bot.manual&&!h.bot.show)return null
+const marks=HK_marks(h,ctx.aim,ctx.rune)
+return marks.length?HK_cast(h,ctx,marks):null}})
+function HK_clearExit(L0,from,to){const e=L0.exit
+if(!e)return true
+const x=to.x-from.x,y=to.y-from.y,t=clamp(((e.x-from.x)*x+(e.y-from.y)*y)/(x*x+y*y||1),0,1)
+return HK_far(e,to)>32&&Math.hypot(e.x-from.x-t*x,e.y-from.y-t*y)>=Math.min(20,HK_far(e,from)-.01)}function HK_lesson(L0,book){const g=book.facing,b={x:book.x+16*Math.cos(g),y:book.y+16*Math.sin(g)}
+for(const d of[104,88,72,56,40])for(const da of[0,Math.PI,.48,-.48,2.7,-2.7,Math.PI/2,-Math.PI/2]){const p={x:b.x+Math.cos(da)*d,y:b.y+Math.sin(da)*d,z:30,book:book}
+const span=HK_far(book,p),room=TUNE.hookReach-16
+if(span<35)continue
+if(span>room){p.x=lerp(book.x,p.x,room/span)
+p.y=lerp(book.y,p.y,room/span)}if(!HK_clearExit(L0,b,p)||!EXE_open(L0,p.x,p.y,7)||!HK_width(b,p,6)||L0.things.some(t=>!t.dead&&t.solid&&HK_far(t,p)<23))continue;(L0.HK_rings||(L0.HK_rings=[])).push(p)
+return p}}def("foeActs","snared",{...THR_HAD,noHit:true,wear:{...THR_WORN,rig:(m,u)=>({hooked:Math.max(.01,u),expr:"wince",air:false}),worm:()=>({jaw:.88})}})
+const HK_mine=(h,q)=>q.p.alive&&q.p.act&&q.p.act===q.had&&q.had.by===h
+function HK_hit(ctx,m,a,spare,up=0){if(ED.net==="client"||!m.alive||TUNE.hookHit<=0)return
+const hit=SKM_hit(ctx,m,TUNE.hookHit,{kb:up?196:0,ang:a,up:up,nojug:true,lift:false})
+if(spare)hit.leaves=1
+dealDamage(m,hit)}function HK_bowl(ctx,q,hit,angle){const p=q.p
+for(const m of ED.foes){if(m===p||!aimable(m)||hit.has(m)||m.act&&m.act.noHit||HK_far(m,p)>p.r+m.r+5||!HNA_clear(p,m))continue
+hit.add(m)
+HK_hit(ctx,m,angle,false,79)
+sfxAt("hnd_body_body",p,{vol:.7})
+P.impact(m.x,m.y,10,5,HK.gold)
+shake(1.5)
+game.freeze(.026)}}function HK_land(p,k=1){sfxAt("hnd_body_stone",p,{vol:.63*k,pitch:1.22-.23*k})
+P.dust(p.x,p.y,0,7,{speed:54})
+P.ring(p.x,p.y,4,22*k,HK.silk,.19)
+shake(1.6*k)}function HK_arc(h,q,angle,radius,z){const x=h.x+Math.cos(angle)*radius,y=h.y+Math.sin(angle)*radius,m=q.p
+if(!HK_width(h,{x:x,y:y},m.r*.8)||!HNA_clear(m,{x:x,y:y}))return false
+m.x=x
+m.y=y
+m.z=z
+m.facing=angle+Math.PI
+q.had.u=.62
+return true}function HK_meet(h,A,a){if(A.length<2)return
+const[p,q]=A,x=(p.x+q.x+h.x)/3,y=(p.y+q.y+h.y)/3,join={x:x,y:y}
+if(A.some(w=>!HK_width(w.p,join,w.p.r)||!HK_width(h,join,w.p.r))){A.pop()
+return}const side=Math.sign((p.y-q.y)*Math.cos(a)-(p.x-q.x)*Math.sin(a))||1
+for(const w of A){const s=w===p?side:-side
+w.mid={x:x-Math.sin(a)*s*3,y:y+Math.cos(a)*s*3}
+w.to=HK_foot(join,h,a+s*.63,h.r+w.p.r+9,w.p)||w.to}}function HK_kneel(m){if(!m.alive||m.falling||m.act||!exeBody(m))return
+m.z=EXE_LOW[m.build]||0
+m.air=false
+m.vz=0
+m.reelT=Math.max(m.reelT||0,game.time+TUNE.exeWindow)}function HK_down(h,q,ctx){if(!HK_mine(h,q))return
+const m=q.p
+m.z=0
+letGoFoe(m,{stun:.25})
+HK_hit(ctx,m,angTo(h,m),true)
+HK_land(m)
+if(!m.alive)return
+if(ctx.rune==="tether"&&!m.act)HK_tether(h,m)
+else HK_kneel(m)}function HK_tether(h,m){const L0=ED.L,a=holdFoe(m,h,{act:"trailing",dur:TUNE.hookTime,mass:HK.mass})
+if(!a){HK_kneel(m)
+return}a.keeps=()=>ED.L===L0&&!h.dead&&HK_up()&&!ED.round&&HK_width(h,m,m.r*.75)&&HK_reaches(HK_far(h,m))
+a.update=dt=>{const d=HK_far(h,m),w=angTo(m,h),k=Math.min(dt*224,Math.max(0,d-21)),x=m.x+k*Math.cos(w),y=m.y+k*Math.sin(w)
+if(k>0&&EXE_open(L0,x,y,m.r)){m.x=x
+m.y=y}else if(d>42)return false
+m.facing=E.approachAng(m.facing,w,dt*15)
+m.z=EXE_LOW[m.build]||0
+a.rig={hooked:"held",expr:"wince"}
+return true}
+a.end=why=>{if(why==="done"){foeTold("freed",{m:m,by:h,why:"let go"})
+HK_kneel(m)}}}def("foeActs","trailing",{...THR_HAD,noTarget:false,rank:4,wear:{...THR_WORN,rig:()=>({hooked:"held",expr:"wince"}),worm:()=>({jaw:.4})}})
+function HK_bank(h,from,to){if(!ED.L||!ED.L.map)return
+const good=p=>p&&EXE_open(ED.L,p.x,p.y,h.r)
+if(!good(h)){const edge=MOV_ashore(ED.L,h.x,h.y,h.r)
+const b=!MOV_pit(ED.L,h.x,h.y)&&good(edge)&&edge||[from,to].filter(p=>good(p)&&HK_lane(h,p)).sort((p,q)=>HK_far(p,h)-HK_far(q,h))[0]||edge||good(from)&&from
+if(b){h.x=b.x
+h.y=b.y}}h.z=h.vz=h.vx=h.vy=0}function HK_start(q){const m=q.p
+q.x=m.x
+q.y=m.y
+q.z=m.z||0
+q.f=m.facing||0}function HK_yank(h,q,u){const m=q.p,k=E.ease.inOut(u),mid=q.mid
+let t=k,from=q,to=q.to
+if(mid){if(k<.5){t=k*2
+to=mid}else{t=k*2-1
+from=mid}}m.x=lerp(from.x,to.x,t)
+m.y=lerp(from.y,to.y,t)
+m.z=q.z*(1-k)+17*Math.sin(u*Math.PI)
+m.facing=E.lerpAng(q.f,angTo(m,h),clamp(u*2.5,0,1))
+q.had.u=.02+.76*u
+q.had.rig={hooked:q.had.u,expr:"wince"}}function HK_across(h,A,q,ctx,u){const to=q.to,a=A.face,lip=q.kind==="lip",k=E.ease.inOut(u),x=lerp(A.from.x,to.x,k),y=lerp(A.from.y,to.y,k)
+MOV_hold(h)
+A.noShadow=true
+if(!HK_width(h,to,h.r)||!EXE_open(ED.L,to.x,to.y,h.r))return false
+const dx=lip?12*Math.cos(a):0,dy=lip?12*Math.sin(a):0
+h.x=x-dx*k
+h.y=y-dy*k
+A.z=h.z=Math.sin(u*Math.PI)*(q.kind==="ring"?27:17)+(lip?4*k:0)
+A.rig=HK_pose("reel",u,h)
+if(u<1)return true
+A.across=true
+A.noShadow=false
+A.collide=true
+A.noDown=false
+A.cancel=true
+if(lip){MOV_hang(h,to,true)
+return true}HK_land(h,1.3)
+h.rig.kick(-5)
+if(q.kind==="heavy"&&q.p.alive&&HK_far(h,q.p)<h.r+q.p.r+19&&HNA_clear(h,q.p)){if(HLD_open(q.p)&&HLD_ride(h,q.p,.1))return true
+HK_hit(ctx,q.p,a,false)
+P.impact(q.p.x,q.p.y,12,12,HK.gold)
+game.freeze(.047)}return true}let HK_ferry=(f,h,x,y,seconds)=>{if(!f||!h||PTY.vs||MOV.off||!ED.L||!f.alive||f.dead||!Number.isFinite(x+y+seconds)||ED.net==="client"&&f!==netOwn())return
+const L0=ED.L,to={x:x,y:y},w=f.act,from=HK_hanging(f)?w.to||to:{x:f.x,y:f.y},x0=f.x,y0=f.y,z0=f.z||0,a=Math.atan2(y-y0,x-x0)
+if(HK_hanging(f))w.done=true
+startAction(f,{name:"HK_saved",moveK:0,quiet:true,noShadow:true,collide:false,cancel:false,interrupt:false,noDown:true,face:a,z:z0,rig:{reach:1},update(dt){this.t+=dt
+if(L0!==ED.L||!f.alive||!HK_width(f,to,f.r))return false
+const u=clamp(this.t/seconds,0,1),k=E.ease.inOut(u)
+MOV_hold(f)
+f.x=lerp(x0,x,k)
+f.y=lerp(y0,y,k)
+this.z=lerp(z0,0,k)+24*Math.sin(Math.PI*u)
+this.rig=HK_pose("reel",u,f)
+if(u<1)return true
+HK_bank(f,from,to)
+this.down=true
+HK_land(f)
+f.rig.kick(-3.5)
+return false},end(){if(ED.L===L0&&!this.down)HK_bank(f,from,to)}})}
+netFile({makers:{HK_ferry:[()=>HK_ferry,f=>{HK_ferry=f}]}})
+BUS.on("step",()=>{const L0=ED.L,H=PTY.all||ED.heroes
+if(!ED.round||H.length<2||!HK_up()||!L0.HND)return
+for(const f of H){if(L0.HND.uses.some(u=>u.id==="HK_save"&&u.of===f))continue
+addUse(L0,{id:"HK_save",of:f,fight:true,r:TUNE.hookReach,sight:false,beforeLoot:true,text:()=>TX("hook.rescue",{name:seatName(f)}),verb:()=>TX("hook.verb"),can:h=>HK_up()&&HK_hanging(f)&&HK_friend(h,f)&&!PTY_fallen(h)&&!heroDodges(h,0)&&(!h.act||h.act.free||HND_blow(h))&&HK_valid(h,{p:f,kind:"friend"}),press(h,u){const q={p:f,kind:"friend"}
+if(!HK_hanging(f)||!HK_valid(h,q))return false
+const A=HK_cast(h,{h:h,aim:angTo(h,f)},[q])
+A.atUse=u
+startAction(h,A)
+return true}})}},"global")
+function HK_bind(q){const p=q.p
+if(q.kind==="keg"&&p.fuse>=0){MOV_wrap(p)
+p.HK_pin=q.pin={}}}function HK_slips(q){if(q.pin&&q.p.HK_pin===q.pin)delete q.p.HK_pin}function HK_lift(h,q){const p=q.p
+if(q.kind==="keg"){HK_bind(q)
+p.solid=p.hittable=false
+p.heldBy=h
+p.hidden=true}if(q.kind==="pot"){p.p.hidden=true
+p.hittable=false
+p.heldBy=h}if(q.kind==="shard"){p.grow=0
+p.hittable=p.solid=false
+P.bits(p.x,p.y,10,9,["#ffffff","#dff8ff","#9fdfff"])}if(q.kind==="skull"){p.gone=true
+q.bones.lies.key={}}q.hauled=true}function HK_cut(h,q){const p=q.p
+HK_slips(q)
+if(!q.hauled)return
+if(q.kind==="keg"){p.heldBy=null
+p.hidden=false
+p.solid=p.hittable=true}if(q.kind==="pot"){p.p.hidden=false
+p.heldBy=null
+p.hittable=true}if(q.kind==="shard"||q.kind==="skull")P.bits(h.x,h.y,15,8,["#fff7d7",HK.silk])}function HK_break(h,q,x,y){const t=q.p
+if(t.dead)return
+t.x=x
+t.y=y
+t.p.hidden=false
+t.heldBy=null
+TRS_breaks(t,{src:h,ang:angTo(h,t)})}function HK_pitch(h,q,at,ctx){const a=Math.atan2(at[1]-h.y,at[0]-h.x),[x,y,z]=MOV_kegAt(h.rig,h.act.rig,h.head)
+if(q.kind!=="pot"){BTR_tell("ball",h,q.kind,x,y,z,a)
+return}const[x1,y1,d]=MOV_landAt(h,at),t=clamp(d/258,.22,.62)
+let p=[x,y,z],done=false
+FX.visual(t,r=>{if(!done)HK_drawObject(r,q.kind,p)},(v,dt)=>{if(done)return
+const u=Math.min(1,(v.t+dt)/t),l=p
+p=[lerp(x,x1,u),lerp(y,y1,u),z*(1-u)+40*u*(1-u)]
+if(ED.L.map.heightAt(p[0],p[1])>p[2]){done=true
+HK_break(h,q,l[0],l[1])
+return}const m=ED.foes.find(m=>aimable(m)&&Math.hypot(m.x-p[0],m.y-p[1])<m.r+5&&p[2]<(m.head||18)+(m.z||0))
+if(m)HK_hit(ctx,m,a,false,50)
+if(u>=1||m){done=true
+HK_break(h,q,p[0],p[1])}})}function HK_carry(h,q,ctx){const k=q.p,L0=ED.L,up=(h.head||26)+4,hold=[.5,up,4,q.kind==="pot"?9:7]
+q.hauled=false
+h.slotQ=null
+if(q.kind==="keg"){k.heldBy=null
+k.x=h.x
+k.y=h.y
+HK_slips(q)
+if(MOV_lift(h,k,true)){const a=h.act
+a.t=MOV_KEG.lift
+a.lift=1
+a.face=h.facing
+a.rig={hold:[.5,up,MOV_KEG.hw,MOV_KEG.th]}}else MOV_setDown(h,k)
+return}const text=q.kind==="shard"?TX("hook.throw.shard"):q.kind==="skull"?TX("hook.throw.skull"):TX("hook.throw.pot")
+startAction(h,{name:"HK_carry",piece:q,slots:true,cancel:true,rig:{hold:hold},moveK:TUNE.carrySpeed,toss:0,use(){return!this.at?["{key:interact} "+text,TX("move.verb.throw"),()=>{this.at=MOV_aim(h)}]:null},update(dt){this.t+=dt
+if(h.potionT>0||ED.L!==L0)return false
+if(h.slotQ&&!this.at){this.at=MOV_aim(h)
+h.slotQ=null}if(!this.at)return true
+this.toss=clamp(this.toss+dt/MOV_KEG.toss,0,1)
+this.face=Math.atan2(this.at[1]-h.y,this.at[0]-h.x)
+this.rig={hold:hold,toss:this.toss}
+if(!this.out&&this.toss>=MOV_KEG.out){this.out=true
+HK_pitch(h,q,this.at,ctx)
+sfxAt("hnd_whoosh",h,{vol:.6})}return this.toss<1},draw(r){if(!this.out)HK_drawObject(r,q.kind,MOV_kegAt(h.rig,this.rig,h.head))},end(){if(!this.out&&L0===ED.L){if(q.kind==="pot")HK_break(h,q,h.x,h.y)
+else P.bits(h.x,h.y,12,8,[HK.silk,"#fff7d7"])}}})}function HK_at(q){const{p:p,kind:kind}=q
+if(q.cargo)return q.cargo
+if(kind==="lip")return[p.hookX,p.hookY,2]
+if(kind==="ring")return[p.x,p.y,p.z]
+if(kind==="shield")return[p.x+Math.cos(p.facing)*4,p.y+Math.sin(p.facing)*4,(p.z||0)+14]
+if(kind==="light"||kind==="heavy"||kind==="friend"){const rig=p.rig
+if(rig&&rig.J&&rig.J.shC&&rig.worldOffset){const c=rig.worldOffset(rig.J.shC)
+return[p.x+c[0],p.y+c[1],(p.z||0)+c[2]-2]}return[p.x,p.y,(p.z||0)+clamp((p.head||20)*.56,4,21)]}return[p.x,p.y,(p.z||0)+(kind==="shard"?13:kind==="skull"?2:7)]}function HK_cast(h,ctx,marks){const q=marks[0],kind=q.kind,light=kind==="light",across=kind==="heavy"||kind==="ring"||kind==="lip",loose=["keg","shard","pot","skull"].includes(kind),L0=ED.L,host=ED.net!=="client",d=HK_far(h,q.p),fly=clamp(d/HK.fly,.085,.255),tug=across||kind==="friend"?clamp(d/325,.25,.53):marks.length>1?.42:HK.tug,met=new Set
+let a=angTo(h,q.p),part="wind",t=0,cast=false,hit=false,spin=false,aim=null,spool=0,start=0,end=null,bit=0,brace=HK.bite
+MOV.applied=true
+if(host&&kind==="keg")HK_bind(q)
+const go=p=>{A.part=part=p
+t=0}
+const back=()=>{A.hold=false
+go("home")}
+const aimNow=()=>{const I=heroInput(h)
+return I.aimSource==="mouse"||h.net||h.bot?Math.atan2(h.ty-h.y,h.tx-h.x):h.aim}
+const out=angle=>{if(host&&HK_mine(h,q)){THR_fling(h,q.p,{ang:angle,up:58})
+P.ring(q.p.x,q.p.y,3,21,HK.gold,.19)}A.holds=[]
+A.face=angle
+h.rig.kick(3)
+back()}
+const line=(pct,slack=0)=>{const points=marks.flatMap(HK_at)
+A.rig.silkLine=[pct,slack,...points]}
+const bite=()=>{if(!HK_valid(h,q))return false
+if(marks.length>1&&!HK_valid(h,marks[1]))marks.pop()
+A.face=a=angTo(h,q.p)
+for(const m of marks)HK_start(m)
+if(marks.length>1)HK_meet(h,marks,a)
+if(light&&host){A.holds=marks.map(w=>w.p)
+for(const w of marks){w.had=holdFoe(w.p,h,{act:"snared",mass:HK.mass})
+if(!w.had&&w===q)return false}if(marks.length>1&&!marks[1].had)marks.pop()}if(loose&&host)HK_lift(h,q)
+if(kind==="friend"&&host&&q.p.net&&!q.p.bot&&q.p.NET_frame&&HK_hanging(q.p)&&q.p.act.part!=="climb"){bit=HUB.now
+brace=clamp(bit-q.p.NET_frame.t,HK.bite,HK.bite+TUNE.netGrace)}if(kind==="shield"&&host&&!SHD_offArm(q.p,h,a+Math.PI,1.3))return false
+for(const w of marks){const p=HK_at(w)
+sfxAt("hnd_bite",w.p,{pitch:1.26,vol:.7})
+P.impact(...p,8,HK.silk)}shake(1.25)
+game.freeze(.032)
+h.rig.kick(2)
+return true}
+const A=SKM_act(h,{name:"HK_cast",part:part,marks:marks,moveK:0,face:a,rig:HK_pose("wind",.005,h),hold:light,holds:[],frail:true,unsaid:true,update(dt){if(ED.L!==L0||!h.alive||h.dead||!HK_up())return false
+this.t+=dt
+t+=dt
+h.vx=h.vy=0
+h.drift=null
+if(this.release&&aim===null)aim=aimNow()
+if(kind==="friend"&&host&&(part==="wind"||part==="bite")&&!HK_friend(h,q.p)){if(!cast)return false
+go("miss")}if(part==="wind"){const wind=HK.wind+HK.shoot,u=Math.min(1,t/wind)
+this.rig=HK_pose("wind",u,h)
+if(t>=HK.wind&&!cast){cast=true
+sfxAt("hnd_whoosh",h,{pitch:1.45})}if(t>=HK.wind)line(clamp((t-HK.wind)/(HK.shoot+fly),0,1),7*(1-clamp((t-wind)/fly,0,1)))
+if(t>=wind+fly){if(!bite()){sfxAt("hnd_rope_snap",h)
+go("miss")}else go("bite")}return true}if(part==="miss"){this.rig=HK_pose("pull",.4+.55*Math.min(1,t/.15),h)
+line(Math.max(0,1-t/.15),11)
+return t<.15}if(part==="bite"){if(brace>HK.bite&&(q.p.NET_frame.t>=bit||q.p.act&&q.p.act.part==="climb"))brace=clamp(t+dt,HK.bite,brace)
+this.rig=HK_pose("pull",.16*t/brace,h)
+line(1)
+if(t<brace)return true
+this.from={x:h.x,y:h.y}
+this.frail=!across
+if(across){this.collide=this.cancel=false
+this.noDown=true}sfxAt("hnd_heave",h,{vol:.75,pitch:1.16})
+h.rig.kick(-3)
+spin=light&&!this.release&&marks.length===1
+if(kind==="friend"&&host){if(!HK_valid(h,q)){go("miss")
+return true}asWorld(()=>HK_ferry(q.p,h,q.to.x,q.to.y,tug))}go("tug")
+return true}if(part==="tug"){if((loose||light)&&marks.some(w=>!HK_lane(h,w.p))){sfxAt("hnd_rope_snap",h)
+return false}const u=Math.min(1,t/tug),ease=E.ease.inOut(u)
+this.rig=HK_pose("pull",.16+.54*u,h)
+if(across){if(!HK_across(h,this,q,ctx,u))return false
+if(h.act!==this)return true}else if(light&&host){if(marks.some(w=>!HK_mine(h,w)))return false
+if(spin){const r=lerp(HK_far(h,q),HK.radius,ease),w=a-.18*Math.sin(Math.PI*u)
+if(!HK_arc(h,q,w,r,lerp(q.z,4,ease)+13*Math.sin(Math.PI*u))){out(a)
+return true}}else for(const w of marks)HK_yank(h,w,u)
+if(marks.length>1&&u>=.5&&!hit){hit=true
+const p=q.p
+P.impact(p.x,p.y,p.z+10,15,HK.gold)
+sfxAt("hnd_body_body",p)
+shake(3)
+game.freeze(.06)}}else if(loose){const z=(h.head||26)+6,f=a,k=lerp(8,.5,ease)
+q.cargo=[lerp(q.x,h.x+k*Math.cos(f),ease),lerp(q.y,h.y+k*Math.sin(f),ease),lerp(q.z+6,z,ease)+13*Math.sin(u*Math.PI)]
+if(u>.55)this.rig={hold:[lerp(10,.5,ease),z-2,4,9],expr:"shout"}}if(kind!=="shield"||u<.35)line(kind==="shield"?1-u/.35:1,u>.8?(u-.8)*36:0)
+if(u<1)return true
+if(spin){go("swing")
+sfxAt("hnd_rope",h,{pitch:1.25})
+return true}if(loose&&host){sfxAt("hnd_grip",h)
+HK_carry(h,q,ctx)
+return true}if(light&&host)for(const m of marks)HK_down(h,m,ctx)
+this.holds=[]
+back()
+return true}if(part==="swing"){const u=Math.min(1,t/HK.turn),w=a+TAU*u
+if(host){if(!HK_mine(h,q))return false
+if(!HK_arc(h,q,w,HK.radius,4+2*Math.sin(2*TAU*u))){out(w+Math.PI/2)
+return true}HK_bowl(ctx,q,met,w+Math.PI/2)}this.face=w
+this.rig=HK_pose("turn",u,h)
+HK_pivot(h,this.rig,u,w)
+line(1)
+if(u<1||aim===null&&t<HK.turn+HK.wait)return true
+if(aim===null)aim=aimNow()
+start=w
+end=start+E.angDiff(start,aim)
+spool=.095+Math.abs(end-start)*.04
+go("sling")
+return true}if(part==="sling"){const u=Math.min(1,t/spool),w=lerp(start,end,E.ease.inOut(u))
+this.face=w
+this.rig=HK_pose("turn",1+u,h)
+line(1)
+if(host&&!HK_mine(h,q))return false
+if(host&&!HK_arc(h,q,w,lerp(HK.radius,16,u),4+u*7)){out(aim)
+return true}if(u>=1)out(aim)
+return true}const u=Math.min(1,t/HK.home)
+this.free=u>.4
+this.rig=across?{pose:"crouch",expr:"angry"}:HK_pose("pull",.7+.3*u,h)
+return u<1},draw(r){if(q.hauled&&q.cargo)HK_drawObject(r,q.kind,q.cargo,q.p,q.p.fuse>=0)},end(){if(across&&this.from&&!this.across&&ED.L===L0)HK_bank(h,this.from,q.to)
+for(const w of marks)if(w.had&&HK_mine(h,w))letGoFoe(w.p,{stun:.2,drop:ED.L===L0&&!HK_lane(h,w.p)})
+if(host)HK_cut(h,q)}})
+return A}BUS.on("levelEnd",()=>{for(const h of ED.heroes)if(h.act&&["HK_cast","HK_saved","HK_carry"].includes(h.act.name))endAction(h)},"global")
+def("shows","hook",{step(h,I,B){if(MOV.off)return false
+const A=h.act
+if(A&&A.name==="HK_carry"){I.press(SLOT_ACTS[0])
+return true}const i=h.slots.indexOf("hook")
+if(i<0||!ART_knows(h,"hook")||!HK_up())return false
+if(A&&A.name==="HK_cast"){I._d[SLOT_ACTS[i]]=!!B.HK_spin&&A.part!=="swing"
+if(A.part==="swing")I.aimAt=THR_best(h,A.marks[0].p,h.aim,Math.PI,TUNE.foeThrow)||[h.x+80,h.y]
+return true}if(A||h.cds.hook>0||h.ember<skillCost(h,REG.skills.hook))return false
+const q=HK_marks(h)[0]
+if(!q)return false
+I.aimAt=[q.p.x,q.p.y]
+I.press(SLOT_ACTS[i])
+B.HK_spin=q.kind==="light"&&botCrowd(h.x,h.y,52).n>0
+I._d[SLOT_ACTS[i]]=true
+botDid("hook")
+return true}})
+window.__edHook={K:HK,marks:HK_marks,cast:HK_cast,weight:HK_weight,valid:HK_valid,lesson:HK_lesson,lip:HK_lip,at:HK_at,foot:HK_foot,ferry:(...a)=>HK_ferry(...a)}
+E.gesture("silkPitch",{rank:"move",word:v=>v,legs:true,fade:.04,out:.1,beats:[["load",.14],["pass",.09],["cast",.09],["taut",.09],["haul",.2],["low",.2],["home",.19]],poses:{load:{hips:[-.09,.045,-.09],bend:[-.14,.15,.55],head:[-.32,.07],handL:[-.28,.47,.8],elbowL:[-1,1,.1],handR:[.41,.22,-.33],blade:[.62,.26,.5]},pass:{hips:[0,.04,-.14],bend:[.13,0,.23],head:[-.22,-.09],handL:[.45,.46,.68],elbowL:[0,1,.5],handR:[-.11,.37,-.58],blade:[.62,.6,-.5]},cast:{hips:[.18,-.04,-.16],bend:[.59,-.03,-.36],head:[.23,.34],handL:[.92,-.1,.29],elbowL:[0,1,.1],handR:[-.54,.48,-.38],blade:[-.45,.72,-.3]},taut:{hips:[.09,-.03,-.21],bend:[.46,0,-.2],head:[.23,.16],handL:[.96,-.07,.12],handR:[.08,.24,-.53],blade:[.2,.91,-.3]},haul:{hips:[-.16,.04,-.28],bend:[-.68,-.12,.24],head:[-.27,-.22],handL:[.12,.32,-.78],handR:[.72,-.14,-.35],blade:[-.24,.88,.3],face:"shout"},low:{hips:[-.11,.02,-.22],bend:[-.48,-.04,.18],head:[-.18,-.16],handL:[.25,.26,-.74],handR:[.61,-.1,-.23],blade:[-.24,.88,.3]}}})
+function HK_plant(u,side,x,y){const stride=clamp(u,0,1)*4,beat=Math.floor(stride),lift=clamp((stride-beat)*2-(side>0?1:0),0,1),a=(E.ease.inOut(lift)-(stride-beat))*Math.PI/2,dx=x*Math.cos(a)-y*Math.sin(a),dy=x*Math.sin(a)+y*Math.cos(a)
+return[dx,dy,3.8*Math.sin(Math.PI*lift)]}function HK_pivot(h,s,u,w){if(!(h.rig instanceof E.Humanoid))return
+const c=Math.cos(w),n=Math.sin(w)
+for(const side of[-1,1]){const[x,y,z]=HK_plant(u,side,side*.9,side*2.1)
+Object.assign(s,E.contact(side<0?"footL":"footR",[h.x+x*c-y*n,h.y+x*n+y*c,z]))}}E.Humanoid.pose("silkKick",(J,w,rig)=>{const o=rig.o,sh=o.shoulderHalf,hb=o.hipHalf,z=11,x=1,sx=x-o.torso*.77,sz=z+o.torso*.64,a=o.legUpper,b=o.legLower||a
+const T={hipC:[x,0,z],shC:[sx,0,sz],head:[sx+.4,0,sz+o.neck+o.headR-.5]}
+for(const[id,k]of[["L",-1],["R",1]]){T["hip"+id]=[x,k*hb,z]
+T["sh"+id]=[sx,k*sh,sz]
+T["knee"+id]=[x+a*.92,k*(hb+1),z+a*.35]
+T["foot"+id]=[x+a*.92+b*.85,k*(hb+.6),z+a*.35-b*.52]
+T["elbow"+id]=[sx+4,k*(sh+1.7),sz+2]
+T["hand"+id]=[sx+8,k*1.7,sz+3.5]}for(const k in T)if(J[k])J[k]=E.V3.lerp(J[k],T[k],w)})
+function HK_pose(part,u,h){const k=clamp(u,1e-4,.9999),face={expr:u>.58?"shout":"angry"}
+if(part==="wind")return{...face,silkCast:k,silkPitch:.32*k}
+if(part==="pull")return{...face,silkCast:1+k,silkPitch:.32+.68*k}
+if(part==="turn")return{...face,silkCast:3+u,silkPitch:.79-.23*Math.sin(Math.PI*u)**2}
+const a=h.facing||0
+return{...face,silkCast:2+k,air:true,hookReel:u<.48,pose:u>=.48?"silkKick":undefined,vx:Math.cos(a)*210,vy:Math.sin(a)*210,vz:92*Math.cos(Math.PI*u)}}function HK_kite(x){if(x<1){const u=clamp((x-.55)*3.5,0,1),k=Math.sin(Math.PI*x)
+return{z:20+2*k,at:[4*u-3*k,0],tilt:[.55*u-.32*k,-.28*k],turn:.6*k-.25*u,shut:.7*k,quick:5,L:[14*u-4*k,7+7*k,19+13*k],R:[6-12*u,10,16],gripL:.8,nod:.28*u-.32*k,palm:[1,0,-.2],leaves:[3,8,3]}}if(x<2){const u=x-1,k=clamp((u-.12)*4,0,1)*clamp((1-u)*4,0,1),reach=E.ease.inOut(clamp(u/.29,0,1))
+return{z:20-5*k,at:[1-4*k,0],tilt:[.32-1.08*k,-.19],shut:.04+.72*k,wide:1-k,quick:5,L:[14-8*k,lerp(7,2.3,reach)+2*k,19-4*k],R:[lerp(-6,14-8*k,reach),lerp(10,2.3+2*k,reach),lerp(16,19-4*k,reach)],gripL:1,gripR:1,nod:.26*k,mask:[0,0,2],halo:[1,6,k]}}if(x<3){const u=x-2,k=Math.sin(Math.PI*u),rise=E.ease.inOut(clamp(u*4,0,1))
+return{z:19+4*k,at:[-6*k,0],tilt:[1.24*k-.6*u,.23*Math.sin(u*TAU)],shut:-.45,wide:1,quick:5,L:[13,3,24],R:[6*(1-rise)-9*k,6+11*rise,18],palm:[1,0,.6],gripL:1,quill:[-1,.2,-.1],mask:[2,1,1],nod:-.35,leaves:[6,10,4],halo:[5,9,1],bound:1}}const k=Math.sin(Math.PI*x),t=clamp((x-3)*5,0,1)*clamp((5-x)*3,0,1)
+return{quick:5,z:14+k*2,tilt:[-.58,.3],shut:.8,wide:.4,L:[6+8*t,3,14],R:[6+6*t,4,15],gripL:1,gripR:1,halo:[3,8,.5],leaves:[4,11,5]}}function HK_claw(x){if(x<1){const u=E.ease.inOut(clamp((x-.47)*2,0,1)),k=Math.sin(Math.PI*x),r=clamp(x*1.68,0,1)
+return{z:12+2*k,at:[-4*k+3*u,0],tilt:[.6-.37*k+.4*u,.15*k],turn:.7*k-.4*u,armL:[9*u-3*k,3,4*k-2,-61*(1-r)+22*k,3],armR:[-4+6*u,7,-5,-5,45],jaw:u,nod:-.4*k,tail:[3,6*k,.2]}}if(x<2){const k=clamp((x-1.12)*4,0,1)*clamp((2-x)*4,0,1)
+return{z:13-5*k,at:[2-5*k,0],tilt:[.87-.9*k,-.16],armL:[9-3*k,3,-2,0,2],armR:[2,7,-5,-5,45],nod:.1+.4*k,jaw:.85*k,tail:[4,-3,.7]}}if(x<3){const u=x-2,k=clamp((u-.35)*3,0,1),rise=E.ease.inOut(clamp(u*4,0,1))
+return{z:11,tilt:[1.24-1.87*k,-.2],armL:[9,2,2,25,4],armR:[6,4,-2,18,26],footL:[-9*rise+21*k,3,9*rise],footR:[-8*rise+20*k,3,11*rise],heel:70,jaw:.85,nod:-.15,tail:[8,.3,.6]}}const k=clamp((x-3)*5,0,1)*clamp((5-x)*3,0,1),left=HK_plant(x-3,-1,.5,-3.6),right=HK_plant(x-3,1,.5,3.6)
+return{z:8+k,at:[-3+k,0],tilt:[.1*k,-.16+.46*k],armL:[6+3*k,3,-1.5,4,5],armR:[2-8*k,6,-5+3*k,-8,45+25*k],footL:[left[0],-left[1],left[2]],footR:right,heel:22,tail:[6,-8,1],jaw:.45}}def("moves","silk_hook",{word:"silkCast",state:{silkCast:1.4,silkPitch:.592},rank:5,rate:{codex:[22,11],dan:[12,8]},secs:.3,gives:"none",instead:["hurt","air"],like:{pose:"cast"},codex:HK_kite,dan:HK_claw,ghost:{keys:["silkLine"],code:9,pack:s=>s.silkLine?s.silkLine.map((v,i)=>i===0?Math.round(100*v):Math.round(v)):null,open(v){if(![5,8].includes(v.length))return{}
+v[0]=clamp(v[0]*.01,0,1)
+return{silkLine:v}}},gallery:t=>{const u=t%1.65
+return u<.46?HK_pose("wind",u*2.17):u<1.1?HK_pose("pull",(u-.46)/.64):{}},stage:{name:"hook",depth:13,act:"HK_cast",secs:1.7,begin(h,L0){const p=(L0.HK_rings||[]).find(q=>q.from&&!q.dead&&HK_clear(q.from,q)&&EXE_open(L0,q.x,q.y,h.r))
+if(MOV.off||!p)return false
+MOV_put(h,p.from.x,p.from.y,angTo(p.from,p))
+const q={kind:"ring",p:p}
+if(!HK_valid(h,q))return false
+startAction(h,HK_cast(h,skillCtx(h,"hook",2),[q]))
+return true}}})
+function HK_drawObject(r,kind,p,t,lit){const[x,y]=p,z=p[2]*MOV_tall(r.view)
+if(kind==="keg")return MOV_drawKeg(r,x,y,z-5,t.v,lit)
+if(kind==="pot")return r.prop("pot",x,y,z-4)
+r.queue(x,y,z,g=>{const[a,b]=r.w(x,y,z);(kind==="shard"?BTR_shard:BTR_skull)(g,a,b,{t:game.time},r)},{bias:.1})}function HK_thread(r,h,to,u,sag,hand="L",stays=false){if(!h.rig||!h.rig.hand||u<=0)return
+const tall=MOV_tall(r.view),p=h.rig.hand(hand),dan=h.character==="dan",color=dan?"#e6b2fc":HK.silk,z=r.view.zoom||1
+const a=[p[0],p[1],MOV_drawZ(h,r.view)+(p[2]-(h.z||0))*tall],b=[lerp(a[0],to[0],u),lerp(a[1],to[1],u),lerp(a[2],to[2]*tall,u)+9*Math.sin(Math.PI*u)]
+if(Math.hypot(a[0]-b[0],a[1]-b[1])>600)return
+const n=Math.max(4,Math.ceil(Math.hypot(a[0]-b[0],a[1]-b[1])/12))
+let prev=a
+for(let i=1;i<=n;i++){const f=i/n,next=[lerp(a[0],b[0],f),lerp(a[1],b[1],f),lerp(a[2],b[2],f)-4*f*(1-f)*sag*tall],old=prev
+prev=next
+r.queue(...old,g=>{const[x,y]=r.w(...old),[x1,y1]=r.w(...next)
+px.line(g,x,y,x1,y1,"#20213f",z*2.3)
+px.line(g,x,y,x1,y1,color,Math.max(1,z*.93))
+if(i===n&&!stays){const w=Math.atan2(y1-y,x1-x),c=Math.cos(w)*z,s=Math.sin(w)*z,at=(l,m)=>[x1+c*l-s*m,y1+s*l+c*m]
+if(dan){px.poly(g,[at(-11,0),at(-6,-4),at(-2,-3),at(1,0),at(0,4),at(-2,1),at(-6,-1)],"#351f4c")
+px.poly(g,[at(-11,0),at(-6,-3),at(-2,-2),at(0,0),at(0,3),at(-2,0),at(-6,-1)],"#f2dfbb")}else{px.poly(g,[at(1,0),at(-5,-4),at(-3,0),at(-5,4)],"#572a3a")
+px.poly(g,[at(1,0),at(-4,-3),at(-2,0),at(-4,3)],HK.gold)}px.disc(g,x1,y1,1.3*z,"#ffffff")}},{emissive:.76,bias:.15})}}function HK_ring(r,p){if(!r.visible(p.x,p.y,p.z,30,30,65))return
+const z=p.z*MOV_tall(r.view),k=(Math.sin(game.time*4)+1)/2,s=r.view.zoom||1
+r.decal(()=>{r.groundRing(p.x,p.y,8+2*k,HK.silk,.57)
+r.groundDisc(p.x,p.y,5,HK.silk,.24)},{emissive:.6})
+r.queue(p.x,p.y,z,g=>{const[a,b]=r.w(p.x,p.y,z),[,y]=r.w(p.x,p.y,1)
+for(const d of[-1,0,1])px.line(g,a,b-5*s,a+d*10*s,b-31*s,"#a0b4d8",s)
+for(const[w,c]of[[3,"#261931"],[1.5,HK.gold]])for(let i=0;i<12;i++){const q=i*TAU/12,t=(i+1)*TAU/12
+px.line(g,a+4.6*s*Math.cos(q),b+5.6*s*Math.sin(q),a+4.6*s*Math.cos(t),b+5.6*s*Math.sin(t),c,Math.max(1,w*s))}for(let i=0;i<3;i++){const t=(i+game.time*1.35)%3/3
+px.disc(g,a,lerp(b+7*s,y,t),(1.4-t)*s,HK.silk)}px.disc(g,a-3*s,b-4*s,(1+k)*s,"#fffee3")},{gives:true,emissive:.85})}BUS.on("draw",({r:r})=>{if(MOV.off||!ED.L)return
+for(const q of ED.L.HK_rings||[])if(!q.dead)HK_ring(r,q)
+for(const h of ED.heroes){const A=h.act,s=h.rigState,silk=s&&s.silkLine
+if(!Array.isArray(silk)||h.dead||silk.length<5)continue
+for(let i=2;i+2<silk.length;i+=3){const q=A&&A.marks&&A.marks[(i-2)/3],end=q?HK_at(q):silk.slice(i,i+3)
+HK_thread(r,h,end,silk[0],silk[1],i===2?"L":"R")}}for(const m of ED.foes)if(m.act&&m.act.name==="trailing"&&m.act.by&&m.alive){const h=m.act.by
+HK_thread(r,h,HK_at({p:m,kind:"light"}),1,clamp(24-HK_far(h,m),0,8),"L",true)}if(!HK_up()||UI_bare())return
+for(const h of viewHeroes(r)){if(!h||h.act||h.dead||h.net||h.bot&&!h.bot.manual||!h.slots.includes("hook")||h.cds.hook>0||h.ember<skillCost(h,REG.skills.hook))continue
+for(const q of HK_marks(h)){const[x,y,z]=HK_at(q),k=game.reduceMotion?0:Math.sin(game.time*6),l=(r.view.zoom||1)*(4+.65*k)
+r.queue(x,y,z,g=>{const[u,v]=r.w(x,y,z*MOV_tall(r.view))
+for(const s of[-1,1]){px.line(g,u+s*l*1.7,v,u+s*l,v-.7*l,HK.gold)
+px.line(g,u+s*l*1.7,v,u+s*l,v+.7*l,HK.silk)}},{emissive:1,bias:1.2})}}},"global")
 const CX={mint:"#83f4df",paper:"#fff0c9",gold:"#ffd782",ink:"#625092",purple:"#bc9bea"}
 A.define("cx_write",[{wave:"noise",freq:4200,to:1500,dur:.07,vol:.12,filter:"highpass"},{wave:"triangle",freq:880,to:1320,dur:.13,vol:.13}])
 A.define("cx_fold",[{wave:"noise",freq:900,to:3800,dur:.19,vol:.13,filter:"bandpass"},{wave:"sine",freq:440,to:220,dur:.25,vol:.2}])
@@ -62282,7 +62907,7 @@ const A0=m.alive&&m.atk&&m.atk.busy?m.atk:null,kept=!fl&&!sunk&&FAL.many>FAL.cro
 if(A0&&A0.phase==="wind"&&m.arch.attacks){const at=m.arch.attacks[m.next]||m.arch.attacks[0]
 telegraphArc(r,m,A0.u,(at.reach||12)*s+(at.extraReach||0),at.half||.8)}if(r.gpu)L.caster(m.x,m.y,3.2*s,22*s)
 const own=!!sunk||m.z<0
-if(m.rig)r.actor(m.x,m.y,z,(g,ox,oy)=>ailThrough(m,()=>{foeFigure(m,g,ox,oy,lay,pg)
+if(m.rig)WYS_actor(r,m,z,(g,ox,oy)=>ailThrough(m,()=>{foeFigure(m,g,ox,oy,lay,pg)
 if(sunk)foeRubbed(g,ox,oy,view,m)}),{own:own,every:kept,key:m,flash:fl,flashMix:fm,alpha:alpha,outline:outline||!!fl||oc===FLASH_LINE,outlineColor:oc,rim:outline,top:foeVeils(m),xray:m.act&&HLD_whom(m)?HERO_XLINE:undefined})
 else if(m.blob)r.actor(m.x,m.y,z,(g,ox,oy)=>ailThrough(m,()=>{m.blob.draw(g,ox,oy,view)
 if(m.drawExtra)m.drawExtra(g,ox,oy,view)}),{own:own,every:kept,key:m,flash:fl,flashMix:fm,alpha:alpha,outline:outline||!!fl||oc===FLASH_LINE,outlineColor:oc,rim:outline,top:foeVeils(m)})
@@ -67823,6 +68448,7 @@ if(!S||!HLD_climbs(h,m))return false
 MOV.applied=true
 const p=Object.assign(HLD_pair("ride",S,h,m),{seat:typeof S.seat==="function"?()=>S.seat(m):S.seat,way:m.facing,v:0,gait:0,next:S.first,swings:0,slung:0,fist:null,hits:new Map,off:null,lands:null,bolt:0,brink:0,heard:m.HLD_n,hurt:h.NET_hn,far:THR_far(h)})
 m.reelT=0
+if(h.act&&h.act.name==="HK_cast")p.hooked=true
 const had=HLD_binds(p,{name:"HLD_rides",tall:!!m.rig,leash(dx,dy){if(p.its){m.x+=dx
 m.y+=dy}},takes:(hit,amt)=>HLD_struck(p,hit,amt),says:()=>p.its&&p.E0.phase==="on"?[NET.idOf(m),netR1(m.x),netR1(m.y),netR2(p.way),Math.round(p.v),netR2(p.E0.grip)]:null,use:()=>p.off?null:["{key:interact} "+TX("holds.prompt.leap"),TX("holds.verb.leap"),()=>HLD_used(p)]},"ridden",HLD_ridden)
 p.E0=HLD_sized(p,()=>new E.Ride(h,m,{map:ED.L&&ED.L.map,rig:HLD_body(h),onto:S.onto,seat:p.seat,every:0,gain:0,stab:0,stabTime:S.stabTime,wear:p.far?0:S.notch/(.2759*S.k*TUNE.rideGrip)}))
@@ -67906,7 +68532,9 @@ if(R.phase==="out"&&!p.off){p.off=R.why
 HLD_isOff(p)}HLD_told(p)
 if(!on)HLD_down(p)
 else if(m.boss&&!m.rig&&R.onto==="astride"&&typeof p.seat==="function")HLD_lowBack(p)
-return on}const HLD_lands=(u,a)=>{const M=ED.L.map,c=Math.cos(a),s=Math.sin(a),free=d=>[-5,5].every(n=>!M.solidAt(u.x+c*d-s*n,u.y+s*d+c*n))
+else if(R.phase==="leap"&&R.onto==="neck"&&h.z<0){const s=p.act.rig
+if(s.hangZ)s.hangZ=Math.max(0,s.hangZ+h.z)
+s.z=p.act.z=h.z=0}return on}const HLD_lands=(u,a)=>{const M=ED.L.map,c=Math.cos(a),s=Math.sin(a),free=d=>[-5,5].every(n=>!M.solidAt(u.x+c*d-s*n,u.y+s*d+c*n))
 let d=0
 while(d<HLD_K.thrown+8&&free(d+4))d+=4
 return d>8&&[d-8,d].every(k=>botWalkable(ED.L,u.x+c*k,u.y+s*k))}
@@ -67929,7 +68557,8 @@ sfxBody(h,{hard:.8})
 shake(2)
 P.dust(h.x,h.y,0,9,{speed:50})}else{handsEvent("landed",{h:h,k:.5})
 P.dust(h.x,h.y,0,7,{speed:44})
-if(!(q&&q.roll&&MOV_roll(h,q.dir)))endAction(h)}}HLD_through(p)}function HLD_through(p){if(!p.his&&!p.its)HLD_ends(p,p.off||"gone")}function HLD_stabs(p){const{h:h,m:m}=p,el=h.look&&h.look.el||"phys",N=E.backOf(m,"neck",{seat:p.seat}),z=(N.z+3)*MOV_tall(game.view),last=m.hp<=m.maxHp*TUNE.exeLife*(m.elite?.6:1)&&!m.boss
+if(!(q&&q.roll&&MOV_roll(h,q.dir)))endAction(h)
+else if(p.hooked)h.act.WYS_land=true}}HLD_through(p)}function HLD_through(p){if(!p.his&&!p.its)HLD_ends(p,p.off||"gone")}function HLD_stabs(p){const{h:h,m:m}=p,el=h.look&&h.look.el||"phys",N=E.backOf(m,"neck",{seat:p.seat}),z=(N.z+3)*MOV_tall(game.view),last=m.hp<=m.maxHp*TUNE.exeLife*(m.elite?.6:1)&&!m.boss
 if(ED.net==="client")netDid("HLD_stab",h,h.aim,[NET.idOf(m)])
 sfxAt("hnd_blade_in",m,{})
 sfx("slash2",{vol:.35})
@@ -68179,15 +68808,15 @@ if(stab)p.botT=1.6
 return{move:[Math.cos(a),Math.sin(a)],attack:stab}}function HLD_whom(m){const a=m.act
 if(!a||!m.alive||!a.spec.both)return undefined
 const p=a.pair,h=p?p.his&&p.its===a&&!p.over?p.h:null:a.net?a.by:null
-return h&&!h.dead&&h.rig?h:undefined}function HLD_one(m,g,ox,oy,view){const h=m.act&&m.rig?HLD_whom(m):undefined
-if(!h)return false
+return h&&!h.dead&&h.rig?h:undefined}function HLD_apart(p,v){return!!(v&&v.zoom>=1.5&&!MOV.off&&p&&p.kind==="ride"&&p.m.kind==="brute"&&p.E0&&p.E0.phase!=="on"&&!HLD_clings(p))}function HLD_one(m,g,ox,oy,view){const h=m.act&&m.rig?HLD_whom(m):undefined
+if(!h||HLD_apart(m.act.pair,view))return false
 const part=(u,near,draw)=>({x:u.x,y:u.y,z:u.z||0,near:near,draw:draw}),cv=E.charView(view),deep=j=>m.rig&&m.rig.J&&m.rig.J[j]?cv.depth(...m.rig.worldOffset(m.rig.J[j])):0
 const X=m.drawExtra,own=!X?[]:X.length<5?[part(m,deep("head")+1,X)]:[part(m,deep("head")+1,(c,x,y,v)=>X(c,x,y,v,"head")),part(m,Math.max(deep("handL"),deep("handR"),deep("elbowL"),deep("elbowR"))+1,(c,x,y,v)=>X(c,x,y,v,"arms"))]
 const W=m.rig.bosWorn
 if(W){if(W[0])own.push(part(m,-99,W[0]))
 if(W[1])own.push(part(m,deep("head")+1,W[1]))}E.drawTogether(g,ox,oy,view,[m.rig,...own,h.rig instanceof E.Humanoid?h.rig:part(h,0,(c,x,y,v)=>h.rig.draw(c,x,y,v)),h.drawExtra&&part(h,1,h.drawExtra)])
 return true}function HLD_joined(h,r){const p=h.act&&h.act.pair,m=p?p.m:ED.net==="client"&&h.net?ED.foes.find(q=>q.act&&HLD_whom(q)===h):null
-if(!m||!m.rig||HLD_whom(m)!==h)return false
+if(!m||!m.rig||HLD_whom(m)!==h||HLD_apart(p,r.view))return false
 const s=m.scale||1
 return r.visible(m.x,m.y,m.z,60*s,40*s,110*s)}const HLD_key=(h,any=false)=>{const s=EXE_cap(h),I=heroKeys(h)
 return s&&any&&ctlDevice(I)==="gamepad"&&keyLabel(SLOT_ACTS[0],true,undefined,I)||s||""}
@@ -79364,7 +79993,7 @@ addThing(L0,{kind:"LIE_embers",x:m.x,y:m.y,r:6,solid:false,hittable:false,mapCol
 const k=.3+.7*Math.min(1,this.t/3)
 L.add(this.x,this.y,14,40+60*k,.9*k,{color:ART_LIGHT})
 r.decal(()=>r.groundRing(this.x,this.y,26-12*k,ART_LIGHT,.65*k),{emissive:.6})}})},"global")
-function LIE_near(L0,x,y){const w=L0.w,m=L0.map,cell=(a,b)=>Math.floor(b/T16)*w+Math.floor(a/T16),open=new Uint8Array(w*L0.h)
+function LIE_near(L0,x,y,id){const w=L0.w,m=L0.map,cell=(a,b)=>Math.floor(b/T16)*w+Math.floor(a/T16),open=new Uint8Array(w*L0.h)
 for(let i=0;i<open.length;i++)open[i]=!m.cells[i]&&!m.blocked[i]&&!BOT_BAD_FLOOR[m.floorTags[i]]?1:0
 const reach=HND_flood(open,w,cell(L0.start.x,L0.start.y)),drops=ED.drops.filter(d=>d.kind==="item"),live=standing()
 const safe=(a,b)=>{if(!reach[cell(a,b)]||!TRS_free(L0,a,b,14)||live.some(h=>Math.hypot(h.x-a,h.y-b)<h.r+12))return false
@@ -79375,11 +80004,13 @@ for(let i=0;i<8;i++)if(!botWalkable(L0,a+Math.cos(i*TAU/8)*22,b+Math.sin(i*TAU/8
 return TRS_solidAt(L0,a,b)}
 const front=(a,b)=>{for(let i=-1;i<=1;i++)for(let j=0;j<=3;j++)if(!botWalkable(L0,a+j*7,b+i*7))return Math.PI/2
 return m.los(a,b,a+22,b)&&LIE_clear(L0,a+16,b,8)?0:Math.PI/2}
-let second=null
+let second=null,farther=null
+const readers=id==="hook"?live.filter(h=>!ART_knows(h,id)):[]
 for(let d=0;d<=192;d+=8)for(let i=0;i<(d?16:1);i++){const angle=(6+((i&1)*8+(i>>1))*3)*TAU/16,a=x+Math.cos(angle)*d,b=y+Math.sin(angle)*d
 if(!safe(a,b))continue
-if(drops.every(p=>Math.hypot(a-p.x,b-p.y)>=36))return[a,b,front(a,b)]
-if(!second)second=[a,b,front(a,b)]}if(second)return second
+if(readers.length&&!readers.every(h=>HK_clearExit(L0,h,{x:a,y:b}))){if(!farther)farther=[a,b,front(a,b)]
+continue}if(drops.every(p=>Math.hypot(a-p.x,b-p.y)>=36))return[a,b,front(a,b)]
+if(!second)second=[a,b,front(a,b)]}if(second||farther)return second||farther
 const floor=[]
 for(let i=0;i<reach.length;i++)if(reach[i]){const a=(i%w+.5)*T16,b=(Math.floor(i/w)+.5)*T16
 floor.push([a,b,d2(a,b,x,y)])}const at=floor.sort((a,b)=>a[2]-b[2]).find(([a,b])=>safe(a,b))
@@ -79388,12 +80019,13 @@ const L0=ED.L,k=Math.min(1,t.t/4)
 TRS_quiet(()=>{if(Math.random()<dt*(20+70*k)){const a=Math.random()*TAU,d=34+40*Math.random()
 P.add({kind:"ember",x:t.x+Math.cos(a)*d,y:t.y+Math.sin(a)*d,z:TRS_r(0,10),vx:-Math.cos(a)*d*1.3,vy:-Math.sin(a)*d*1.3,vz:TRS_r(4,14),drag:.3,max:.8,color:Math.random()<.5?ART_LIGHT:"#ff8a3a"})}})
 if(t.t<(t.retry||0)||t.t<5&&!L0.things.some(v=>v.kind==="bosschest"&&v.landed))return
-const at=LIE_near(L0,t.x,t.y)
+const at=LIE_near(L0,t.x,t.y,t.q.art)
 if(!at){t.retry=t.t+.5
 return}t.dead=t.hidden=true
 const[x,y,facing]=at,book=ART_tome(L0,x,y,t.q.art,facing)
 t.q.made.push(book)
 if(book.art==="batter")book.LIE_coals=new Set
+if(book.art==="hook")HK_lesson(L0,book)
 sfxAt("hnd_secret",book,{far:2})
 shake(2)
 TRS_quiet(()=>{P.ring(x,y,4,80,ART_LIGHT,.6)
@@ -79410,6 +80042,271 @@ return id?ART_lies(L0,...RMB_before(q,x,y),id,q.side==="W"?0:Math.PI/2):[]},P:(L
 return[]}},book:{depth:4,share:3,may:L0=>LIE_open()&&mayPlace("arts")&&(L0.depth>PLANNED||RMB_visit(L0.depth)>1)&&LIE_left(L0.depth||L0.rec&&L0.rec.depth||1).length>0,after(L0,q){const pack=++spawnPack.n,a=q.side==="W"?Math.PI:-Math.PI/2,who=RMB_people(L0),id=who[Math.floor(E.hash2(q.x,q.y)*who.length)];(q.posts||[]).forEach(([x,y],i)=>{const m=RMB_foe(L0,q,id,x,y,a,"bends",pack,{near:44})
 if(m&&!i)m.packLead=true})}}})
 window.__edLie={LIES:ART_LIES,left:LIE_left,says:ART_says,rim:LIE_rim,near:LIE_near,open:LIE_open}
+const WYS={reach:16,wall:8,high:46,gap:34,run:153,hold:.22,brass:"#edaf5e",light:"#fff4bd",cold:"#84e2f6"}
+const WYS_on=()=>!MOV.off&&!MOV.noPlace&&!ED.round&&!PTY.vs
+const WYS_pos=(x,y)=>({x:(x+.5)*T16,y:(y+.5)*T16})
+const WYS_point=(v,d,j=0)=>({x:v.from.x+v.c*d-v.s*j,y:v.from.y+v.s*d+v.c*j})
+function WYS_lay(L0,kind,a,b,side=-1){const d=HK_far(a,b),c=(b.x-a.x)/d,s=(b.y-a.y)/d,bars=kind==="bars"
+if(!WYS_on()||!(d>=32)||!EXE_open(L0,a.x,a.y,5)||!EXE_open(L0,b.x,b.y,5))return null
+const Q={kind:kind,ends:[],d:d,bars:[]},radius=Math.min(d*.22,48)
+if(bars)for(const f of[radius,d*.5,d-radius])Q.bars.push([a.x+c*f,a.y+s*f,WYS.high])
+for(const k of[1,-1]){const from=k>0?a:b,to=k>0?b:a
+if(kind==="ring"){(L0.HK_rings||(L0.HK_rings=[])).push({x:to.x,y:to.y,z:30,from:from})
+continue}const v={kind:kind,from:from,to:to,d:d,c:c*k,s:s*k,side:side*k,bars:k>0?Q.bars:Q.bars.slice().reverse(),a:angTo(from,to)}
+v.use=addUse(L0,{...from,id:"WYS_across",many:true,fight:true,rank:1,r:WYS.reach-5,can:h=>WYS_can(h,v),text:()=>bars?TX("ways.bars"):TX("ways.wall"),verb:()=>bars?TX("ways.bars.verb"):TX("ways.wall.verb"),press:h=>WYS_go(h,v)})
+Q.ends.push(v)}if(Q.ends.length)(L0.WYS||(L0.WYS=[])).push(Q)
+return Q}function WYS_find(L0,skew=false){const V=MOV_plan(L0),ends=[...V.ropes,...V.cables].flatMap(q=>[q.a,q.b])
+const near=p=>ends.some(([x,y])=>Math.hypot(p.x-x,p.y-y)<31),clutter=p=>L0.props.some(t=>!t.hidden&&/tree|statue|pillar|flag|banner/.test(t.name)&&HK_far(p,t)<18)||L0.things.some(t=>t.kind==="deco"&&!t.hidden&&HK_far(t,p)<14)
+const m=L0.map,w=m.w,ground=MKB_bfs(L0,L0.start.x,L0.start.y),fromEnd=MKB_bfs(L0,L0.exit.x,L0.exit.y),tags=m.floorTags,spots=new Map,out=[]
+const firm=(x,y)=>{const i=x+y*w
+if(x<1||x>=w-1||y<1||y>=L0.h-1||ground[i]<0||fromEnd[i]<0||tags[i]&&tags[i]!=="slabs"||!m.walkable(x,y))return null
+if(spots.has(i))return spots.get(i)
+const p=WYS_pos(x,y),clear=!near(p)&&!L0.things.some(t=>!t.dead&&(t.solid||t.use||t.kind==="MKB_pad")&&HK_far(t,p)<(t.r||5)+(t.kind==="ART_tome"?48:t.kind==="HOU_stray"?HOU.call+28:t.kind==="MKB_pad"||t.kind==="keg"?16:t.use?Math.max(14,(t.use.r||10)+6):9))&&!L0.runes.some(t=>HK_far(t,p)<(t.r||0)+7)&&HK_far(L0.start,p)>38&&HK_far(L0.exit,p)>38
+spots.set(i,clear?p:null)
+return clear?p:null}
+const rim=MOV_rims(L0,ground)
+if(skew){const spots=rim.map(([x,y])=>firm(x,y)).filter(Boolean)
+for(let i=0;i<spots.length;i++)for(let j=i+1;j<spots.length;j++){const p=spots[i],q=spots[j],len=HK_far(p,q),n=len/T16
+if(n<3||n>16||Math.abs(p.x-q.x)<16)continue
+const g=MOV_gap(L0,p.x,p.y,q.x,q.y)
+if(!g||g.d<len-31||!HK_width(p,q,6)||!HK_width(q,p,6))continue
+const a=p.x<q.x?p:q,b=a===p?q:p,dx=(b.x-a.x)/len,dy=(b.y-a.y)/len
+out.push({a:a,b:b,n:n,dx:dx,dy:dy,side:-1,pack:0,score:dx*15+ +!clutter(a)*4+ +!clutter(b)*4})}return out}for(const[x,y,i]of rim)for(const[dx,dy]of[[1,0],[0,1]]){const dir=dx+w*dy
+if(tags[i+dir]!=="pit")continue
+const a=firm(x,y)
+if(!a)continue
+let n=1,bare=true,rock=false
+while(n<16&&tags[i+n*dir]==="pit"){const j=i+n*dir
+if(m.cells[j])break
+const side=j-dx*w-dy
+if(tags[side]!=="pit")bare=false
+if(m.cells[side])rock=true
+n++}const b=firm(x+n*dx,y+n*dy)
+if(n<2||!b||!HK_width(a,b,6)||!HK_width(b,a,6))continue
+const back=!!firm(x-dx,y-dy),onward=!!firm(x+(n+1)*dx,y+(n+1)*dy),j=i+n*dir,run=+back+ +onward,near=Math.min(ground[i]+fromEnd[i],ground[j]+fromEnd[j]),saved=Math.max(0,Math.abs(ground[i]-ground[j])-n)
+const pack=ED.foes.filter(t=>t.alive&&!t.boss&&(HK_far(t,a)<47||HK_far(t,b)<47)).length
+out.push({a:a,b:b,n:n,dx:dx,dy:dy,side:dx?-1:1,pack:pack,run:run,bare:bare||rock,score:dx*13+run*5-(clutter(a)+clutter(b))*12+Math.min(4,pack)*2+Math.min(saved,36)*.22-near*.12})}return out}function WYS_place(L0){const spires=L0.depth===13
+if(!WYS_on()||!L0.start||!L0.exit||!L0.map.floorTags||!spires&&!L0.mechs.includes("chasm"))return
+const q=WYS_find(L0),used=[]
+let more=null
+const where=(kind,lo,hi,want,skew=false)=>{const ranked=[]
+for(const p of skew?more||(more=WYS_find(L0,true)):q){if(p.n<lo||p.n>hi)continue
+const apart=Math.min(500,...used.flatMap(v=>[HK_far(v.a,p.a),HK_far(v.b,p.a),HK_far(v.a,p.b),HK_far(v.b,p.b)]))
+if(apart<(skew?30:46))continue
+const k=p.score+Math.min(apart,140)*.1-Math.abs(p.n-want)*3+(kind==="wall"&&p.bare?9:0)+(kind==="bars"?8*Math.min(3,p.pack):0)
+ranked.push({k:k,p:p})}for(const{p:p}of ranked.sort((a,b)=>b.k-a.k))if(WYS_lay(L0,kind,p.a,p.b,p.side)){used.push(p)
+return true}return false}
+if(spires)where("bars",8,16,12)||where("bars",8,16,12,true)
+where("wall",4,8,6)||where("wall",3,10,5)||where("wall",3,10,6,true)||where("wall",2,12,4)
+where("ring",5,10,8)||where("ring",3,10,6)||where("ring",3,10.9,7,true)||used.some(p=>p.n<=11.25&&WYS_lay(L0,"ring",p.a,p.b))}def("placers","crossings",{last:true,dressed:true,place:WYS_place})
+function WYS_can(h,v){if(!WYS_on()||!h.alive||h.dead||heroDodges(h,0)||h.z>2||!ED.L||!ED.L.map||uiBusy(h))return false
+if(h.act&&!h.act.free&&!HND_blow(h))return false
+return HK_far(h,v.from)<WYS.reach+2&&HK_width(h,v.to,h.r)&&EXE_open(ED.L,v.to.x,v.to.y,h.r)&&(ED.heroes.length<2||THR_onScreen(h,v.to.x,v.to.y))}function WYS_strike(h,v,hit,last){if(!WYS_on()||TUNE.wayKick<=0)return
+for(const m of ED.foes){if(!aimable(m)||hit.has(m)||HK_far(h,m)>(last?21:15)+m.r||!HNA_clear(h,m))continue
+hit.add(m)
+const a=angTo(h,m),damage=heroHit(h,TUNE.wayKick,{tags:["melee","attack"],kb:170,extra:{ang:a,up:70}})
+dealDamage(m,damage)
+sfxAt("hnd_body_body",m,{vol:.78})
+P.impact(m.x,m.y,12,9,WYS.brass)
+game.freeze(.038)
+shake(2.5)}}function WYS_blow(u){const n=Math.sin(u*Math.PI)
+return{air:true,attack:E.move("flyingkick",u<.25?u*4:u<.8?(u-.25)/.55:(u-.8)*5,u<.25?"wind":u<.8?"active":"recover"),wayKick:n,expr:"shout",gait:true}}function WYS_bar(h,s,a){if(!s.bar)return
+const turn=s.bar,k=s.barHold===undefined?1:s.barHold
+s.wayBar=turn
+if(h.rig instanceof E.Humanoid)return
+const r=s.barR||17,d=r*Math.sin(turn)*k
+h.x-=Math.cos(a)*d
+h.y-=Math.sin(a)*d
+h.z+=(r*Math.cos(turn)+11.6-(h.rig.gripZ||34))*k
+if(k>.13){s.swing=h.character==="codex"?E.angDiff(0,turn*k):turn*k
+s.air=false
+s.vx=s.vy=s.vz=0}}function WYS_plunge(h,v){let at=v.to,best=40
+if(!EXE_open(ED.L,at.x,at.y,h.r))return false
+const on=STB_ground(ED.L)
+for(const m of ED.foes){if(!aimable(m))continue
+const d=HK_far(m,v.to)
+if(d>=best||!on[Math.floor(m.y/T16)*ED.L.w+Math.floor(m.x/T16)]||!EXE_open(ED.L,m.x,m.y,h.r))continue
+if(!HNA_clear(v.to,m)||!HK_width(h,m,h.r)||ED.heroes.length>1&&!THR_onScreen(h,m.x,m.y))continue
+best=d
+at=m}return STB_dive(h,at.x,at.y)}function WYS_go(h,v){if(!WYS_can(h,v))return false
+const L0=ED.L,bars=v.kind==="bars",by={x:h.x,y:h.y,z:0,r:h.r,facing:v.a},from={x:h.x,y:h.y},to=v.to,wall=WYS_point(v,v.d*.5,WYS.wall*v.side)
+wall.nx=v.s*v.side
+wall.ny=-v.c*v.side
+const E0=bars?new E.Action("bars",{body:by,bars:v.bars,to:to,pace:10.5}):new E.Action("wallRun",{body:by,to:to,wall:wall,pace:WYS.run,rise:10})
+MOV.applied=true
+const met=new Set
+let beat="",step=-1,off=0,held=false
+const A=startAction(h,{name:bars?"WYS_bars":"WYS_wall",v:v,from:from,to:to,quiet:true,through:true,noShadow:true,noDown:true,moveK:0,cancel:false,interrupt:false,collide:false,face:v.a,unsaid:true,z:0,rig:{air:true},atUse:v.use,use:()=>bars?[null,TX("ways.bars.verb"),null]:null,dives:()=>bars&&beat==="over"&&h.z>=6,update(dt){if(L0!==ED.L||!h.alive||!WYS_on())return false
+this.t+=dt
+MOV_hold(h)
+const go=E0.update(dt),s=E0.rigState({gait:true})
+h.x=by.x
+h.y=by.y
+h.z=by.z
+if(beat!==E0.beat){beat=this.beat=E0.beat
+if(bars&&/^bar/.test(beat)){const i=+beat.slice(3)-1,b=v.bars[i]
+this.bar=i
+h.rig.kick(-2)
+sfxAt("hnd_grip",h,{pitch:.93+.18*i})
+P.glints(b[0],b[1],b[2],4,WYS.light,8)}else if(beat==="over"||beat==="off"||/^fly/.test(beat)){off=0
+sfxAt("hnd_whoosh",h,{vol:.72,pitch:1.25})}}if(bars){if(useDown(h)){if(this.t>=WYS.hold)held=true}else if(held)this.plunge=true
+if(beat==="leap"&&!s.bar)s.reach=true
+WYS_bar(h,s,v.a)}else{const d=(by.x-v.from.x)*v.c+(by.y-v.from.y)*v.s
+if(beat==="run"){s.wayWall=v.side
+s.wallStride=d/19
+const i=Math.floor(d/19)
+if(step!==i){step=i
+const p=WYS_point(v,d,v.side*WYS.wall)
+P.bits(p.x,p.y,h.z+3,4,["#b6a58a","#82645b",WYS.brass])
+sfxAt("hnd_body_wall",h,{pitch:1.3+i%2*.15,vol:.42})}}else if(beat==="off"){off+=dt
+Object.assign(s,WYS_blow(clamp(off/.2,0,1)))}if(beat==="run"||beat==="off")WYS_strike(h,v,met,beat==="off")}this.z=h.z
+this.face=s.facing===undefined?v.a:s.facing
+s.x=h.x
+s.y=h.y
+s.z=h.z
+this.rig=s
+if(this.plunge&&this.dives()&&WYS_plunge(h,v)){if(h.act)h.act.WYS_plunge=true
+return true}if(go)return true
+this.done=true
+h.x=to.x
+h.y=to.y
+h.z=this.z=0
+HK_bank(h,from,to)
+HK_land(h,.85)
+h.rig.kick(-4)
+handsEvent("landed",{h:h,k:.72})
+return false},end(){if(!this.done&&ED.L===L0){E0.cancel()
+HK_bank(h,from,to)}MOV_sheathe(h,this,false)}})
+if(bars)MOV_sheathe(h,A,true)
+h.vx=h.vy=0
+sfxAt("hnd_whoosh",h,{vol:.65})
+P.dust(h.x,h.y,0,4,{speed:28})
+return true}BUS.on("step",({dt:dt})=>{const L0=ED.L,Q=L0&&L0.WYS
+if(!Q||!WYS_on())return
+for(const h of ED.heroes){if(!HND_hand(h)||!heroFree(h)||h.hurtT>0||h.potionT>0||uiBusy(h)){h.WYS_run=null
+continue}const[x,y]=MOV_stick(h)
+let go=false
+for(const q of Q)if(q.kind==="wall")for(const v of q.ends){const along=(h.x-v.from.x)*v.c+(h.y-v.from.y)*v.s,side=(h.y-v.from.y)*v.c-(h.x-v.from.x)*v.s
+if(along<-44||along>6||Math.abs(side)>13||x*v.c+y*v.s<.64||Math.abs(y*v.c-x*v.s)>.42)continue
+const k=h.WYS_run,moved=h.vx*v.c+h.vy*v.s>32
+if(!k||k.v!==v){if(along<-5||moved)h.WYS_run={v:v,t:0}
+else continue}go=true
+if(moved)h.WYS_run.t+=dt
+if(along>-5&&h.WYS_run.t>=.065&&WYS_go(h,v)){h.WYS_run=null
+break}}if(!go)h.WYS_run=null}},"global")
+function WYS_box(r,C,x=0,y=0,b={l:Infinity,r:-Infinity,t:Infinity,b:-Infinity}){for(const j of["head","crest","hipC","shC","handL","handR","elbowL","elbowR","footL","footR","kneeL","kneeR","hockL","hockR","tipL","tipR","tail5"])if(r.J[j]){const[u,v]=C.p(...r.worldOffset(r.J[j]))
+b.l=Math.min(b.l,u+x)
+b.r=Math.max(b.r,u+x)
+b.t=Math.min(b.t,v+y)
+b.b=Math.max(b.b,v+y)}return b}function WYS_actor(r,u,z,draw,o){const a=u.act,v=r.view
+if(!a||v.zoom<1.5||!u.rig.J||!u.rig.worldOffset||MOV.off)return r.actor(u.x,u.y,z,draw,o)
+const pair=a.pair,h=pair&&pair.his&&pair.kind==="ride"&&(pair.hooked||pair.m.kind==="brute")&&pair.h
+if(!h&&!a.WYS_plunge&&!a.WYS_land&&!["WYS_bars","WYS_wall","HK_cast","HK_saved"].includes(a.name))return r.actor(u.x,u.y,z,draw,o)
+const C=E.charView(v),b=WYS_box(u.rig,C)
+if(h&&h!==u&&!HLD_apart(pair,v)&&h.rig.J&&h.rig.worldOffset){const[x,y]=C.p(h.x-u.x,h.y-u.y,h.z-(u.z||0))
+WYS_box(h.rig,C,x,y,b)}const dx=Math.round(Math.max(b.r-108,Math.min(0,b.l+108))),dy=Math.round(a.name==="WYS_bars"?(b.t+b.b)*.5+70:Math.max(b.b-46,Math.min(0,b.t+(h&&h.character==="codex"?145:166))))
+if(!dx&&!dy)return r.actor(u.x,u.y,z,draw,o)
+const w=dx/(v.ax*v.ax+v.ay*v.ay),x=u.x+w*v.ax,y=u.y+w*v.ay,up=z+dy/v.bz
+o.bias=(o.bias||0)+v.order(u.x,u.y,z)-v.order(x,y,up)
+return r.actor(x,y,up,(g,ox,oy)=>draw(g,ox-dx,oy-dy),o)}let WYS_lag=null
+function WYS_restore(){if(WYS_lag!==null){game.cam.smooth=WYS_lag
+WYS_lag=null}}game.hook("input",WYS_restore)
+game.hook("enter",WYS_restore)
+function WYS_look(h,at){const a=h.act
+if(!a||MOV.off||ED.round||PTY.frame.length&&!SPL.on||a.BRD_cam)return at
+const bars=a.name==="WYS_bars",rider=a.pair&&a.pair.hooked,cast=a.name==="HK_cast"&&a.marks&&a.marks[0],line=cast&&["heavy","ring","lip"].includes(cast.kind)
+if(!bars&&!rider&&!line&&!a.WYS_plunge&&!a.WYS_land&&a.name!=="WYS_wall")return at
+const v=game.view,C=E.charView(v),V=SPL.on?game.viewports[SPL_viewOf(h)]:null,k=-C.bz,half=(V?V.h:game.H)/(2*k)
+const tight=clamp((95-(V?V.w:game.W)/(2*v.scale))/45,0,1),short=clamp((68-half)/26,0,1)
+const turn=bars&&(a.beat==="fly2"||a.beat==="bar3"&&a.rig.wayBar<Math.PI*1.25),to=line?cast.to||cast.p:bars?a.to:null
+const ahead=to?clamp(-v.p(to.x-h.x,to.y-h.y,0)[1]*.42/k,0,30):0
+const high=bars?WYS.high+(turn?47:36+Math.min(ahead,8)):rider?82:a.WYS_plunge?66:line?(cast.kind==="ring"?73:67)+ahead:50
+const need=Math.max(0,high-half),close=clamp(need/12,0,1),come=line?E.ease.inOut(clamp(a.t/HK.wind,0,1)):bars?E.ease.outQuad(clamp(a.t/(half<36?.023:.045),0,1)):1
+const lag=Math.min(game.cam.smooth,lerp(.2,.045,Math.max(tight,short)))
+if(V)a.WYS_smooth=lag
+else if(lag<game.cam.smooth){WYS_lag=game.cam.smooth
+game.cam.smooth=lag}if(tight&&(bars||rider||a.WYS_land)){at[0]=lerp(at[0],h.x,tight)
+at[1]=lerp(at[1],h.y,tight)}if(need>0){const up=v.p(at[0]-h.x,at[1]-h.y,at[2])[1]
+let want=Math.max(need,-up/k)
+if(half<60&&h.rig.J&&h.rig.worldOffset){const z=MOV_drawZ(h,v)*v.bz/C.bz,b=WYS_box(h.rig,C),top=z-b.t/k+9,bottom=z-b.b/k
+const rise=bars&&a.beat==="leap"?Math.max(0,24-h.z):0
+if(rider)want=Math.min(want,z+22)
+want=clamp(want,top-half,Math.max(top-half,bottom+half-(h.character==="wanderer"&&bars?19:15)+rise))}at[2]+=(up+k*want)*close*come/-v.bz}return at}function WYS_stage(h,L0,kind,which=0){const q=(L0.WYS||[]).find(q=>q.kind===kind)
+if(!q||!WYS_on())return false
+const v=q.ends[which===1?1:0]
+MOV_put(h,v.from.x,v.from.y,v.a)
+return WYS_go(h,v)}def("shows","crossings",{step(h,I,B){const q=ED.L&&ED.L.WYS
+if(!q||!WYS_on())return false
+if(h.act&&h.act.v&&h.act.v.kind==="bars"){I._d.interact=h.act.bar!==2
+return true}const u=useOf(h)
+if(h.act||!u||u.id!=="WYS_across"||B.WYS_last===u)return false
+const v=q.flatMap(p=>p.ends).find(p=>p.use===u)
+if(!v)return false
+B.WYS_last=q.find(p=>p.ends.includes(v)).ends.find(p=>p!==v).use
+I.press("interact")
+I._d.interact=true
+botDid(v.kind)
+return true}})
+def("moves","wall_run",{word:"wayWall",state:{wayWall:1,wallRun:1,wallStride:.24,vx:145,z:11,air:true},vs:{vx:145,air:true},side:true,rank:4,rate:[16,10],secs:.32,gives:"none",instead:["hurt","air"],like:{air:true,dash:true},stage:{name:"wall_run",depth:3,act:"WYS_wall",secs:1.45,begin:(h,L0,way)=>WYS_stage(h,L0,"wall",way)},gallery:t=>({wayWall:1,wallRun:1,wallStride:t*8,vx:145,z:9+2*Math.sin(t*7),air:true}),codex(x,t,s){const p=(s.wallStride||0)%2,lift=p>1?Math.sin((p-1)*Math.PI):0
+return{z:12+1.6*Math.sin(TAU*p),at:[.5,-3],tilt:[.68,-.84],turn:-.1,shut:.82,quick:5,R:[9.5-(p<1?p:2-p)*19,5.5-4*lift,4+7*lift],L:[3,14,14],palm:[1,0,-.1],quill:[-1,-.15,.12],mask:[-2,0,3],nod:.14,leaves:[4,8,2],halo:[1,5,1],bound:1}},dan(x,t,s){const p=(s.wallStride||0)%2,foot=q=>q<1?[9.5-19*q,5.5,2]:[-9.5+19*(q-1),2.5,3+4*Math.sin((q-1)*Math.PI)]
+return{z:10,at:[1,-2],tilt:[.9,-.74],armR:[5,8,0,5,9],armL:[-3,7,-4,-12,34],footR:foot(p),footL:foot((p+1)%2).map((v,i)=>i===1?-v:v),heel:41,nod:-.3,jaw:.2,tail:[5,-7,.6]}}})
+def("moves","bar_wheel",{word:"wayBar",state:{wayBar:1.5,bar:1.5,swing:1.5,z:16},rank:4.1,rate:[20,10],secs:.3,gives:"none",instead:["hurt"],like:x=>({swing:x}),stage:{name:"bars",depth:13,act:"WYS_bars",secs:3.3,begin:(h,L0,way)=>WYS_stage(h,L0,"bars",way)},gallery:t=>{const a=Math.sin(t*2.8)*1.22+.01
+return{wayBar:a,bar:a,swing:a,z:11}},codex:x=>({nod:-.23,gripL:1,gripR:1,shut:.65+.27*Math.cos(x),leaves:[4,9,3],halo:[3,9,.8],quick:5,bound:1}),dan:x=>({jaw:.4,tail:[4,2,1],heel:35+28*Math.sin(x)})})
+def("moves","wall_kick_off",{word:"wayKick",state:{wayKick:1,attack:E.move("flyingkick",.5,"active"),air:true,z:9},rank:5,rate:[17,11],secs:.17,gives:"none",instead:["hurt","air","attack"],like:{air:true,dash:true},codex:x=>({quick:5,tilt:[-.6*x,-.47],shut:.62,gripL:1,gripR:1,hands:[14,4,11],leaves:[3,11,5]}),dan:x=>({z:9,tilt:[-.5*x,-.32],feet:[12,3,8],heel:55,armL:[-6,8,-4,-10,29],armR:[3,7,1,30,4],jaw:.75,tail:[8,-3,1]})})
+function WYS_face(r,v){const tall=MOV_tall(r.view),s=r.view.zoom||1,n=Math.max(4,Math.round((v.d-14)/13)),w=(v.d-14)/n,side=v.side,front=(v.c*r.view.fy-v.s*r.view.fx)*side>.1
+const point=(d,z,j=0)=>{const p=WYS_point(v,d,side*(WYS.wall+j))
+return r.w(p.x,p.y,z*tall)}
+const arch=i=>-16+20*Math.pow(Math.max(0,Math.sin(Math.PI*i/n)),.62),high=25,pale=ED.depth===13
+const stone=pale?["#9a8990","#a99593","#cabbac","#f2d8ae","#5d4e68"]:["#51495f","#5f5369","#807186","#b59da6","#292038"]
+for(let i=0;i<n;i++){const a=7+i*w,b=a+w,d=(a+b)*.5,p=WYS_point(v,d,side*WYS.wall),hi=arch(i),lo=arch(i+1),u=(i+.5)/n
+const light=.58+.21*Math.cos(game.time*4-9*u),up=7+Math.sin(Math.PI*u)*11
+r.queue(p.x,p.y,8,g=>{const at=point,line=(v0,v1,c,k=1)=>px.line(g,...v0,...v1,c,Math.max(1,k*s))
+px.blend(g,front?.53:.96,"normal",()=>{px.poly(g,[at(a,hi),at(b,lo),at(b,high),at(a,high)],stone[i%2])
+px.poly(g,[at(a,hi),at(b,lo),at(b,lo+3),at(a,hi+3)],stone[4])
+line(at(a,hi+3.5),at(b,lo+3.5),stone[2])
+line(at(a,hi),at(a,high-1),stone[4])
+line(at(a+1,hi+4),at(a+1,high-4),stone[2])
+line(at(a,high-3),at(b,high-3),stone[4],1.8)
+line(at(a,high-2),at(b,high-2),stone[2])
+if(i%2){line(at(a,12),at(d,15),stone[4])
+line(at(d,15),at(d+1,17),stone[4])}px.poly(g,[at(a,high),at(b,high),at(b,high,5),at(a,high,5)],stone[2])
+line(at(a,high),at(b,high),stone[3])
+line(at(a,high),at(a,high,5),stone[4])
+px.disc(g,...at(d,high-1.5),1.4*s,"#624352")
+px.disc(g,...at(d,high-1.1),.8*s,WYS.brass)})
+const tilt=i%2?-1:1,from=at(d-3,up-tilt*.9),to=at(d+1,up+tilt*.75)
+line(from,to,"#543b48",3.1)
+px.disc(g,...at(d+3.4,up+tilt*1.6),1.3*s,"#543b48")
+px.blend(g,light,"add",()=>{line(from,to,WYS.brass,2)
+px.disc(g,...at(d+3.4,up+tilt*1.6),s,WYS.light)})},{gives:true,emissive:.25})}}function WYS_bars(r,q){const tall=MOV_tall(r.view),v=q.ends[0],s=r.view.zoom||1
+for(const[x,y,z]of q.bars){const world=(j,h)=>[x-v.s*j,y+v.c*j,h*tall],p=(j,h)=>r.w(...world(j,h))
+for(const j of[-14,14]){const pt=world(j,z)
+r.queue(...pt,g=>{const a=p(j,z),b=p(j,z+36)
+px.line(g,...a,...b,"#241f32",2*s)
+px.line(g,...a,...b,"#918394",s)
+for(let n=1;n<=5;n++){const[cx,cy]=p(j,z+n*6)
+px.line(g,cx-s,cy,cx+s,cy,n%2?"#d4ba9f":"#595267",s)}px.disc(g,...a,3.5*s,"#231e30")
+px.disc(g,...a,2.6*s,"#d79850")
+px.disc(g,a[0]-s,a[1]-s,1.3*s,WYS.light)},{gives:true,emissive:.6})}r.queue(...world(0,z),g=>{const a=p(-14,z),b=p(14,z)
+px.line(g,...a,...b,"#221e33",4*s)
+px.line(g,...a,...b,"#b98a63",2.4*s)
+px.line(g,...p(-10,z),...p(10,z),WYS.cold,1.7*s)
+for(const j of[-9,-6,6,9])px.disc(g,...p(j,z),1.4*s,WYS.light)
+px.line(g,...p(-6,z+.6),...p(6,z+.6),"#ffffff",s)},{gives:true,emissive:.9})}}function WYS_sign(r,v){const p=v.from,bars=v.kind==="bars",near=viewHeroes(r).some(h=>h&&useOf(h)===v.use)
+r.decal(()=>{r.groundDisc(p.x,p.y,7,"#352d45",.74)
+r.groundRing(p.x,p.y,6.6,bars?WYS.cold:WYS.brass,near?.92:.62)},{emissive:.68})
+const s=r.view.zoom||1
+r.queue(p.x,p.y,2,g=>{for(let i=0;i<3;i++){const d=i*6-4,z=i*i*(bars?2:.95)+1+(game.reduceMotion?0:.7*Math.sin(game.time*5-i))
+const at=(t,q)=>{const m=WYS_point(v,d+t,q)
+return r.w(m.x,m.y,z+(q?0:1.5))}
+for(const k of[-1,1])px.line(g,...at(0,k*2.4),...at(3,0),near?"#ffffff":bars?WYS.cold:WYS.light,s)}},{gives:true,emissive:1})}BUS.on("draw",({r:r})=>{const Q=ED.L&&ED.L.WYS
+if(!Q||!WYS_on())return
+for(const q of Q){const v=q.ends[0],mid=WYS_point(v,v.d*.5)
+if(!r.visible(mid.x,mid.y,0,v.d,v.d,94))continue
+if(v.kind==="wall")WYS_face(r,v)
+else WYS_bars(r,q)
+for(const a of q.ends)WYS_sign(r,a)}},"global")
+window.__edWays={K:WYS,candidates:WYS_find,lay:WYS_lay,go:WYS_go,can:WYS_can,stage:WYS_stage}
 const T16=16
 const PLAN=[null,{mech:"powder",theme:"crypt",layout:"halls"},{mech:"wards",theme:"crypt",layout:"halls"},{mech:"chasm",theme:"ruins",layout:"islands"},{mech:"gale",theme:"ruins",layout:"galleries"},{mech:"magma",theme:"forge",layout:"arena",boss:"cinderking"},{mech:"ice",theme:"frost",layout:"caves"},{mech:"brood",theme:"fungal",layout:"caves"},{mech:"pylons",theme:"mine",layout:"line"},{mech:"timewell",theme:"clockwork",layout:"works"},{mech:"webs",theme:"fungal",layout:"arena",boss:"broodmother"},{mech:"dark",theme:"abyss",layout:"caves"},{mech:"bloodrush",theme:"ossuary",layout:"nave"},{mech:"launch",theme:"sky",layout:"islands"},{mech:"flood",theme:"aqueduct",layout:"locks"},{mech:"quake",theme:"cavern",layout:"arena",boss:"wyrm"}]
 const PLANNED=PLAN.length-1
@@ -83196,7 +84093,7 @@ m.homeY=m.y
 m.facing=a+Math.PI
 pack.push(m)}}const by=pack.slice().sort((a,b)=>HOU_far(a,t)-HOU_far(b,t)),ring=(list,R0)=>{const q=list.map(m=>[Math.atan2(m.y-t.y,m.x-t.x),m]).sort((a,b)=>a[0]-b[0])
 q.forEach(([,m],i)=>{t.foes.push(m)
-foeAct(m,{name:"baits",dog:t,w:q[0][0]+i*TAU/q.length,R:R0,there:HOU_far(m,t)<34,way:i&1?1:-1,next:.4+i*.9})})}
+foeAct(m,ED.net==="client"?{name:"baits",net:true}:{name:"baits",dog:t,w:q[0][0]+i*TAU/q.length,R:R0,there:HOU_far(m,t)<34,way:i&1?1:-1,next:.4+i*.9})})}
 ring(by.slice(0,5),27)
 if(by.length>5)ring(by.slice(5),47)
 return S}function HOU_grave(t,r){if(!r.visible(t.x,t.y,0,90,90,30))return
@@ -83237,7 +84134,7 @@ return{z:10.5+.4*n,tilt:[.5,0],shut:-.25,wide:.4,L:[15,2,7+.4*n],R:[-4,9,13],pal
 def("moves","pet",{when:s=>s.act==="pet"&&HOU_low(s,1),state:{act:"pet",actN:2.4,toolF:11,toolR:1,toolZ:13},secs:.5,much:x=>x,rate:[16,10],rank:2,instead:["hold"],like:{pose:"crouch"},codex:(x,t,s)=>{const f=s.toolF||11,r=s.toolR||0,z=s.toolZ||13
 return{z:12,at:[-1,0],tilt:[.42,0],shut:0,wide:.25,L:[f,-r,z],R:[-4,9,14],palm:[.4,0,-1],gripL:0,gripR:1,quill:[-.7,.5,.5],nod:.55,look:clamp(r/9,-.6,.6),mask:[2,0,-2],halo:[.5,.3,0],leaves:[1.5,.5,0]}},dan:(x,t,s,rig)=>{const f=s.toolF||11,r=s.toolR||0
 return{z:8.4,at:[f*.3-5,clamp(r*.5,-3,3)],tilt:[1.02,0],L:[2,9,6,-30,60],R:[2,9,6,-30,60],feet:[1,6.5,0],nod:.1,look:clamp(r/7,-.9,.9),jaw:.08,tail:[3,4.5*Math.sin(rig.t*13),1]}}})
-netFile({local:{thing:["HOU_stray.jabT"]},makers:{HOU_tells:[()=>HOU_tells,f=>{HOU_tells=f}]},allies:{hound:{born:a=>({x:netR1(a.x),y:netR1(a.y),f:netR2(a.facing),n:a.K.n,c:a.K.c}),make(d,h){h.hound={n:netNum(d.n,1),c:netNum(d.c)}
+netFile({makers:{HOU_tells:[()=>HOU_tells,f=>{HOU_tells=f}]},allies:{hound:{born:a=>({x:netR1(a.x),y:netR1(a.y),f:netR2(a.facing),n:a.K.n,c:a.K.c}),make(d,h){h.hound={n:netNum(d.n,1),c:netNum(d.c)}
 const a=HOU_ally(h,{x:netNum(d.x),y:netNum(d.y),facing:netNum(d.f)})
 BUS.emit("hound",{h:h,d:a})
 return a},read:a=>[netR1(a.z||0),HOU_IS.indexOf(a.mood),netR2(a.u),a.lx===undefined?null:netR1(a.lx),a.ly===undefined?null:netR1(a.ly)],put(a,v){a.z=netNum(v[0])
@@ -90462,7 +91359,7 @@ if(!TOUCH.el||!(F.actT>0)||S.y+S.h-F.actT<40||r<=0||l>=S.w)return null
 return l>S.w-r?[0,l-4]:[r+4,S.w]}function SPL_cams(snap){if(!SPL.on)return
 for(const v of game.viewports){const h=SPL_heroAt(v.i),[l,t,r,b]=SPL_inset(v),g=(l||t||r||b)&&game.view.inv?game.view.toGround((r-l)/2,(b-t)/2):[0,0],at=lookFor(h)
 v.focus(at[0]+g[0],at[1]+g[1],at[2])
-v.cam.smooth=h.act&&h.act.BRD_cam?h.act.BRD_cam.smooth:game.cam.smooth
+v.cam.smooth=h.act&&h.act.BRD_cam?h.act.BRD_cam.smooth:h.act&&h.act.WYS_smooth||game.cam.smooth
 if(snap||game.cam.snap||SPL.who[v.i]!==h)v.cam.snap=true
 SPL.who[v.i]=h}}function SPL_step(dt){if(!SPL.on)return
 const pt=ED.L.portal
@@ -90862,7 +91759,7 @@ for(const q of H)reveal(L0,q,Math.round(9*TUNE.reveal))
 PTY_flow(L0)
 lookAfter(h)
 SPL_step(dt)}function lookFor(h){const k=16*TUNE.camLead,x=h.x+Math.cos(h.aim)*k,y=h.y+Math.sin(h.aim)*k,e=RMS_eye(h)
-return[e?lerp(x,e[0],e[2]):x,e?lerp(y,e[1],e[2]):y,8+camUp(h)]}function lookAfter(h){game.focus(...lookFor(h))}function sideLine(r){const own=r.viewport?SPL_heroAt(r.viewport.i):null,c=(r.viewport||game).cam.ty
+return WYS_look(h,[e?lerp(x,e[0],e[2]):x,e?lerp(y,e[1],e[2]):y,8+camUp(h)])}function lookAfter(h){game.focus(...lookFor(h))}function sideLine(r){const own=r.viewport?SPL_heroAt(r.viewport.i):null,c=(r.viewport||game).cam.ty
 let y=-1e9
 for(const h of own?[own]:ED.heroes.length?ED.heroes:[ED.hero])if(h&&(h.alive||h===own||ED.heroes.length<2))y=Math.max(y,h.y)
 return Math.abs(y-c)<60?y+1:c}function camUp(h){const a=h.act,D=a&&a.drop,z=Math.max(0,(D&&D.eye!==undefined?D.eye:h.z)||0)*.7
@@ -92493,7 +93390,9 @@ I.worldMove=[0,0]
 I.aimAt=[kx,cy]
 if(!S)return
 const dx=GAL.markX-h.x,dy=cy-h.y,d=Math.hypot(dx,dy)
-if(S.stands&&!h.act&&!GAL.stood&&d<34&&GAL.fired&&GAL.fired<4){GAL.stood=true
+if(id==="hook"&&GAL.fired===3&&!h.act&&GAL.t<GAL.next&&ED.foes.some(m=>m.act&&m.act.name==="trailing"&&m.act.by===h)){I.worldMove=dx<23?[-1,0]:[0,0]
+h.speedK=.6
+return}if(S.stands&&!h.act&&!GAL.stood&&d<34&&GAL.fired&&GAL.fired<4){GAL.stood=true
 galStand(id)}if(!h.act&&d>3&&GAL.t>.3){I.worldMove=[dx/d,dy/d]
 I.aimAt=null
 h.speedK=d<10?.5:1
@@ -92510,7 +93409,9 @@ if(C.prime)C.prime(h)}const rn=S.runes&&S.runes[[-1,0,1,-1][GAL.fired]]
 if(h.skills[id])h.skills[id].rune=rn?rn.id:null
 GAL.rune=rn||null
 if(useSlot(h,5)){GAL.fired++
-if(h.act&&h.act.hold)GAL.hold=1.8}}if(h.act){GAL.next=GAL.t+1.1
+if(h.act&&h.act.hold){if(id!=="hook")GAL.hold=1.8
+else if(GAL.fired===4){I._d.s5=true
+GAL.hold=1.2}}}}if(h.act){GAL.next=GAL.t+1.1
 GAL.stood=false}}function GAL_pickReel(i){if(GAL.reel!==i){GAL.reel=i
 GAL.i=0
 galReset()
@@ -92606,7 +93507,7 @@ h.y=clamp(h.y,cy-40,cy+40)
 if(GAL.reel===1||GAL.reel===2)for(const m of ED.foes)if(m.alive){const R=GAL.reel===2?76:58,dx=m.x-cx,dy=m.y-cy,d=Math.hypot(dx,dy)
 if(d>R){m.x=cx+dx/d*R
 m.y=cy+dy/d*R}}if(GAL.reel===1&&h.act===null&&GAL.mon){h.facing=E.approachAng(h.facing,angTo(h,GAL.mon),dt*6)
-h.aim=h.facing}const m=GAL.mon,tgt=GAL.reel===0?[(GAL.markX+cx+GAL_K)/2+4,cy,10]:(GAL.reel===1||GAL.reel===2)&&m?[(h.x+m.x)/2,(h.y+m.y)/2,8+Math.max(0,m.z||0)*.5+(GAL.reel===2?14:0)]:GAL.reel===4?[ED.L.w*8-4,ED.L.h*8,16]:GAL.reel===5?[cx-10,cy,14]:[h.x,h.y,h.rigState&&h.rigState.swim?6:h.rigState&&(h.rigState.hang||h.rigState.swing!==undefined)?28:19]
+h.aim=h.facing}const m=GAL.mon,tgt=GAL.reel===0&&GAL.cur==="hook"?[lerp(h.x,cx+GAL_K,.4),cy,17]:GAL.reel===0?[(GAL.markX+cx+GAL_K)/2+4,cy,10]:(GAL.reel===1||GAL.reel===2)&&m?[(h.x+m.x)/2,(h.y+m.y)/2,8+Math.max(0,m.z||0)*.5+(GAL.reel===2?14:0)]:GAL.reel===4?[ED.L.w*8-4,ED.L.h*8,16]:GAL.reel===5?[cx-10,cy,14]:[h.x,h.y,h.rigState&&h.rigState.swim?6:h.rigState&&(h.rigState.hang||h.rigState.swing!==undefined)?28:19]
 const c=GAL.cam||(GAL.cam=tgt.slice()),k=Math.min(1,dt*3)
 for(let i=0;i<3;i++)c[i]+=(tgt[i]-c[i])*k
 game.focus(c[0],c[1],c[2])
@@ -105431,7 +106332,7 @@ if(s.ready)return t-(s.readyAt===null?-9:s.readyAt)<1.2?{pose:"cheer",expr:"shou
 const u=(t+2.3*i)%12
 return u>=2&&u<4.5?{lookAt:{yaw:.9*Math.sin((u-2)/2.5*TAU),pitch:0}}:u>=8?{pose:"hips",tap:true}:{}}const hubCardPlay=()=>HUB.mode==="shared-world"?String(HUB.play||"co-op").replace(/-/g,"_"):""
 function hubCardGoal(){if(HUB.mode==="moments"){const id=String(HUB.moment||"")
-return[TX("lineup.goal.moments")].concat(Object.hasOwn(REG.scene,id)&&REG.scene[id].moment?[TX("lineup.goal.first",{goal:momentGoal(id)})]:[])}if(HUB.mode==="shared-world"){const id="net.goal."+hubCardPlay()
+return[TX("lineup.goal.challenges")].concat(Object.hasOwn(REG.scene,id)&&REG.scene[id].moment?[momentGoal(id)]:[])}if(HUB.mode==="shared-world"){const id="net.goal."+hubCardPlay()
 return E.lang.has(id)?[TX(id)]:[]}return[TX("lineup.goal.descent")]}const hubCardHowto=()=>{const id="net.howto."+hubCardPlay()
 return E.lang.has(id)?id:undefined}
 const hubCardLegend=()=>legendLines({round:true,touch:hubCardTouch(),use:hubCardHowto()})
@@ -105654,7 +106555,7 @@ R0.best=Math.max(R0.best,Math.round((d-1)*1e3+within))
 return{score:R0.best,label:TX("round.progress",{depth:NUM(d),count:R0.kills})}}function hubFinal(why){if(HUB.mode==="shared-world")return netFinal(why)
 const R0=ED.round,h=ED.hero
 if(R0&&R0.moment){const S=REG.scene[R0.moment]
-return{won:!!(S&&S.moment&&S.moment.verb==="survive"&&h&&h.alive&&!h.dead)}}return{score:hubScore().score,stats:hubStats()}}function hubStats(){const R0=ED.round,h=ED.hero,s={}
+return momentResult(!!(S&&S.moment&&S.moment.verb==="survive"&&h&&h.alive&&!h.dead))}return{score:hubScore().score,stats:hubStats()}}function hubStats(){const R0=ED.round,h=ED.hero,s={}
 s[TX("round.stat.depth")]=ED.depth
 s[TX("round.stat.kills")]=R0?R0.kills:0
 s[TX("round.stat.falls")]=R0?R0.falls:0
@@ -105731,7 +106632,7 @@ if(C.ghostFields)for(const key of C.ghostFields){const v=h[key]
 if(typeof v==="number"&&isFinite(v)&&v)(f.h||(f.h={}))[key]=hubRound(v,100)}const R0=ED.round
 if(R0&&R0.done&&!R0.timeUp)f.ok=1
 if(G)f.g=G.g
-if(b&&b.bytes>0&&JSON.stringify(f).length>b.bytes)return{a:f.a,c:f.c,x:f.x,y:f.y,z:f.z,f:f.f,ok:f.ok}
+if(b&&b.bytes>0&&E.Hub.bytes(JSON.stringify(f))>b.bytes)return{a:f.a,c:f.c,x:f.x,y:f.y,z:f.z,f:f.f,ok:f.ok}
 return f}function hubRigState(s){const num=v=>typeof v==="number"&&isFinite(v)?v:0,rs={x:s.x,y:s.y,z:s.z,vx:num(s.vx),vy:num(s.vy),facing:num(s.f)}
 for(const k in s){if(k==="a"||k==="c"||k==="x"||k==="y"||k==="z"||k==="f"||k==="vx"||k==="vy")continue
 const n=HUB_SR[k]||(hubName(k)&&!HUB_OWN.has(k)?k:null),v=s[k]
@@ -105789,7 +106690,8 @@ HUB_G.faults++
 if(!HUB_G.warned.has(G.id)){HUB_G.warned.add(G.id)
 E.warn("ed-hub-ghost-"+G.id,"98-hub.js: a ghost could not be drawn from its frames ("+String(e&&e.message||e).slice(0,80)+"): hidden")}}const HUB_CV={w:256,h:256,ax:128,ay:184}
 const HUB_GLOW=.3
-function hubDrawGhosts(r){if(!HUB_G.echo&&ED.round)hubGhosts(0)
+function hubDrawGhosts(r){if(HUB.mode==="ghost"){const h=ED.heroes[0]
+if(h&&h.rig)HUB.drawn(HUB.me,h.x,h.y,h.z||0)}if(!HUB_G.echo&&ED.round)hubGhosts(0)
 const on=[...HUB_G.ghosts.values()].filter(G=>G.shown&&G.fade>0&&G.rig),fr=++HUB_G.frame
 if(on.length)HUB_G.draws++
 const glow=!r.gpu&&game.lights.on&&r.glowMask!==false,lit=glow?1-.5/(1-HUB_GLOW):.5
@@ -105797,6 +106699,7 @@ for(const G of on){const rig=G.rig,gh=G.gh,x=rig.x,y=rig.y,z=rig.z||0,k=G.fade*G
 G.drawn={x:x,y:y,z:z,n:HUB_G.draws,at:typeof performance!=="undefined"?performance.now():0}
 if(!(G.rs&&(G.rs.swim||(G.rs.hang||G.rs.swing!==undefined)&&MOV_pit(ED.L,x,y))))r.shadow(x,y,5.5,.3*k,undefined,ED.L&&ED.L.map?ED.L.map.groundAt(x,y,4.5,z):0)
 if(!r.visible(x,y,z,60))continue
+HUB.drawn(G.id,x,y,z)
 let pass=0
 r.queue(x,y,z,g=>{const main=g===r.ctx
 if(!main&&r.gpu||G.rig!==rig)return
@@ -105869,7 +106772,7 @@ return NUM(Math.floor(t/600))+":"+E.lang.num(t%600/10,{minimumIntegerDigits:2,mi
 function hubMarks(){const R0=ED.round,now=HUB.now
 return HUB.players.map(p=>{if(HUB.mode!=="ghost"||p.left||!R0)return""
 const tr=p.id===HUB.me?null:HUB.track(p.id),L=tr&&tr.last,heard=!!(L&&L.s&&now-tr.heard<=3),d=p.id===HUB.me?ED.depth:heard?hubDepth(L.s.a):0
-return(p.id===HUB.me?R0.done&&!R0.timeUp:heard&&L.s.ok===1)?"✓":d>0?"▼"+NUM(d):""})}function hubCount(g,r,room=Infinity){const now=HUB.now,W=r.W,cx=Math.round(W/2),y1=Math.round(r.H*.56),B=UI.card&&UI.cardT>0&&!UI.hideHud&&UI.cardBox,low=!!B&&(E.lang.big||B.y1>y1),y0=low?Math.max(y1,B.y1+3):y1
+return(p.id===HUB.me?R0.done&&!R0.timeUp:heard&&L.s.ok===1)?"✓":d>0?"▼"+NUM(d):""})}function hubCount(g,r,room=Infinity,y1=Math.round(r.H*.56)){const now=HUB.now,W=r.W,cx=Math.round(W/2),B=UI.card&&UI.cardT>0&&!UI.hideHud&&UI.cardBox,low=!!B&&(E.lang.big||B.y1>y1),y0=low?Math.max(y1,B.y1+3):y1
 const cd=HUB.phase==="countdown"&&now<0&&now>-3.5,go=!cd&&now>=0&&now<.8,s=go?CAPS(TX("round.go")):NUM(cd?Math.ceil(-now):3)
 const tall=k=>HUD_numH(s,k)
 let k=6,y=y0
@@ -105913,18 +106816,28 @@ const who=CAPS(o.won?TX("versus.result.winner",{name:seatName(o.won)}):TX("versu
 hubBanner(g,r,o.why==="time"?[CAPS(TX("round.time")),who]:[who],o.won?seatColor(o.won):undefined)}function momentStep(c){const R0=ED.round,h=ED.hero
 if(!R0||!R0.moment||R0.done||!HUB.playing||!c||!c.S.moment)return
 const M=c.S.moment,win=String(M.win||""),L0=ED.L
+if(win==="waystone"&&L0&&L0.exit&&h){const d=Math.hypot(h.x-L0.exit.x,h.y-L0.exit.y)
+if(R0.away===undefined)R0.away=Math.max(1,d)
+R0.best=Math.max(R0.best,Math.floor(100*(1-d/R0.away)))}else if(win==="boss"&&c.boss)R0.best=Math.max(R0.best,Math.floor(100*(1-c.boss.hp/c.boss.maxHp)))
 if(!h||h.dead||!h.alive)return momentEnd(false)
 if(win==="waystone"&&L0&&L0.exit&&L0.exitT>.7){sfx("portal")
 SCN_ascend(h)
 return momentEnd(true)}if(win==="boss"&&c.bossAt)return momentEnd(true)
 if(win.startsWith("blasts:")&&c.blasts>=+win.slice(7))return momentEnd(true)
 if(win.startsWith("tosses:")&&MOV.tossKills>=+win.slice(7))return momentEnd(true)
-if(HUB.limit>0&&HUB.now>=HUB.limit)return momentEnd(M.verb==="survive")}function momentEnd(won){const R0=ED.round,h=ED.hero,L0=ED.L
+if(HUB.limit>0&&HUB.now>=HUB.limit)return momentEnd(M.verb==="survive")}function momentResult(won){const r=ED.round,c=ED.staged,M=REG.scene[r.moment]?.moment,win=M?.win||""
+let target=100,best=r.best,label=TX(win==="boss"?"round.damage":"round.approach")
+if(win.startsWith("blasts:")||win.startsWith("tosses:")){best=win.startsWith("tosses:")?MOV.tossKills:c?.blasts
+target=+win.slice(7)
+label=TX("round.stat.kills")}else if(M?.verb==="survive"){target=HUB.limit>0?HUB.limit:M.secs
+best=Math.floor(Math.max(0,HUB.now))
+label=TX("round.seconds")
+if(won)return{won:won,score:Math.min(target,best),target:target,label:label}}return{won:won,score:won?target:clamp(best||0,0,Math.max(0,target-1)),target:target,label:label}}function momentEnd(won){const R0=ED.round,h=ED.hero,L0=ED.L
 if(!R0||R0.done)return
 R0.done=true
 R0.won=!!won
 R0.at=R0.stop=Math.max(0,HUB.limit>0?Math.min(HUB.now,HUB.limit):HUB.now)
-HUB.result({won:R0.won})
+HUB.result(momentResult(R0.won))
 if(h)h.inv=1e9
 if(R0.won&&L0&&L0.exit&&L0.rec&&L0.rec.boss)L0.exit.open=true
 sfx(R0.won?"chime":"blip")}function momentGoal(id){const M=REG.scene[id]&&REG.scene[id].moment,w=String(M&&M.win||"")
@@ -105934,7 +106847,7 @@ const top=8+HUD_under()+(B&&B.alive&&!B.dormant?20:0),lh=UI_lh(E.font.lineHeight
 const C=BOS_card,low=!!(C&&C.low&&C.top!==undefined&&game.real-C.t0<=3.8)
 const show=M&&now<2&&!R0.done,goal=show?CAPS(momentGoal(R0.moment)):"",gh=show?E.font.wrap(goal,W-24).length*E.font.lineHeight():0
 const pr=UI.overBar!==undefined&&(String(M&&M.win||"").startsWith("tosses:")||!MOV.off&&!!UI.prompt)
-const foot=hubCount(g,r,Math.min(UI.barTop!==undefined?UI.barTop:H-24,pr?UI.overBar-1:Infinity)-3-gh)
+const foot=low?hubCount(g,r,C.top-3,Math.round(H*.22)):hubCount(g,r,Math.min(UI.barTop!==undefined?UI.barTop:H-24,pr?UI.overBar-1:Infinity)-3-gh)
 if(show&&!low){const a=now<1.5?1:clamp((2-now)/.5,0,1)
 px.blend(g,a,"normal",()=>E.font.text(g,goal,cx,foot,"#fff2c4",Object.assign({wrap:W-24},O)))}let y=top
 if(now>=0||HUB.phase==="countdown"){const left=R0.done?Math.max(0,HUB.limit-R0.stop):momentLeft(),last=!R0.done&&now>=0&&left<=5
@@ -106402,10 +107315,11 @@ m.facing=r[3]
 m.vx=rate(0)
 m.vy=rate(1)
 m.vz=rate(2)
-m.air=!!(f&8)}if(m.ai)m.ai.aware=!!(f&1)
+m.air=!!(f&8)}if(!mine&&m.NET_spentReel)m.NET_spentReel=false
+if(m.ai)m.ai.aware=!!(f&1)
 m.stunT=f&4?Math.max(m.stunT,.05):0
 m.untargetable=!!(f&16)
-m.reelT=f&64?game.time+.1:0
+m.reelT=f&64&&!m.NET_spentReel?game.time+.1:0
 m.alarmed=!!(f&512)
 if(!(m.exeBy===netOwn()&&m.exeBy))m.exeBy=f&128?NET_HERO:null
 if(f&256&&!m.bosBurning)m.bosBurning=true
@@ -106833,7 +107747,8 @@ e.h.NET_lent=0}}if(ED.net==="client"&&e.h===netOwn()){netDid(6,e.h,e.h.dodgeDir,
 netSpent({d:1},NET_X.didN)}})
 BUS.on("skill",e=>{if(ED.net==="client"&&e.h===netOwn())netSpent({e:skillCost(e.h,e.ctx.S),id:e.id},NET_X.didN+1)})
 BUS.on("potion",e=>{if(ED.net==="client"&&e.h===netOwn())netSpent({p:1})})
-BUS.on("execute",e=>{if(ED.net==="client")e.m.NET_felled=true})
+BUS.on("execute",e=>{if(ED.net==="client"){e.m.NET_felled=true
+if(!MOV.off)e.m.NET_spentReel=true}})
 BUS.on("perfectDodge",e=>{if(ED.net==="host")NET.event("perfect",{p:e.h.pid,m:e.hit&&e.hit.src?NET.idOf(e.hit.src):null})})
 BUS.on("heroRaise",e=>{if(ED.net==="host")NET.event("raise",{p:e.h.pid,b:netPid(e.by)})})
 BUS.on("levelClear",e=>{if(ED.net==="host")NET.event("clear",{d:e.L.depth,t:netR1(e.t),k:ED.stats.kills})})
@@ -107303,7 +108218,9 @@ const netSkillSum=S=>Object.values(S||{}).reduce((n,k)=>n+Math.max(0,netNum(k&&k
 function netKitFair(h,d){const K=h.NET_kit,n=v=>Array.isArray(v)?v.length:1e9
 if(!PTY.vs||!K)return true
 return SLOTS.every(s=>!d.gear[s]||netItemSum(d.gear[s])===K.gear[s])&&netSkillSum(d.skills)<=K.skill&&n(d.tree)<=K.tree&&new Set(d.tree).size===d.tree.length}function netDrawHero(h,r){const o=ED.net==="client"&&h===netOwn()?NET.offset():null
-if(!o||!o[0]&&!o[1])return drawHero(h,r)
+const dx=o?o[0]:0,dy=o?o[1]:0,z=h.z||0
+if(h.rig&&(h.pid===HUB.me||r.visible(h.x+dx,h.y+dy,z,60)))HUB.drawn(h.pid,h.x+dx,h.y+dy,z)
+if(!dx&&!dy)return drawHero(h,r)
 const x=h.x,y=h.y
 h.x+=o[0]
 h.y+=o[1]

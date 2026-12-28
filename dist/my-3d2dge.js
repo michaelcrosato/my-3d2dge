@@ -1140,7 +1140,7 @@ The line each starts on; the comment there is its manual.
  32748 module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
  32988 module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
  33302 module hub: 52in1 sessions: a round with up to four players, each on their own device
- 33914 module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
+ 33950 module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
 */
 (function (root) {
 'use strict';
@@ -33322,10 +33322,15 @@ protocol's are milliseconds).
   -Infinity before start); S.playing.
 - S.ready() once, no key (before the welcome it waits). S.answer('ready' | 'more') on the game's own card (never on a
   server).
-- S.result({ time | score, won, stats, awards }) once (moments: time defaults to now; a time of 0 or less is no time);
+- S.result({ time | score, won, stats, awards }) once (moments: score, target and label, leave won out for Most,
+  time defaults to now; a time of 0 or less is no time).
   S.finish({ standings, scores, won, ... }) the host's, once play has begun (standings made whole). Both -> bool. On
   time-up the game's handlers run, then final() goes if nothing did.
-- S.send(data, { to, reliable }) -> bool, ghost and shared world: within the hub's limits, else false.
+- S.send(data, { to, reliable }) -> bool, ghost and shared world: within the hub's limits, else false. A state or world
+  gets b.bytes of JSON (E.Hub.bytes(JSON.stringify(data))), the space in one packet of 1,100 bytes after its stamp and
+  number. A state that takes more goes as a beat. Reliable one-offs still have the hub's 16 KB.
+- S.drawn(id, x, y, z) in ghost and shared world: call each frame for each player drawn, this copy's own too, where
+  the game draws them in the world (z optional). Only the harness listens.
 - S.others(area) -> [{ id, name, color, s, age }]: the other players' frames as drawn now, a little behind their
   arrival, in area; S.track(id): a player's E.Hub.Track. S.on(event, fn) -> off: card, start, play, message, frame,
   leave, time-up, end (kept until a handler attaches). S.rng(label) is AIHub.rng(label); E.Hub.rng(label, seed) the
@@ -33360,15 +33365,22 @@ if (!E) throw new Error('my-3D2dge module HUB: load engine/my-3d2dge.js first');
 const ROOT = typeof window !== 'undefined' ? window : globalThis;
 const MODES = ['parallel', 'ghost', 'moments', 'shared-world'], ALIAS = { race: 'ghost', 'co-op': 'shared-world', versus: 'shared-world' };
 const modeOf = w => { w = String(w == null ? '' : w).trim().toLowerCase(); return MODES.includes(w) ? w : ALIAS[w] || null; };   // (round.js's modeOf)
-// the limits a send keeps to: the welcome's (a hub from client 1.3.0 on sends them), else what client 1.4.0 itself keeps
+// the limits a send keeps to: the welcome's (a hub from client 1.3.0 on sends them), else what client 1.5.0 itself keeps
 // to before one does (20 a second, bursts of 40, 16 KB) and the bytes the hub's bridge holds a copy to
 const LIMITS = { maxBytes: 16384, ratePerS: 20, burst: 40, bytesPerS: 327680, byteBurst: 655360 };
 const EVENTS = ['card', 'start', 'play', 'message', 'frame', 'leave', 'time-up', 'end'];
 const READY_KEYS = ['Enter', 'NumpadEnter', 'Pad0'], MORE_KEYS = ['Pad3'];   // the card's answers: Enter or Cross, Triangle
 const COLORS = ['#e8443a', '#3b82f6', '#22c55e', '#f5b700'];   // the hub's seat colours (a local round's)
-const SILENT = 3, EASE = .1, PACKET = 1200, LABEL = 24, ONE_OFFS = 64, RIDE = 8;
+const SILENT = 3, EASE = .1, PACKET = 1100, LABEL = 24, ONE_OFFS = 64, RIDE = 8;
 const finite = v => typeof v === 'number' && isFinite(v);
 const text = v => { try { return JSON.stringify(v); } catch (e) { return undefined; } };   // a message's size is its JSON's length, as the client and the hub measure it
+/** the number of UTF-8 bytes in JSON text, for a frame's b.bytes. Most records are ASCII. A pair of surrogates takes
+ *  four bytes, two beyond their length here, as does one character of three bytes */
+const bytes = s => {
+  let n = s.length;
+  if (/[^\x00-\x7f]/.test(s)) for (const c of s) { const u = c.codePointAt(0); if (u >= 128) n += u < 2048 ? 1 : 2; }
+  return n;
+};
 const plain = v => { const t = text(v); return t === undefined ? undefined : JSON.parse(t); };
 // FNV-1a over a label's UTF-16 units, as the client's rng(label) hashes it
 const fnv1a = s => { let h = 2166136261; s = String(s === undefined ? '' : s); for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
@@ -33417,9 +33429,9 @@ class Track {
    *  ['vx', 'vy']: the fields carried on past the newest */
   constructor(o = {}) {
     /** o: its options; frames: { t, s, n, at } oldest first; lag: the 90th percentile of the last 60 frames' lateness
-     *  (s); last: the newest frame; heard: the hub time the latest arrived */
+     *  (s); viewLag: the share a picture waits for (view); last: the newest frame; heard: the hub time the latest arrived */
     this.o = Object.assign({ delay: .1, ahead: .2, keep: 1, angles: [], area: null, snap: 64, pos: ['x', 'y', 'z'], vel: ['vx', 'vy'] }, o);
-    this.frames = []; this.lag = 0; this.last = null; this.heard = -Infinity; this._lags = []; this._v = null;
+    this.frames = []; this.lag = this.viewLag = 0; this.last = null; this.heard = -Infinity; this._lags = []; this._v = null;
   }
   /** a frame stamped t (hub seconds) that arrived at `at`, numbered n: out-of-order frames slot in, a duplicate t is
    *  dropped, frames older than keep behind the newest are forgotten; false when dropped */
@@ -33434,6 +33446,10 @@ class Track {
     this.last = F[F.length - 1]; if (at > this.heard) this.heard = at;
     const L = this._lags; L.push(at - t); if (L.length > 60) L.shift();
     const q = L.slice().sort((a, b) => a - b); this.lag = q[Math.min(q.length - 1, Math.max(0, Math.ceil(q.length * .9) - 1))];
+    // A burst of late messages (a page busy painting a new place) can hold the 90th percentile high for two
+    // seconds. Beyond .2 s, draw behind the quick ones (5th percentile) plus one frame if sooner. Never borrow
+    // more than the track can carry past its newest frame. A host still has the full lag for steady input.
+    this.viewLag = Math.min(this.lag, Math.max(.2, q[Math.floor(q.length * .05)] + 1 / 30, this.lag - this.o.ahead));
     return F[0].t <= t;
   }
   /** the frames read at t: numbers lerped (angles the short way), every other field from the older frame; never across
@@ -33462,12 +33478,12 @@ class Track {
     const F = this.frames, z = F[F.length - 1], y = F.length > 1 ? F[F.length - 2] : null, K = this.o.area, V = this.o.vel;
     return this.o.pos.map((p, i) => finite(s[V[i]]) ? s[V[i]] : y && z.t > y.t && (!K || y.s[K] === z.s[K]) && finite(y.s[p]) && finite(z.s[p]) ? (z.s[p] - y.s[p]) / (z.t - y.t) : 0);
   }
-  /** what to draw now (hub seconds): at(now - lag - delay), where the lag it draws behind follows lag at a tenth of
+  /** what to draw now (hub seconds): at(now - viewLag - delay), where the lag it draws behind follows viewLag at a tenth of
    *  time's pace (so it never runs backwards); a late frame that moves it by more than a step's motion is eased in over
    *  .1 s, a jump past snap (a respawn) is not. The same now gives the same answer. null with no frames */
   view(now) {
     if (!this.frames.length) return null;
-    const V = this._v, want = Math.max(0, this.lag) + this.o.delay;
+    const V = this._v, want = Math.max(0, this.viewLag) + this.o.delay;
     if (V && now === V.now) return V.out;
     const d = V && now > V.now ? Math.max(V.d - (now - V.now) * .1, Math.min(V.d + (now - V.now) * .1, want)) : want;
     const raw = this.at(now - d), P = this.o.pos, K = this.o.area;
@@ -33743,18 +33759,24 @@ class Session {
       let e = null, ride = 0;   // the bytes the ride adds: ,"e":[ and ] (7) with the first entry, a comma with each next
       if (ghost) for (const r of this._ride) { const add = r.size + (e ? 1 : 7); if ((e && e.length >= RIDE) || head + ride + add > max) break; (e || (e = [])).push(r); ride += add; }
       if (e) this._ride.splice(0, e.length);
-      const b = { bytes: Math.max(0, Math.min(max - 64, Math.floor(this._fill(t).bytes / (owed - k))) - ride), n, t: this.now };
+      // The packet includes the frame's own JSON and the five characters ,"d": before the state. A ghost with
+      // one-offs aboard travels reliably, with room for them to the full message size.
+      const room = Math.min(e ? max : Math.min(max, PACKET), Math.floor(this._fill(t).bytes / (owed - k)));
+      const b = { bytes: Math.max(0, room - head - 5 - ride), n, t: this.now };
       let d = null; if (fn) try { d = fn(b); } catch (x) { this._oops('state', x); }
       if (d != null) f.d = d;
       if (e) f.e = e.map(r => r.x);
-      let size = sz(f);
+      let size = e ? sz(f) : bytes(text(f) || '');
       if (!fits(size) && 'd' in f && !fits(sz({ h: 's', t: T, n, d }))) {   // the state alone is over (or not JSON): a beat
         delete f.d; size = sz(f);
         if (!this._big) { this._big = true; E.warn('hub-big', 'E.Hub: a frame over ' + max + ' bytes (or not JSON) went as a beat'); }
       }
       while (!fits(size) && e && e.length > 1) { this._ride.unshift(e.pop()); f.e = e.map(r => r.x); size = sz(f); }   // the last wait for the next frame
       if (!fits(size) && e) { delete f.d; size = sz(f); }   // the state and the first one-off are over together: the one-off goes in a beat
-      if (!e && size > PACKET && !this._packets) { this._packets = true; E.warn('hub-packet', 'E.Hub: an unreliable frame of ' + size + ' bytes travels as several packets, and is lost whole if one is'); }
+      if (!e && size > PACKET) {
+        if (!this._packets) { this._packets = true; E.warn('hub-packet', 'E.Hub: an unreliable frame of ' + size + ' bytes would travel as several packets: sent as a beat. Keep state and world within b.bytes'); }
+        delete f.d; size = head;
+      }
       if (!fits(size)) { this.stats.refused++; continue; }   // (a guard: a one-off of send()'s size fits in a beat)
       if (!this._post(f, size, to, !!e, t) && e) this._ride.unshift(...e);
     }
@@ -33765,7 +33787,7 @@ class Session {
   }
   _spare(size, t) { const B = this._fill(t); return B.tokens - 1 >= this._rate && B.bytes >= size; }
   /** ghost and shared world: data (JSON, within the hub's size) to every other copy, or o.to's; o.reliable (true) false
-   *  for data that may be lost. A ghost's rides in this copy's next frame; a shared world's goes at once when the bucket
+   *  for data that may be lost (a shared world's: one packet including the envelope). A ghost's rides in this copy's next frame; a shared world's goes at once when the bucket
    *  keeps the stream's next second, else waits in order (64 at most). The receiver's 'message' gets the data alone */
   send(data, o = {}) {
     const m = this.mode;
@@ -33777,7 +33799,8 @@ class Session {
     if (to !== null && (to === this.me || !Number.isInteger(to) || (to !== this.host && !this.players.some(p => p.id === to)))) return false;
     // (a ghost's entry [to, data] is the data and 7 bytes at most: in a beat beside a frame's head of 50 or less, within maxBytes)
     if (m === 'ghost') { if (this._ride.length >= ONE_OFFS) return false; const x = [to, d]; this._ride.push({ x, size: text(x).length }); return true; }
-    const msg = { h: 'm', d }, t = this._ms(), rel = o.reliable !== false, mine = (text(msg) || '').length;
+    const msg = { h: 'm', d }, t = this._ms(), rel = o.reliable !== false, mine = rel ? (text(msg) || '').length : bytes(text(msg));
+    if (!rel && mine > PACKET) { E.warn('hub-size', 'E.Hub: an unreliable message must fit in one packet of ' + PACKET + ' bytes'); return false; }
     if (!this._out.length && this._spare(mine, t)) return this._post(msg, mine, to, rel, t);
     if (this._out.length >= ONE_OFFS) return false;
     this._out.push([msg, mine, to, rel]); return true;
@@ -33797,14 +33820,20 @@ class Session {
     this._emit('message', d && typeof d === 'object' && d.h === 'm' ? d.d : d, from);
   }
   /** this copy's result, once: parallel and ghost { time (s, more than 0: lower wins) | score (higher wins), stats,
-   *  awards }; moments { won, time (defaults to now) }. false before start, after one, in a shared world, or with no
+   *  awards }; moments { won (omit for Most), score, target, label, time (defaults to now) }. false before start, after one, in a shared world, or with no
    *  time or score */
   result(r) {
     if (!this.active || !this.info || this.ended || this.reported || !r || typeof r !== 'object') return false;
     const m = this.mode, f = {};
     if (m === 'shared-world') return this._no('result', 'a shared world\'s host calls finish, not result');
     if (this._phase === 'card') return this._no('early', 'result before start');
-    if (m === 'moments') { f.won = !!r.won; f.time = Math.round(Math.max(0, finite(r.time) ? r.time : this.now) * 1000); }
+    if (m === 'moments') {
+      if (r.won !== undefined || !finite(r.score)) f.won = !!r.won;
+      f.time = Math.round(Math.max(0, finite(r.time) ? r.time : this.now) * 1000);
+      if (finite(r.score)) f.score = r.score;
+      if (finite(r.target) && r.target > 0) f.target = r.target;
+      if (typeof r.label === 'string') f.label = r.label.slice(0, LABEL);
+    }
     else {
       if (finite(r.time) && r.time > 0) f.time = r.time * 1000;   // (a time of 0 or less is no time: the score goes alone)
       if (finite(r.score)) f.score = r.score;
@@ -33832,6 +33861,11 @@ class Session {
     this.reported = true; this.outcome = Object.assign({ type: 'finish' }, f); this._c.finish(f); return true;
   }
   _no(key, why) { E.warn('hub-' + key, 'E.Hub: ' + why); return false; }
+  /** ghost and shared world, each frame: where this copy draws a player, in world units, after any easing. Only the
+   *  harness listens. A server has no picture and an older client has no drawn */
+  drawn(id, x, y, z) {
+    if (this.active && !this.ended && !this.server && (this.mode === 'ghost' || this.mode === 'shared-world') && this._c.drawn) this._c.drawn(id, x, y, z);
+  }
   /** a copy's Track (another player's frames, or a shared world's host's), made on first use; null for this copy, a
    *  player gone or none */
   track(id) {
@@ -33900,6 +33934,8 @@ const Hub = {
   rng(label, seed = 0) { return E.rng(seedOf(label, seed)); },
   /** (seed ^ fnv1a(label)) >>> 0: the seed of rng(label, seed), for a game's own stream */
   seedOf(label, seed = 0) { return seedOf(label, seed); },
+  /** the number of UTF-8 bytes in a string of JSON, for a frame's b.bytes */
+  bytes: bytes,
   /** new E.Hub.Pace(perS = 30, cap = 30): messages owed on a clock (pace.due(t), pace.reset()) */
   Pace: Pace,
   /** new E.Hub.Track(o): a remote thing's frames, drawn a little behind (track.push(t, s, at, n), at(t), view(now), since(n), lag, last) */
@@ -33921,9 +33957,10 @@ player's input, predict him, and draw the rest a little behind. Inert outside a 
   state: b => W.state(b) }). With no game, call W.tick(dt) each step, after S.tick().
 - kinds: { name: {...} }, the same on every copy. list() -> the game's own live array; id(o): an id of the game's own (a
   player's things: his), else numbered; skip(o): scenery, never counted.
-  The host's: pack(o) -> its record, a flat JSON array or object (no key i), sent when it changes, twice more, then each
-  refresh (1); born(o) -> what makes it (null: not sent); why(o): its death's data; prio(o) (1): its weight when a frame
-  is full; first: true: before all others.
+  The host's: pack(o) -> its record, a flat JSON array or object (no key i), small enough to fit in one packet with its
+  id, kind and the frame's header. Sent when it changes, twice more, then each refresh (1); born(o) -> what makes it
+  (null: not sent); why(o): its death's data; prio(o) (1): its weight when a frame is full; first: true: before the
+  others, save one record past stale (.25 s), the longest waiting.
   A client's: make(id, data) -> o; apply(o, rec, dt, rate): the record as it was at W.now (lerp, angles: its fields that
   move; area: one never slid across; rate(k): k's change a second); gone(o, why); held(o): in the player's own hand, its
   records wait (1 s at most); local(o): keep it, though the world has none.
@@ -34053,8 +34090,9 @@ class NetInput {
 /** one world for every player of a 52in1 shared-world round (the manual above; E.HubWorld.join makes it) */
 class HubWorld {
   /** the page's world on S, an E.Hub session: E.HubWorld.join(S, { game, kinds, input, avatar, places, frame, most, tail,
-   *  stale, delay }); frame (1,150): the characters a world frame fills, most (2,300) what it may reach for records that
-   *  waited longer than stale (.25 s); tail (2): how many more frames carry a record after its last change; delay (.1 s):
+   *  stale, delay }); frame (1,150): the bytes a world frame fills, most (2,300) what it may reach for records that
+   *  waited longer than stale (.25 s), both capped by the room in one packet (b.bytes); tail (2): how many more
+   *  frames carry a record after its last change; delay (.1 s):
    *  how far a client draws behind the host's lag. input.steady: true: each frame of
    *  a player's is read as long after it was sent as nearly every one of his takes to come, so he moves there as he did
    *  on his own copy; avatar.loose(o): true while an action (a leap, a roll) has him: where he is then says when it
@@ -34091,7 +34129,7 @@ class HubWorld {
     this.stats = { frames: 0, records: 0, births: 0, deaths: 0, events: 0, messages: 0, acks: 0, error: 0, corrections: 0, snaps: 0, wait: 0, bad: 0, faults: 0 };
     this.ref = this.ref.bind(this);   // (handed to plain)
     const A = this.o.avatar, I = this.o.input;
-    this._kinds = Object.keys(this.o.kinds).map(name => { const k = this.o.kinds[name], lerp = k.lerp || [], angles = k.angles || []; return { name, o: k, lerp, angles, keys: lerp.concat(angles.filter(a => !lerp.includes(a))), first: !!k.first || !!(A && A.kind === name), next: 1, ids: new Map(), things: new Map(), tracks: new Map() }; });
+    this._kinds = Object.keys(this.o.kinds).map(name => { const k = this.o.kinds[name], lerp = k.lerp || [], angles = k.angles || []; return { name, tag: E.Hub.bytes(text(name)) + 3, o: k, lerp, angles, keys: lerp.concat(angles.filter(a => !lerp.includes(a))), first: !!k.first || !!(A && A.kind === name), next: 1, ids: new Map(), things: new Map(), tracks: new Map() }; });
     if (I && I.actions.length > ACTS) E.warn('hub-world-actions', 'E.HubWorld: input.actions takes ' + ACTS + ' at most; the rest are left out');
     this._acts = I ? I.actions.slice(0, ACTS) : [];
     this._h = {}; this._hooked = this._hidden = this._driving = false; this._t = 0; this._ticked = -Infinity; this._inputs = new Map(); this._inbox = [];
@@ -34144,7 +34182,7 @@ class HubWorld {
     } else {
       const tr = S.track(S.host);
       if (tr && tr.frames.length && finite(now)) {
-        const want = Math.max(0, tr.lag) + this.o.delay, e = Math.max(0, now - this._clock) * .1;
+        const want = Math.max(0, tr.viewLag) + this.o.delay, e = Math.max(0, now - this._clock) * .1;
         this._d = this._d === null || now < 0 ? want : clamp(want, this._d - e, this._d + e);   // (a tenth of time's pace, as E.Hub's Track.view; free before play)
         this._clock = now; this.now = Math.max(this.now, now - this._d);
       }
@@ -34203,15 +34241,25 @@ class HubWorld {
 
   /* ---- the host ---- */
   /** the host's world frame (E.Hub.join's world): { w, k, r }, the records that changed, by priority within the bytes b
-   *  leaves; null on any other copy */
+   *  leaves; null when even the header has no room, or on any other copy */
   world(b = {}) {
     if (!this.host) return null;
-    const t = finite(b.t) ? b.t : this.S.now, max = finite(b.bytes) ? b.bytes : 16000, o = this.o, k = {}, r = {}, due = [];
-    this._frames++; this.stats.frames++;
+    const t = finite(b.t) ? b.t : this.S.now, max = finite(b.bytes) ? b.bytes : 16000, o = this.o, k = {}, r = Object.create(null), first = [], due = [];
     for (const [id, I] of this._inputs) if (id !== this.S.me && I.n !== null) k[id] = [I.n, Math.round((this._t - I.at) * 1000)];
-    const f = { w: this.epoch, k, r }; if (!this._open) return f;
-    let used = text(f).length;
-    const put = d => { (r[d.K.name] || (r[d.K.name] = [])).push(Array.isArray(d.rec) ? [d.T.id, ...d.rec] : Object.assign({}, d.rec, { i: d.T.id })); used += d.size; d.T.wait = 0; d.T.tail--; this.stats.records++; this.stats.wait = Math.max(this.stats.wait, t - d.T.due); d.T.due = null; d.T.sent = t; };
+    const f = { w: this.epoch, k, r };
+    let used = E.Hub.bytes(text(f)), comma = 0, oldest = null;
+    if (used > max) return null;
+    this._frames++; this.stats.frames++; if (!this._open) return f;
+    // An input ack beside an older place would make a client correct its own hero to the wrong step.
+    const miss = ({ K, T }) => { if (o.avatar && K.name === o.avatar.kind && own(k, T.id)) { delete k[T.id]; used = E.Hub.bytes(text(f)); } };
+    // Pay for "kind":[] once, on putting its first record, not on looking at each candidate before the sort.
+    const put = (d, limit) => {
+      const { K, T, rec } = d, group = r[K.name], size = d.size + (group ? 1 : comma + K.tag);
+      if (used + size > limit) return false;
+      (group || (r[K.name] = [])).push(Array.isArray(rec) ? [T.id, ...rec] : Object.assign({}, rec, { i: T.id }));
+      used += size; comma = 1; T.wait = 0; T.tail--; T.order = ++this.stats.records; this.stats.wait = Math.max(this.stats.wait, t - T.due); T.due = null; T.sent = t;
+      return true;
+    };
     for (const K of this._kinds) {
       this._scan(K);
       if (!K.o.pack) continue;
@@ -34221,15 +34269,23 @@ class HubWorld {
         if (s !== T.text) { T.text = s; T.tail = o.tail + 1; }
         if (T.tail <= 0 && t - T.sent < (K.o.refresh || 1)) continue;
         if (T.due === null) T.due = t;
-        const d = { K, T, rec, size: s.length + text(T.id).length + 7 + (r[K.name] ? 0 : K.name.length + 6) };
-        if (K.first) { if (used + d.size <= max) put(d); } else { const p = K.o.prio ? this._call(K, 'prio', T.o) : 1; T.wait += finite(p) && p > 0 ? p : 0; due.push(d); }
+        // The id costs its own JSON and a comma unless [] or {}; an object also takes "i":.
+        const d = { K, T, rec, size: E.Hub.bytes(s) + T.idSize + (Array.isArray(rec) ? 0 : 4) + (s.length > 2 ? 1 : 0) };
+        if (used + K.tag + d.size > max) { miss(d); E.warn('hub-record-' + K.name, 'E.HubWorld: a ' + K.name + ' record cannot fit in a packet by itself: shorten its pack'); continue; }
+        if (t - T.due > o.stale && (!oldest || T.due < oldest.T.due)) oldest = d;
+        if (K.first) first.push(d); else { const p = K.o.prio ? this._call(K, 'prio', T.o) : 1; T.wait += finite(p) && p > 0 ? p : 0; due.push(d); }
       }
     }
+    // No bigger packet for a record forever too large to go behind all the players. Give the oldest one a turn.
+    // If even the players cannot all go together, send those who missed a frame first next time. Break a tie
+    // in the order they went last time, so the same seat is never the one always at the back.
+    if (oldest) put(oldest, max);
+    first.sort((a, b) => a.T.due - b.T.due || a.T.order - b.T.order);
+    for (const d of first) if (d !== oldest && !put(d, max)) miss(d);
     due.sort((x, y) => y.T.wait - x.T.wait);
-    const soft = Math.min(o.frame, max), hard = Math.min(Math.max(o.frame, o.most), max); let alone = true;
+    const soft = Math.min(o.frame, max), hard = Math.min(Math.max(o.frame, o.most), max); let alone = !oldest || oldest.K.first;
     for (const d of due) {
-      const n = used + d.size, stale = t - d.T.due > o.stale;
-      if (n <= soft || (stale && n <= hard) || (stale && alone && n <= max)) { put(d); alone = false; }   // (a record too big for any frame goes with the first of one, when it has waited)
+      if (d !== oldest && put(d, t - d.T.due > o.stale ? (alone ? max : hard) : soft)) alone = false;
     }
     return f;
   }
@@ -34249,7 +34305,7 @@ class HubWorld {
   }
   _enter(K, o, id, known) {
     if (id === undefined) id = K.next++;
-    const T = { id, o, text: null, tail: 0, sent: -Infinity, due: null, wait: 0, mute: false }; K.things.set(id, T); K.ids.set(o, id);
+    const T = { id, idSize: E.Hub.bytes(text(id)), o, text: null, tail: 0, sent: -Infinity, due: null, wait: 0, order: 0, mute: false }; K.things.set(id, T); K.ids.set(o, id);
     if (known) return id;
     const d = K.o.born ? this._call(K, 'born', o) : undefined;
     if (d === undefined || d === null) T.mute = !!K.o.born || !K.o.id;   // (a client could not make it: it is this copy's alone; one with an id of the game's own each copy has by itself)

@@ -110,7 +110,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - 2164 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
 - 2199 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
 - 2205 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
-- 2214 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
+- 2215 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
 
 ## The engine object (E = My3D2dge)
 
@@ -2207,6 +2207,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `E.Hub`: 52in1 sessions (the manual above): join(o), rng(label, seed), seedOf(label, seed), Pace, Track; active (a getter: the hub's client is in a session now, false again once it stood alone) and session (the page's Session, or null before join)
 - `E.Hub.Pace()`: new E.Hub.Pace(perS = 30, cap = 30): messages owed on a clock (pace.due(t), pace.reset())
 - `E.Hub.Track()`: new E.Hub.Track(o): a remote thing's frames, drawn a little behind (track.push(t, s, at, n), at(t), view(now), since(n), lag, last)
+- `E.Hub.bytes()`: the number of UTF-8 bytes in a string of JSON, for a frame's b.bytes
 - `E.Hub.join(o = {})`: the page's Session, at once (one a page: a second call returns the first and warns); outside a session (no client, or an inactive one) and with no o.local it is inert. Call it at load, before the game's boot
 - `E.Hub.rng(label, seed = 0)`: AIHub.rng(label)'s numbers for that seed, in or out of a session: E.rng(E.Hub.seedOf(label, seed))
 - `E.Hub.seedOf(label, seed = 0)`: (seed ^ fnv1a(label)) >>> 0: the seed of rng(label, seed), for a game's own stream
@@ -2214,7 +2215,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 ## Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js)
 
 - `new E.HubWorld(S, o = {}) → W`: (E.HubWorld.join(S, o) makes one)
-- `E.HubWorld.join(S, o)`: the page's world on S, an E.Hub session: E.HubWorld.join(S, { game, kinds, input, avatar, places, frame, most, tail, stale, delay }); frame (1,150): the characters a world frame fills, most (2,300) what it may reach for records that waited longer than stale (.25 s); tail (2): how many more frames carry a record after its last change; delay (.1 s): how far a client draws behind the host's lag. input.steady: true: each frame of a player's is read as long after it was sent as nearly every one of his takes to come, so he moves there as he did on his own copy; avatar.loose(o): true while an action (a leap, a roll) has him: where he is then says when it began, no error of place, and what is left is mended after it
+- `E.HubWorld.join(S, o)`: the page's world on S, an E.Hub session: E.HubWorld.join(S, { game, kinds, input, avatar, places, frame, most, tail, stale, delay }); frame (1,150): the bytes a world frame fills, most (2,300) what it may reach for records that waited longer than stale (.25 s), both capped by the room in one packet (b.bytes); tail (2): how many more frames carry a record after its last change; delay (.1 s): how far a client draws behind the host's lag. input.steady: true: each frame of a player's is read as long after it was sent as nearly every one of his takes to come, so he moves there as he did on his own copy; avatar.loose(o): true while an action (a leap, a roll) has him: where he is then says when it began, no error of place, and what is left is mended after it
 - `E.HubWorld.plain(v, ref = null)`: v's JSON part, for a birth's or an event's data: numbers to a thousandth, functions and what is not finite left out (null in an array), depth 4, the first 64 of an array, 512 objects in all; ref(o) -> what stands for a thing (W.ref), or null
 - `W.active`: true in a shared-world round: from the welcome to the end
 - `W.adopt()`: a client, once the place 'epoch' named is built as the host built it: its lists numbered as the host's were, in their order, and what waited for it taken up. false when no place waits
@@ -2238,7 +2239,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `W.state(b = {})`: a client's input frame (E.Hub.join's state): { w, i, p, ...extra }; null on a host and outside a shared world
 - `W.sweep()`: a client, after apply: what its own step added to the lists and the world knows nothing of is taken out again, its kind's gone(o, 'swept') told; scenery (skip) and what local(o) keeps stay. How many went
 - `W.tick(dt)`: one step's bookkeeping: the inputs applied, what is due sent, a client's view clock. game.hook runs it; with no game it is called each step, right after S.tick()
-- `W.world(b = {})`: the host's world frame (E.Hub.join's world): { w, k, r }, the records that changed, by priority within the bytes b leaves; null on any other copy
+- `W.world(b = {})`: the host's world frame (E.Hub.join's world): { w, k, r }, the records that changed, by priority within the bytes b leaves; null when even the header has no room, or on any other copy
 - `W.S`: the E.Hub session it plays on
 - `W.epoch = 0`: the place the world is in: 0 until the first declare (the host's) or adopt (a client's), then one more each
 - `W.now`: the hub's time a client's view is at: behind S.now by the host's lag and delay, never running back (-Infinity before the host's first frame)
