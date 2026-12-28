@@ -1,6 +1,6 @@
 # The critics' finds that are still open
 
-Six critics played the hands' first wave on 2026-12-23 (a newcomer, a veteran, two players, by touch, by eye, from the engine room). Fifteen of the forty-two finds remain. Line numbers and
+Six critics played the hands' first wave on 2026-12-23 (a newcomer, a veteran, two players, by touch, by eye, from the engine room). Fifteen of the forty-two finds remain. One more close-up issue was recorded during #566. Line numbers and
 places are of that day: search for the names. Take each with whatever touches the same part; a find that no longer holds is struck here with a word why.
 
 Resolved in #565. The key for a new art now stays over the right icon on each guest's plate until its first use. The `arts-first` suite checks the keyboard and pad labels for two to four players.
@@ -139,3 +139,12 @@ Resolved in #565. The key for a new art now stays over the right icon on each gu
 - **Scenario:** Each way down is one frame with the screen black; on a phone slowed four times it stands still up to a quarter of a second longer than in v0.185.0. Most of that is the new shapes' first picture; these two are the dearest part that can go without changing anything.
 - **Fix:** Make the searches cheaper, not other: a coarse grid of the crowd, or the cheap tests first and the foes last. Done: each under 5 ms on this machine (engine-room/placers.mjs), and tools/hands/levels.txt the same to the letter for every depth and visit it prints. If the places move, leave it.
 - **Evidence:** Run again by me, best of 3 (engine-room/placers.mjs): hound 14 ms at depth 2, 10 at 7, 18 at 12, 7 at 14; sluices 16 at depth 14; everything else 8 and less. The critic's phone runs: depth 3 478 to 739 ms, depth 12 517 to 698.
+
+## At maximum zoom a tall boss and rider can exceed the space reserved for drawing them
+
+*Eye and engine room, recorded 2026-12-28 while checking #566.*
+
+- **Reproduce** with a fresh build and `node tools/move-film.mjs bosses --only ride_king --zoom 2.5 --view side,iso,topdown --hero wanderer,codex,dan`. Also watch the full 1280 × 720 game frame. Look as the rider comes up on the King's back. Compare the three views with the normal zoom.
+- **Evidence** on the build before A9g and on the traversal branch. In profile the King's upper body and rider can vanish across a horizontal cut while the rider's projected head is still comfortably inside the screen.
+  The actor's 256 × 256 drawing surface in engine section 9 clips a joined figure before the camera sees it. The camera tests for a visible head alone do not detect this.
+- **Scope** for the final pass. Check ordinary rides and releases, including other bosses, and the hook into a spent giant. #566 recentres the bar turn and the Brute at close range. Look for ink cut off on the actor surface and on the actual game frame. Keep contact, draw order, outlines, x-ray, split views and ordinary frame cost.

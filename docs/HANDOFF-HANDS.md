@@ -1,7 +1,7 @@
 # Handoff: hands
 
-> **Status (2026-12-28, UTC)** — A9g adds the Silk Hook and the crossings (#566). Next is B6, Emberhold inside and by hand.
-> Read [the builder notes](hands/builder.md) for the rules of play and testing. The remaining work is listed below.
+> **Status (2026-12-28, UTC)** — Paused at the owner's request after step 3 of 9. The five reviews (#564), books (#565) and Silk Hook and crossings (#566) are on main. Resume with **step 4, B6, Emberhold inside and by hand**. The plan is still open.
+> Read `CLAUDE.md`, this handoff and [the builder notes](hands/builder.md) in full before working. Check the newest Tests run on main. A failure there comes first.
 
 ## The goal, in the owner's words
 
@@ -26,7 +26,7 @@ The Spring Court (#563) has handsprings, a handstand, a pike and a layout in the
 **What it costs** (`tools/bench.mjs`, this against 0.186.0, one run on a desktop, 2026-12-24): the middle frame in the town 3.2 to 3.4 ms, depth 1 3.9 to 4.6, depth 5 the same, depths 9 and 14 5.3 to 5.6 and 5.0 to 5.6, the Proving Grounds and a crowd of 150 the same. The longest frame on the way
 into a depth grew most in depth 8 (86 to 157 ms) and 12 (93 to 126): the placers of the rooms and of the packs at rest are where to look. The title is there some 40 ms later.
 
-**What six critics found** in the first wave: all ten that had to be mended before a release are, and 17 more. The fifteen still open are told in full, with where and how, in [`docs/hands/open-finds.md`](hands/open-finds.md).
+**What six critics found** in the first wave: all ten that had to be mended before a release are, and 17 more. The fifteen still open and a later finding about close views of a giant are in [`docs/hands/open-finds.md`](hands/open-finds.md).
 
 ### Next, in this order
 
@@ -38,6 +38,21 @@ into a depth grew most in depth 8 (86 to 157 ms) and 12 (93 to 126): the placers
 9. **The six critics and the remaining finds.**
 
 An open find goes best with whatever of these touches the same part. Two packages that share no file can be built side by side: one at a time on a foe's body, one on the hero's, a few on the levels, the yard and the town. When all of it is done, `docs/hands/` goes, this file says so in its status, and the second half is done. The owner requested updates to the existing 52in1 wall and Lab entry at milestones and completion. There is no release or version bump.
+
+### Starting again after #566
+
+- Fetch all branches and start `claude/hands-town` from the latest green main. B6 has no partial implementation to collect. Keep the fifteen original open finds and the later close-up check in [the critics' list](hands/open-finds.md) until each has been verified.
+- An older branch, `claude/beautiful-heisenberg-i2lsbg`, preserved useful work that was missing from the earlier main. The first reviews and books have already been reconciled. For step 9 inspect `b14eb2df`, `51afe72e`, `f41f91df` and `40835416` on that history.
+  They contain earlier attempts at the remaining finds. Reproduce each on current main, port only what still holds and keep newer work. Leave the old branch alone. Never merge its older handoff or generated files.
+- Each numbered step has one pull request. The owner requires a builder, a separate reviewer who looks at the pictures before the code and plays, and a separate mender. The coordinator also inspects the three heroes in iso, top-down and side.
+  After the final push check the Codex bot's issue comments, reviews and inline threads. Request `@codex review` if the final head has no review. Resolve findings with tests, wait for the exact head's green `tests` job, squash and refresh main. Keep this file true on every merge.
+- The bot's **Built files** commit follows the squash. Fetch again before making the next branch or a package. For the final proof, if that latest main commit has no Tests run, dispatch `gh workflow run tests.yml --ref main` and wait for all shares and `tests` on that SHA.
+- The owner explicitly asked for the **existing 52in1 wall and Lab entry** to be refreshed at the pause, after step 6 and when finished. These are same-version updates. At resume, check both `data/games.json` and `data/lab.json` on 52in1 for `my-3d2dge`. The first milestone is #566.
+  Build a clean checkout at the matching main tip, run `node tools/package.mjs --check --out check-output/hand-in`, then follow Part M of `git show c90d6af:docs/HANDOFF-52IN1.md` and the current hosting repository's replacement procedure.
+  Use a separate branch and pull request in `michaelcrosato/52in1`. Preserve the listing, first date and existing language tables. Update its caption and patch note, scan the wall and Lab, check the site and verify the deployed bytes and three covers. No release or version bump.
+  No generated files belong in an engine pull request. Never push to main in either repository. If a merge is refused, keep the pull request green, note why and work on from that branch.
+- At the end, six independent critics play the whole game as a newcomer, a veteran, a pair, by touch, by eye and from the engine room. Mend all must-fixes and all still-valid open finds. Put owner-only questions in [the owner's list](HANDOFF-OWNER.md). Preserve decisions and reasons in the design notes.
+  Only then delete `docs/hands/`, remove its links and mark this plan done. The final reply needs fresh `gh api` proof for steps 1–9, Tests on the latest main SHA, a clean main build, `node tools/quick-check.mjs`, `node tools/yard-names-test.mjs`, no open task PRs, the handoff status and the player-facing outcome.
 
 ### How to go on, in a cloud session
 
