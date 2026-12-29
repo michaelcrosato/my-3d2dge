@@ -683,7 +683,7 @@ function MKB_launchFoe(m, p, L0) {
 /** a thrown monster hits the floor (foeCrash, 30-foe-acts.js): it takes a share of the hero's hit and its own life, and bowls over its neighbours; a hero under it is knocked away from it */
 function MKB_crash(m) {
   const by = foeCredit(m), away = u => Math.atan2(u.y - m.y, u.x - m.x);
-  foeCrash(m, { into: 'floor', by, keep: .25, own: { src: by, amount: flungHit(by, 1.4) + m.maxHp * .12, el: 'phys', kb: 0, stun: .6, tags: ['MKB_crash' /* not words */] },
+  foeCrash(m, { into: 'floor', by, indirect: HPW_incidental(m), keep: .25, own: { src: by, amount: flungHit(by, 1.4) + m.maxHp * .12, el: 'phys', kb: 0, stun: .6, tags: ['MKB_crash' /* not words */] },
     round: [20, u => ({ src: by, amount: flungHit(by, .8), el: 'phys', kb: 150, up: 60, ang: away(u), tags: ['aoe', 'MKB_crash' /* not words */] })], heroes: [11, q => ({ src: m, amount: m.dmg * .8, el: 'phys', kb: 150, ang: away(q) })] }); m.MKB_off = null;
 }
 function MKB_drawPad(p, r) {

@@ -837,14 +837,15 @@ A part plays and tells these, and makes none of its own while one here says it. 
 - **A new sound** is measured before it is kept: `node tools/ed-sounds.mjs hnd_new --with thud,clang --pairs 8 --out sheet.png` says how loud it is, how much of it is left over the music, how sharp and how like another, and draws what an ear gets of it. Its `--check` holds the set.
 - **The events** go through `handsEvent(name, e)`. `m` is the foe it happens to, or `h` the hero, or `thing`; `by` who or what did it; `k` from 0 to 1. A field with `?` may be left out.
   It fills in `h`, the hero it is about where it was his doing (`by`, or whose `by` is; null where there is none), and `x, y`, where: so where `m` or `thing` is given it happened to that, and where neither is, to `h` himself.
+  A body sent flying by the world may credit a hero with its death. `indirect` marks that throw or crash so his powers can wait for one he makes himself.
   What does not fit this table it tells all the same, and says so in the console, which fails the suites.
 
   | Event | Happens to | Carries | Told by whoever runs it, when |
   |---|---|---|---|
   | `seized` | `m` or `h` | `by`, `how?` (hug pin bound foot back jaws gulp) | a hold is taken: by a hero or another foe of a foe; by a foe, a net or a snare of a hero (`how`) |
   | `freed` | `m`, `h` or `thing` | `by`, `why` (let go, lost, force, friend) | it is over: let go, who held is in no state to, he broke it, a friend's blow did; `thing`: somebody let out of a cell or a cage (`RMB_captive`, 48c-room-book.js), `by` the hero who did |
-  | `hurled` | `m`, `h` or `thing` | `by?`, `how?` (heave boot bat shove), `ang?`, `speed?` | it leaves `by`'s hands, or his boot |
-  | `crashed` | `m`, `h` or `thing` | `into` (wall foe hero thing floor water), `who?`, `by?`, `k?`, `ang?`, `speed?` | what flies, falls or charges meets something (`who`), `k` hard (else by its `speed`): a thrown foe, a gate on its sill, a boss and a wall |
+  | `hurled` | `m`, `h` or `thing` | `by?`, `how?` (heave boot bat shove), `ang?`, `speed?`, `indirect?` | it leaves `by`'s hands, or his boot |
+  | `crashed` | `m`, `h` or `thing` | `into` (wall foe hero thing floor water), `who?`, `by?`, `k?`, `ang?`, `speed?`, `indirect?` | what flies, falls or charges meets something (`who`), `k` hard (else by its `speed`): a thrown foe, a gate on its sill, a boss and a wall |
   | `landed` | `m` or `h` | `k` | on his feet again out of the air: a leap, a line, a back |
   | `felled` | `m` or `h` | `by?`, `lie?` (face left right) | a blow lays him flat, alive (`lie` left out: on his back) |
   | `risen` | `m` or `h` | `how?` (roll swing hand earth) | he stands again; earth: the dead come up out of the floor |

@@ -810,7 +810,7 @@ def('mechanics', 'ice', { name: TX('mech.ice.name'), title: TX('mech.ice.title')
       if (sp > 110) GRID.each(m.x, m.y, m.r + 3, o => {   // bowling: a sliding body bowls the next one over
         if (o === m || !o.alive || o.boss || o._mkaBowl === m || m._mkaBowl === o || (o.x - m.x) * ux + (o.y - m.y) * uy <= 0) return;   // only what lies ahead, once
         const a = Math.atan2(o.y - m.y, o.x - m.x), by = foeCredit(m); o._mkaBowl = m; m._mkaBowl = o; knock(o, a, sp * .75, 0); o._mkaSlide = 1.4; o.kbT = Math.max(o.kbT || 0, .3);
-        foeCrash(m, { into: 'foe', who: o, by, ang: a, speed: sp, hit: MKA_hit(heroHitAmount(.45), 'phys', { src: by, ang: a }), keep: .45, look() { P.impact((m.x + o.x) / 2, (m.y + o.y) / 2, 10, 7, '#dff8ff'); sfx('punch', { vol: .5 }); shake(1.5); } });
+        foeCrash(m, { into: 'foe', who: o, by, indirect: HPW_incidental(m), ang: a, speed: sp, hit: MKA_hit(heroHitAmount(.45), 'phys', { src: by, ang: a }), keep: .45, look() { P.impact((m.x + o.x) / 2, (m.y + o.y) / 2, 10, 7, '#dff8ff'); sfx('punch', { vol: .5 }); shake(1.5); } });
       });
     }
     // frost breath: every living thing puffs a little cloud now and then (the undead do not breathe)
@@ -913,7 +913,7 @@ function MKA_chunks(L0, x, y, n) {
 /** a sliding body meets a wall (or a pylon, a keg, a crystal): the crash of every flying body (foeCrash, 30-foe-acts.js) with the ice's own numbers, by its speed */
 function MKA_slam(L0, m, sp, ux, uy, thing) {
   const k = clamp(sp / 170, .6, 1.8), ang = Math.atan2(uy, ux), src = foeCredit(m); m.vx = -ux * sp * .22; m.vy = -uy * sp * .22; m._mkaSlide = 0;
-  foeCrash(m, { into: thing ? 'thing' : 'wall', who: thing, by: src, ang, speed: sp, look: 'ice', own: MKA_hit(heroHitAmount(1.1) * k + m.maxHp * .05, 'phys', { src, stun: .8 * k, ang: Math.atan2(-uy, -ux), tags: ['slam', 'mechanic'] }), hit: MKA_hit(heroHitAmount(.6), 'phys', { src, ang, kb: 60 }) });
+  foeCrash(m, { into: thing ? 'thing' : 'wall', who: thing, by: src, indirect: HPW_incidental(m), ang, speed: sp, look: 'ice', own: MKA_hit(heroHitAmount(1.1) * k + m.maxHp * .05, 'phys', { src, stun: .8 * k, ang: Math.atan2(-uy, -ux), tags: ['slam', 'mechanic'] }), hit: MKA_hit(heroHitAmount(.6), 'phys', { src, ang, kb: 60 }) });
   if (m.rig) m.rig.kick(4); else if (m.blob) m.blob.kick(7);
 }
 /** a frozen foe breaks apart: shards fly, the body is gone, and the burst chills (and hurts) its neighbours. Frozen
