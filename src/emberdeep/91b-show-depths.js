@@ -50,6 +50,8 @@ function DEP_maw(c, h, I) {
 
 function DEP_lampFrame(c, h, look) {
   if (!c.lamp || !h.bot.manual) return;
+  // Open on the pool of light. As he runs into it, the lead eases down to one stride.
+  if (c.lamp.st === 3) return DEP_frame(h, look, c.lamp.x - 18, c.lamp.y);
   const k = clamp((593 - h.y) / 66, 0, 1);
   return DEP_frame(h, look, 500, 441, k);
 }
