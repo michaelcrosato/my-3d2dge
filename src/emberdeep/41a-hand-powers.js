@@ -24,7 +24,10 @@ const HPW_incidental = m => !m.flungBy && (!isHero(m.hitBy) || HPW_indirect.has(
 const HPW_own = (e, h) => e.h === h && (!e.by || e.by === h) && !e.indirect && !isProcHit(e.hit);
 const HPW_open = (e, h) => HPW_own(e, h) && (e.how === 'hand' || !HPW_indirect.has(e.thing));
 const HPW_crash = (e, h) => HPW_own(e, h) && !HPW_indirect.has(e.thing);
-const HPW_at = (e, h) => cxSpot(e.x, e.y, null, e.ang ?? (e.m || e.thing ? angTo(h, e) : h.facing));
+function HPW_at(e, h) {
+  const a = e.ang ?? (e.m || e.thing ? angTo(h, e) : h.facing);
+  return cxSpot(e.x, e.y, null, e.into === 'wall' || e.how === 'wall' ? a + Math.PI : a);   // (a wave from a wall comes back into the room)
+}
 
 /* The place of a blow matters. No target for the chains to waste their first leap on a corpse or on a body in
    somebody's hands. For a shot that outlived its maker we have the way it came. */

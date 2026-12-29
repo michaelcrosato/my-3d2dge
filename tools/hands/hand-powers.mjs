@@ -21,6 +21,18 @@ const weak = d => { const m = foe(d); m.hp = 12; m.reelT = X.game.time + 20; ret
 const wall = (d, cell) => { for (let k = -1; k <= 1; k++) M.set(Math.floor(x / 16) + d, Math.floor(y / 16) + k, cell); };
 const learn = id => { W.__edArts.learn(h, id); h.ART_new = null; h.slots[2] = id; };
 
+// A wave is stopped at a wall. Wait until he is clear of the last inch of one, and send it back out of a crash.
+{
+  reset('wanderer', 'boots', 'cx.vaulted.wave.void.2'); wall(0, 3); G.put(h, x - 26, y, 0); const m = foe(58);
+  await G.step(6); G.push(h, 1, 0); G.press(h, 'dodge'); await G.step(2); G.push(h, 0, 0); await G.step(105);
+  const [q] = heard('vaulted');
+  check(q && !M.solidAt(q.e.x, q.e.y) && q.z > 0 && powers().some(t => t.e.tgt === m), 'a ground wave off a vault clears the wall and hits the foe beyond', [q?.e.x - x, q?.z, m.hp]); wall(0, 0);
+}
+{
+  reset('wanderer', 'legs', 'cx.crashed.wave.frost.2'); wall(3, 1); const m = foe(-20), thrown = weak(16);
+  await G.step(5); W.__edFoe.flingFoe(thrown, { by: h, ang: 0, speed: 240, up: 42 }); await G.step(96);
+  check(heard('crashed').some(q => q.e.into === 'wall') && powers().some(t => t.e.tgt === m), 'a ground wave from a crash at the wall comes back into the room', [heard('crashed').map(q => q.e.into), m.hp]); wall(3, 0);
+}
 for (const id of heroes) {
   reset(id, 'legs', 'stonebound'); h.bot = null; wall(-3, 1);
   const m = weak(-24); m.facing = 0; h.facing = h.aim = Math.PI; h.dodges = 0; h.dodgeRe = X.TUNE.dodgeRecharge;
