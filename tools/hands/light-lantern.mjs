@@ -27,8 +27,10 @@ P.onHit({ src: h, amount: 5, tags: ['melee'], ang: 0 }); check(P.fuel === 0, 'a 
 
 // ---------- thrown ----------
 {
+  const releases = []; G.hear('hurled', e => releases.push(e));
   await by(P); await tap(G, h); await G.step(40); const [x, y] = G.open(4); G.put(h, x - 30, y); h.bot.input.aimAt = [x + 34, y]; const m = G.foe('husk', x + 34, y, { hp: 1e4 }); await G.step(30); let cocked = 0, legs = 0; const xs = h.x; await tap(G, h, 'interact', 40, () => { h.bot.input.aimAt = [x + 34, y]; if (h.rigState.hnaLamp > 1.9) cocked++; }); await G.until(() => t.st !== 2 && t.st !== 1, 120); await G.step(6);
   check(cocked > 10 && t.st === 4 && m.hp < m.maxHp && ED.fx.some(f => f.kind === 'area' && f.el === 'fire' && far(f, m) < 20), 'held and let go it flies at whom he aims at, and breaks into a pool of fire', [cocked, t.st, m.hp / m.maxHp]); await G.step(60); check(m.MKB_lx > .5, 'and that lights the place', m.MKB_lx); const hp = m.hp; G.put(m, x + 34, y); await G.step(120); check(m.hp < hp, 'it burns who stands in it');
+  check(releases.length === 1 && releases[0].h === h && releases[0].thing === t && Math.abs(releases[0].x - xs) < 20, 'the throw is his once, at his hand');
   ED.foes.length = 0; await G.step(120 * 19); check(t.st === 3 && P.fuel === 0, 'its post has another by then, a cold one', [t.st, P.fuel]);
 }
 

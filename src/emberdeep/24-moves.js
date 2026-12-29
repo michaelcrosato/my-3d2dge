@@ -554,6 +554,7 @@ function MOV_fly(h, k, at) {
   const p = MOV_kegAt(h.rig, h.act ? h.act.rig : { hold: [.5, (h.head || 26) + 4, MOV_KEG.hw, MOV_KEG.th] }, h.head), [x1, y1, d] = MOV_landAt(h, at);
   k.heldBy = null; k.MOV_fly = true; k.MOV_thrown = true; k.hidden = true; k.solid = false; k.hittable = false; k.x = p[0]; k.y = p[1];
   MOV.flying.push({ k, h, x0: p[0], y0: p[1], z0: p[2], x1, y1, t: 0, T: clamp(d / 220, .25, .55), x: p[0], y: p[1], z: p[2], lx: p[0], ly: p[1], spin: h.facing });
+  handsEvent('hurled', { thing: k, by: h, ang: Math.atan2(y1 - k.y, x1 - k.x) });
   sfx('whoosh', { vol: .6, pitch: .8 });
 }
 /** the thrown kegs, each step: along its arc; it bursts on the first foe it meets past its own blast's reach on him

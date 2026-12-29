@@ -127,7 +127,10 @@ function SHD_aim(h) {
 }
 /** who stands in its line from hero h along a */
 const SHD_line = (h, a) => ED.foes.filter(m => { if (!aimable(m)) return false; const dx = m.x - h.x, dy = m.y - h.y, k = dx * Math.cos(a) + dy * Math.sin(a), s = Math.abs(-dx * Math.sin(a) + dy * Math.cos(a)); return k > 0 && k < SHD.far && s < SHD.wide + m.r; });
-function SHD_lets(h, t, a) { if (t.st !== 2 || t.by !== h) return; h.SHD_on = null; t.by = null; t.st = 3; t.t = 0; t.x = h.x + Math.cos(a) * 9; t.y = h.y + Math.sin(a) * 9; t.z = 11; t.yaw = a; t.lay = 1; t.roll = 0; t.vx = Math.cos(a) * SHD.speed; t.vy = Math.sin(a) * SHD.speed; t.went = 0; t.met = new Set(); t.thrower = h; RTN_away(h, t, t); }
+function SHD_lets(h, t, a) {
+  if (t.st !== 2 || t.by !== h) return; h.SHD_on = null; t.by = null; t.st = 3; t.t = 0; t.x = h.x + Math.cos(a) * 9; t.y = h.y + Math.sin(a) * 9; t.z = 11; t.yaw = a; t.lay = 1; t.roll = 0; t.vx = Math.cos(a) * SHD.speed; t.vy = Math.sin(a) * SHD.speed; t.went = 0; t.met = new Set(); t.thrower = h; RTN_away(h, t, t);
+  handsEvent('hurled', { thing: t, by: h, ang: a });
+}
 function SHD_flies(t, dt, L0) {
   const M = L0.map, a = Math.atan2(t.vy, t.vx), d = SHD.speed * dt, x = t.x + Math.cos(a) * d, y = t.y + Math.sin(a) * d, wall = M && M.heightAt(x + Math.cos(a) * 5, y + Math.sin(a) * 5) > t.z; t.roll += dt * 26; t.went = (t.went || 0) + d; t.z = 10; if (Math.random() < dt * 60) P.add({ kind: 'spark', x: t.x, y: t.y, z: t.z, vx: -t.vx * .2, vy: -t.vy * .2, vz: 10, g: 120, drag: 3, max: .2, color: '#ffe0a0', hot: '#ffffff' });
   if (!wall) { t.x = x; t.y = y; SHD_hits(t, a); }
