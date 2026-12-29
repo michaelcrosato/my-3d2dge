@@ -8,7 +8,7 @@
 //        one is looked at (fixed, or written down with its reason, and in the plan);
 //      - its name, type and session are what the plan says (each a Game that plays sessions: hub:session
 //        1, 52in1's client 1.6.0 its first script and its only copy, parallel for 1 to 4, since Part D a ghost race for 2 to 4, with
-//        hub:players 1-4, and since Part F moments for 1 to 4, its eleven hub:moment tags (Part G's keg toss, drowned aqueduct and spire lines the last) read as the checker reads them
+//        hub:players 1-4, and since Part F moments for 1 to 4, its fourteen hub:moment tags (eleven timed challenges, and a round of three) read as the checker reads them
 //        and as many as the plan says), and the play file's tags are Emberdeep's, but for its own words (OWN);
 //      - its lines blocks pass tools/lines.mjs --check (the hub's own checks of a block);
 //      - it is not marked as standing alone (a copy someone publishes without the pages beside it is: D148)
@@ -26,6 +26,7 @@ import { join, dirname, resolve, basename, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { checkHub } from './vendor-hub.mjs';
+import { pickChallenges, kindsOf, challengesOf } from '../vendor/hub/round.js';
 import { readMoments } from '../vendor/hub/catalogue-check.mjs';
 import { check as linesCheck } from './lines.mjs';
 
@@ -44,6 +45,9 @@ const ACCEPTED = [
   // Saves v1 would transfer the current player's local progress to an account. A hand-in alone must not opt them in.
   { pages: ['emberdeep', 'play'], test: t => t === "the game stores something and has no hub:saves: name the keys that hold the player's progress (https://52in1.com/lib/hub/saves.md), or leave it out when it stores the device's settings alone",
     why: 'progress stays local pending the account decision in docs/HANDOFF-OWNER.md' },
+  // A local file has no arrival date. Check the actual draw for this listing separately in hold().
+  { pages: ['emberdeep', 'play'], test: t => t === '3 moments of 15 seconds or less: 52in1 deals moments only from a game with at least 5, so they never come up',
+    why: 'my-3d2dge has been on the wall since 12 November 2026. Its minimum is three (round.js, hasMoments). The three must actually come up below' },
   // Retain the eleven timed legacy tags. Rewriting them as hub:short would give even a 25-second run 150 seconds.
   { pages: ['emberdeep', 'play'], test: t => /^hub:moment powder-vaults, sundered-bridges, molten-throne, brood-warrens, rime-deep, webbed-lair, howling-galleries, shuddering-descent, keg-toss, drowned-aqueduct, spire-lines: over 15 seconds, so 52in1 plays them as short challenges\./.test(t),
     why: 'the eleven original timed challenges keep their IDs, lengths and old links. New moments must fit in 15 seconds' },
@@ -62,7 +66,7 @@ const ACCEPTED = [
 ];
 
 const PAGES = [
-  { id: 'emberdeep', slug: 'emberdeep', file: 'examples/emberdeep.html', name: 'Emberdeep', type: 'Game', session: { session: '1', client: '1.6.0', sessionMode: 'parallel', sessionPlayers: '1-4', multiplayer: 'parallel 1-4, ghost 2-4, moments 1-4, shared-world co-op 2-4, shared-world versus 2-4, same-screen co-op 2-4, same-screen versus 2-4, split-screen co-op 2, split-screen versus 2', players: '1-4' }, moments: 11 },
+  { id: 'emberdeep', slug: 'emberdeep', file: 'examples/emberdeep.html', name: 'Emberdeep', type: 'Game', session: { session: '1', client: '1.6.0', sessionMode: 'parallel', sessionPlayers: '1-4', multiplayer: 'parallel 1-4, ghost 2-4, moments 1-4, shared-world co-op 2-4, shared-world versus 2-4, same-screen co-op 2-4, same-screen versus 2-4, split-screen co-op 2, split-screen versus 2', players: '1-4' }, moments: 14 },
   { id: 'play', slug: 'my-3d2dge', file: 'index.html', name: 'my-3D2dge' }
 ];
 Object.assign(PAGES[1], { type: PAGES[0].type, session: PAGES[0].session, moments: PAGES[0].moments });   // (its home is Emberdeep: it plays what that plays, D250)
@@ -102,6 +106,13 @@ function hold(P, where, html, game, others, pkg) {
   if (P.moments !== undefined) {   // (the checker's own reading of hub:moment: its problems are errors above)
     const tags = [...html.slice(0, html.indexOf('</head>')).matchAll(/<meta name="hub:moment" content="([^"]*)">/g)].map(m => m[1]), read = readMoments(tags);
     check(`${P.file}: ${read.moments.length} hub:moment tags read (${read.moments.map(m => m.id).join(', ')}), ${P.moments} as the plan says`, read.moments.length === P.moments && !read.problems.length, read.problems.join('; '));
+    // The host used to have eleven short challenges and too few quick ones for a three-moment game.
+    // Exercise its shipped selector, including the date that this same-version hand-in keeps.
+    const listing = { added: '2026-11-12T10:20:46.040Z', moments: tags }, deck = ['break-the-crown', 'over-the-brink', 'rime-sprint'];
+    const deals = [1, 2, 3, 65].map(seed => pickChallenges(listing, seed, ['moment']).map(c => c.id));
+    check(`${P.file}: the existing wall entry deals the sprint, throw and ride together`,
+      kindsOf(listing).includes('moment') && deals.every(d => d.slice().sort().join() === deck.join()), JSON.stringify(deals));
+    check(`${P.file}: the eleven longer challenges still play singly`, challengesOf(listing, 'short').length === 11 && pickChallenges(listing, 7, ['short']).length === 1);
   }
   if (P.id === 'play') {
     const its = tagsIn(html), home = tagsIn(readFileSync(join(root, PAGES[0].file), 'utf8')), odd = its.filter(t => !home.includes(t)).concat(home.filter(t => !its.includes(t)));

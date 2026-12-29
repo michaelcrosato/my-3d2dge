@@ -8,6 +8,7 @@
  *     hero: { character, level, ilvl, rarity: [lo, hi], skills: [ids] (slotted in order at rank), rank, potions, depth },
  *     stand: (L, h) => [{ x, y, facing }] vetted places, best first (REEL_band); none: where the base put him,
  *     prep: (L, h, c) => {} after he stands (packs made aware, a wave number),
+ *     frame: (c, h, [x,y,z]) => [x,y,z] or nothing. In a clip only, lead the camera towards the other end of the action.
  *     botStep: (c, h, I, dt) => {} each step after the autopilot's thinking: a plan's own presses on its input I,
  *     seed (default hashStr('scene:' + id)), shot: seconds into the clip for a picture of it,
  *     hands: ['chests'] or true: what hands find in a depth stands here too, by its name or all of it (17-hands.js mayPlace; left out: none),
@@ -713,3 +714,10 @@ def('scene', 'spire-lines', { at: 'level', depth: 13, visit: 5,
   moment: { verb: 'reach', secs: 35, win: 'waystone', hero: REEL_W(17, 9), botStep: REEL_lines,
     stand: L0 => REEL_isle(L0),
     prep(L0, h, c) { if (!MOV.off) REEL_spires(L0); REEL_way(L0, h, c); } } });   // (?moves=off: no line, the bridges stand)
+
+// A round of moments deals three distinct challenges of 15 s or less. The previous eleven are longer and
+// dealt singly. Keep each intact. Give the two hands challenges the Rime Deep run as their third, on a shorter clock.
+if (!MOV.off) {
+  const frost = REG.scene['rime-deep'];
+  def('scene', 'rime-sprint', { at: frost.at, depth: frost.depth, take: 'rime-deep', moment: { ...frost.moment, secs: 15 } });
+}

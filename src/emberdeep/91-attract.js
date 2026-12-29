@@ -124,18 +124,19 @@ game.hook('enter', name => { if (name !== 'scene' && SCN.snap) SCN_restore(); })
  *  so the build is the same whatever came before (Math.random put back after; it nests). A 52in1 moment builds from its
  *  own seed too, whatever the round's (its depth, its foes, its hero: every round of it the same, so it is as fair as
  *  the last one measured); the round's numbers choose his stand (HUB.rng(id)) and, once it is set up, start the combat
- *  rolls (HUB.seedOf('rnd:' + id)): every copy the same, each round its own */
+ *  rolls (HUB.seedOf('rnd:' + id)): every copy the same, each round its own. A shorter cut (S.take) uses the
+ *  original take for all four draws, including the hand that deals the equipment. Only the clock changes. */
 function SCN_seeded(c, fn) {
-  const s = (!c.moment && c.seed !== undefined && c.seed !== null ? +c.seed : c.S.seed !== undefined ? c.S.seed : hashStr('scene:' + c.id)) >>> 0, was = Math.random;
+  const s = (!c.moment && c.seed !== undefined && c.seed !== null ? +c.seed : c.S.seed !== undefined ? c.S.seed : hashStr('scene:' + c.take)) >>> 0, was = Math.random;
   Math.random = E.rng(s); rnd.reseed(s ^ 0x9e3779b9);
-  try { return fn(); } finally { Math.random = was; if (c.moment) rnd.reseed(HUB.seedOf('rnd:' + c.id)); }
+  try { return fn(); } finally { Math.random = was; if (c.moment) rnd.reseed(HUB.seedOf('rnd:' + c.take)); }
 }
 const SCN_SLOTS = ['weapon', 'helm', 'chest', 'gloves', 'boots', 'cloak', 'legs'];
 /** the scene's hero: a new one of its character (no storage read but CHAR's), raised level by level as gainXp raises him,
  *  seven pieces of gear (the same kit at every seed: RNG('scene:' + id)), its named skills slotted in order at their rank
  *  (a cheat: no points spent), the rest spent as the autopilot spends them; full life, ember and potions */
 function SCN_hero(H, c) {
-  const S = c.S, R = RNG('scene:' + c.id), h = newHero(H.character || 'wanderer');
+  const S = c.S, R = RNG('scene:' + c.take), h = newHero(H.character || 'wanderer');
   for (let l = 1; l < (H.level || 1); l++) { h.level++; h.pts.skill += TUNE.skillPts; h.pts.passive += TUNE.passivePts; }
   if (H.ilvl) { const [lo, hi] = H.rarity || [1, 2]; for (const slot of SCN_SLOTS) h.gear[slot] = makeItem({ kit: true, slot, ilvl: H.ilvl, rarity: R.int(lo, hi), R }); }
   (H.skills || []).forEach((id, i) => { if (!REG.skills[id] || i > 5) return; h.skills[id] = { rank: H.rank || 5 }; h.slots[i] = id; });
@@ -178,7 +179,7 @@ function SCN_land(h) { if (h.act && h.act.arrives) h.act = null; h.z = 0; h.vz =
 /* ---------- the runner ---------- */
 const sceneScene = {
   enter(d = {}) {
-    const S = REG.scene[d.id], c = { id: d.id, S, moment: !!d.moment, base: null, t: 0, wall: wallClock(), stepAt: wallClock(), ticket: d.ticket || null, seed: d.seed, blasts: 0, exitAt: null, bossAt: null, boss: null, done: false, timer: 0, watch: { g: null, best: 0, t: 0 } };
+    const S = REG.scene[d.id], c = { id: d.id, take: S?.take || d.id, S, moment: !!d.moment, base: null, t: 0, wall: wallClock(), stepAt: wallClock(), ticket: d.ticket || null, seed: d.seed, blasts: 0, exitAt: null, bossAt: null, boss: null, done: false, timer: 0, watch: { g: null, best: 0, t: 0 } };
     SCN.c = c; ED.staged = c; ATT.pending = null; ATT_arm();
     if (!c.moment) { const i = ATT.clips.indexOf(c.id); if (i >= 0) ATT.i = i; ATT.on = true; }
     try {
@@ -191,7 +192,7 @@ const sceneScene = {
         if (!c.moment) SCN_land(h);
         ED.L.leaving = true;   // the waystone never takes him down, no door of the quarter opens: the scene ends at the waystone itself
         const st = c.moment && S.moment.stand || S.stand, opts = st ? st(ED.L, h) || [] : [];
-        const p = (c.moment ? opts[Math.floor(HUB.rng(c.id)() * opts.length)] : opts[0]) || null;   // (a clip's the best; a moment's one of them, by the round's seed: every copy the same, each round its own)
+        const p = (c.moment ? opts[Math.floor(HUB.rng(c.take)() * opts.length)] : opts[0]) || null;   // (a clip's the best; a moment's one of them, by the round's seed: every copy the same, each round its own)
         if (p) { h.x = p.x; h.y = p.y; h.vx = h.vy = 0; if (p.facing !== undefined) h.facing = h.aim = p.facing; }
         c.stand = p; c.stands = opts; const prep = c.moment && S.moment.prep || S.prep; if (prep) prep(ED.L, h, c);
       });
