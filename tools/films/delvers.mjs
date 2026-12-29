@@ -53,7 +53,15 @@ export default [
       if (F.until(() => m.act?.mode === 'run', 3) < 0) throw new Error('The captor missed Penn');
       F.h.aim = F.h.facing = Math.atan2(m.y - F.h.y, m.x - F.h.x);
     },
-    each(F, t) { if (t > .45 && !F.took && !F.D.hunter && F.X.hands.useOf(F.h) === F.D.use) { F.took = true; F.press('interact'); } } },
+    each(F, t) {
+      const d = F.D, h = F.h;
+      if (t > .32 && !F.took && !d.hunter) {
+        // A quill can free Penn further away than a sword can reach. Take the missing step.
+        if (F.X.hands.useOf(h) !== d.use) F.go(d.x - h.x, d.y - h.y);
+        else { F.go(); if (t > .45) { F.took = true; F.press('interact'); } }
+      }
+      if (t > 1.6 && d.carrier !== h) throw new Error('Penn was left behind after the strike');
+    } },
   { ...grip, name: 'keeper', about: 'set Kitt down at the oak, the fuse is taken care of', size: '168x120', at: 'depth-8', secs: 2.46,
     set(F) {
       F.quiet().god();
