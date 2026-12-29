@@ -142,7 +142,11 @@ canvas.setAttribute('aria-label', TX('ui.canvas'));   // (the page's own, in the
    lifting, a second finger, a touch button let go), so a press, its drag and its tap are that finger's alone. id: its
    pointer; finger: what pressed, so a press decides by it, whatever was used last; x0 y0: where it landed (CSS px); far:
    the most it has wandered from there, every move and its lift counted; up: where it lifted (screen px; null: cancelled) */
-addEventListener('keydown', () => { UI.keyT = performance.now(); });
+addEventListener('keydown', e => {
+  UI.keyT = performance.now();
+  // A page key can be up again before PRG_treeUpdate sees the press. Remember it for that step alone.
+  if (!e.repeat && UI.top()?.id === 'tree' && PRG_V.sum && PRG_V.sumMore) PRG_V.pageKey = e.code === 'PageUp' || e.code === 'PageDown' ? e.code : null;
+});
 /** does pointer event e move UI.mouse: a mouse while no finger presses, or the finger that presses (never the stick's) */
 const UI_mine = e => e.pointerType === 'mouse' ? !(UI.mouse.down && UI.mouse.id !== e.pointerId) : UI.mouse.down && e.pointerId === UI.mouse.id;
 canvas.addEventListener('pointermove', e => { const M = UI.mouse; if (!UI_mine(e)) return; M.cx = e.clientX; M.cy = e.clientY; M.active = true; UI.keyNav = false; if (M.down) M.far = Math.max(M.far, Math.hypot(e.clientX - M.x0, e.clientY - M.y0)); });

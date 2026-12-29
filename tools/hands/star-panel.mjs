@@ -20,6 +20,11 @@ for (const pad of [false, true]) {
   };
   await step(14); if (pad) for (const k of [9, 13, 13, 13, 0]) await press(k); else await press('KeyP');
   if (!check(UI.top()?.id === 'tree', inputs + ' reaches the constellation', UI.top()?.id)) continue;
+  if (!pad) {
+    await press('Tab'); const z = v.zt; await press('PageDown');
+    check(v.sum && v.zt < z && !v.sumScroll, 'when the totals fit, the page keys still zoom');
+    await press('PageUp'); await press('Tab');
+  }
   await step(55);
   for (const id of ids) {
     const n = tree.N[id], path = tree.path(id), was = h.pts.passive;
@@ -34,6 +39,22 @@ for (const pad of [false, true]) {
     check(h.pts.passive === was - path.length && h.tree.includes(id), inputs + ' buys only its chosen road', [id, v.hover, h.tree]);
     await press(pad ? 2 : 'Backspace');
     check(!h.tree.includes(id) && h.pts.passive === was - path.length + 1, inputs + ' can take the great star back', h.tree);
+  }
+  for (const n of Object.values(tree.N)) if (n.hands) tree.buy(n.id);
+  await press(pad ? 3 : 'Tab');
+  const zoom = v.zt, lit = h.tree.join();
+  await press(pad ? 5 : 'PageDown'); const end = v.sumScroll;
+  await press(pad ? 5 : 'PageDown');
+  check(v.sum && end > 0 && v.sumScroll === end && v.zt === zoom, inputs + ' can reach the last total without zooming, and stays there', [end, v.sumScroll, v.zt]);
+  await press(pad ? 4 : 'PageUp');
+  check(!v.sumScroll && v.zt === zoom && h.tree.join() === lit, inputs + ' can return to the first line without changing the build');
+  if (!pad) {
+    const quick = async code => { G.page.key('keydown', code); G.page.key('keyup', code); await step(3); };
+    await quick('PageDown'); const down = v.sumScroll; await quick('KeyQ'); const out = v.zt; await quick('KeyE');
+    check(down === end && v.sumScroll === end && out < zoom && v.zt === zoom, 'quick Q and E presses still zoom after a quick page key');
+    await quick('PageUp'); check(!v.sumScroll && v.zt === zoom, 'a quick Page Up reaches the top');
+    await press('Tab'); await press('PageDown');
+    check(!v.sum && v.zt < zoom, 'with the totals closed the page keys zoom again');
   }
 }
 for (const size of [[390, 844], [844, 390], [768, 1024]]) {

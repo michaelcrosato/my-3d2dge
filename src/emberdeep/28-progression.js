@@ -475,9 +475,9 @@ function PRG_canSpend(h) {
  * THE CONSTELLATION PANEL (P): full screen. Dark space, faint stars and regional nebulae; roads glow where they
  * are lit; small stars are dots, notables faceted gems, keystones great rings with an emblem.
  * Drag or WASD pans, the wheel or Q / E zooms (about the cursor), click buys, right click undoes a star bought this
- * visit, Tab shows the totals, R re-centres. With the keys a reticle picks the star in the middle (Enter buys).
+ * visit, Tab shows the totals (Page Up and Page Down when they run long), R re-centres. With the keys a reticle picks the star in the middle (Enter buys).
  * ============================================================================= */
-const PRG_V = { cx: 0, cy: 0, z: 1, zt: 1, anchor: null, go: null, drag: null, hover: null, tlist: null, path: null, pathKey: '', session: new Set(), fx: [], sum: false, sumScroll: 0, sumRows: 1, sumR: null, sumDrag: null, openT: 0, W: 0, H: 0, ox: 0, oy: 0, bar: 18, deny: null, dirty: false, hud: false, banner: null, reveal: null, labels: [] };
+const PRG_V = { cx: 0, cy: 0, z: 1, zt: 1, anchor: null, go: null, drag: null, hover: null, tlist: null, path: null, pathKey: '', session: new Set(), fx: [], sum: false, sumScroll: 0, sumRows: 1, sumMore: false, pageKey: null, sumR: null, sumDrag: null, openT: 0, W: 0, H: 0, ox: 0, oy: 0, bar: 18, deny: null, dirty: false, hud: false, banner: null, reveal: null, labels: [] };
 /** a thumb's target in screen pixels (44 CSS px: UI_finger) where the touch buttons show (a phone, a tablet), else 0:
  *  the buttons of the tree and of the skills grow to it there, and keep their size on a desktop and a TV */
 const PRG_thumb = () => TOUCH.el && ctlDevice() === 'touch' ? UI_finger() : 0;   // (the device in use: a mouse on a touchscreen laptop keeps its layout)
@@ -953,7 +953,7 @@ function PRG_drawTotals(g, [bx, by, bw, bh], h) {
   } else for (const [k, v, neg] of stats) for (const w of E.font.wrap(statText(k, v), ww, f)) lines.push({ t: w, c: neg ? '#ff8a8a' : '#8ab4ff' });
   if (!lines.length) lines.push({ t: CAPS(TX('tree.totals.empty')), c: '#6a6488' });
   // a controller pages with L1 R1: said under the list when there is more than a page
-  const pad = ctlDevice() === 'gamepad', more = lines.length > Math.floor((bh - 20) / lh), rows = V.sumRows = Math.floor((bh - 20 - (pad && more ? lh + 2 : 0)) / lh);
+  const pad = ctlDevice() === 'gamepad', more = V.sumMore = lines.length > Math.floor((bh - 20) / lh), rows = V.sumRows = Math.floor((bh - 20 - (pad && more ? lh + 2 : 0)) / lh);
   V.sumScroll = clamp(V.sumScroll, 0, Math.max(0, lines.length - rows));
   lines.slice(V.sumScroll, V.sumScroll + rows).forEach((l, i) => {
     const y = by + 17 + i * lh;
@@ -981,13 +981,17 @@ function PRG_treeUpdate(dt) {
   if (V.tlist && (V.z !== V.tlist.z || V.cx !== V.tlist.cx || V.cy !== V.tlist.cy)) V.tlist = null;   // (the view moved: the list's stars are elsewhere)
   const mx = (inp.down('menuRight') ? 1 : 0) - (inp.down('menuLeft') ? 1 : 0), my = (inp.down('menuDown') ? 1 : 0) - (inp.down('menuUp') ? 1 : 0);
   if (mx || my) { const sp = 250 * dt / V.z; V.cx += mx * sp; V.cy += my * sp; UI.keyNav = true; V.anchor = null; V.go = null; }
+  // Only the page keys lend their zoom to a long list. A quick tap can be up again in this very step.
+  const zoom = inp.pressed('zoomIn') ? 1 : inp.pressed('zoomOut') ? -1 : 0, key = zoom > 0 ? 'PageUp' : 'PageDown';
+  const page = V.sum && V.sumMore && zoom && (inp.held.has(key) || (V.pageKey === key && inp.released(zoom > 0 ? 'zoomIn' : 'zoomOut')));
+  V.pageKey = null;
   if (inp.pressed('totals')) { V.sum = !V.sum; if (V.sum) V.tlist = null; sfx('select', { vol: .4 }); }   // (△, Tab)
-  else if (V.sum) { const p = pageStep(); if (p) { V.sumScroll += p * Math.max(1, V.sumRows - 1); sfx('select', { vol: .3 }); } }   // (L1 R1 page the totals: Tab is theirs)
+  else if (V.sum) { const p = page ? -zoom : pageStep(); if (p) { V.sumScroll += p * Math.max(1, V.sumRows - 1); sfx('select', { vol: .3 }); } }
   if (!UI.mouse.down) V.sumDrag = null;
   if (UI.keyNav && inp.pressed('confirm') && V.hover) PRG_click(h, V.hover);
   if (inp.pressed('alt') && V.hover) PRG_undo(h, V.hover);   // (□, Backspace: ○ and Esc back out)
   // zoom: + and - (Q E, PageUp PageDown), the right stick, a pinch; the centre: R (R3, Home, 0)
-  if (inp.pressed('zoomIn')) PRG_zoomBy(1.25, V.ox, V.oy); else if (inp.pressed('zoomOut')) PRG_zoomBy(.8, V.ox, V.oy);
+  if (zoom && !page) PRG_zoomBy(zoom > 0 ? 1.25 : .8, V.ox, V.oy);
   if (inp.padAim && Math.abs(inp.padAim[1]) > .2) PRG_zoomBy(1 - inp.padAim[1] * dt * 2.5, V.ox, V.oy);
   const pz = inp.zoom(), zq = pz !== 1 && inp.zoomPoint(); if (pz !== 1) PRG_zoomBy(pz, zq ? zq[0] : V.ox, zq ? zq[1] : V.oy);   // (a pinch about its fingers' middle: zoomPoint is in the HUD's pixels, as UI.mouse is)
   if (inp.pressed('centre')) { V.go = { x: 0, y: 0 }; V.zt = 1; V.anchor = { sx: V.ox, sy: V.oy, tx: 0, ty: 0 }; }
@@ -1436,7 +1440,7 @@ function PRG_chart(h) {
 function PRG_install() {
   UI.def('tree', { title: null, box: false, dim: false, x: 0, y: 0, w: W => W, h: (W, H) => H,
     back() { const V = PRG_V; if (V.tlist) { V.tlist = null; return true; } if (V.tsel) { V.tsel = null; return true; } if (V.sum) { V.sum = false; sfx('select', { vol: .4 }); return true; } return false; },   // (○: a chosen star, then the totals, then away)
-    open() { const V = PRG_V; PRG_hideHud(true, V); V.tsel = V.tlist = null; V.openT = 0; V.drag = null; V.sumDrag = null; V.fx.length = 0; V.banner = null; V.reveal = null; V.labels = []; V.session.clear(); V.dirty = false; V.pathKey = ''; if (UI_hero()) PRG_sanitize(UI_hero()); },
+    open() { const V = PRG_V; PRG_hideHud(true, V); V.tsel = V.tlist = null; V.openT = 0; V.drag = null; V.sumDrag = V.pageKey = null; V.sumMore = false; V.fx.length = 0; V.banner = null; V.reveal = null; V.labels = []; V.session.clear(); V.dirty = false; V.pathKey = ''; if (UI_hero()) PRG_sanitize(UI_hero()); },
     close() { const V = PRG_V; PRG_hideHud(false, V); V.drag = null; if (V.dirty && typeof saveGame === 'function') saveGame(); V.dirty = false; },
     update: PRG_treeUpdate, draw: PRG_treeDraw,
     wheel(dir) { const V = PRG_V, m = UI.mouse; if (V.sum && V.sumR && PRG_inR(m, V.sumR)) { V.sumScroll += Math.sign(dir) * 2; return; } PRG_zoomBy(dir > 0 ? 1 / 1.2 : 1.2, m.x, m.y); },
