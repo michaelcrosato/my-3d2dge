@@ -19,7 +19,7 @@
  * 91-reel.js with a moment), and it opens straight into it (sceneStart, 91-attract.js): its depth as a fresh hero's first
  * visit (ED.seedTag ''), its foes and the spec's hero built from the scene's own seed, the same every round, his stand
  * chosen among the vetted by HUB.rng(id) (the same on every copy), ready once he stands. momentStep holds its rules each step (a fall fails it; the waystone, the boss's fall or the
- * blasts clear it; at the limit a survive moment is cleared, the rest failed), momentEnd reports the result and the best progress once, and
+ * blasts, a throw through the pack or a giant toppled from his shoulders clear it; at the limit a survive moment is cleared, the rest failed), momentEnd reports the result and the best progress once, and
  * momentHud draws the 3-2-1, its goal, the time left, a count's progress and CLEARED or FAILED.
  * Its words are lines (98-hub.lines.json: round.*; a moment's goal and progress, 91-reel.lines.json: moment.*).
  * DESIGN.md, Sessions (52in1); TUNING.md, The round and Moments.
@@ -591,7 +591,7 @@ function hubVersusHud(g, r) {
 /** a moment each step (91-attract.js sceneScene.update, after the world's): nothing before GO or once this copy's result
  *  is in; a fall fails it; the waystone (0.7 s on it), its boss's fall, its blasts (foes slain by kegs he set off:
  *  91-reel.js) or its tosses (foes slain by kegs he threw and by those they set off: 24-moves.js) clear it as the spec's
- *  win says; at the limit a moment to survive is cleared, any other failed */
+ *  win says. A thrown foe hitting the pack and a giant brought down from above count in 91a-show-fights.js. At the limit a moment to survive is cleared, any other failed */
 function momentStep(c) {
   const R0 = ED.round, h = ED.hero; if (!R0 || !R0.moment || R0.done || !HUB.playing || !c || !c.S.moment) return;
   const M = c.S.moment, win = String(M.win || ''), L0 = ED.L;
@@ -606,6 +606,8 @@ function momentStep(c) {
   if (win === 'boss' && c.bossAt) return momentEnd(true);
   if (win.startsWith('blasts:') && c.blasts >= +win.slice(7)) return momentEnd(true);
   if (win.startsWith('tosses:') && MOV.tossKills >= +win.slice(7)) return momentEnd(true);   // (foes slain by the kegs he threw: 24-moves.js)
+  if (win.startsWith('bowled:') && c.bowled >= +win.slice(7)) return momentEnd(true);
+  if (win === 'topple' && c.climb >= 1 + TUNE.bossStabs) return momentEnd(true);
   if (HUB.limit > 0 && HUB.now >= HUB.limit) return momentEnd(M.verb === 'survive');
 }
 // The hub ranks even a failed attempt. A player who reached the stone still has to stay there, and the boss must fall.
@@ -614,6 +616,10 @@ function momentResult(won) {
   let target = 100, best = r.best, label = TX(win === 'boss' ? 'round.damage' : 'round.approach');
   if (win.startsWith('blasts:') || win.startsWith('tosses:')) {
     best = win.startsWith('tosses:') ? MOV.tossKills : c?.blasts; target = +win.slice(7); label = TX('round.stat.kills');
+  } else if (win.startsWith('bowled:')) {
+    best = c?.bowled; target = +win.slice(7); label = TX('moment.over_the_brink.label');
+  } else if (win === 'topple') {
+    best = c?.climb; target = TUNE.bossStabs + 1; label = TX('moment.break_the_crown.label');
   } else if (M?.verb === 'survive') {
     target = HUB.limit > 0 ? HUB.limit : M.secs; best = Math.floor(Math.max(0, HUB.now)); label = TX('round.seconds');
     if (won) return { won, score: Math.min(target, best), target, label };   // (the hub may call time early: held out, but only for the seconds played)
@@ -632,10 +638,10 @@ function momentEnd(won) {
   sfx(R0.won ? 'chime' : 'blip');
 }
 /** a moment's goal in the player's language (moment.<id with _>.goal, 91-reel.lines.json; in English its hub:moment
- *  tag's GOAL word for word): its {count} the blasts or tosses it asks for, or its seconds */
+ *  tag's GOAL word for word): its {count} the number of foes it asks for, or its seconds */
 function momentGoal(id) {
   const M = REG.scene[id] && REG.scene[id].moment, w = String((M && M.win) || '');
-  return TX('moment.' + id.replace(/-/g, '_') + '.goal', { count: w.startsWith('blasts:') || w.startsWith('tosses:') ? +w.slice(7) : M ? M.secs : 0 });
+  return TX('moment.' + id.replace(/-/g, '_') + '.goal', { count: w.startsWith('blasts:') || w.startsWith('tosses:') || w.startsWith('bowled:') ? +w.slice(7) : M ? M.secs : 0 });
 }
 /** the seconds of a moment as its clock shows them, counting down (0:24.3) */
 const momentLeft = () => Math.max(0, HUB.limit - Math.max(0, HUB.now));
@@ -664,6 +670,10 @@ function momentHud(g, r) {
   const win = String((M && M.win) || '');
   const tossed = win.startsWith('tosses:');
   if (M && (win.startsWith('blasts:') || tossed) && now >= 0) { const N = +win.slice(7), k = Math.min((tossed ? MOV.tossKills : c.blasts) || 0, N); UI_say(g, CAPS(TX(tossed ? 'moment.keg_toss.progress' : 'moment.powder_vaults.progress', { count: k, goal: NUM(N) })), cx, y, k >= N ? '#8fe3a0' : '#ffd36a', O); y += lh; }   // (one keg's blast may slay more than he still needs: the count stops at its goal)
+  if (M && now >= 0 && (win.startsWith('bowled:') || win === 'topple')) {
+    const line = SFG_hint(c, win, R0.done);
+    if (line) { UI_say(g, CAPS(line), cx, y, R0.won ? '#8fe3a0' : '#ffd36a', O); y += lh; }
+  }
   HUB_G.band = (UI.frame.t || 0) + y + 1;
   // this copy is done: CLEARED or FAILED, and that the others still play
   if (R0.done) {
