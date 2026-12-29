@@ -952,7 +952,7 @@ def('ai', 'bloater', { stops(m) { m.ai.swell = undefined; m.MON_swell = 0; }, up
 function MON_burst(m, src) {
   if (m.MON_popped) return; m.MON_popped = true; m.gone = true;
   const x = m.x, y = m.y, el = m.MON_bel || 'venom', R = MON_BURST_R * (m.scale || 1), e = EL(el), c = m.blob ? m.blob.C : { base: e.color, lt: e.light, dk: e.dark };
-  hitCircle('hero', x, y, R, u => u === m ? null : ({ src, amount: m.dmg * 3, el, kb: 200, up: 90, ang: Math.atan2(u.y - y, u.x - x), statusChance: .8, tags: ['aoe', 'blast'] }));
+  hitCircle('hero', x, y, R, u => u === m ? null : ({ src, indirect: m.MON_indirect, amount: m.dmg * 3, el, kb: 200, up: 90, ang: Math.atan2(u.y - y, u.x - x), statusChance: .8, tags: ['aoe', 'blast'] }));
   for (const h of ED.heroes) if (h.alive && Math.hypot(h.x - x, h.y - y) < R + h.r) dealDamage(h, { src: m, by: src, amount: m.dmg * 2, el, kb: 190, ang: Math.atan2(h.y - y, h.x - x), statusChance: .7, tags: ['blast'] });
   elBurst(x, y, 8, el, 24); P.bits(x, y, 6, 22, [c.base, c.lt, c.dk]); P.ring(x, y, 4, R + 6, e.light, .4);
   P.smoke(x, y, 4, 8, el === 'venom' ? { size: 6, color: '#6a8a3a', dark: '#2a3a1a', light: '#a8c878' } : { size: 6 });
@@ -994,6 +994,7 @@ def('archetypes', 'bloater', { name: TX('monster.bloater.name'), tags: ['undead'
   onSpawn(m) { m.MON_bel = m.el !== 'phys' ? m.el : m.pal.burst || 'venom'; MON_bloatBody(m); },
   onDie(m, hit) {
     const src = hit && hit.src && hit.src.team === 'hero' ? hit.src : null;
+    m.MON_indirect = HPW_after(hit);   // A chain of bursts keeps the first cause, even through the delayed death.
     if (m.MON_selfBurst || m.MON_decoy) { MON_burst(m, src); return; }
     if (m.lies && m.lies.way) { BHD_bloats(m, src); return; }   // (round the room, or off his boot, or where it stands, and then it goes: 33a-beasts-by-hand.js)
     // popped by him: the corpse keeps swelling a moment, then goes (pull it into a pack first)

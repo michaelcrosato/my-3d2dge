@@ -15,9 +15,11 @@
 /* ---- Tell the hand from its gear. A nova can open a chest or knock a foe into a wall a step later. Neither
    should make a second nova. A fresh throw is the thrower's, whatever was the last thing to hit its victim. */
 const HPW_indirect = new WeakSet();
-function HPW_struck(u, hit) { if (isProcHit(hit)) HPW_indirect.add(u); else HPW_indirect.delete(u); }
+// Keep ownership for damage and gold through a chain of bowled bodies. Only a fresh, direct
+// blow can take over the roll and earn the next trigger.
+const HPW_after = hit => !!hit?.indirect || isProcHit(hit);
+function HPW_struck(u, hit) { if (HPW_after(hit)) HPW_indirect.add(u); else HPW_indirect.delete(u); }
 BUS.on('hit', e => { if (e.tgt.team === 'foe') HPW_struck(e.tgt, e.hit); });
-// An eye tells hurled again as its roll starts (beastRolls). That is where it landed, not a second throw.
 // A bloater or eye knocked along the floor without a throw can bowl too.
 const HPW_bowled = e => e.m?.act?.name === 'bowled';
 BUS.on('hurled', e => { if (e.h && e.by === e.h && e.m && !HPW_bowled(e)) HPW_indirect.delete(e.m); });
@@ -117,7 +119,7 @@ def('powers', 'slingfire', { hands: true, name: TX('item.power.slingfire.name'),
       });
     };
     BUS.on('hurled', e => {
-      if (!e.m) return; const h = e.h; if (HPW_bowled(e)) return land(e, h);
+      if (!e.m || HPW_bowled(e)) return; const h = e.h;
       if (h && HPW_own(e, h) && hasPower(h, 'slingfire')) lit.set(e.m, h); else lit.delete(e.m);
     });
     BUS.on('crashed', e => land(e, e.h));

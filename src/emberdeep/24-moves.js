@@ -552,6 +552,7 @@ function MOV_landAt(h, at) {
 function MOV_fly(h, k, at) {
   if (!k || k.dead) return;
   const p = MOV_kegAt(h.rig, h.act ? h.act.rig : { hold: [.5, (h.head || 26) + 4, MOV_KEG.hw, MOV_KEG.th] }, h.head), [x1, y1, d] = MOV_landAt(h, at);
+  if (k.fuse >= 0) { k.indirect = false; k.src = h; }   // Throwing a lit keg takes over its fuse.
   k.heldBy = null; k.MOV_fly = true; k.MOV_thrown = true; k.hidden = true; k.solid = false; k.hittable = false; k.x = p[0]; k.y = p[1];
   MOV.flying.push({ k, h, x0: p[0], y0: p[1], z0: p[2], x1, y1, t: 0, T: clamp(d / 220, .25, .55), x: p[0], y: p[1], z: p[2], lx: p[0], ly: p[1], spin: h.facing });
   handsEvent('hurled', { thing: k, by: h, ang: Math.atan2(y1 - k.y, x1 - k.x) });
@@ -584,7 +585,7 @@ function MOV_flights(dt) {
 function MOV_burst(f, x, y) {
   const k = f.k; k.x = x; k.y = y; k.MOV_fly = false; k.hidden = false; k.solid = false; k.hittable = false;
   if (k.onHit && k.fuse < 0) k.onHit({ src: f.h, amount: 0, tags: ['toss'] });
-  k.fuse = .01; k.src = isHero(f.h) ? f.h : foeCredit(f.h);   // (a Brute's throw: 31-monsters.js. What it does to its own is the hero's)
+  k.fuse = .01; k.indirect = !isHero(f.h); k.src = k.indirect ? foeCredit(f.h) : f.h;   // (a Brute's throw: 31-monsters.js. What it does to its own is the hero's)
 }
 /** where a held keg sits (its bottom's middle, a world point), for a body posed with state s (hold, toss): between its
  *  hands; while low on its sides (the hands at its middle), over the head on them, in the heave between them */

@@ -414,24 +414,41 @@ BUS.on('spawn', e => { const m = e.m; if (BHD_is(m) && m.build === 'crawler') MO
 function BHD_flipFx(m) { sfxAt('bst_hiss', m, { pitch: 1.7, vol: .7 }); sfxAt('hnd_body_soft', m, { pitch: 1.4, vol: .6 }); game.freeze(.045); shake(1.6); TRS_quiet(() => { P.ring(m.x, m.y, 3, 20, '#ffe070', .28); P.dust(m.x, m.y, 0, 5, { speed: 40 }); }); }
 
 /** a round body sent off like a ball: the act 'bowled'. A bloater goes with its fuse running and bursts on whom it meets, or when that is out; an eye goes through whoever stands in its way like a bowl, each once, and comes to rest. ang, v: which way and how fast; by: whose doing */
-function BHD_bowl(m, ang, v, by) {
-  const bloat = m.kind === 'bloater', u0 = bloat && m.ai.swell !== undefined ? clamp(m.ai.swell / 1.05, 0, .9) : 0, a = foeAct(m, { name: 'bowled', way: ang, v, v0: v, u: bloat ? u0 : 0, fuse: bloat ? Math.max(.55, 1.05 * (1 - u0) + .2) : 0, thrower: by, met: new Set([m]), vz: 70, u0 }); if (!a) return null;
-  MOV.applied = true; m.flungBy = by; m.vx = Math.cos(ang) * v; m.vy = Math.sin(ang) * v; if (bloat) { a.ring = FX.telegraph({ shape: 'circle', x: m.x, y: m.y, r: MON_BURST_R * m.scale, dur: a.fuse, owner: m, follow: m }); sfxAt('monSwell', m, { vol: .6, pitch: 1.3 }); } sfxAt('kick', m, { vol: .7 }); sfxAt('hnd_whoosh', m, { vol: .5, pitch: 1.2 }); foeTold('hurled', { m, by, ang, speed: v }); return a;
+function BHD_bowl(m, ang, v, by, indirect = false, landing = false) {
+  const bloat = m.kind === 'bloater', u0 = bloat && m.ai.swell !== undefined ? clamp(m.ai.swell / 1.05, 0, .9) : 0, a = foeAct(m, { name: 'bowled', indirect, way: ang, v, v0: v, u: bloat ? u0 : 0, fuse: bloat ? Math.max(.55, 1.05 * (1 - u0) + .2) : 0, thrower: by, met: new Set([m]), vz: 70, u0 }); if (!a) return null;
+  MOV.applied = true; m.flungBy = by; m.vx = Math.cos(ang) * v; m.vy = Math.sin(ang) * v; if (bloat) { a.ring = FX.telegraph({ shape: 'circle', x: m.x, y: m.y, r: MON_BURST_R * m.scale, dur: a.fuse, owner: m, follow: m }); sfxAt('monSwell', m, { vol: .6, pitch: 1.3 }); } sfxAt('kick', m, { vol: .7 }); sfxAt('hnd_whoosh', m, { vol: .5, pitch: 1.2 });
+  // Changing from a flight to a roll is the contact with the ground, not a second launch.
+  if (landing) { a.last = true; foeTold('crashed', { m, by, ang, speed: v, into: 'floor', indirect }); }
+  else foeTold('hurled', { m, by, ang, speed: v, indirect });
+  return a;
 }
 def('foeActs', 'bowled', { rank: 4, noMind: true, noFall: true, noFlinch: true,
   update(own, m, a, dt) {
     const bloat = m.kind === 'bloater', low = 0, by = a.thrower, near = m.r + 3; if (!(m.z > 1) && foeOverVoid(m)) { if (a.last) return BHD_spent(m, by); if (m.canFly) endFoeAct(m, 'flew' /* not words */); m.kbT = Math.max(m.kbT, .1); return false; }   // (over a drop there is no floor to roll on: what has wings has them again, a thrown eye is done for, and the rest fall)
     a.vz -= 520 * TUNE.gravity * dt; m.z += a.vz * dt; if (m.z <= low) { m.z = low; if (a.vz < -60) { a.vz *= -.45; sfxAt('hnd_body_soft', m, { vol: .4, pitch: 1.3 }); } else a.vz = 0; } a.v = Math.max(0, a.v - (bloat ? 46 : 74) * dt * (m.traction === undefined ? 1 : m.traction));
     let c = Math.cos(a.way), s = Math.sin(a.way); const r = m.r + 2 + a.v * dt, wx = foeWall(m.x + Math.sign(c) * r, m.y, m.z), wy = foeWall(m.x, m.y + Math.sign(s) * r, m.z), t = foeThing(m, c, s, 2);
-    if ((wx && Math.abs(c) > .2) || (wy && Math.abs(s) > .2) || t) { if (t && t.hittable && !a.met.has(t)) { a.met.add(t); hitThing(t, bodyHit({ src: by, amount: flungHit(by, .9), el: 'phys', kb: 60, ang: a.way })); if (bloat) { BHD_pops(m, by); return true; } } if (t) { const q = Math.atan2(m.y - t.y, m.x - t.x); a.way = 2 * q - a.way + Math.PI; } else { if (wx) c = -c; if (wy) s = -s; a.way = Math.atan2(s, c); } a.v *= .72; BHD_bumpFx(m); c = Math.cos(a.way); s = Math.sin(a.way); }
+    if ((wx && Math.abs(c) > .2) || (wy && Math.abs(s) > .2) || t) {
+      const ang = a.way, speed = a.v, indirect = a.indirect;
+      if (t && t.hittable && !a.met.has(t)) {
+        a.met.add(t); hitThing(t, bodyHit({ src: by, amount: flungHit(by, .9), el: 'phys', kb: 60, ang, indirect }));
+        if (bloat) { BHD_pops(m, by); return true; }
+      }
+      if (t) { const q = Math.atan2(m.y - t.y, m.x - t.x); a.way = 2 * q - a.way + Math.PI; }
+      else { if (wx) c = -c; if (wy) s = -s; a.way = Math.atan2(s, c); }
+      a.v *= .72; BHD_bumpFx(m);
+      // A hard bounce has the same threshold as bowling over a foe. No extra damage or second thud.
+      if (speed > 48) foeTold('crashed', { m, by, into: t ? 'thing' : 'wall', who: t || null, ang, speed, indirect });
+      if (!m.alive || m.act !== a) return false;
+      c = Math.cos(a.way); s = Math.sin(a.way);
+    }
     m.vx = c * a.v; m.vy = s * a.v; m.kbT = Math.max(m.kbT, .05); let popped = false;
     if (a.v > 48) eachEnemy('hero', m.x, m.y, near, q => {
       if (popped || a.met.has(q) || Math.abs((q.z || 0) - m.z) > 16) return; a.met.add(q); const to = E.lerpAng(a.way, Math.atan2(q.y - m.y, q.x - m.x), .55); if (bloat) { popped = true; return; }
-      foeCrash(m, { into: 'foe', who: q, by, shown: by, ang: to, speed: a.v, hit: { src: by, amount: flungHit(by, TUNE.bowlHit), el: 'phys', kb: 190, up: 80, stun: .4, ang: to, tags: ['body'] } }); a.v *= q.boss || (q.mass || 1) > 2.5 ? .4 : .9;
+      foeCrash(m, { into: 'foe', who: q, by, shown: by, ang: to, speed: a.v, hit: { src: by, indirect: a.indirect, amount: flungHit(by, TUNE.bowlHit), el: 'phys', kb: 190, up: 80, stun: .4, ang: to, tags: ['body'] } }); a.v *= q.boss || (q.mass || 1) > 2.5 ? .4 : .9;
     });
     if (popped) { BHD_pops(m, by); return true; } if (bloat) { a.u = Math.min(1, a.u + dt / a.fuse * (1 - a.u0)); m.MON_swell = .35 + .9 * a.u; if (a.u >= 1) BHD_pops(m, by); return true; } a.u = clamp(1 - a.v / a.v0, 0, 1); if (a.v > 16) return true; return a.last ? BHD_spent(m, by) : false;
   },
-  struck(hit, m, a) { if (!hit || !((hit.kb || 0) > 40) || hit.ang === undefined) return; a.way = hit.ang; a.v = Math.max(a.v, BHD_speed(hit)); a.vz = Math.max(a.vz, 60); a.met = new Set([m]); const h = heroOf(hit.src); if (h) a.thrower = m.flungBy = h; sfxAt('kick', m, { vol: .5 }); },   // (kicked on)
+  struck(hit, m, a) { if (!hit || !((hit.kb || 0) > 40) || hit.ang === undefined) return; a.way = hit.ang; a.v = Math.max(a.v, BHD_speed(hit)); a.vz = Math.max(a.vz, 60); a.met = new Set([m]); const h = heroOf(hit.src); a.indirect = !h || HPW_after(hit); if (h) a.thrower = m.flungBy = h; sfxAt('kick', m, { vol: .5 }); },   // (kicked on)
   end(why, m, a) { if (a.ring) a.ring.cancelled = true; m.flungBy = null; if (!m.alive || why === 'fell' || why === 'dead' || why === 'flew') return; m.MON_swell = 0; if (m.kind !== 'bloater') { foeFloor(m, { lie: 'back', landed: true }); if (m.act) m.act.len *= .6; } },
   wear: { blob: m => ({ roll: BHD_rollBy(m), run: 1, eyes: 'wide', mouth: 'o', out: .6, flap: 0 }), eye: m => ({ rolls: [Math.atan2(m.vy, m.vx), Math.hypot(m.vx, m.vy)], limp: .7, wide: 1, charge: 0, look: null }), crawler: () => ({ curl: 1, hurt: 1 }) },
   show(dt, m) { const v = Math.hypot(m.vx, m.vy); m.BHD_d = (m.BHD_d || 0) + v * dt * (game.view.p(m.vx, m.vy, 0)[0] >= 0 ? 1 : -1); if (!(m.z > 1)) { sfxRun(m, 'bhd_roll', v * dt, 15, clamp(v / 200, 0, 1)); if (BHD_dice() < dt * 14) TRS_quiet(() => P.dust(m.x, m.y, 0, 1, { speed: 22 })); } } });
@@ -440,12 +457,12 @@ function BHD_spent(m, by) { m.BHD_left = 'rolls'; killUnit(m, { src: heroOf(by) 
 /** how far a ball has rolled by now, as a turn on the screen (each copy by the way it sees it go: show) */
 const BHD_rollBy = m => (m.BHD_d || 0) / Math.max(5, m.r * 1.15), BHD_speed = hit => clamp(105 + (hit.kb || 0) * .62, 130, 265);
 /** it bursts, to by's name (MON_burst, 31-monsters.js) */
-function BHD_pops(m, by) { m.MON_selfBurst = true; killUnit(m, { src: heroOf(by) || by || null, el: m.MON_bel, amount: 0, tags: ['burst'] }); }
+function BHD_pops(m, by) { m.MON_selfBurst = true; killUnit(m, { indirect: !!m.act?.indirect, src: heroOf(by) || by || null, el: m.MON_bel, amount: 0, tags: ['burst'] }); }
 function BHD_bumpFx(m) { sfxAt('hnd_body_wall', m, { vol: .6, pitch: 1.3 }); shake(1.2); TRS_quiet(() => P.dust(m.x, m.y, 4, 4, { speed: 34 })); }
 /** hit has struck beast m, which stands no longer where it stood (foeReact): is it a ball's turn? A bloater, by any real shove once it swells, by a boot before; an eye, wherever it is down on the floor. True: off it goes */
 function beastBowls(m, hit) {
   if (!BHD_is(m) || !m.alive || m.hp <= 0 || !m.arch.stagger && m.arch.stagger !== undefined || (m.act && m.act.rank >= 4) || m.st.freeze || hit.ang === undefined || !(TUNE.bowlHit > 0)) return false; const kb = hit.kb || 0, by = heroOf(hit.src); if (!by || (hit.tags || []).includes('dot')) return false;
-  if (m.kind === 'bloater' ? !(kb >= (m.BHD_swelled ? 45 : 125)) : !(m.kind === 'eye' && kb >= 45 && (m.act ? m.act.rank === 3 : m.z < 9 && !(m.floorT > game.time)))) return false; return !!BHD_bowl(m, hit.ang, BHD_speed(hit), by);
+  if (m.kind === 'bloater' ? !(kb >= (m.BHD_swelled ? 45 : 125)) : !(m.kind === 'eye' && kb >= 45 && (m.act ? m.act.rank === 3 : m.z < 9 && !(m.floorT > game.time)))) return false; return !!BHD_bowl(m, hit.ang, BHD_speed(hit), by, HPW_after(hit));
 }
 /** foe m is struck: what it was about, before the blow has it let go of that (foeReact) */
 function beastBraced(m) { m.BHD_was = BHD_poised(m); m.BHD_swelled = m.kind === 'bloater' && m.ai.swell !== undefined; }
@@ -497,7 +514,7 @@ EXE_moves('exeSnuff', [['reach', .2], ['strike', .07], ['recover', .34]], A => (
 /** a wisp: his two hands come round the last of it, and clap shut. A thread of smoke between his fingers */
 def('finishers', 'snuff', { pair: 'exeSnuff', bodies: ['wisp'], quick: 1.25, clean: true, leaves: { wisp: 'pinched' }, sounds: [['hnd_clap', 1, .85], ['bhd_snuff', 1]], fits: (h, m, at) => (at.frozen ? null : { k: 6 }), wear: { wisp: (m, u) => ({ dim: .45 + .2 * Math.sin(ED.t * 30), gut: 1, pale: u > .22 && u < .4 ? .6 : 0 }) } });
 /** a hurled eye has come down (the act 'hurled', land: 23b-throw.js): on it rolls, through whoever is in its way, and is done for as it comes to rest. True: it is a ball now */
-function beastRolls(m, a) { const h = heroOf(a.thrower); if (!BHD_is(m) || m.kind !== 'eye' || !h || m.st.freeze || !(TUNE.throwEnds > 0) || !(TUNE.bowlHit > 0)) return false; const v = Math.hypot(m.vx, m.vy), way = Math.atan2(m.vy, m.vx); a.noHit = false; endFoeAct(m, 'ball' /* not words */); m.air = false; m.z = 0; const b = BHD_bowl(m, way, clamp(v * .8, 130, 210), h); if (b) b.last = true; return !!b; }
+function beastRolls(m, a) { const h = heroOf(a.thrower); if (!BHD_is(m) || m.kind !== 'eye' || !h || m.st.freeze || !(TUNE.throwEnds > 0) || !(TUNE.bowlHit > 0)) return false; const v = Math.hypot(m.vx, m.vy), way = Math.atan2(m.vy, m.vx); a.noHit = false; endFoeAct(m, 'ball' /* not words */); m.air = false; m.z = 0; return !!BHD_bowl(m, way, clamp(v * .8, 130, 210), h, !!a.indirect, true); }
 /** the grip is the clock for this warning: how far the last third is spent, on the body itself (also on another player's copy) */
 function BHD_gripRing(m, a) {
   const f = a.ring = FX.telegraph({ shape: 'circle', x: m.x, y: m.y, r: MON_BURST_R * m.scale, dur: .35 * TUNE.foeGrip, owner: m, follow: m }), step = f.update;

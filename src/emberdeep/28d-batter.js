@@ -96,6 +96,7 @@ function BTR_ices(h, x, y) { P.bits(x, y, 8, 18, ['#ffffff', '#dff8ff', '#9fdfff
 /** keg k struck off hero h's blade to (x, y): flat and fast, and it bursts there or on whoever it meets, as one that he throws (24-moves.js MOV_flights). One of NET_MAKERS */
 let BTR_keg = (h, k, x, y) => {
   if (!h || !k || k.dead || k.MOV_fly) return; const a = Math.atan2(y - h.y, x - h.x), d = Math.max(MOV_KEG.near + h.r + 6, Math.hypot(x - h.x, y - h.y)), x1 = h.x + Math.cos(a) * d, y1 = h.y + Math.sin(a) * d; k.heldBy = null; k.MOV_fly = k.MOV_thrown = k.hidden = true; k.solid = k.hittable = false;
+  if (k.fuse >= 0) { k.indirect = false; k.src = h; }
   MOV.flying.push({ k, h, x0: k.x, y0: k.y, z0: 9, x1, y1, t: 0, T: clamp(Math.hypot(x1 - k.x, y1 - k.y) / 290, .18, .62), x: k.x, y: k.y, z: 9, lx: k.x, ly: k.y, spin: a });
 };
 /** what is seen and heard as the blade meets something at (x, y), k hard (0 to 1), a the way it goes. One of NET_MAKERS; his own copy's too, as late as the host says it */
