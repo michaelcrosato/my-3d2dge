@@ -143,7 +143,7 @@ function STB_cuts(h) {
 function STB_cutStep(h, act, dt, down) {
   const C = act.cut; if (!C) return false; const A = C.atk;
   if (down && !C.struck) {
-    C.struck = true; A.hold(); A.follow(); const ctx = STB_ctx(h), f = h.facing = act.face = h.aim; STB_jolt(h, 3.5, .05); STB_show(h, 'cut', h.x, h.y, f);
+    C.struck = true; A.hold(); A.follow(); const ctx = STB_ctx(h), f = h.facing = act.face = h.aim; STB_jolt(h, 3.5, .05); STB_show(h, 'cut', h.x, h.y, f); HPW_sweep(h);
     hitCone('hero', h.x, h.y, f, C.reach, C.half, u => { const ang = angTo(h, u); SKM_impact(u, ang, 1.7, ctx.el, 'hit'); return SKM_hit(ctx, u, 1.6, { kb: 170, up: 60, stun: .4, ang }); }, C.set);
   }
   A.update(dt); act.rig = Object.assign({}, act.rig, { attack: A.state }); return A.busy;

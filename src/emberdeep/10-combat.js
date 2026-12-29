@@ -50,7 +50,7 @@ function eachThing(x, y, rad, fn, x0 = x, y0 = y) {
 }
 /** a pot, a barrel (t.soft: 54-treasure.js) in the way of a blow from (x, y): it bursts, and the blow knows nothing of it, no spark, no sound, no stop of its own: so it moves no number of the game's */
 const softHit = (t, x, y) => { hitThing(t, { src: null, amount: 0, ang: Math.atan2(t.y - y, t.x - x), tags: [] }); };
-function hitThing(t, hit) { if (ED.net === 'client' || t.dead || !t.onHit) return; t.onHit(hit); BUS.emit('thingHit', { thing: t, hit }); }   // (a shared world's client decides nothing: 98-net.js)
+function hitThing(t, hit) { if (ED.net === 'client' || t.dead || !t.onHit) return; HPW_struck(t, hit); t.onHit(hit); BUS.emit('thingHit', { thing: t, hit }); }   // (a shared world's client decides nothing: 98-net.js)
 
 /* ---------- the hit-stop and impact governors ----------
  * Every game.freeze() (from any file, and the engine's own explosions) goes through a leaky budget: the first blow
