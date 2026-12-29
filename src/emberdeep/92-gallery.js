@@ -4,8 +4,8 @@
  *   BESTIARY every monster walks in, attacks, flinches and falls, one at a time
  *   POSES    the hero's whole pose vocabulary, and his reactions
  *   BOSSES   the bosses wake on the stage and run their patterns (the hero cannot be hurt here)
- *   MOVES    the engine's actions (E.ACTIONS) on the hero: every finisher that asks for no place in turn, a throw and a takedown on real monsters, getting up,
- *            climbing up and down a stone block, hopping down, vaulting a low wall, a roll
+ *   MOVES    the engine's actions (E.ACTIONS) on the hero: finishers in turn, a throw and a takedown on real monsters, getting up,
+ *            climbing up and down a stone block, hopping down, vaulting a low wall, a roll. Then the game's own, one address each (92a-gallery-hands.js)
  *   OBJECTS  the engine's core shapes (docs/ASSETS.md), turning beside the hero; the Asset Lab (/asset-lab) has the store
  *   CLIPS    every captured clip the page carries (src/mocap/sets/yard.js; docs/CLIPS.md), played on the hero's body, a hero
  *            without a person's body having the Wanderer stand in
@@ -74,15 +74,12 @@ function GAL_up() { return ((ED.hero && ED.hero.head) || 26) + 4; }
 /* ---- MOVES: [name, caption, what plays, its address]. The set: a stone block (climbs, the hop) and a low wall (the vault), drawn
  * with r.box; the hero is moved by E.Action alone (galMove holds him where it puts him, on top of the block too). A
  * caption's {key:interact} is filled as it is drawn ---- */
-const GAL_move = (id, k, code) => [TX('gallery.move.' + id + '.name'), TX('gallery.move.' + id + '.desc', { code }), k, id.replace(/_/g, '-')];   // (code: the engine's, filled into the caption as written)
+const GAL_move = (id, k, code, play) => [TX('gallery.move.' + id + '.name'), TX('gallery.move.' + id + '.desc', { code }), k, id.replace(/_/g, '-'), play];   // (code: the engine's, filled into the caption as written)
 const GAL_act = a => 'E.ACTIONS.' /* not words: the engine's code */ + a;
 const GAL_MOVES = [
   GAL_move('execution', 'finish', 'E.pairFor' /* not words: the engine's code */), GAL_move('hurl', 'hurl', GAL_act('hurl')), GAL_move('takedown', 'silent'), GAL_move('hug', 'hug', 'E.Hold' /* not words: the engine's code */), GAL_move('ride', 'ride', 'E.Ride' /* not words: the engine's code */), GAL_move('get_up', 'getUp', GAL_act('getUp')), GAL_move('climb_up', 'climbUp', GAL_act('climbUp')),
   GAL_move('climb_down', 'climbDown', 'reverse: true' /* not words: an option */), GAL_move('hop_down', 'hopDown', GAL_act('hopDown')), GAL_move('vault', 'vault', GAL_act('vault')), GAL_move('roll', 'roll', GAL_act('roll'))
 ];
-/** the finishers the first of them plays one after another (23a-finishers.js): this hero's, but for those that need a wall, an edge, a thing or a body on the floor; each on whom it is made for */
-const GAL_FOE = { fell: 'brute', tread: 'slime', flip: 'crawler', swat: 'bat', punt: 'bloater', blind: 'eye', haul: 'burrower', snuff: 'wisp' }, GAL_PLACED = ['wall', 'edge', 'works', 'pin'];
-const galFinishers = h => Object.values(REG.finishers).filter(F => !GAL_PLACED.includes(F.id) && F.kind !== 'silent' && (!F.who || F.who.includes(h.character)) && !(F.not && F.not.includes(h.character)) && (F.id !== 'leap' || !EXE_OWN[EXE_arms(h)])).map(F => F.id);
 /** the set, built for the view so it faces the camera: d is the ground axis toward the camera (he climbs away from it,
  *  up the face it sees), sr the screen's right on the ground. The block (a half width of 13, top 24) and the low wall
  *  (3.5 deep, 15 wide, top 10) stand round c; at(k, j) is the point k along d and j along its side from c */
@@ -143,7 +140,7 @@ function galItems() {
   if (GAL.reel === 0) return Object.keys(REG.skills).filter(id => skillAvailable(ED.hero, REG.skills[id])).sort((a, b) => Number(!!REG.skills[b].character) - Number(!!REG.skills[a].character));
   if (GAL.reel === 1) return Object.keys(REG.archetypes).filter(id => { const A0 = REG.archetypes[id]; return id !== 'dummy' && !A0.bossBody && !(A0.tags || []).includes('boss'); });   // bosses have their own reel
   if (GAL.reel === 2) return galBosses();
-  if (GAL.reel === 4) return GAL_MOVES.map((p, i) => i);
+  if (GAL.reel === 4) return GAL_MOVES.map((p, i) => i).filter(i => GAL_can(GAL_MOVES[i][4]));
   if (GAL.reel === 5) return Object.keys(E.SHAPES).filter(id => !id.includes(':') && !id.startsWith('pg'));   // (the core library: a set's entries are 'SET:id', and the playground's own things pg...: they are met there, and the play file's home has no playground)
   return GAL_POSES.map((p, i) => i).filter(i => !(MOV.off && GAL_POSES[i][4]));   // (?moves=off: the reel as it was before Part G)
 }
@@ -209,14 +206,14 @@ function galStand(id) {
   for (const [dx, dy] of GAL_DUMMIES) { const m = spawnMonster(S.stands || 'dummy', kx + dx, cy + dy, { instant: true }); if (!m) continue; m.homeX = m.x; m.homeY = m.y; m.noLoot = true; m.facing = Math.PI; if (S.stands) { m.hp = m.maxHp = 1e5; m.arch = Object.assign(Object.create(m.arch), { ai: q => { q.vx *= .8; q.vy *= .8; } }); } }
 }
 function galReset() {
-  GAL_clipHero();
+  GAL_clear(); GAL_clipHero();
   // bosses leave their marks on the floor (webs, lava, craters) and things: a fresh stage for the next take
-  if (ED.L.things.length || (ED.L.map.floorTags || []).some(Boolean) || ED.L.mechs.length) { enterWorld(galStage()); ED.depth = 3; L.ambient = .16; }
+  if (ED.L.GAL_set || ED.L.things.length || (ED.L.map.floorTags || []).some(Boolean) || ED.L.mechs.length) { enterWorld(galStage()); ED.depth = 3; L.ambient = .16; }
   const h = ED.hero, L0 = ED.L, cx = L0.w * 8, cy = L0.h * 8;
   ED.foes.length = 0; ED.corpses.length = 0; ED.fx.length = 0; ED.allies.length = 0; ED.drops.length = 0; P.list.length = 0; ED.boss = null; BUS.emit('cardAway', {});   // (the last take's name card goes with it)
   endAction(h); h.vx = h.vy = 0; h.z = 0; h.facing = h.aim = 0; h.hp = h.maxHp; h.st = {}; h.inv = 0; h.dead = false; h.alive = true; h.ember = h.maxEmber; h.cds = {}; h.buffs = []; computeStats(h);
   h.bot = { manual: true, input: makeBotInput() };   // the gallery drives him through the autopilot's virtual input (the mouse must not steer the show)
-  GAL.t = 0; GAL.fired = 0; GAL.next = .8; GAL.hold = 0; GAL.mon = null; GAL.rune = null;
+  GAL.t = 0; GAL.how = null; GAL.fired = 0; GAL.next = .8; GAL.hold = 0; GAL.mon = null; GAL.rune = null;
   const items = galItems(); GAL.i = (GAL.i + items.length) % Math.max(1, items.length); GAL.cur = items[GAL.i];
   if (GAL.reel === 0) {   // a cluster of dummies to strike
     GAL.markX = cx + GAL_K - galMark(GAL.cur); h.x = GAL.markX; h.y = cy; galStand(GAL.cur);
@@ -230,17 +227,7 @@ function galReset() {
     const m = spawnBoss(GAL.boss, cx + 30, cy, { level: 3 }); if (m) { m.noLoot = true; m.facing = Math.PI; GAL.mon = m; ED.boss = m; if (typeof wakeBoss === 'function') wakeBoss(m); }
   } else if (GAL.reel === 4) {   // moves: the set, and a monster for the takedowns (across the screen from him)
     const S = galSet(), put = p => { h.x = p.x; h.y = p.y; }; GAL.doneT = null; h.z = 0;
-    if (S.k === 'finish' || S.k === 'silent' || S.k === 'hurl') {
-      const silent = S.k === 'silent', L1 = galFinishers(h), id = S.k === 'finish' ? L1[(GAL.fin = (GAL.fin === undefined ? -1 : GAL.fin) + 1) % L1.length] : null, face = Math.atan2(S.sr[1], S.sr[0]), on = (kind, k, j = 0) => {
-        const m = spawnMonster(kind, S.c.x + S.sr[0] * k - S.sr[1] * j, S.c.y + S.sr[1] * k + S.sr[0] * j, { instant: true, level: 3 }); if (m) { m.noLoot = true; m.cool = 99; m.facing = face + Math.PI; m.arch = Object.assign(Object.create(m.arch), { ai: silent ? m.arch.ai : q => { q.vx *= .8; q.vy *= .8; } }); } return m; };   // (but for the Warden they have no mind here: it is his show)
-      const reels = m => { if (m) { m.hp = m.maxHp * .2; m.reelT = game.time + 99; } return m; }, back = silent ? 22 : S.k === 'hurl' ? 46 : 28; h.x = S.c.x - S.sr[0] * back; h.y = S.c.y - S.sr[1] * back; h.facing = h.aim = face; GAL.how = id; h.EXE_last = null;
-      const m = GAL.mon = on(silent ? 'warden' : S.k === 'hurl' ? 'husk' : GAL_FOE[id] || 'skeleton', silent ? -4 : S.k === 'hurl' ? -20 : 10); if (!m) return; if (silent || id === 'back') m.facing = face;
-      if (silent) { m.ai.wd.wait = 99; m.ai.wd.sweep = m.facing; } else reels(m); if (id === 'heads') reels(on('husk', 10, 18)); if (id === 'shatter') { m.reelT = 0; m.st.freeze = { t: 99, p: 0 }; }
-      if (S.k === 'hurl') for (const [k, j] of [[38, 0], [48, 9], [48, -9]]) on('skeleton', k, j);
-    } else if (S.k === 'hug' || S.k === 'ride') {   // (34a-holds.js: a Brute with no mind but what is begun for it, and for the ride some of its own before it)
-      const face = Math.atan2(S.sr[1], S.sr[0]), rides = S.k === 'ride', on = (kind, k, j = 0) => { const m = spawnMonster(kind, S.c.x + S.sr[0] * k - S.sr[1] * j, S.c.y + S.sr[1] * k + S.sr[0] * j, { instant: true, level: 3 }); if (m) { m.noLoot = true; m.cool = 99; m.facing = face + Math.PI; m.arch = Object.assign(Object.create(m.arch), { ai: (q, dt) => { if (q.sp && q.sp.update(dt)) return; q.sp = q.rigState = null; q.vx *= .8; q.vy *= .8; } }); } return m; };
-      h.x = S.c.x - S.sr[0] * (rides ? 52 : 26); h.y = S.c.y - S.sr[1] * (rides ? 52 : 26); h.facing = h.aim = face; const m = GAL.mon = on('brute', rides ? -28 : 12); GAL.held = !GAL.held; if (!m) return; if (rides) { m.facing = face; m.hp = m.maxHp *= 9; HLD_dazed(m, 99); for (const [k, j] of [[30, 16], [40, 2], [44, 24], [52, -12]]) on('skeleton', k, j); }
-    } else {
+    if (!GAL_rules(() => GAL_stage(h, S, GAL_MOVES[GAL.cur][4]))) {
       put(S.k === 'climbUp' ? S.at(21) : S.k === 'climbDown' ? S.at(4) : S.k === 'hopDown' ? S.at(7) : S.k === 'vault' ? S.at(-16) : S.c);
       h.facing = h.aim = S.k === 'climbUp' || S.k === 'climbDown' ? S.away : S.k === 'roll' ? Math.atan2(S.sr[1], S.sr[0]) : S.toward;
       if (S.k === 'climbDown' || S.k === 'hopDown') h.z = S.B.top;
@@ -253,7 +240,7 @@ function galReset() {
     if (lib && h.rig instanceof E.Humanoid) { Mocap.drive(h.rig, lib); h.rig.clips.play(name, { fade: .1 }); }
   } else if (h.rig.clips) h.rig.clips.stop(0);   // another reel's entry: the clip lets go of his body at once, so a loop does not play on over the pose shown next
   if (GAL.reel !== 2) playSong('title');
-  game.setZoom(GAL.reel === 3 || GAL.reel >= 6 ? 2.5 : GAL.reel === 2 ? 1.25 : GAL.reel === 4 || GAL.reel === 5 ? 2 : 1.75);
+  game.setZoom(GAL.play ? GAL_zoom(GAL.play) : (GAL.reel === 3 || GAL.reel >= 6 ? 2.5 : GAL.reel === 2 ? 1.25 : GAL.reel === 4 || GAL.reel === 5 ? 2 : 1.75));
   GAL.cam = null;
 }
 /** the SKILLS reel's autopilot: walk back to the mark, face the dummies, cast (holding channels), let combos run on */
@@ -293,14 +280,15 @@ function GAL_pickReel(i) { if (GAL.reel !== i) { GAL.reel = i; GAL.i = 0; galRes
 const galleryScene = {
   enter(data) {
     ED.mode = 'gallery'; UI.closeAll(); BUS.clear('level');
-    GAL.real = ED.hero; GAL.sheath = null; ED.hero = loadHeroOrNew();   // a copy from the save: the show ranks skills up, and none of that may be saved
+    GAL.counts = [ED.stats.kills, RUN.kills, EXE.done, HLD.had];
+    GAL.real = ED.hero; GAL.sheath = null; GAL.hero = ED.hero = loadHeroOrNew();   // a copy from the save: the show ranks skills up, and none of that may be saved
     const L0 = galStage(); enterWorld(L0); ED.depth = 3; L.ambient = .16;
     GAL.i = 0; if (data && data.reel) galOpen(data.reel, data.item);   // a deep link: one reel and entry
     galReset(); game.cam.snap = true;
   },
-  exit() { slowMoReset(1); ED.foes.length = 0; ED.boss = null; ED.hero = GAL.real || null; GAL.real = null; GAL.own = null; },
+  exit() { GAL_clear(); [ED.stats.kills, RUN.kills, EXE.done, HLD.had] = GAL.counts; slowMoReset(1); ED.foes.length = 0; ED.boss = null; ED.hero = GAL.real || null; GAL.real = GAL.hero = null; GAL.own = null; },
   update(dt) {
-    const inp = game.input, h = ED.hero, L0 = ED.L, cx = L0.w * 8, cy = L0.h * 8;
+    const inp = game.input, L0 = ED.L, cx = L0.w * 8, cy = L0.h * 8;
     const wh = UI.mouse.wheel; if (updateUI(dt) || ED.mode !== 'gallery') return;
     if (wh) { GAL.i += Math.sign(wh); galReset(); sfx('select'); }   // (the wheel steps through the reel)
     if (inp.pressed('cancel')) { game.go('title'); return; }
@@ -312,6 +300,7 @@ const galleryScene = {
       if (k === 'ArrowRight' || k === 'ArrowLeft') { GAL.i += k === 'ArrowRight' ? 1 : -1; galReset(); sfx('select'); }
       else if (k === 'ArrowUp' || k === 'ArrowDown') { GAL.reel = (GAL.reel + (k === 'ArrowDown' ? 1 : GAL.reels.length - 1)) % GAL.reels.length; GAL.i = 0; galReset(); sfx('confirm'); }
       else if (k === 'Enter') galReset(); }
+    const h = ED.hero;   // the Clips reel can change the hero under a press
     GAL.t += dt; h.speedK = 0; if (h.drawExtra === GAL_held) h.drawExtra = undefined;   // the arrow keys browse here, so the hero stays put
     h.inv = 99; h.hp = h.maxHp; h.ember = h.maxEmber;
     const I = h.bot && h.bot.input; if (I && GAL.reel !== 0) { I.clear(); I._d = {}; I.worldMove = [0, 0]; I.aimAt = GAL.mon ? [GAL.mon.x, GAL.mon.y] : [h.x + 30, h.y]; }
@@ -327,12 +316,8 @@ const galleryScene = {
       for (let i = 1; i < ph.length; i++) if (m.alive && GAL.t > 1 + i * 7 && m.phase < i && m.hp > m.maxHp * (ph[i].at - .02)) m.hp = m.maxHp * (ph[i].at - .02);
       if (GAL.t > 8 + ph.length * 7) galReset();
     } else if (GAL.reel === 4) {   // moves: the takedowns start after a beat; each entry plays again once it is over
-      const k = galSet().k; if (k === 'finish' || k === 'hurl') EXE_reels();   // (on its knees till he has it, as in play)
-      if ((k === 'finish' || k === 'silent') && !GAL.fired && GAL.t > .7 && GAL.mon && GAL.mon.alive) { GAL.fired = 1; EXE.force = GAL.how; try { exeStart(h, GAL.mon, k); } finally { EXE.force = null; } }
-      if (k === 'hurl' && GAL.mon) { const S = galSet(); I.aimAt = [S.c.x + S.sr[0] * 44, S.c.y + S.sr[1] * 44]; I._d.interact = GAL.t > .7 && GAL.t < 2.1; if (!GAL.fired && GAL.t > .7 && GAL.mon.alive) { GAL.fired = 1; THR_grab(h, GAL.mon); } }
-      if (k === 'hug' && GAL.mon) { const m = GAL.mon, p = h.act && h.act.pair; if (!GAL.fired && GAL.t > .6) { GAL.fired = 1; m.sp = HLD_reach(m, 'hug'); } if (GAL.fired === 1 && GAL.t > 1.36) { GAL.fired = 2; HLD_takes(h, m, 'hug'); } if (p && p.shut && GAL.held && !(Math.floor(GAL.t * 60) % 9)) I._p.s0 = true; }   // (every other time he tears himself out)
-      if (k === 'ride' && GAL.mon) { const m = GAL.mon, p = h.act && h.act.pair; if (!GAL.fired && GAL.t > .7) { GAL.fired = 1; HLD_ride(h, m); } if (p && p.kind === 'ride') { const q = p.t < 5.2 ? HLD_botRides(p, dt) : null; if (q) { const a = Math.atan2(cy - m.y, cx - 30 - m.x); I.worldMove = p.fist || ED.foes.some(o => o !== m && o.alive && Math.hypot(o.x - cx, o.y - cy) < 70) ? q.move : [Math.cos(a), Math.sin(a)]; if (q.attack) I._p.s0 = true; } else if (p.t >= 5.2 && !p.off) HLD_leaps(p); m.x = clamp(m.x, cx - 44, cx + 46); m.y = clamp(m.y, cy - 20, cy + 34); } }
-      if (!h.act && GAL.t > (k === 'hug' ? 1.4 : .8)) { if (GAL.doneT === null) GAL.doneT = GAL.t; if (GAL.t - GAL.doneT > (GAL.fired ? 1.2 : 0)) galReset(); }
+      if (GAL.play) GAL_rules(() => GAL_play(h, I, dt));
+      else if (!h.act && GAL.t > .8) galReset();
     }
     if (GAL.reel === 3) {   // poses: the rig alone
       const p = GAL_POSES[GAL.cur] || GAL_POSES[0], ps = typeof p[1] === 'function' ? p[1](GAL.t) : p[1], st = Object.assign({ x: h.x, y: h.y, z: 0, vx: 0, vy: 0, facing: Math.PI / 2 + Math.sin(GAL.t * .5) * .8 }, ps);
@@ -345,17 +330,21 @@ const galleryScene = {
       const st = { x: h.x, y: h.y, z: 0, vx: 0, vy: 0, facing: Math.PI / 2 + Math.sin(GAL.t * .5) * .35 }, K = h.rig.clips;
       if (K) { if (K.name || !K.playing) GAL.rest = K.name ? 0 : (GAL.rest || 0) + dt; if (GAL.rest > .7) { GAL.rest = 0; K.play(GAL_clipOf(GAL.cur)[1], { fade: .15 }); } }   // (played again a moment after it ends)
       h.rig.update(dt, st); h.rigState = st; h.z = 0; h.facing = st.facing; for (const b of ED.L.torches) b.t += dt;
+    } else if (GAL.play) {
+      GAL_rules(() => worldStep(dt, { canAct: false, gallery: true }));
+      // The caption names it. A second name and the damage figures rose straight through the grip.
+      for (let i = P.list.length; i--;) if (P.list[i].kind === 'text') P.list.splice(i, 1);
     } else worldStep(dt, { canAct: false, gallery: true });
     // keep the show on the stage: the hero near his mark, monsters leashed to the circle (kiters and flyers wander off otherwise)
-    h.x = clamp(h.x, cx - 80, cx + 60); h.y = clamp(h.y, cy - 40, cy + 40);
+    if (!GAL.play) { h.x = clamp(h.x, cx - 80, cx + 60); h.y = clamp(h.y, cy - 40, cy + 40); }
     if (GAL.reel === 1 || GAL.reel === 2) for (const m of ED.foes) if (m.alive) { const R = GAL.reel === 2 ? 76 : 58, dx = m.x - cx, dy = m.y - cy, d = Math.hypot(dx, dy); if (d > R) { m.x = cx + dx / d * R; m.y = cy + dy / d * R; } }
     if (GAL.reel === 1 && h.act === null && GAL.mon) { h.facing = E.approachAng(h.facing, angTo(h, GAL.mon), dt * 6); h.aim = h.facing; }
     // the camera frames what matters: the hero and the dummies, the monster (at its height: flyers too), or the hero alone
     const m = GAL.mon, tgt = GAL.reel === 0 && GAL.cur === 'hook' ? [lerp(h.x, cx + GAL_K, .4), cy, 17]
       : GAL.reel === 0 ? [(GAL.markX + cx + GAL_K) / 2 + 4, cy, 10]
       : (GAL.reel === 1 || GAL.reel === 2) && m ? [(h.x + m.x) / 2, (h.y + m.y) / 2, 8 + Math.max(0, (m.z || 0)) * .5 + (GAL.reel === 2 ? 14 : 0)]
-      : GAL.reel === 4 ? [ED.L.w * 8 - 4, ED.L.h * 8, 16] : GAL.reel === 5 ? [cx - 10, cy, 14] : [h.x, h.y, h.rigState && h.rigState.swim ? 6 : h.rigState && (h.rigState.hang || h.rigState.swing !== undefined) ? 28 : 19];   // (a swimmer lies low, one on a rope hangs high)
-    const c = GAL.cam || (GAL.cam = tgt.slice()), k = Math.min(1, dt * 3); for (let i = 0; i < 3; i++) c[i] += (tgt[i] - c[i]) * k;
+      : GAL.play ? GAL_look(h, m, GAL.play) : GAL.reel === 4 ? [ED.L.w * 8 - 4, ED.L.h * 8, 16] : GAL.reel === 5 ? [cx - 10, cy, 14] : [h.x, h.y, h.rigState && h.rigState.swim ? 6 : h.rigState && (h.rigState.hang || h.rigState.swing !== undefined) ? 28 : 19];   // (a swimmer lies low, one on a rope hangs high)
+    const c = GAL.cam || (GAL.cam = tgt.slice()), k = Math.min(1, dt * (GAL.play ? 12 : 3)); for (let i = 0; i < 3; i++) c[i] += (tgt[i] - c[i]) * k;
     game.focus(c[0], c[1], c[2]);
     game.cam.offset = TOUCH.el || GAL.rows > 1 ? [0, Math.round(Math.max(0, (TOUCH.el ? UI_finger() : 10) * (GAL.rows || 1) - 10) / 2)] : null;   // (the reels' finger-tall targets, or a second row of them, widen the top band: the stage keeps to the middle of what is left)
     if ((inp.pressed('labels') && !inp.pressed('menuLeft')) || inp.pressed('alt')) { GAL.slow = !GAL.slow; }   // (d-pad ← picks here: □ or Z slows)
@@ -363,7 +352,7 @@ const galleryScene = {
   },
   draw(r) {
     const L0 = ED.L;
-    L0.map.drawFloor(r); L0.map.queueWalls(r); drawTorches(L0, r);
+    L0.map.drawFloor(r); L0.map.queueWalls(r); drawTorches(L0, r); drawProps(L0, r);
     if (GAL.reel === 4) galSetDraw(r);
     if (GAL.reel === 3 && ED.hero.rigState && ED.hero.rigState.swim) galPool(r);
     if (GAL.reel === 5 && E.SHAPES[GAL.cur]) r.shape(GAL.cur, L0.w * 8 + 6, L0.h * 8, 0, { facing: Math.PI / 2 + GAL.t * .6 });   // (turning, so every side shows)
