@@ -17,7 +17,7 @@ for (const view of ['iso', 'topdown', 'side']) {
   X.game.setView(view); h.deeds.delvers = h.deeds.welcome = 1;
   const l = await room('tavern', 132, 117), W = l.HME_house, a = l.TVN.who.mira, b = W.folk[0];
   let together = 0, news = false, clear = false;
-  await G.step(880, i => {
+  await G.step(806, i => {
     if (i % 115 === 0) X.game.advance(0, { draw: true });
     if (W.pair?.beat === 'hold' && a.duo === b.duo && a.duo && Math.hypot(a.x - b.x, a.y - b.y) < 14) together++;
     if (a.bubble && /Ketta/.test(a.bubble.text)) news = true;

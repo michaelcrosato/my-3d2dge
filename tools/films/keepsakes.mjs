@@ -8,9 +8,9 @@ function visit(F, where, welcome = 0) {
   F.tick(24); X.UI.card = null; X.UI.cardT = 0;
 }
 export default [
-  { name: 'again', about: 'Mira recognises Ketta. They meet behind the counter', at: 'town', size: '198x154', frames: 11, secs: 4.8,
+  { name: 'again', about: 'Mira recognises Ketta. They meet behind the counter', at: 'town', size: '228x184', frames: 11, secs: 4.8,
     set(F) { visit(F, 'bar', 1); F.put(132, 117, -1.55); F.tick(20); },
-    look() { return [105, 79, 0]; }, numbers(F) { const w = F.ED.L.HME_house; return { hug: w.pair?.beat || (w.told ? 'over' : 'soon') }; } },
+    look() { return [108, 89, 0]; }, numbers(F) { const w = F.ED.L.HME_house; return { hug: w.pair?.beat || (w.told ? 'over' : 'soon') }; } },
   { name: 'loaf', about: 'A hot crust from the new cook', at: 'town', size: '165x148', frames: 9, secs: 1.72,
     set(F) { visit(F, 'bar'); const s = F.ED.L.TVN.seats.find(s => s.id === 'loaf'); F.put(s.x, s.y + 8, -1.55); F.tick(6); },
     press: [[.11, 'interact']], each(F, t) { if (t > 1.55 && F.h.supper !== 'loaf') throw Error('No bread'); } },

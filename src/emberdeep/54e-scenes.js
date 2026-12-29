@@ -88,6 +88,8 @@ function RSC_ground(L0, R, W, kind) {
   }
   return best;
 }
+// Wait on the same side that the gate bearer leaves free, then take that lane when the bars rise.
+const RSC_lane = (s, h) => h && h.x < s.x - 4 ? 1 : -1;
 function RSC_place(L0, R) {
   const [id] = HME_missing(L0);
   if (id === undefined || L0.RSC || !L0.exit) return;
@@ -119,7 +121,7 @@ function RSC_place(L0, R) {
     if (s.done) { n.st = 4; return; }
     if (s.fixture) {
       s.t += dt;
-      if (n.bars && !n.st && s.fixture.out[1] && s.use.who) n.bars[0] = s.x + (s.use.who.x < s.x - 4 ? 10 : -10);
+      if (n.bars && !n.st && s.fixture.out[1] && s.use.who) n.bars[0] = s.x + 10 * RSC_lane(s, s.use.who);
       RMB_captiveStep(n, dt, L0);
     }
     else RSC_step(s, dt);
@@ -138,13 +140,13 @@ def('placers', 'delvers', { last: 2, dressed: true, place: RSC_place,
       // Keep to the side of the bearer they came to the bars on, instead of crossing his silhouette on the way out.
       const n = s.person; if (e.thing !== n || !s.fixture.out[1] || !n.to) return;
       for (const off of [14, 10]) {
-        const x = s.x + off * Math.sign(n.bars[0] - s.x);
+        const x = s.x + off * RSC_lane(s, e.h);
         if (RSC_firm(L0, x, n.to[1]) && L0.map.los(n.x, n.y, x, n.to[1])) { n.to[0] = x; break; }
       }
     }, 'level');
     BUS.on('freed', e => {
       const n = s.person; if (s.done || e.thing !== n || e.why !== 'friend') return;
-      const h = e.by && ED.heroes.includes(e.by) ? e.by : nearestHero(n.x, n.y);
+      const h = isHero(e.h) ? e.h : nearestHero(n.x, n.y);
       const p = { x: n.x, y: n.y, facing: n.facing, rig: n.rig, lie: s.lie };
       if (!botWalkable(L0, p.x, p.y)) [p.x, p.y] = RSC_stand(s);
       s.done = true; s.by = h; s.held = false; s.h = null; n.st = 2; n.hidden = true; n.mapColor = n.bubble = null;

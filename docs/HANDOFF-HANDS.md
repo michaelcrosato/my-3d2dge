@@ -1,6 +1,6 @@
 # Handoff: hands
 
-> **Status (2026-12-29, UTC)** — Step 5 of 9, weight in the depths, is in #568. After its merge and the built files, continue with **step 6, A10g, the lost delvers and friends**. The plan is open.
+> **Status (2026-12-29, UTC)** — Step 6 of 9, the lost delvers and friends, is in #569. After its merge and the built files, **refresh the existing 52in1 wall and Lab listing**, then continue with **step 7, B8, powers and the constellation**. The plan is open.
 > Read `CLAUDE.md`, this handoff and [the builder notes](hands/builder.md) in full before working. Check the newest Tests run on main. A failure there comes first.
 
 ## The goal, in the owner's words
@@ -26,20 +26,19 @@ The Spring Court (#563) has handsprings, a handstand, a pike and a layout in the
 **What it costs** (`tools/bench.mjs`, this against 0.186.0, one run on a desktop, 2026-12-24): the middle frame in the town 3.2 to 3.4 ms, depth 1 3.9 to 4.6, depth 5 the same, depths 9 and 14 5.3 to 5.6 and 5.0 to 5.6, the Proving Grounds and a crowd of 150 the same. The longest frame on the way
 into a depth grew most in depth 8 (86 to 157 ms) and 12 (93 to 126): the placers of the rooms and of the packs at rest are where to look. The title is there some 40 ms later.
 
-**What six critics found** in the first wave: all ten that had to be mended before a release are, and 17 more. The twelve still open and a later finding about close views of a giant are in [`docs/hands/open-finds.md`](hands/open-finds.md).
+**What six critics found** in the first wave: all ten that had to be mended before a release are, and 18 more. The eleven still open and a later finding about close views of a giant are in [`docs/hands/open-finds.md`](hands/open-finds.md).
 
 ### Next, in this order
 
-6. **A10g, lost delvers and friends.**
 7. **B8, powers and the constellation.**
 8. **B10, the show.**
 9. **The six critics and the remaining finds.**
 
 An open find goes best with whatever of these touches the same part. Two packages that share no file can be built side by side: one at a time on a foe's body, one on the hero's, a few on the levels, the yard and the town. When all of it is done, `docs/hands/` goes, this file says so in its status, and the second half is done. The owner requested updates to the existing 52in1 wall and Lab entry at milestones and completion. There is no release or version bump.
 
-### Continuing after #568
+### Continuing after #569
 
-- Fetch all branches and start `claude/hands-friends-game` from the latest green main. The first 52in1 milestone is live through michaelcrosato/52in1#53. The next update is after step 6. Keep the twelve remaining original finds and the later close-up check in [the critics' list](hands/open-finds.md) until each has been verified.
+- Fetch all branches. The first 52in1 milestone is live through michaelcrosato/52in1#53. Make the second update from the built files of #569, then start `claude/hands-builds` from the latest green main. Keep the eleven remaining original finds and the later close-up check in [the critics' list](hands/open-finds.md) until each has been verified.
 - An older branch, `claude/beautiful-heisenberg-i2lsbg`, preserved useful work that was missing from the earlier main. The first reviews and books have already been reconciled. For step 9 inspect `b14eb2df`, `51afe72e`, `f41f91df` and `40835416` on that history.
   They contain earlier attempts at the remaining finds. Reproduce each on current main, port only what still holds and keep newer work. Leave the old branch alone. Never merge its older handoff or generated files.
 - Each numbered step has one pull request. The owner requires a builder, a separate reviewer who looks at the pictures before the code and plays, and a separate mender. The coordinator also inspects the three heroes in iso, top-down and side.
@@ -263,6 +262,13 @@ Newest last. Pull requests are of `michaelcrosato/my-3d2dge`.
   - Keep a foot planted while the other finds its next spot. Dan brings his hocks under him at the table and curls his tail along the planks when he turns his back to the door. Codex catches the same rising lip in the gauntlets.
   - The camera checks caught a lost dismount by the Silk Hook. Count its cast as part of the climb. The extra press still does nothing on the way up and the first deliberate leap works on arrival.
   - The films and checks are `weights`, `gears`, `timber` and `holds`. The opening keeps its own giant. No crossing, gear, door or ride is needed for the way to the stone. The old settings stand. Turn off the moves for the old doors and gears.
+
+- **A10g, the lost delvers and friends** (#569). Wind Ketta out of the void, hold a beam for Penn, chip Gant free, lift Sere’s gate, untie Kitt quietly or wake the camp, tear the silk from Tovi, pull Vey up the ledge and break Tarn’s chains. The people in town ask after seven. The bell founder is the one nobody mentions.
+  - Take a hand, hoist a shoulder, or run with the child. Fight with the free arm. Set them down and they take cover, defend themselves or hold an oak door. The pack can take them too. Catch the thief before it gets away, or look for them lower down.
+  - Keep the room's old prize. Give the next press to the person just freed. A mark waits on the map. A portal can leave them waiting, and only the waking stone counts. A show can do it by itself without changing a save.
+  - Give each a job and somebody who missed them. A fourth supper, crosses on the map, a bridge that holds, a covering shot, a trimmed fuse, a head start, a belt light and a last warning bell. The book is the hero’s own. The rescue counts for everyone who went along.
+  - A fallen friend crawls to someone in sight. Take their hand for a pull in 60% of the old time. A friend within reach comes before a kneeling foe unless you aim at that foe. A tap together after a boss gives a high five. Both moves work on one screen, on separate halves and in a shared world. The original raise remains with moves off.
+  - See `rescue`, `delvers`, `friends` and `keepsakes` in `tools/films/` and the checks beside them in `tools/hands/`. The first two depths, the competitive games, the old settings and the distant routes through each depth stay as they were.
 
 ## Package specifications
 

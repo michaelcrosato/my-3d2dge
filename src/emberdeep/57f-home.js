@@ -127,6 +127,7 @@ function HME_near(n) {
   say(n, HME_say(n.HME, W.day), 2.6); W.quiet = 2.85;
 }
 function HME_chat(n) {
+  n.bubble = null;   // the greeting gives way to the answer in the box
   const i = n.HME, lines = [TX('kept.gift.' + i), HME_say(i, ED.L.HME_house.day + 1 + (n.HME_chat || 0))];
   n.HME_chat = (n.HME_chat || 0) + 1;
   n.hands = [[HME_homes[i][4], 'you'], [HME_homes[i][5], 'tell']]; return lines;
@@ -202,7 +203,7 @@ function HME_meet(l, W, n, q) {
   const free = x => Math.min(...ED.heroes.map(h => Math.abs(h.x - x)));
   const x = [107, 124, 88].sort((a, b) => free(b) - free(a))[0];
   const pair = E.together(n, q, 'hug', { along: [1, 0], at: [x, 64], map: l.map }); if (!pair) return;
-  for (const a of [n, q]) { TOWN.kit.hush(a, true); TOWN.kit.setIK(a, null, 1); a.duo = pair; a.HME_job = null; }
+  for (const a of [n, q]) { TOWN.kit.hush(a, true); TOWN.kit.setIK(a, null, 1); a.greetT = a.waveT = 0; a.duo = pair; a.HME_job = null; }
   W.pair = pair;
 }
 

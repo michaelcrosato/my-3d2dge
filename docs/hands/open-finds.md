@@ -1,12 +1,14 @@
 # The critics' finds that are still open
 
-Six critics played the hands' first wave on 2026-12-23 (a newcomer, a veteran, two players, by touch, by eye, from the engine room). Twelve of the forty-two finds remain. One more close-up issue was recorded during #566. Line numbers and
+Six critics played the hands' first wave on 2026-12-23 (a newcomer, a veteran, two players, by touch, by eye, from the engine room). Eleven of the forty-two finds remain. One more close-up issue was recorded during #566. Line numbers and
 places are of that day: search for the names. Take each with whatever touches the same part; a find that no longer holds is struck here with a word why.
 
 Resolved in #565. The key for a new art now stays over the right icon on each guest's plate until its first use. The `arts-first` suite checks the keyboard and pad labels for two to four players.
 
 Resolved with B4c. In twelve encounters with a Brute in depths 6, 9 and 12 the equipped Wanderer saw no climb on the old page and twelve on the new one. Five of the giants reached for him when he let the moment pass. One of a pack gets the opening, even if knocked down already. A roll leaves at once, a second press too soon keeps him on.
 The phone's tip names Execute. A giant's tip leaves out the key on a phone. See `ride`, `hold-pressed` and `brute-keys`, and `holds --only second-back` for the number beside the key.
+
+Resolved with A10g. With a friend 12 away and a kneeling husk 20 or 38 away, a held press once picked the husk up. `uses` now checks the friend gets up. Aim the stick or the cursor at the husk and that particular foe takes the press even if a nearer one kneels beside it. A slipped target never delays the rescue.
 
 ## Depth 3's waystone is held by a rare wisp and eight more that hover over the void, where a sword hardly reaches them
 
@@ -43,15 +45,6 @@ The phone's tip names Execute. A giant's tip leaves out the key on a phone. See 
 - **Scenario:** Codex fights from 55 to 95 units off. Foes do go to their knees, but the key is given within 40 only, so he hardly ever sees it, and the folio that reads a foe onto its page, one of the best moves made for him, is all but never seen.
 - **Fix:** The reach comes from the character's row (a field in 21-codex.js, about 95; left out: 40), documented in 18-characters.js, asked through one function at all five places. The grab glides him there already. The bosses' and the at-rest branches change the same lines of exeTarget: keep it one expression. Done: several readable offers a minute at depths 1 to 12 together with the finding before this one; the other two heroes as now; a press from 90 units off taken by the host in a shared world.
 - **Evidence:** Run again by me (veteran/lab/reeldist.mjs codex, 45 s each): depth 4, 13 foes knelt, 6 never within reach, 1.3 of 5.2 s in reach; depth 8, 7 knelt, 5 never; none finished. The critic's trial with 95: out/tried.txt, and with a moment's grace 14.7, 2.7 and 7.1 readable offers a minute. build/wave/veteran/pics/x-codex-far-codex.png, the finisher from 85 units, looks right (looked at).
-
-## Standing over a fallen friend, the held use button picks up a husk instead of raising him
-
-*hands, should*
-
-- **Where:** 23-executions.js, the 'step' listener (EXE_step before useOffer) and 17-hands.js useOffer and HND_first: a foe to be had within 40 comes before PTY_fallen within 18
-- **Scenario:** A friend lies fallen in a fight. He who runs to him holds E, as a raise asks for. If any foe kneels within 40 units, 'Raise P2' is not offered at all: he leaps away from his friend, heaves the husk over his head and stands there for as long as he holds.
-- **Fix:** Within PTY_REACH of a fallen friend the raise comes first, unless he points at the foe (the stick or the cursor). Everything else about the order of the button stays, and so does the .4 s after a foe slips away; the header of 17-hands.js and DESIGN.md say the new line. Done: friend 12 off, a kneeling foe 20 and 38 off: 'Raise' is offered and a hold raises him; pointed at the foe it is the foe. In tools/hands/uses.mjs.
-- **Evidence:** build/wave/weigh/fallen.mjs: offered 'Execute the Husk' at 20 and at 38, 3.5 s held did THR_grab and THR_carry, the friend still down; with the foe at 60 he raises him. The critic's 12 falls amid eight foes: 20 of 46 presses beside the friend took hold of a foe, 6 of 41 in v0.185.0.
 
 ## Words that are not true: three chest knobs at their ends, and the manual on ?moves=off
 
