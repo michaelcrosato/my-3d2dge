@@ -2,7 +2,7 @@
  * THE GALLERY: the animation showcase (title menu > GALLERY, or #gallery)
  *   SKILLS   the hero performs every registered skill on straw training dummies
  *   BESTIARY every monster walks in, attacks, flinches and falls, one at a time
- *   POSES    the hero's whole pose vocabulary, and his reactions
+ *   POSES    the hero's whole pose vocabulary and reactions, including each ailment, fall and recovery
  *   BOSSES   the bosses wake on the stage and run their patterns (the hero cannot be hurt here)
  *   MOVES    the engine's actions (E.ACTIONS) on the hero: finishers in turn, a throw and a takedown on real monsters, getting up,
  *            climbing up and down a stone block, hopping down, vaulting a low wall, a roll. Then the game's own, one address each (92a-gallery-hands.js)
@@ -15,6 +15,7 @@
  * The gallery plays with a COPY of the saved hero (skills are ranked up for the show), so nothing here reaches the save.
  * A deep link opens one entry, so a tool can film it: #gallery/bestiary/husk, #gallery/skills/<skill id>,
  * #gallery/bosses/<boss id>, #gallery/poses/hands-on-hips, #gallery/moves/climb-up, #gallery/clips/yard:victory
+ * #gallery/moves/finish-works, #gallery/moves/ride-wyrm, #gallery/moves/down-broodmother, #gallery/poses/frozen
  * (a clip by its set and name, spaces as dashes; add ?view=topdown, ?character=codex for Codex's skills).
  * In code: game.go('gallery', { reel: 'bestiary', item: 'husk' }). A wrong name warns with the list of right ones.
  * Its words are lines (92-gallery.lines.json: gallery.*, and the dummy's monster.dummy.name; DESIGN.md, Words): a pose's
@@ -142,6 +143,7 @@ function galItems() {
   if (GAL.reel === 2) return galBosses();
   if (GAL.reel === 4) return GAL_MOVES.map((p, i) => i).filter(i => GAL_can(GAL_MOVES[i][4]));
   if (GAL.reel === 5) return Object.keys(E.SHAPES).filter(id => !id.includes(':') && !id.startsWith('pg'));   // (the core library: a set's entries are 'SET:id', and the playground's own things pg...: they are met there, and the play file's home has no playground)
+  if (GAL_EXTRA.length) GAL_POSES.push(...GAL_EXTRA.splice(0));   // after the hero's manners too (96-hero-manners.js)
   return GAL_POSES.map((p, i) => i).filter(i => !(MOV.off && GAL_POSES[i][4]));   // (?moves=off: the reel as it was before Part G)
 }
 /** point the gallery at a reel by name and an entry by id (a pose by its name, spaces as dashes); unknown names warn and are ignored */
@@ -184,7 +186,7 @@ function galStage(long = false) {
   const w = long ? 52 : 26, hh = long ? 52 : 20, cells = new Array(w * hh).fill(0);
   for (let y = 0; y < hh; y++) for (let x = 0; x < w; x++) if (!x || !y || x === w - 1 || y === hh - 1) cells[y * w + x] = 1;
   const L0 = { kind: 'gallery', rec: { depth: 3, seed: 3, pool: [] }, depth: 3, name: 'The Gallery' /* not words: the gallery draws no HUD, so its name never shows */, theme: REG.themes.crypt, hue: 0, w, h: hh, cells, tags: new Array(w * hh).fill(null), rooms: [{ x: 1, y: 1, w: w - 2, h: hh - 2, cx: w / 2, cy: hh / 2 }], things: [], props: [], torches: [], runes: [{ x: w * 8, y: hh * 8, r: 44 }], mechs: [], seen: new Uint8Array(w * hh).fill(1), t: 0 };
-  L0.pal = CRYPT; L0.map = new E.TileMap({ w, h: hh, tile: T16, cells, types: REG.themes.crypt.walls, chunks: true, floorTex: (x, y, tag) => cryptFloor(L0, x, y, tag, CRYPT) }); deepCutaway(L0.map); L0.flow = new E.FlowField(L0.map);
+  L0.pal = CRYPT; L0.map = new E.TileMap({ w, h: hh, tile: T16, cells, types: REG.themes.crypt.walls, chunks: true, floorTex: (x, y, tag) => REG.themes.crypt.floor(L0, x, y, tag) }); deepCutaway(L0.map); L0.flow = new E.FlowField(L0.map);
   for (const [x, y] of [[5, 5], [w - 5, 5], [5, hh - 5], [w - 5, hh - 5]]) L0.torches.push({ x: x * T16, y: y * T16, t: Math.random() * 9, kind: 'brazier', color: '#ff9a4a', r: 4.5, solid: true });
   L0.randomFloor = (R, o) => randomFloor(L0, R, o); L0.start = { x: w * 8 - 30, y: hh * 8 };
   return L0;
@@ -235,7 +237,7 @@ function galReset() {
       galMove(h);
     }
   } else if (GAL.reel === 5) { h.x = cx - 26; h.y = cy; h.facing = h.aim = 0; }   // objects: the hero beside it, for its size
-  else { h.x = cx; h.y = cy; }   // poses and the clips: centre stage
+  else { h.x = cx; h.y = cy; if (GAL.reel === 3) GAL_reaction(h); }   // poses and the clips: centre stage
   if (GAL.reels[GAL.reel] === 'clips') {   // the clip on his body, from its start
     const [set, name] = GAL_clipOf(GAL.cur), lib = GAL_lib(set); h.facing = h.aim = Math.PI / 2;
     if (lib && h.rig instanceof E.Humanoid) { Mocap.drive(h.rig, lib); h.rig.clips.play(name, { fade: .1 }); }
@@ -282,7 +284,7 @@ const galleryScene = {
   enter(data) {
     ED.mode = 'gallery'; UI.closeAll(); BUS.clear('level');
     GAL.counts = [ED.stats.kills, RUN.kills, EXE.done, HLD.had];
-    GAL.real = ED.hero; GAL.sheath = null; GAL.hero = ED.hero = loadHeroOrNew();   // a copy from the save: the show ranks skills up, and none of that may be saved
+    GAL.real = ED.hero; GAL.last = GAL.sheath = null; GAL.hero = ED.hero = loadHeroOrNew();   // a copy from the save: the show ranks skills up, and none of that may be saved
     const L0 = galStage(); enterWorld(L0); ED.depth = 3; L.ambient = .16;
     GAL.i = 0; if (data && data.reel) galOpen(data.reel, data.item);   // a deep link: one reel and entry
     galReset(); game.cam.snap = true;
@@ -302,6 +304,7 @@ const galleryScene = {
       else if (k === 'ArrowUp' || k === 'ArrowDown') { GAL.reel = (GAL.reel + (k === 'ArrowDown' ? 1 : GAL.reels.length - 1)) % GAL.reels.length; GAL.i = 0; galReset(); sfx('confirm'); }
       else if (k === 'Enter') galReset(); }
     const h = ED.hero;   // the Clips reel can change the hero under a press
+    if (GAL.play && (GAL.play.camera !== game.baseView.id || GAL.play.turn !== game.yaw)) GAL_turn();
     GAL.t += dt; h.speedK = 0; if (h.drawExtra === GAL_held) h.drawExtra = undefined;   // the arrow keys browse here, so the hero stays put
     h.inv = 99; h.hp = h.maxHp; h.ember = h.maxEmber;
     const I = h.bot && h.bot.input; if (I && GAL.reel !== 0) { I.clear(); I._d = {}; I.worldMove = [0, 0]; I.aimAt = GAL.mon ? [GAL.mon.x, GAL.mon.y] : [h.x + 30, h.y]; }
@@ -323,7 +326,8 @@ const galleryScene = {
     if (GAL.reel === 3) {   // poses: the rig alone
       const p = GAL_POSES[GAL.cur] || GAL_POSES[0], ps = typeof p[1] === 'function' ? p[1](GAL.t) : p[1], st = Object.assign({ x: h.x, y: h.y, z: 0, vx: 0, vy: 0, facing: Math.PI / 2 + Math.sin(GAL.t * .5) * .8 }, ps);
       if (ps.down && typeof p[1] !== 'function') st.down = GAL.t % 4 < 2.2 ? 1 : 0;   // (a row of its own time keeps its own)
-      if (ps.pose === 'die' && GAL.t > 3.5) galReset();
+      if (GAL.play) GAL_shows(h, st, dt);
+      else if (ps.pose === 'die' && GAL.t > 3.5) galReset();
       MOV_sheathe(h, GAL, st.swing !== undefined || !!st.hang); heroPosed(h.rig, dt, st, characterOf(h).ownLayers); h.rigState = st; h.z = st.z || 0; h.facing = st.facing; if (MOV_capeFree(GAL, st, dt, h.rig)) settleCape(h.rig, dt, .3);   // (not under a move's pose: 24-moves.js; the state it was told: a keg in his hands is drawn from it)
       { const M = MOV_heldRow(st); if (M && M.held && M.held !== MOV_paintKeg && !h.drawExtra) h.drawExtra = GAL_held; }   // (what a move's row has in his hands; the keg stands in the world: 24-moves.js MOV_heroDraw)
       for (const b of ED.L.torches) b.t += dt;
@@ -354,15 +358,22 @@ const galleryScene = {
   draw(r) {
     const L0 = ED.L;
     L0.map.drawFloor(r); L0.map.queueWalls(r); drawTorches(L0, r); drawProps(L0, r);
-    if (GAL.reel === 4) galSetDraw(r);
+    if (GAL.reel === 4 && !GAL.play) galSetDraw(r);
+    for (const id of L0.mechs) { const q = REG.mechanics[id]; if (q && q.draw) q.draw(L0, r); }
     if (GAL.reel === 3 && ED.hero.rigState && ED.hero.rigState.swim) galPool(r);
     if (GAL.reel === 5 && E.SHAPES[GAL.cur]) r.shape(GAL.cur, L0.w * 8 + 6, L0.h * 8, 0, { facing: Math.PI / 2 + GAL.t * .6 });   // (turning, so every side shows)
     for (const m of ED.corpses) drawFoe(m, r);
     for (const m of ED.foes) drawFoe(m, r);
     for (const a of ED.allies) if (a.draw) a.draw(r);
     drawHero(ED.hero, r); drawFx(r); drawThings(L0, r); if (GAL.reel === 3) galGrip(r);
-    BUS.emit('draw', { r, L: L0 });   // what skills leave behind (blades, rifts, totems) and the powers' own light
-    if (GAL.play && GAL.cam) L.add(GAL.cam[0], GAL.cam[1], 22, 110, .58, { color: '#ffeac0' });
+    // Let the world draw all of its light and movement. A key over a hold here would ask for a press that cannot work.
+    const world = GAL.play && GAL.reel === 4 ? Object.create(r, { overlay: { value: () => {} } }) : r;
+    BUS.emit('draw', { r: world, L: L0 });
+    if (GAL.play && GAL.cam) {
+      L.add(GAL.cam[0], GAL.cam[1], 22, 110, .58, { color: '#ffeac0' });
+      const h = GAL.hero;
+      if (h.z > 4) L.add(h.x, h.y, MOV_drawZ(h, r.view) + 16 * MOV_tall(r.view), 70, Math.min(.82, (h.z - 4) / 34), { color: '#fff1d6' });
+    }
     L.add(L0.w * 8, L0.h * 8, 3, 70, .5, { color: '#4fe0cc' });
     r.overlay(g => { const f = HUD_in(g, r); try {   // inside a phone's safe frame, the top band under its touch buttons
       const tg = UI_up(2), W = f.W, H = f.H, cx = W / 2, items = galItems(), T = HUD_under() + tg, rh = UI_bh(TOUCH.el ? Math.max(10, UI_finger()) : 10, UI_tf());   // (a reel's target: a finger tall with the touch buttons up; tg: the title's growth where the letters are taller, the reels under it)
