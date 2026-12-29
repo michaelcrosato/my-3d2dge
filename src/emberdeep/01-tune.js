@@ -149,6 +149,7 @@ knob('loot', 'Item power', 2, 'ilvlGrowth', 'Item power growth', 1.08, 1, 1.3, .
 knob('loot', 'Economy', 2, 'prices', 'Shop prices', 1, .05, 20, .05, 'x', 'What the vendor, smith and mystic charge.', '41-loot.js, 42-inventory.js');
 knob('loot', 'Economy', 2, 'armStake', 'Arm-wrestling stake', 6, 0, 100, 1, '', 'Gold you put up against Varr in the tavern. Win it twice over or lose it. Below the stake you may practise for free.', '57c-arm.js (ARM_gold)');
 knob('loot', 'Economy', 2, 'armOpen', 'Time to push', .38, .15, .6, .01, 's', 'How long Varr gives you to push as he draws breath, or when he signals in a friendly bout.', '57c-arm.js (ARM_breath)');
+knob('loot', 'Economy', 2, 'forgeMark', 'Hammer mark', .5, 0, 3, .1, '%', 'Increased damage while you wear a piece you helped temper, per blow on white iron. The best set of three blows stays on the piece.', '57d-forge.js');
 knob('loot', 'Economy', 2, 'goldGrowth', 'Gold growth per depth', 1.08, 1, 1.4, .005, 'x', 'Gold per pile multiplies by this every depth.', '00-core.js (SCALE.gold)');
 
 knob('loot', 'Treasure', 1, 'chestLoot', 'Treasure amount', 1, 0, 10, .05, 'x', 'How much a depth\'s chests, barrels and pots hold: their items and their gold.', '54-treasure.js (TRS_pay, TRS_breaks)');

@@ -640,12 +640,12 @@ function anvilThing() {
     onHit(hit) { P.sparks(this.x, this.y, 14, 10, hit.ang, { color: '#ffd070', hot: '#ffffff' }); P.impact(this.x, this.y, 14, 6, '#ffe070'); sfx('clang', { vol: .7, pitch: .9 + Math.random() * .2 }); shake(1.5); game.freeze(.03); },
     draw(r) {
       if (!r.visible(this.x, this.y, 0, 50, 60, 40)) return;
-      const x = this.x, y = this.y, a = -Math.PI / 4;
+      const x = this.x, y = this.y, a = -Math.PI / 4, up = ED.L && ED.L.TRN ? MOV_tall(r.view) : 1;   // (like the smith's hands above it, when he can offer the hammer)
       r.queue(x, y, 0, g => {
-        cyl(r, g, x, y, 0, 6, 6.5, '#6a4a30', { n: 10, top: '#8a6a48', bands: [1.5] });                                       // the stump
-        obox(r, g, x, y, 6, 8.5, 5.5, 3.5, a, '#4a4a58', '#3a3a48'); obox(r, g, x, y, 8.5, 11, 2.6, 2, a, '#4a4a58', '#3a3a48');   // foot and waist
-        obox(r, g, x, y, 11, 14, 6, 2.8, a, '#5e5e6e', '#3a3a48');                                                            // the face
-        const c = Math.cos(a), s = Math.sin(a), P = (u, v, z) => [x + u * c - v * s, y + u * s + v * c, z];
+        cyl(r, g, x, y, 0, 6 * up, 6.5, '#6a4a30', { n: 10, top: '#8a6a48', bands: [1.5] });                                       // the stump
+        obox(r, g, x, y, 6 * up, 8.5 * up, 5.5, 3.5, a, '#4a4a58', '#3a3a48'); obox(r, g, x, y, 8.5 * up, 11 * up, 2.6, 2, a, '#4a4a58', '#3a3a48');   // foot and waist
+        obox(r, g, x, y, 11 * up, 14 * up, 6, 2.8, a, '#5e5e6e', '#3a3a48');                                                            // the face
+        const c = Math.cos(a), s = Math.sin(a), P = (u, v, z) => [x + u * c - v * s, y + u * s + v * c, z * up];
         quad(r, g, [P(6, -2.2, 14), P(12, 0, 13.4), P(6, 2.2, 14)], '#56566a'); quad(r, g, [P(6, 2.2, 14), P(12, 0, 13.4), P(6, 2.2, 11.5)], '#3e3e4e');   // the horn
         line3(r, g, P(-6, -2.8, 14), P(6, -2.8, 14), '#9a9aac');
         if (TWN.heat > .25) { const q = W3(r, P(0, 0, 14.2)); px.blend(g, .25 + TWN.heat * .2, 'add', () => px.ell(g, q[0], q[1], 3.2 * r.view.scale, 1.1 * r.view.scale, '#ff6a1a')); }

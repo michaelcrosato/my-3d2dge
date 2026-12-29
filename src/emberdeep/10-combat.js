@@ -146,6 +146,7 @@ function dealDamage(tgt, hit) {
   return amt;
 }
 function killUnit(u, hit) {
+  if (u.TRN_post) { u.hp = u.maxHp; return; }   // (Harrow's straw man, even after a burn stronger than the post's whole life)
   if (!u.alive || ED.net === 'client') return;   // (the host's to say: 98-net.js)
   if (u.boss && BRD_stays(u, hit)) return;   // (a boss's last blow is a hero's own to give: 35a-boss-rides.js)
   const st = u.st; u.alive = false; u.hp = 0; u.deadT = 0; u.st = {};

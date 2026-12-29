@@ -1143,7 +1143,7 @@ class CodexRig {
 			const wrist = V.add(p, V.mul(along, -1.9));
 			line(V.add(wrist, V.mul(flat, -1.2)), V.add(wrist, V.mul(flat, 1.2)), edging, 2, 0.1);
 		}
-		if (this.o.weapon) {
+		if (this.o.weapon && !(h.act && h.act.TRN)) {
 			// The quill: a brass shaft lit along its length, a split feather behind the hand, a dark nib.
 			const a = this.J.handR,
 				dir = this.J.bladeDir,

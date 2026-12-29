@@ -1,0 +1,32 @@
+{
+  "lines": {
+    "forge.offer": "Hold to take the hammer",
+    "forge.quick": "Hold to temper weapon · {gold} gold · {scrap} scrap",
+    "forge.hammer": "Hammer",
+    "forge.white": "Strike at white heat",
+    "forge.hit": "Strike",
+    "forge.mark": "Hand-forged · {amount} damage",
+    "forge.cold": "Harrow finishes the temper",
+    "forge.apprentice": "Hold by the anvil to temper your weapon",
+    "forge.invite": "Your turn, if you like. Hold by the anvil.",
+    "forge.use": "Tap for Harrow",
+    "forge.total": "{amount} total"
+  },
+  "notes": {
+    "forge.offer": "Use prompt by the anvil after the player paid to improve an item. Holding lets them finish three strokes themselves.",
+    "forge.quick": "Use prompt after two completed pieces. Hold to improve the equipped weapon without the shop. Both numbers show the price.",
+    "forge.hammer": "Short label for the touch use button by the anvil.",
+    "forge.white": "Press the use or attack button while the iron glows white.",
+    "forge.hit": "Short label for the touch use button at the anvil.",
+    "forge.mark": "Item line and notice for a successful temper. The amount includes the plus sign and percent.",
+    "forge.cold": "The smith finishes the piece at the regular level when none of the player's three blows hit white iron.",
+    "forge.apprentice": "After the second piece they can skip the shop when improving the weapon in their hand.",
+    "forge.invite": "Harrow offers the hammer to the player as the shop closes.",
+    "forge.use": "Tapping the same button as the hold opens the smith's shop.",
+    "forge.total": "Amount of damage dealt to the straw man since the player started a string of hits."
+  },
+  "max": {
+    "forge.hammer": 10,
+    "forge.hit": 10
+  }
+}

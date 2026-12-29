@@ -38,7 +38,7 @@ function ANI_catch(h, c, u) {
 }
 /** he has her on his arm, and goes where he likes with her */
 function ANI_carry(h, c) {
-  c.by = h; c.heldT = 0; c.flap = 1; c.caught = (c.caught || 0) + 1; ANI_snd('squawk', c, { pitch: .85, vol: .7 }); ANI_feathers(c, 5); const u = c.use, pip = () => (ED.L.npcs || []).find(n => n.id === 'pip'), near = () => { const n = pip(); return n && Math.hypot(n.x - h.x, n.y - h.y) < 30 ? n : null; }; let given = false;
+  c.by = h; c.heldT = 0; c.flap = 1; c.caught = (c.caught || 0) + 1; ANI_snd('squawk', c, { pitch: .85, vol: .7 }); ANI_feathers(c, 5); const u = c.use, pip = () => (ED.L.npcs || []).find(n => n.id === 'pip'), near = () => { const n = pip(); return n && !n.TRN_fetch && Math.hypot(n.x - h.x, n.y - h.y) < 30 ? n : null; }; let given = false;
   return startAction(h, { name: 'ANI_hen' /* not words */, atUse: u, cancel: true, moveK: .82, rig: { carryCradle: -1, expr: 'smile' }, k: 0,
     use: () => (near() ? ['{key:interact} ' + TX('animals.use.give'), TX('animals.verb.give'), () => { given = true; ANI_gives(h, near(), c); }] : ['{key:interact} ' + TX('animals.use.down'), TX('animals.verb.down'), () => { given = true; ANI_loose(c, null); }]),
     update(dt) { this.t += dt; if (given || c.by !== h) return false; this.rig = { carryCradle: -1, expr: this.t < 1.4 ? 'smile' : null }; return ED.L.duchess === c; },
