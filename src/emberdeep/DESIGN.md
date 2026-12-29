@@ -848,7 +848,7 @@ A part plays and tells these, and makes none of its own while one here says it. 
   | `landed` | `m` or `h` | `k` | on his feet again out of the air: a leap, a line, a back |
   | `felled` | `m` or `h` | `by?`, `lie?` (face left right) | a blow lays him flat, alive (`lie` left out: on his back) |
   | `risen` | `m` or `h` | `how?` (roll swing hand earth) | he stands again; earth: the dead come up out of the floor |
-  | `parried` | `m` or `h` | `by`, `what` (blow bolt) | he met `by`'s blow in time |
+  | `parried` | `m` or `h` | `by`, `what` (blow bolt), `el?`, `ang?` | `by` met a blow in time. Its element and the way back to the striker travel with it. A bolt can outlive its maker |
   | `guardBroken` | `m` or `h` | `by?` | his guard is down, his arms wide |
   | `opened` | | `what` (chest coffer coffin door gate cell wall), `how` (hand split blast key lever windlass plate deed self), `by?`, `thing?` | it stands open; deed: by what the depth is about |
   | `broke` | | `what` (barrel crate pot bottle table door shield pillar bridge wall cart rope net web egg vein crystal), `of` (wood clay glass stone iron bone ice rope silk), `by?`, `thing?` | once, as it gives |
@@ -865,7 +865,10 @@ A part plays and tells these, and makes none of its own while one here says it. 
   | `read` | `h` | `what` (tome page sign map), `id?`, `thing?` | to its end; `id`: the art it taught |
   | `driven` | `h` | `what` (rune nest pylon), `n`, `thing?` | his blade is in it to the hilt and it goes off; `n`: how many it had in it |
   | `found` | `h` | `what` (chest mimic passage room cache captive tome), `thing?` | he notices what was hidden, once for each |
-- **What is told already is not told twice.** A foe finished or taken from behind is `execute` (a finisher adds its id there, as `how`; a last stab from its shoulders says 'ride'), a death `kill`, a boss's `bossDown`; a blow on a thing is `thingHit`, and `broke` is said once, when it gives.
+  | `finished` | `m` | `by`, `kind` (finish silent), `how` | the finishing blow lands, once for each victim. `how` is the finisher's id, `ride` on a Brute or `stamp` at a lip |
+  | `vaulted` | `h` | `how` (vault kick), `ang` | clear of a low wall or kicking off a high one. `ang` points the way out |
+- **One source for each deed.** `execute` keeps its listeners. It tells `finished` at the blow on every named finish, even where the body then flies on. The old takedown with the moves off tells `execute` alone.
+  A death is `kill`, a boss's `bossDown`. A blow on a thing is `thingHit`, and `broke` is said once, when it gives.
   A Warden's own bell is `alarm`, an item taken `pickup`, a roll through a blow `perfectDodge`; a hero down in a party and raised is `heroFall` and `heroRaise`.
 - **A listener** that is about a hero reads `e.h` (or `eventHeroes(ev, e)`: a power), as for any event about one (Several heroes).
 - **In a shared world** an event is told where its rule runs: by the host, and by every copy for what a hero does himself. What a client knows from a record alone (a gate that has come down) it tells as it shows it, in the `put` of its `NET_THING`; its listeners there only show and shake.

@@ -88,7 +88,7 @@ const THR_LAID = { hurl: .723, boot: .747 };
 function THR_fling(by, m, o) {
   const far = o.far || THR_reach(m), to = o.to || [m.x + Math.cos(o.ang) * far, m.y + Math.sin(o.ang) * far], hits = {}; for (const k in THR_HITS) hits[k] = Object.assign({}, THR_HITS[k], o.spare ? { life: 0, own: 0 } : null, o.hits && o.hits[k]);
   if (by.team === 'hero' && o.ang === undefined && Math.hypot(m.x - by.x, m.y - by.y) < 16) { const a0 = Math.atan2(to[1] - by.y, to[0] - by.x), s = (m.y - by.y) * Math.cos(a0) - (m.x - by.x) * Math.sin(a0); m.x += Math.sin(a0) * s * .6; m.y -= Math.cos(a0) * s * .6; }   // (it lay across him: out over his head, not along the wall beside him)
-  m.lies = m.build !== 'rig' ? null : m.rig.o.skeleton ? { dieBy: 'blown' /* not words */, bones: true } : { paired: o.pair || 'hurl' }; const f0 = m.facing, a = flingFoe(m, { by, to, up: o.up || THR.up, act: 'hurled', noHit: !!heroOf(by), spin: 0, hits, pair: o.pair || 'hurl', from: o.from || .3 }); if (!a) return null;
+  m.lies = m.build !== 'rig' ? null : m.rig.o.skeleton ? { dieBy: 'blown' /* not words */, bones: true } : { paired: o.pair || 'hurl' }; const f0 = m.facing, a = flingFoe(m, { by, to, up: o.up || THR.up, how: o.how, act: 'hurled', noHit: !!heroOf(by), spin: 0, hits, pair: o.pair || 'hurl', from: o.from || .3 }); if (!a) return null;
   a.ice = !!m.st.freeze; a.f0 = f0; a.f1 = Math.atan2(to[1] - m.y, to[0] - m.x) + Math.PI; sfxAt('hnd_whoosh', m, { vol: .9 }); return a;
 }
 /** the ground's own flight, which this one is but for its picture: what it meets, what stops it, how it comes down (30-foe-acts.js) */

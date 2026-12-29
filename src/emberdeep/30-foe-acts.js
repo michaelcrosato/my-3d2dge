@@ -234,7 +234,7 @@ function flingFoe(m, o = {}) {
   const up = o.up === undefined ? 60 : o.up, g = 520 * TUNE.gravity, z = Math.max(m.z || 0, .5), T = (up + Math.sqrt(up * up + 2 * g * z)) / g;
   const ang = o.to ? Math.atan2(o.to[1] - m.y, o.to[0] - m.x) : o.ang || 0, speed = o.to ? Math.hypot(o.to[0] - m.x, o.to[1] - m.y) / T : o.speed === undefined ? 240 : o.speed;
   const a = foeAct(m, Object.assign({}, o, { name: o.act || 'thrown', by: undefined, act: undefined, to: undefined, up: undefined, dur: T, thrower: by, hits: Object.assign({}, FOE_FLING, o.hits), met: new Set([m, by]), left: 0 })); if (!a) return null;
-  m.vx = Math.cos(ang) * speed; m.vy = Math.sin(ang) * speed; m.vz = up; m.z = z; m.air = true; m.kbT = T; m.flungBy = by; foeTold('hurled', { m, by, ang, speed }); return a;
+  m.vx = Math.cos(ang) * speed; m.vy = Math.sin(ang) * speed; m.vz = up; m.z = z; m.air = true; m.kbT = T; m.flungBy = by; foeTold('hurled', { m, by, ang, speed, how: o.how }); return a;
 }
 /** k of a thrower's own hits: his weapon's, or a foe's blow */
 const flungHit = (by, k) => { const h = heroOf(by); return h ? heroHit(h, k, { el: 'phys', tags: ['aoe'] }).amount : ((by && by.dmg) || 20) * k; };
