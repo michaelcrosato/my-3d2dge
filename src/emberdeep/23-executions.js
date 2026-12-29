@@ -75,7 +75,8 @@ function exeTarget(h) {
   if (!h || !h.alive || h.dead || h.dodgeT > 0 || (h.act && !h.act.free && !EXE_cuts(h)) || h.potionT > 0) return null;
   const L0 = ED.L, old = h.bot && !h.bot.manual && !h.bot.show, reach = m => { const d = Math.hypot(m.x - h.x, m.y - h.y), k = d <= (m.boss ? BRD_K.reach : EXE.range.finish) + m.r ? exeKind(h, m) : null; return !!k && !(old && (m.boss || m.build !== 'rig' || RST_still(m) || (k === 'finish' && !!m.st.freeze))) && d <= (m.boss ? BRD_K.reach : EXE.range[k]) + m.r; };   // (old: the autopilot, but in a show: the persons that reel, as ever)
   const near = E.targets(h, ED.foes, { range: ED.boss ? BRD_K.reach : EXE.range.finish, sight: L0 && L0.map, filter: reach });
-  return near.length ? { m: near[0].target, kind: exeKind(h, near[0].target) } : null;
+  const q = FRD_target(h, near);   // (over a fallen friend the key moves to the foe he points at, or to his friend)
+  return q ? { m: q.target, kind: exeKind(h, q.target) } : null;
 }
 /** a monster hears a noise of strength k (E.hears): a mind of its own is told, any other wakes with its pack */
 function hearNoise(o, noise, k) {
@@ -364,7 +365,7 @@ function EXE_felled(h, m, kind) {
  *  best second of the fight. A picture alone: it stands where it stood, and does what it did. Never a boss */
 const EXE_veils = new Map(), EXE_VEIL = .24, EXE_veil = m => (EXE_veils.size && EXE_veils.has(m) ? 1 - (1 - EXE_VEIL) * EXE_veils.get(m) : 1);
 function EXE_clears(dt) {
-  const v = game.view, z = v.zoom || 1, two = MOV.off ? [] : ED.heroes.filter(h => h.act && h.act.clear && h.alive).flatMap(h => [h, h.act.holds]).filter(Boolean), before = m => two.some(b => { if (Math.abs(m.x - b.x) > 60 || Math.abs(m.y - b.y) > 60) return false; const p = v.p(m.x - b.x, m.y - b.y, 0), s = m.scale || 1; return p[1] > z && p[1] < 38 * s * z && Math.abs(p[0]) < (9 + (m.r || 5) * s) * z; });
+  const v = game.view, z = v.zoom || 1, two = MOV.off ? [] : ED.heroes.filter(h => h.act && h.act.clear && h.alive).flatMap(h => [h, h.act.holds || h.act.FRD?.f]).filter(Boolean), before = m => two.some(b => { if (Math.abs(m.x - b.x) > 60 || Math.abs(m.y - b.y) > 60) return false; const p = v.p(m.x - b.x, m.y - b.y, 0), s = m.scale || 1; return p[1] > z && p[1] < 38 * s * z && Math.abs(p[0]) < (9 + (m.r || 5) * s) * z; });
   if (two.length) for (const m of ED.foes) if (m.alive && !m.boss && !two.includes(m) && !(m.act && m.act.rank >= 6) && !EXE_veils.has(m) && before(m)) EXE_veils.set(m, 0);
   for (const [m, k] of EXE_veils) { const q = approach(k, m.alive && two.length && !two.includes(m) && before(m) ? 1 : 0, dt * (two.length ? 9 : 5)); if (q > 0 && ED.foes.includes(m)) EXE_veils.set(m, q); else EXE_veils.delete(m); }
 }

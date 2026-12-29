@@ -440,14 +440,21 @@ async function session() {
 /* ---------- 4. the rules, with real keys ---------- */
 async function rules() {
   console.log('rules: a bot party, player 1 on the keyboard');
-  const P = await open('depth-2', { width: 1600, height: 900 });
-  const s = await P.run(() => { T.seats(2); T.X.descend(2); __step(240); T.calm(); const [x, y] = T.open(); T.put(0, x, y); T.put(1, x + 12, y); T.Y.kill(1); __step(90); return { prompt: T.X.UI.prompt, verb: T.X.UI.promptVerb, dead: T.ED.heroes[1].dead, scale: T.X.game.timeScale }; });
-  check('a friend down beside him: the prompt, and the touch button\'s word', /Raise P2/.test(s.prompt || '') && s.verb === 'Raise' && s.dead && s.scale === 1, JSON.stringify(s)); await P.shot('rules-fallen');
-  await P.page.keyboard.down('KeyE'); const half = await P.run(() => { __step(50); return T.ED.hero.act && T.ED.hero.act.name; }); await P.shot('rules-raising'); await P.page.keyboard.up('KeyE');
-  const off = await P.run(() => { __step(60); return [T.ED.hero.act, T.ED.heroes[1].dead]; });
-  check('E held half the time and let go raises nobody', half === 'PTY_raise' && !off[0] && off[1] === true, JSON.stringify([half, off]));
-  await P.page.keyboard.down('KeyE'); const up = await P.run(() => { const t0 = T.X.game.time; __step(150, () => T.ED.heroes[1].dead ? undefined : false); const f = T.ED.heroes[1]; return [f.alive, T.X.game.time - t0, f.hp / f.maxHp]; }); await P.page.keyboard.up('KeyE');
-  check('E held 1.5 s raises him with half his life', up[0] && up[1] > 1.45 && up[1] < 1.7 && Math.abs(up[2] - .5) < .05, JSON.stringify(up)); await P.run(() => { __step(20); }); await P.shot('rules-raised');
+  const raise = async hands => {
+    const P = await open('depth-2', { width: 1600, height: 900, query: hands ? '' : '&moves=off' }), name = hands ? 'rules' : 'rules-off';
+    const s = await P.run(() => { T.seats(2); T.X.descend(2); __step(240); T.calm(); const [x, y] = T.open(); T.put(0, x, y); T.put(1, x + 12, y); T.Y.kill(1); __step(90); return { prompt: T.X.UI.prompt, verb: T.X.UI.promptVerb, dead: T.ED.heroes[1].dead, scale: T.X.game.timeScale }; });
+    check('a friend down beside him: the prompt, and the touch button\'s word', /Raise P2/.test(s.prompt || '') && s.verb === 'Raise' && s.dead && s.scale === 1, JSON.stringify(s)); await P.shot(name + '-fallen');
+    await P.page.keyboard.down('KeyE'); const pull = await P.run(() => { __step(50); return T.ED.hero.act && T.ED.hero.act.name; }); await P.shot(name + '-raising'); await P.page.keyboard.up('KeyE');
+    const off = await P.run(() => { __step(60); return [T.ED.hero.act, T.ED.heroes[1].dead]; });
+    check('letting go after 50 frames still leaves the friend down', pull === 'PTY_raise' && !off[0] && off[1] === true, JSON.stringify([pull, off]));
+    await P.page.keyboard.down('KeyE'); const up = await P.run(() => { const t0 = T.X.game.time; __step(150, () => T.ED.heroes[1].dead ? undefined : false); const f = T.ED.heroes[1]; return [f.alive, T.X.game.time - t0, f.hp / f.maxHp]; }); await P.page.keyboard.up('KeyE');
+    // __step draws one more frame at the early stop. The key and the check of life restored are the same on both pages.
+    const seconds = hands ? .9 : 1.5;
+    check(name + ': holding E for ' + seconds + ' s raises him with half his life', up[0] && Math.abs(up[1] - seconds) < .051 && Math.abs(up[2] - .5) < .05, JSON.stringify(up)); await P.run(() => { __step(20); }); await P.shot(name + '-raised');
+    return P;
+  };
+  const before = await raise(false); clean(before, 'the original raise'); await before.close();
+  const P = await raise(true);
   const me = await P.run(() => { __step(120); T.Y.kill(0); __step(120); return [T.ED.hero.dead, T.X.UI.isOpen('death'), T.X.UI.promptShown]; });
   check('player 1 down while a friend stands: no death panel, and a line that says he can be raised', me[0] && !me[1] && me[2], JSON.stringify(me)); await P.shot('rules-player1-down');
   const way = await P.run(() => { T.Y.raise(0); __step(120); T.calm(); const e = T.ED.L.exit; e.open = true; T.put(0, e.x, e.y); T.put(1, e.x + 50, e.y + 20); __step(60); const p = T.X.UI.prompt, d = T.ED.depth; return [p, d]; }); await P.shot('rules-waystone-waits');

@@ -1,7 +1,7 @@
 /* =============================================================================
  * THE PARTY: two to four heroes playing one world on one screen (DESIGN.md, Several heroes; git show c90d6af:docs/HANDOFF-52IN1.md, Part H)
  * 19-heroes.js has the list and the helpers; here are the rules only a party has, each doing nothing with one hero:
- *   falls     a fallen hero lies where he fell; a friend beside him holds interact (TUNE.coopRaise) and he gets up with
+ *   falls     a fallen hero crawls to his friend (86a-friends.js); hold interact beside him for a hand up with
  *             TUNE.coopRaiseLife of his life. The next depth, the town and the portal raise everyone (90-scenes.js); the
  *             last one's fall is the wipe (PTY_down)
  *   the way   the waystone down waits for every hero who stands, and says whom it waits for
@@ -20,31 +20,42 @@ const PTY_REACH = 18, PTY_MARGIN = 40, PTY_STRAY = 2.5;
 BUS.on('heroFall', ({ h }) => { if (!PTY.vs) notify(CAPS(TX('party.fallen', { name: seatName(h) })), seatColor(h), 3); }, 'global');
 /** the nearest fallen hero of the party within d of h, else null (in versus none: a rival is nobody's to raise) */
 function PTY_fallen(h, d = PTY_REACH) {
-  let best = null; if (PTY.vs) return best; for (const f of PTY.all || ED.heroes) { if (f === h || !f.dead) continue; const q = Math.hypot(f.x - h.x, f.y - h.y); if (q < d) { d = q; best = f; } }
+  let best = null, nearest = Infinity; if (PTY.vs || !FRD_empty(h)) return best;
+  const u = h.HND_key, hands = FRD_on();
+  if (hands && u?.raise && useDown(h) && useCan(u, h) && !useGone(u) && useHeld(u, h)) return u.of;   // (still his press after a hit)
+  for (const f of FRD_all()) {
+    if (f === h || !f.dead) continue; const q = Math.hypot(f.x - h.x, f.y - h.y), by = f.PTY_u?.who;
+    if (q >= nearest || q >= (hands && d === PTY_REACH ? FRD_reach(h, f) : d)) continue;
+    if (hands && ((by && by !== h && useAt(by) === f.PTY_u) || (d <= PTY_REACH && (f.z > 2 || f.lies?.FRD_wait > game.time || !FRD_visible(h, f))))) continue;
+    nearest = q; best = f;
+  }
   return best;
 }
-/** fallen f as a use (17-hands.js; offered before anything else but a foe to be had: useOffer): a friend beside him kneels and holds interact, and f is up when the time
- *  is out. Letting go, any blow, a roll, f raised by another or gone, ends it, and it starts over; two may kneel by him at once */
+/** A friend's hand takes him up. With the moves off friends may kneel by him together as before. Letting go, a blow or a roll,
+ *  f up already or gone, ends either. Allow room to step back once he has hold. */
 function PTY_use(f) {
-  const down = () => f.dead && (PTY.all || ED.heroes).includes(f);
-  return f.PTY_u || (f.PTY_u = HND_use({ of: f, raise: true, many: true, text: () => TX('party.raise', { name: seatName(f) }), verb: () => TX('party.verb.raise'), can: down,
-    near: (h, more) => { const d = Math.hypot(f.x - h.x, f.y - h.y); return d < PTY_REACH + more ? d : null; },
-    hold: () => ({ secs: TUNE.coopRaise, ring: 0, act: { name: 'PTY_raise' /* not words */, cancel: true }, done: h => PTY_raise(f, h),
+  const down = h => !PTY.vs && FRD_empty(h) && !(f.lies?.FRD_wait > game.time) && f.dead && FRD_all().includes(f) && (!FRD_on() || FRD_visible(h, f));
+  return f.PTY_u || (f.PTY_u = HND_use({ of: f, raise: true, many: !FRD_on(), text: () => TX('party.raise', { name: seatName(f) }), verb: () => TX('party.verb.raise'), can: down,
+    near: (h, more) => { const d = Math.hypot(f.x - h.x, f.y - h.y), held = h.act?.FRD?.f === f || (h.HND_key === f.PTY_u && useDown(h)); return d < (FRD_on() ? held ? 32 : FRD_reach(h, f) : PTY_REACH) + more ? d : null; },
+    hold: () => FRD_on() ? FRD_hold(f) : ({ secs: TUNE.coopRaise, ring: 0, act: { name: 'PTY_raise' /* not words */, cancel: true }, done: h => PTY_raise(f, h),
       tick(h, u, k, dt) { if (Math.random() < dt * 14) P.glints(f.x, f.y, 4 + Math.random() * 8, 1, seatColor(f), 10); } }) }));
 }
 /** f gets up, by's doing: TUNE.coopRaiseLife of his life, the potions he had, untouchable for two seconds; on open floor
  *  (where he fell in a pit or deep water: beside whoever raised him) */
-function PTY_raise(f, by) {
+function PTY_raise(f, by, pulled = false) {
   if (!f || !f.dead) return false;
   const potions = f.potions, lie = !MOV.off && f.lies ? heroLay(f) : undefined; reviveHero(f); f.potions = potions;   // (lie: he gets up from however he lay, 24d-hero-falls.js)
   f.hp = Math.max(1, f.maxHp * TUNE.coopRaiseLife);
   if (by && !PTY_open(ED.L, f.x, f.y)) PTY_stand(f, by, heroSeat(f));
   f.z = f.vx = f.vy = f.vz = 0; f.inv = 2; f.blinkUntil = game.time + 2;
-  const up = new E.Action('getUp', { body: f, speed: 1.6, lie });   // (as a knockdown ends: he sits up, comes to a knee and stands)
-  startAction(f, { name: 'PTY_up' /* not words */, cancel: true, moveK: 0, rig: { down: 1, lie }, update(dt) { const on = up.update(dt); this.rig = up.rigState(); return on; } });
+  if (pulled) f.HFL_up = null;   // (his friend's hand has done this already)
+  else {
+    const up = new E.Action('getUp', { body: f, speed: 1.6, lie });   // (as a knockdown ends: he sits up, comes to a knee and stands)
+    startAction(f, { name: 'PTY_up' /* not words */, cancel: true, moveK: 0, rig: { down: 1, lie }, update(dt) { const on = up.update(dt); this.rig = up.rigState(); return on; } });
+  }
   P.ring(f.x, f.y, 3, 34, seatColor(f), .45); P.glints(f.x, f.y, 14, 14, '#fff6d0', 16); sfx('powerup', { vol: .6 }); sfx('chime', { vol: .4 });
   notify(CAPS(TX('party.raised', { name: seatName(f) })), seatColor(f), 2.5);
-  BUS.emit('heroRaise', { h: f, by }); return true;
+  BUS.emit('heroRaise', { h: f, by, pulled }); return true;
 }
 /** on the waystone, waiting: each who stands there reads whom it waits for (S: the standing heroes) */
 function PTY_waiting(on, S) {
@@ -150,7 +161,13 @@ BUS.on('draw', ({ r }) => {
   for (const h of H) {
     if (DWN_gone(h)) continue; const c = seatColor(h); if (!r.visible(h.x, h.y, 0, 30, 30, 40)) { if (!UI.hideHud && !r.viewport) r.marker(h.x, h.y, 14, { color: h.dead ? '#ff6a5a' : c, label: seatName(h), font: UI_tv() ? 'normal' : 'tiny' }); continue; }   // (off the screen: an arrow at its edge; a split view's: SPL_friends)
     r.decal(() => { r.groundRing(h.x, h.y, 7.5, c, h.dead ? .5 : .95); r.groundRing(h.x, h.y, 6.7, c, h.dead ? .25 : .5); }, { emissive: .45 });
-    const on = h.act && h.act.atUse; if (on && on.raise) { const f = on.of, u = clamp(h.act.k, 0, 1); r.decal(() => { r.groundArc(f.x, f.y, 11, 14.5, -Math.PI / 2, -Math.PI / 2 + TAU * u, '#fff2c4', .95); r.groundRing(f.x, f.y, 15, seatColor(f), .8); }, { emissive: .7 }); }   // (how far it has come)
+    const on = h.act && h.act.atUse; if (on && on.raise) {
+      const f = on.of, u = clamp(h.act.k, 0, 1), hand = !!h.rigState?.raiseFriend;
+      r.decal(() => {
+        r.groundArc(f.x, f.y, hand ? 12.2 : 11, hand ? 14 : 14.5, -Math.PI / 2, -Math.PI / 2 + TAU * u, hand ? '#efb774' : '#fff2c4', hand ? .72 : .95);
+        r.groundRing(f.x, f.y, 15, seatColor(f), hand ? .55 : .8);
+      }, { emissive: hand ? .4 : .7 });   // (leave the eye on the grip as it comes up through the ring)
+    }
   }
   for (const d of ED.drops) if (d.rest && d.owner && H.includes(d.owner) && (d.kind !== 'item' || labelShown(d, viewKeys(r))) && r.visible(d.x, d.y, 0, 12, 12, 12)) r.decal(() => r.groundRing(d.x, d.y, 5, seatColor(d.owner), .85), { emissive: .4 });   // (whose it is)
   if (UI.hideHud) return;
@@ -158,7 +175,8 @@ BUS.on('draw', ({ r }) => {
   r.overlay(g => {
     for (const h of H) {
       if (DWN_gone(h) || !r.visible(h.x, h.y, h.z || 0, 20, 20, 40)) continue;
-      const [x, y] = r.w(h.x, h.y, (h.z || 0) + (h.dead ? 10 : (h.head || 26) + 5)), f = UI_tf({ align: 'center', outline: '#0c0818' }); let top = Math.round(y) - (f.font ? 6 : 8) - UI_up(f);
+      const pulled = h.rigState?.takeHand, down = pulled ? lerp(15, (h.head || 26) + 7, FRD_ease(pulled, .31, .74)) * MOV_tall(r.view) : 10;
+      const [x, y] = r.w(h.x, h.y, (h.z || 0) + (h.dead ? down : (h.head || 26) + 5)), f = UI_tf({ align: 'center', outline: '#0c0818' }); let top = Math.round(y) - (f.font ? 6 : 8) - UI_up(f);
       if (h.dead) { UI_glyph(g, 'skull', Math.round(x) - 4, top - 2 - (game.reduceMotion ? 0 : Math.round(Math.sin(game.real * 3))), seatColor(h));
         const by = H.find(q => q.act && q.act.atUse && q.act.atUse.raise && q.act.atUse.of === h); if (by) { px.rect(g, Math.round(x) - 9, top + 8, 18, 4, '#0c0818'); px.rect(g, Math.round(x) - 8, top + 9, Math.round(16 * clamp(by.act.k, 0, 1)), 2, '#fff2c4'); }   // (and over him, where a body or a pillar hides the ring)
         top -= 4; }

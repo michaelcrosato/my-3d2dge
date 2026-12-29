@@ -305,6 +305,7 @@ function updateHero(h, dt, o = {}) {
     h.deadT += dt;
     if (h.deathZ) game.setZoom(h.deathZ * (1 + .3 * E.ease.outCubic(Math.min(1, h.deadT / 1.3))));   // the camera leans in on the fall (a new world entry resets the zoom)
     if (h.z > 0) { h.vz -= 520 * TUNE.gravity * dt; h.z = Math.max(0, h.z + h.vz * dt); if (!h.z) { h.vz = 0; P.dust(h.x, h.y, 0, 6, { speed: 40 }); sfx('thud', { vol: .5 }); } }
+    if (FRD_crawl(h, dt)) return;   // (with somebody still standing, his own elbows or a friend's hand: 86a-friends.js)
     const w = MOV_drowned(h), D = w ? null : heroLies(h, dt);   // (slain in deep water he lies in it: 24-moves.js; D: as what slew him has him go down, 24d-hero-falls.js)
     h.rig.update(w ? dt * w.k : dt, h.rigState = Object.assign({ x: h.x, y: h.y, z: h.z, facing: h.facing, pose: h.z > 1 ? null : 'die', air: h.z > 1, hurt: h.z > 1, expr: 'wince' }, D, w && w.rig)); return;
   }
@@ -318,8 +319,10 @@ function updateHero(h, dt, o = {}) {
   // dodge: a quick low dash with invulnerability; it carries him over chasms (he is briefly airborne), or what the room makes of it:
   // over a low wall, off a tall one, along the ice, and a hop back with the stick let go (24b-step-and-blade.js, STB_dodge). A press he cannot
   // honour yet (mid-roll, mid-leap, mid-dash) is kept for a moment and rolls the instant he can: nothing is swallowed
-  const canDodge = h.dodges > 0 && h.dodgeT <= 0 && sp > 0 && (!h.act || h.act.cancel !== false);
-  if (inp.buffered('dodge', .12) && !canDodge && h.dodges > 0) { inp.consume('dodge'); h.dodgeQ = .35; h.dodgeQT = game.time; }   // (a roll pressed mid-roll chains)
+  const escort = DLV_carry(h);
+  if (escort) { h.dodgeQ = 0; if (inp.buffered('dodge', .12)) { inp.consume('dodge'); DLV_busy(h, escort); } }
+  const canDodge = !escort && h.dodges > 0 && h.dodgeT <= 0 && sp > 0 && (!h.act || h.act.cancel !== false);
+  if (!escort && inp.buffered('dodge', .12) && !canDodge && h.dodges > 0) { inp.consume('dodge'); h.dodgeQ = .35; h.dodgeQT = game.time; }   // (a roll pressed mid-roll chains)
   if (!(h.act && h.act.cancel === false) || game.time - (h.dodgeQT || 0) > 1.2) h.dodgeQ = (h.dodgeQ || 0) - dt;   // it waits out a leap or a fall
   if ((inp.buffered('dodge', .12) || h.dodgeQ > 0) && canDodge) {
     const told = h.NET_roll; inp.consume('dodge'); h.dodgeQ = 0; h.slotQ = null;   // (a skill still waiting in the queue gives way to the roll. told: what another device's player says it was: 98-net.js)
@@ -402,11 +405,13 @@ function updateHero(h, dt, o = {}) {
   // the dodge is the rig's forward roll (state flip: a somersault about the hips, the cape and hair turned with it)
   if (h.dodgeT > 0 && !profile.ownLayers) rs.flip = 1 - h.dodgeT / dodgeTime;
   for (const M of HERO_LEFT) if (M.state) M.state(h, rs);   // (what he carries in his left hand says so of itself: its row, below)
+  if (escort) DLV_body(h, escort, rs);
   h.rigState = rs;   // (what the body was told this step: a 52in1 ghost race sends it to the other copies, 98-hub.js hubFrame)
   if (sp === 0) { if (!h.st.freeze || !MOV.off) h.rig.update(dt, rs); }   // (in the ice his body is held as it was caught by a word of its own)
   else h.rig.update(dt * (h.st.chill ? .8 : 1), rs);
   if (profile.ownLayers) return;   // a body that animates its own dodge, potion and wounds (Codex) gets none of the layers below
-  if (!(sp === 0 && h.st.freeze)) heroLeftArm(h, dt, rs, rs.pose || h.hurtT > 0 ? 0 : low);   // (the flask, a wound: whose his left arm is, below. A pose or a flinch has the hand; frozen solid, the rig keeps last step's joints and nothing may be added twice)
+  if (escort) h.drinkK = rs.drinkRight || 0;   // (the other hand stays on the traveller's knee or in the child's: 54f)
+  else if (!(sp === 0 && h.st.freeze)) heroLeftArm(h, dt, rs, rs.pose || h.hurtT > 0 ? 0 : low);   // (the flask, a wound: whose his left arm is, below. A pose or a flinch has the hand; frozen solid, the rig keeps last step's joints and nothing may be added twice)
   // footsteps on the gait: one soft step each time a foot comes down
   const ph = Math.floor(h.rig.phase / Math.PI); if (ph !== h.stepPh) { h.stepPh = ph; if (Math.hypot(h.vx, h.vy) > 30 && h.z < 1 && !(act && act.quiet)) sfx('step', { vol: .35 }); }   // (none afloat: quiet, 24-moves.js)
   if (MOV_capeFree(h, rs, dt, h.rig) && !(rs.frozen > 0) && h.dodgeT <= 0 && !(act && act.rig && act.rig.attack && act.rig.attack.phase === 'active')) settleCape(h.rig, dt, h.hurtT > 0 ? 1 : clamp(1 - Math.hypot(h.vx, h.vy) / 60, 0, 1));   // (not while a move's pose bends him; afloat it lies along his back: 24-moves.js)
@@ -485,7 +490,8 @@ def('leftArm', 'wound', { rank: 10, rate: [2.5, 6], want: (h, s, low) => (h.act 
 function drawFlask(h, g, ox, oy, view) {
   if (characterOf(h).ownLayers) return;   // (its own body shows the drink)
   if (!(h.potionT > 0) || !h.drinkK) return;
-  const [x, y, dep] = rigScreen(h.rig, h.rig.J.handL, ox, oy, view), hd = rigScreen(h.rig, h.rig.J.head, ox, oy, view)[2], z = view.zoom || 1, tilt = h.drinkK;
+  const hand = h.rigState?.drinkRight ? h.rig.J.handR : h.rig.J.handL;
+  const [x, y, dep] = rigScreen(h.rig, hand, ox, oy, view), hd = rigScreen(h.rig, h.rig.J.head, ox, oy, view)[2], z = view.zoom || 1, tilt = h.drinkK;
   if (dep < hd - .5 && Math.hypot(x - rigScreen(h.rig, h.rig.J.head, ox, oy, view)[0], 0) < 4 * z) return;   // hidden behind his head when he faces away
   px.rect(g, x - 1 * z, y - (4 + tilt) * z, 2 * z, 2 * z, '#c8b890'); px.disc(g, x, y - 1 * z, 2.4 * z, '#6a1a2a'); px.disc(g, x, y - 1 * z, 1.8 * z, '#e03a4a'); px.dot(g, x - 1, y - 2 * z, '#ffc0c8');
 }
@@ -521,8 +527,8 @@ function drawHero(h, r) {
   const seen = !r.viewport || r.visible(h.x, h.y, h.z || 0), ghost = seen && h.dodgeT > 0 && t - h.lastGhost > .04; if (ghost) h.lastGhost = t;   // (an afterimage is left once: in a split by the first view that shows him)
   const V = W ? W.view : view, dz = MOV_drawZ(h, view), fl = h.flash > 0 ? ['#ffe6d8', .3] : W && W.mix > 0 ? [W.color, W.mix] : heroCharred(h) || (ailIce(h) > 0 ? null : statusTint(h));
   const lay = foeAslant(h, V, heroDowned(h) && !flat); if (h.dead && h.lies && !(h.z > 1) && !flat && h.lies.t > .3) foeLiesShadow(h, r, 1, lay);   // (one who lies, turned a little where his head would point straight up the screen: 30-foe-falls.js)
-  if (!(W && W.alpha === 0) && !HLD_joined(h, r)) WYS_actor(r, h, dz, (g, ox, oy) => { ailThrough(h, () => { if (!CHG_two(h, g, ox, oy, lay)) h.rig.draw(g, ox, oy, lay); }); if (W && W.cut) W.cut(g, ox, oy, dz); drawFlask(h, g, ox, oy, lay); if (h.drawExtra) h.drawExtra(g, ox, oy, lay); if (h.dead && h.lies && h.lies.ice) FAL_iced(g, ox, oy, Math.ceil(26 * (view.scale || 1.5)), h.lies); },
-    { xray: h.act && h.act.clear ? HERO_XLINE : HERO_XRAY, alpha: (h.dead ? 1 : h.fade !== undefined ? h.fade : MOV_alpha(h)) * (W ? W.alpha : 1), bias: (h.act && h.act.over) || h.drawBias || 0, flash: fl && fl[0], flashMix: fl && fl[1], outlineColor: h.flash > 0 ? '#fff4e6' : undefined, ghost: seen ? actGhost(h, ghost) : null });   // (gone into it he is not drawn at all: his outline would show through a wall before him)
+  if (!(W && W.alpha === 0) && !HLD_joined(h, r)) WYS_actor(r, h, dz, (g, ox, oy) => { ailThrough(h, () => { if (!DLV_two(h, g, ox, oy, lay) && !CHG_two(h, g, ox, oy, lay)) h.rig.draw(g, ox, oy, lay); }); if (W && W.cut) W.cut(g, ox, oy, dz); drawFlask(h, g, ox, oy, lay); if (h.drawExtra) h.drawExtra(g, ox, oy, lay); if (h.dead && h.lies && h.lies.ice) FAL_iced(g, ox, oy, Math.ceil(26 * (view.scale || 1.5)), h.lies); },
+    { xray: h.act && h.act.clear || DLV_carry(h) ? HERO_XLINE : HERO_XRAY, alpha: (h.dead ? 1 : h.fade !== undefined ? h.fade : MOV_alpha(h)) * (W ? W.alpha : 1), bias: (h.act && h.act.over) || h.drawBias || 0, flash: fl && fl[0], flashMix: fl && fl[1], outlineColor: h.flash > 0 ? '#fff4e6' : undefined, ghost: seen ? actGhost(h, ghost) : null });   // (gone into it he is not drawn at all: his outline would show through a wall before him)
   h.rig.drawSmear(r, (h.act && h.act.smear) || h.smear);
   if (h.act && h.act.draw) h.act.draw(r);
   // his own light: h.lightR / h.lightI let mechanics (the dark) and gear change it

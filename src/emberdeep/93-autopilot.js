@@ -142,6 +142,7 @@ function botThink(h, dt) {
     I.worldMove = [Math.cos(a), Math.sin(a)]; I.press('dodge'); I.aimAt = [h.x + Math.cos(a) * 30, h.y + Math.sin(a) * 30]; dodge = true;
   }
   if (dodge) return;
+  if (h.act?.FRD && h.act.atUse?.raise) { I._d.interact = true; I.worldMove = [0, 0]; return; }   // (he takes a step back to pull, still holding on)
   // the target: the nearest foe by PATH (alone the level's flow field leads to him, so its distances are his; in a party it
   // leads to whichever hero is nearest, so each bot keeps a field of its own toward itself, B.me); a foe across a
   // chasm or inside a wall only counts within a sword's reach; foes we could not hurt for a while are ignored for a bit

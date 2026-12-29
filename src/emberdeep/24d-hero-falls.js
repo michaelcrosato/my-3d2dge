@@ -35,7 +35,7 @@ function HFL_bare(h) { h.MAN = h.MAN_wish = null; }
 /* ---------- slain ---------- */
 /** how he dies of hit, st: what ailed him (killUnit); hit.lies: as another copy says it (98-net.js). Sends him on his way too */
 function heroDiesBy(h, hit = {}, st = {}) {
-  if (MOV.off) { h.lies = null; return; } MOV.applied = true; HFL_bare(h); const said = h.lies && !h.lies.t ? h.lies : null, pair = h.act && h.act.rig && h.act.rig.paired, el = hit.el || 'phys', L0 = h.lies = said || (pair ? { paired: pair } : {});
+  if (MOV.off) { h.lies = null; return; } MOV.applied = true; HFL_bare(h); const said = h.lies && !h.lies.t ? h.lies : null, pair = h.act && h.act.rig && !h.act.rig.palmHigh && h.act.rig.paired, el = hit.el || 'phys', L0 = h.lies = said || (pair ? { paired: pair } : {});
   if (Array.isArray(hit.lies)) { foeLiesPut(h, hit.lies, true); HFL_sent(h, h.lies, h.lies.thrown); return; }
   const aimed = !!hit.src || hit.ang !== undefined, from = L0.from = aimed ? foeFrom(h, hit) : 0; L0.el = el; if (aimed) h.hitA = h.facing + from; if (!(L0.paired || L0.dieBy || L0.lie)) { L0.dieBy = FAL_word(hit, st || {}, from, 1); L0.ice = L0.dieBy === 'stiff'; L0.char = el === 'fire'; }
   HFL_sent(h, L0, aimed && (L0.dieBy === 'blown' || (L0.dieBy === E.lieBy(from) && ((hit.kb || 0) >= 200 || hit.knockdown || !!(hit.src && hit.src.boss) || (hit.dmg || hit.amount || 0) >= h.maxHp * .5))));

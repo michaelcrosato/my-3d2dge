@@ -79,7 +79,7 @@ const lapsed = H.hands.addUse(H.ED.L, { thing: both(H), id: 'late', text: 'Late'
 dogs[0][0].alive = false; H.ED.allies.length = 0; await run(.6); check(B.ED.allies.length === 0 && S(BC).SMP.wags === -1, 'and gone on every copy');
 
 // ---------- a friend raised, and a blow in the middle (he rises by himself three seconds after his fall: 98-hub.js) ----------
-const down = B.HUB.me, fallen = X => X.ED.heroes.find(h => h.pid === down); for (const X of all) X.TUNE.coopRaise = 1; await put(down, lid(A).x + 30, lid(A).y + 30); await put(me, fallen(H).x + 10, fallen(H).y);
+const down = B.HUB.me, fallen = X => X.ED.heroes.find(h => h.pid === down); for (const X of all) X.TUNE.coopRaise = 1 / X.TUNE.coopPull; await put(down, lid(A).x + 30, lid(A).y + 30); await put(me, fallen(H).x + 10, fallen(H).y);
 const hd = fallen(H), hh = his(H); let by = null; H.BUS.on('heroRaise', e => { by = e.h === hd && e.by === hh; }); hd.inv = 0; H.party.kill(H.ED.heroes.indexOf(hd)); await wait(() => fallen(A).dead && fallen(B).dead, 1); await run(.1); const said = A.UI.prompt; let begun = 0, was = null; AC.after = () => { const a = own.act; if (a && a !== was && a.atUse) begun++; was = a; };
 key(AC, true); await run(.6); const ks = all.map(X => { const q = his(X); return q.act && q.act.atUse ? +q.act.k.toFixed(2) : -1; }), once = begun; hh.react({ src: { x: hh.x + 14, y: hh.y, team: 'foe' }, kb: 10, dmg: 0, amount: 0 }); const cut = !hh.act, back = await wait(() => hh.act && hh.act.atUse, .8), lies = hd.dead;
 const rose = await wait(() => all.every(X => !fallen(X).dead), 2); key(AC, false); await run(.6); AC.after = null;

@@ -78,10 +78,12 @@ The Difficulty page (0.25× to 4×) is separate, and still the quickest way to m
 | Which blows lay a monster flat, how long it lies there, how long the slain stay | Combat → Falls | `30-foe-falls.js` (`foeFelled`, `corpseLife`) |
 | What a rope bridge bears, who catches the lip, how an ore cart, a chain and a cage hit | Physics & world → Bridges, carts and chains | `48b-hands-b.js` |
 | Rocking a pillar, who it crushes and how long to haul the Mother down | Physics & world → Pillars and silk | `48e-heavy.js` |
+| Carrying a wounded traveller, how they defend you and how long you have to recover them | Physics & world → The road home | `54f-delvers.js` |
 | What the hound does, how many wolves and boars, how long a banner's strength lasts | Physics & world → Wolves, the hound and banners | `54c-hound.js`, `34-fangs.js`, `54d-banner.js` |
 | How many blows a cracked wall takes, how far and how hard a Shoulder Charge goes | Physics & world → Cracked walls and the charge | `48-rooms.js`, `28a-arts.js` |
 | How far the hook reaches, its pull and leash, the kick off the wall | Physics & world → Ways over the void | `28e-hook.js`, `48f-ways.js` |
 | How the Ember Guard, the Shield Ride and Batter work, what a Bulwark’s shield does when it is thrown | Physics & world → Arts you find | `28b-guard.js`, `28c-shield-ride.js`, `28d-batter.js`, `31a-taken-shield.js` |
+| Holding up a beam, pulling someone up, breaking bonds and untying them quietly | Physics & world → Rescues | `54e-scenes.js` |
 | How many rooms made by hand a depth has, what they hold, the ring's waves, the boulder, how hard a gate falls | Physics & world → Rooms and gates | `48c-room-book.js`, `48d-gates.js` |
 | How long a table lasts as cover, how hard it hits, the fuse on the barracks doors | Physics & world → Tables and doors | `48e-heavy-doors.js` |
 | Getting out of the ice, tottering at a brink, lightning between the wet, a boss’s roar, a brazier’s warmth, a blade off a shield | Physics & world → What ails them | `24e-hero-ails.js`, `48b-hands-b.js` (`HNB_brinks`), `30-foe-ails.js` (`AIL_leap`), `54c-braziers.js` |
@@ -264,6 +266,17 @@ What drops and how good it is: drop chances, how often items roll magic, rare or
 | **Moon dumplings** (Tavern) | Advanced | 2 (0 to 25) | Ember the dumplings give back each second. |
 | **Trail cake** (Tavern) | Advanced | 1 (0 to 4) | Extra potion flasks the cake gives, already full. |
 | **A round for the house** (Tavern) | Advanced | 4 (0 to 200) | Gold to buy everybody in the tavern a drink. |
+| **Hearth loaf** (Back in Emberhold) | Advanced | 4 (0 to 50) | Extra armor for the next depth from the loaf Ketta bakes at the Last Coal. |
+| **Chalk marks** (Back in Emberhold) | Advanced | 3 (0 to 8) | How many unopened hoards Penn marks on your map even in unexplored rooms. |
+| **Reinforced bridges** (Back in Emberhold) | Advanced | 1 (0 to 4) | How many failing bridges Gant saves for you in a depth. You can still cut their ropes. |
+| **Covering shot** (Back in Emberhold) | Advanced | 0.4× (0× to 3×) | Damage of the arrow Sere sends at the start of a fight, in blows of your weapon. |
+| **Lull between fights** (Back in Emberhold) | Advanced | 1.5 s (0.25 s to 8 s) | How long you need to be out of a fight before Sere can shoot for you again. |
+| **Shorter fuse** (Back in Emberhold) | Advanced | 15% (0% to 50%) | How much sooner the powder goes off when you brace the oak doors with help from Kitt. |
+| **Head start** (Back in Emberhold) | Advanced | 8% (0% to 50%) | Extra running speed at the start of a depth once Tovi is home. |
+| **First strides** (Back in Emberhold) | Advanced | 6 s (1 s to 30 s) | How long the extra speed from Tovi lasts after you land. |
+| **Amber light** (Back in Emberhold) | Advanced | 68 u (0 to 180) | Reach of the little lamp Vey hangs at your belt. |
+| **Last bell** (Back in Emberhold) | Advanced | 110 u/s (0 to 350) | How hard Tarn’s bell drives the pack back the first time a blow leaves you low on life in a depth. |
+| **Bell threshold** (Back in Emberhold) | Advanced | 25% (1% to 90%) | Below this much life, a hit that leaves you standing will sound the bell once a depth. |
 
 ### Progression
 
@@ -312,6 +325,12 @@ The world itself: gravity (falling, lobbed shots, loot bounce), how far knocks p
 | **What the pillar crushes** (Pillars and silk) | Simple | 4× (0× to 15×) | Damage to monsters under a falling pillar, in blows of your weapon. A giant that charges into one takes the blow too. |
 | **Under a pillar** (Pillars and silk) | Advanced | 12% (0% to 70%) | How much of your full life a pillar can take if it falls on you. Roll clear before the stone hits. |
 | **Hauling the Brood Mother down** (Pillars and silk) | Simple | 1.1 s (0.6 s to 5 s) | How long to hold Use at the dangling thread before the Brood Mother wakes. Let go early and she climbs back up. Finish the pull and she lands spent, open to a ride. |
+| **Speed with a passenger** (The road home) | Simple | 0.82× (0.4× to 1×) | How fast you run with a wounded delver over your shoulder. A child can keep up at a sprint. |
+| **A helping hand** (The road home) | Advanced | 0.35× (0× to 4×) | What a delver’s fist or thrown stone does in blows of your weapon. It always leaves the last hit to you. |
+| **Between blows** (The road home) | Advanced | 1.5 s (0.5 s to 8 s) | How long a wounded delver rests before fighting again. |
+| **The scent of a captive** (The road home) | Advanced | 96 (0 to 200) | How close an awake pack must be to come after a delver. Zero turns off pursuit. One tile is 16 units. |
+| **Before a pursuit** (The road home) | Advanced | 2 s (0 s to 12 s) | How long you have to get between a pack and a delver you just set down. |
+| **Time to catch a captor** (The road home) | Simple | 4 s (1 s to 15 s) | How long you have to land a blow once a monster carries someone off. A lost delver can be found again deeper down. |
 | **How many wolves and boars** (Wolves, the hound and banners) | Simple | 1× (0× to 4×) | How many wolves a pack has and how many boars go together, in the depths that have any (from the fourth on). |
 | **Wolves in the mixes** (Wolves, the hound and banners) | Advanced | 0.4× (0× to 1×) | How often a depth past the fifteenth has a pack of wolves, and a little less often boars. |
 | **How long the hound holds one** (Wolves, the hound and banners) | Simple | 1.8 s (0 s to 8 s) | How long your hound has a monster by the leg: it can do nothing meanwhile. A champion gets loose sooner, a knight or a rare kicks it off in less than half of that. |
@@ -326,6 +345,9 @@ The world itself: gravity (falling, lobbed shots, loot bounce), how far knocks p
 | **Shoulder Charge: how far** (Cracked walls and the charge) | Simple | 150 (40 to 320) | How far a Shoulder Charge runs if nothing stops it (world units; 16 = one tile). |
 | **Shoulder Charge: bowled over** (Cracked walls and the charge) | Simple | 1.2× (0× to 10×) | What it does to each monster it runs through, in blows of your weapon (half of it to the one it picks up). |
 | **Shoulder Charge: into the wall** (Cracked walls and the charge) | Simple | 3× (0× to 20×) | What it does to the monster it carries when that meets a wall, in blows of your weapon. Whoever stands there is thrown off his feet. |
+| **Lifting a weight** (Rescues) | Simple | 1.1 s (0.7 s to 4 s) | How long you hold Use to lift a beam off somebody or pull them up from a ledge. Let go early and they slip back. |
+| **Breaking someone free** (Rescues) | Advanced | 1 s (0.6 s to 4 s) | How long you hold Use to break the chains, tear the silk or chip someone out of the ice. The first crack in the ice stays. |
+| **Untying a knot quietly** (Rescues) | Advanced | 0.75 s (0.4 s to 3 s) | How long you hold Use after taking the knot to untie it quietly. A tap snaps the rope and wakes the sleepers. |
 | **Rooms made by hand** (Rooms and gates) | Simple | 2 (0 to 5) | How many side rooms to try to place from depth 3 on, including cells, barracks and sealed vaults. At zero there are no such rooms or spare copies of books. The original books of the arts keep their places. |
 | **What they hold** (Rooms and gates) | Simple | 1× (0× to 6×) | How much gold and how many items the prizes of those rooms hold. |
 | **How hard a gate comes down** (Rooms and gates) | Simple | 4× (0× to 20×) | What an iron gate does to a monster that stands under it as it falls, in blows of your weapon. You are only pushed aside. |
@@ -377,7 +399,9 @@ The world itself: gravity (falling, lobbed shots, loot bounce), how far knocks p
 | **Monster life per friend** (Together) | Advanced | 0.75× (0× to 3×) | How much more life monsters and bosses have for each hero past the first in the world when they appear (0.75 = +75% with two heroes, +150% with three). Alone it changes nothing. |
 | **Attackers per friend** (Together) | Advanced | 0.5× (0× to 3×) | How much the limit on monsters attacking at the same moment grows for each hero past the first (0.5 = half as many again with two heroes). |
 | **Shared experience** (Together) | Advanced | 1× (0× to 3×) | The share of a kill’s experience that each hero of a party gets, whoever made it (1 = all of it, for everyone). |
-| **Raising a friend** (Together) | Advanced | 1.5 s (0.2 s to 10 s) | Seconds you hold the use key beside a fallen friend to raise him. Letting go, or a hit on you, starts it over. |
+| **Raising a friend** (Together) | Advanced | 1.5 s (0.2 s to 10 s) | Base time to hold the use key beside a fallen friend. A hand up takes a share of this time. Letting go or taking a hit starts it over. |
+| **A hand up** (Together) | Advanced | 0.6× (0.25× to 1×) | With the moves on, pulling a friend to their feet takes this share of the usual time. |
+| **Crawling to help** (Together) | Advanced | 10 (0 to 32) | How far a fallen hero can crawl towards a friend each second. At zero they wait where they fell. |
 | **Dodge grace online** (Together) | Advanced | 0.12 s (0 s to 0.4 s) | In an online round, co-op or versus: how long a monster’s blow on another player’s hero waits for a roll he had already pressed (his press takes a moment to reach the host’s copy). A rival’s blow waits until that press has been heard; 0 turns both off. |
 | **Life when raised** (Together) | Advanced | 0.5× (0.05× to 1×) | Share of his maximum life a fallen friend gets up with. |
 | **Friend’s level behind** (Together) | Advanced | 2 (0 to 30) | A friend whose hero is more levels under yours than this as he joins is raised to that many under you, with gear to match (2 = level 18 beside your 20). 0 brings him level with you. |

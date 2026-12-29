@@ -167,7 +167,7 @@ function hubGate(dt) {
  *  each fall left the autopilot falling for good: TUNING.md, The round). h: in a shared world each of its heroes */
 function hubFallen(h = ED.hero) {
   const L0 = ED.L, R0 = ED.round;
-  if (R0.moment || !h || !h.dead || !L0 || ED.mode !== 'level' || wallClock() - (h.deadAt || 0) < ROUND_RISE || (h.rig && h.rig.fall < .95)) return;
+  if (R0.moment || !h || !h.dead || !L0 || ED.mode !== 'level' || wallClock() - (h.deadAt || 0) < ROUND_RISE || (h.rig && h.rig.fall < .95 && !h.rigState?.fallen && !h.rigState?.takeHand)) return;
   const pots = h.potions; reviveHero(h); h.potions = Math.min(pots, h.maxPotions); h.x = L0.start.x; h.y = L0.start.y; h.vx = h.vy = 0;
   if (h.deathZ) { game.setZoom(h.deathZ); h.deathZ = 0; }   // (the fall's push-in let go)
   if (ED.net) { netRise(h); return; }   // (a shared world: every copy hears of it, and its songs are its own: 98-net.js)

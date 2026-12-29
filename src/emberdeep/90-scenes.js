@@ -77,7 +77,10 @@ function worldStep(dt, o = {}) {
   SPL_step(dt);   // (a split's cameras, one a view, by the same rule)
 }
 /** where the camera of hero h looks: a little ahead of him where he aims, and as high as he has it (camUp); and part of the way to a wall near him that is about to fall, or has just (RMS_eye: 48-rooms.js) */
-function lookFor(h) { const k = 16 * TUNE.camLead, x = h.x + Math.cos(h.aim) * k, y = h.y + Math.sin(h.aim) * k, e = RMS_eye(h); return WYS_look(h, [e ? lerp(x, e[0], e[2]) : x, e ? lerp(y, e[1], e[2]) : y, 8 + camUp(h)]); }
+function lookFor(h) {
+  const k = 16 * TUNE.camLead, x = h.x + Math.cos(h.aim) * k, y = h.y + Math.sin(h.aim) * k, e = RMS_eye(h);
+  return RSC_eye(h, WYS_look(h, [e ? lerp(x, e[0], e[2]) : x, e ? lerp(y, e[1], e[2]) : y, 8 + camUp(h)]));
+}
 function lookAfter(h) { game.focus(...lookFor(h)); }
 /** from the side: the line the world is cut open at (the engine's section 13g): under the hero whose view it is, or whoever of a party on one picture stands nearest the eye; where the camera looks at something else (a talk, a scene), there */
 function sideLine(r) { const own = r.viewport ? SPL_heroAt(r.viewport.i) : null, c = (r.viewport || game).cam.ty; let y = -1e9; for (const h of own ? [own] : ED.heroes.length ? ED.heroes : [ED.hero]) if (h && (h.alive || h === own || ED.heroes.length < 2)) y = Math.max(y, h.y); return Math.abs(y - c) < 60 ? y + 1 : c; }
@@ -601,9 +604,11 @@ const levelScene = {
     const S = standing(), on = L0.exit && L0.exit.open ? S.filter(q => !HLD_in(q) && !OPN_fights(q, L0) && Math.hypot(L0.exit.x - q.x, L0.exit.y - q.y) < 12) : [], down = clearedNow(L0);   // (not one who rides a giant over it, or is in its arms)
     if (down) for (const q of S) heroPrompt(q, down, null, null);
     else if (on.length && on.length === S.length) {
-      L0.exitT = (L0.exitT || 0) + dt; for (const q of on) heroPrompt(q, CAPS(TX('scene.descending')), null, null);
+      // Keep counting, but let a hand already offered on the stone finish the lift. DLV_walk brings them home before the leap.
+      const lifting = L0.DLV?.phase === 'lift' && on.some(q => q.act?.delver === L0.DLV);
+      L0.exitT = (L0.exitT || 0) + dt; if (!lifting) for (const q of on) heroPrompt(q, CAPS(TX('scene.descending')), null, null);
       const now = DWN_on() && on.some(q => { const K = !DWN_auto(q) && heroInput(q); return !!K && !HND_slip(q) && K.pressed('interact') && (!q.act || q.act.cancel !== false); });   // (the use key goes at once; a press that had something else to use is used up: promptUse, and one meant for a foe who has just slipped out of reach takes nobody down: 17-hands.js)
-      if ((L0.exitT > .7 || now) && !L0.leaving) { L0.leaving = true; sfx('portal'); levelCleared(on[0], L0); DWN_allIn(on, L0.exit, () => descend(ED.depth + 1)); }   // (they leap in, one after another: 58-way-down.js)
+      if ((L0.exitT > .7 || now) && !lifting && !L0.leaving) { L0.leaving = true; sfx('portal'); levelCleared(on[0], L0); DWN_allIn(on, L0.exit, () => descend(ED.depth + 1)); }   // (they leap in, one after another: 58-way-down.js)
     } else if (L0.exit) { L0.exitT = 0; if (on.length && !L0.leaving) PTY_waiting(on, S); }
     // the town portal: walk in to go home (the level is kept until you come back or go down elsewhere); any hero walking in
     // takes the party

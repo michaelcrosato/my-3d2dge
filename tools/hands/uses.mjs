@@ -1,6 +1,6 @@
 // A use of the depth's (src/emberdeep/17-hands.js, 2): who is offered which, when, and what a press does. Within reach and
 // not through a wall; one at a time, the nearest or the higher rank, kept while no other is clearly nearer; in its place
-// among all that asks for the button (a foe to be had, a fallen friend, what he holds, an item, a keg, then these); no lid
+// among all that asks for the button (a fallen friend unless he points at a foe, what he holds, an item, a keg, then these); no lid
 // in a fight; nothing for a moment after a foe has slipped away; each hero his own, and of two who press at once the first
 // alone; nothing opened that has gone before the beat is over; none for the autopilot but in a show; in the Proving Grounds
 // and the town too; none with the moves off.
@@ -29,11 +29,34 @@ a.rank = 1; a.thing.x = x - 12; b.thing.x = x + 12; await stand(2); check(at(h) 
 none(); const m = G.foe('husk', x + 14, y); m.reelT = X.game.time + 9; m.ai.aware = false; await stand();
 const lid = chest(0, 8, { text: 'lid' }), up = chest(0, -8, { text: 'climb', foe: true }), mine = chest(6, 6, { text: 'mine' }); mine.by = h;
 X.party.kill(1); G.put(q, x - 8, y); q.dead = true; q.alive = false; const keg = G.thing('keg', x, y + 12), item = { kind: 'item', item: X.makeItem({ slot: 'helm', ilvl: 3 }), x, y: y - 3, z: 0, vx: 0, vy: 0, vz: 0, t: 1, rest: true, bounces: 0, noAuto: true }; ED.drops.push(item);
-const order = [], go = [() => { m.alive = false; }, () => { up.dead = true; }, () => { X.reviveHero(q); far(); }, () => { mine.dead = true; }, () => { ED.drops.length = 0; }, () => { keg.dead = true; }, () => { lid.dead = true; }];
+const order = [], go = [() => { X.reviveHero(q); far(); }, () => { m.alive = false; }, () => { up.dead = true; }, () => { mine.dead = true; }, () => { ED.drops.length = 0; }, () => { keg.dead = true; }, () => { lid.dead = true; }];
 for (const f of go) { G.put(h, x, y, 0); await G.step(1); order.push(says(h).replace('{key:interact} ', '').replace(/ .*/, '')); f(); await G.step(60); } order.push(says(h));
-check(JSON.stringify(order) === JSON.stringify(['Execute', 'climb', 'Raise', 'mine', 'Pick', 'Lift', 'lid', '']), 'first a foe to be had, then a fallen friend, what he holds, an item, a keg, and then the rest', order);
-none(); far(); const mid = G.thing('keg', x + 9, y); await stand(); await tap(G, h); await G.step(70); const up2 = [says(h), !!h.act && h.act.holds === mid]; X.party.kill(1); G.put(q, x - 8, y); q.dead = true; q.alive = false; await G.step(1); const fell = says(h); await tap(G, h, 'interact', 20); const kneels = [!!h.act && !!h.act.atUse && h.act.atUse.raise, !mid.heldBy && !mid.dead && mid.solid]; X.reviveHero(q); far(); await G.step(10);
-check(/Throw/.test(up2[0]) && up2[1] && /Raise/.test(fell) && kneels[0] && kneels[1], 'with a keg in his hands as well: he sets it down for him', [up2, fell, kneels]);
+check(JSON.stringify(order) === JSON.stringify(['Raise', 'Execute', 'climb', 'mine', 'Pick', 'Lift', 'lid', '']), 'first a fallen friend, then a foe to be had, what he holds, an item, a keg, and then the rest', order);
+none(); far(); const mid = G.thing('keg', x + 9, y); await stand(); await tap(G, h); await G.step(70); const up2 = [says(h), !!h.act && h.act.holds === mid]; X.party.kill(1); G.put(q, x - 8, y); q.dead = true; q.alive = false; await G.step(1); const fell = says(h); let kneels = false;
+await tap(G, h, 'interact', 115, i => { if (i === 19) kneels = !!h.act?.atUse?.raise && !mid.heldBy && !mid.dead && mid.solid; });
+check(/Throw/.test(up2[0]) && up2[1] && /Raise/.test(fell) && kneels && !q.dead && mid.solid, 'with a keg in his hands as well, he sets it down, steps clear of it and finishes the raise', [up2, fell, kneels, q.dead]);
+X.reviveHero(q); far(); await G.step(10);
+
+// A kneeling foe used to take the press meant for the friend at his feet, even with the button held all the way.
+{
+  const J = await game({ heroes: 2, draw: 0 }), [by, down] = J.hs, [x, y] = J.open(), line = () => J.X.party.promptOf(by) || '';
+  for (const d of [20, 38]) {
+    J.clear(); J.put(by, x, y, 0); J.put(down, x - 12, y); J.X.party.kill(1); J.put(down, x - 12, y);
+    const foe = J.foe('husk', x + d, y); foe.reelT = J.X.game.time + 9; await J.step(); const offered = line();
+    J.hold(by, 'interact'); await J.step(); const act = by.act?.name; await J.step(110); J.hold(by, 'interact', false);
+    check(/Raise/.test(offered) && act === 'PTY_raise' && !down.dead && foe.alive && !foe.exeBy, 'a friend 12 off, a husk ' + d + ' off, holding use raises the friend', [offered, act, !!down.dead]);
+    J.X.reviveHero(down); J.hand(by); await J.step(50);
+  }
+  for (const aim of ['stick', 'cursor']) {
+    J.clear(); J.put(by, x, y, 0); J.put(down, x - 12, y); J.X.party.kill(1); J.put(down, x - 12, y); const foe = J.foe('husk', x + 38, y), nearer = J.foe('husk', x + 18, y + 6); foe.reelT = nearer.reelT = J.X.game.time + 9;
+    if (aim === 'stick') J.push(by, 1, 0); else by.bot.input.aimAt = [foe.x, foe.y]; await J.step(); const choice = by.exeCur?.m === foe;
+    await tap(J, by, 'interact', 35); check(choice && by.act?.holds === foe && !nearer.exeBy && down.dead, 'point at the farther foe with the ' + aim + ' and that is the one taken', [choice, by.act?.name, !!down.dead]);
+    J.X.reviveHero(down); J.hand(by); await J.step(160);
+  }
+  J.clear(); J.put(by, x, y); J.put(down, x + 60, y); const gone = J.foe('husk', x + 20, y); gone.reelT = J.X.game.time + 2; await J.step(2); const had = line(); gone.x += 90;
+  J.X.party.kill(1); J.put(down, x - 12, y); await J.step(); const now = line(); await tap(J, by, 'interact', 5);
+  check(/Execute/.test(had) && /Raise/.test(now) && by.act?.name === 'PTY_raise', 'a raise never waits through the beat after a foe slips away', [had, now, by.act?.name]);
+}
 
 // ---------- a fight, and a foe who slips away ----------
 none(); chest(0, 10, { text: 'lid' }); const f = G.foe('husk', x + 60, y); await stand(); const hot = says(h); f.ai.aware = false; await G.step(2); const calm = says(h); f.ai.aware = true; f.x = x + 95; await G.step(2); const off = says(h);

@@ -20,10 +20,11 @@ const TVN_price = n => Math.max(0, Math.round(n));
 const TVN_food = {
   pot: { name: TX('tavern.pot'), color: '#ff7540', glyph: 'heart', stat: 'lifeRegen', amount: () => TUNE.mealRegen, offer: () => TX('tavern.pot_offer', { n: '+' + NUM(TUNE.mealRegen) }) },
   moon: { name: TX('tavern.moon'), color: '#9adfff', glyph: 'bolt', stat: 'emberRegen', amount: () => TUNE.mealEmber, offer: () => TX('tavern.moon_offer', { n: '+' + NUM(TUNE.mealEmber) }) },
-  cake: { name: TX('tavern.cake'), color: '#ffce60', glyph: 'drop', stat: 'potionCharges', amount: () => TUNE.mealFlask, offer: () => TX('tavern.cake_offer', { n: '+' + NUM(TUNE.mealFlask) }) }
+  cake: { name: TX('tavern.cake'), color: '#ffce60', glyph: 'drop', stat: 'potionCharges', amount: () => TUNE.mealFlask, offer: () => TX('tavern.cake_offer', { n: '+' + NUM(TUNE.mealFlask) }) },
+  loaf: { name: TX('tavern.loaf'), color: '#eda044', glyph: 'shield', stat: 'armor', amount: () => TUNE.kettaLoaf, offer: () => TX('tavern.loaf_offer', { n: '+' + NUM(TUNE.kettaLoaf) }) }
 };
 /** A saved order can only be the name of a meal this house makes. */
-const TVN_order = h => typeof h.supper === 'string' && Object.hasOwn(TVN_food, h.supper) && TVN_food[h.supper];
+const TVN_order = h => typeof h.supper === 'string' && Object.hasOwn(TVN_food, h.supper) && (h.supper !== 'loaf' || HME_here(h, 0)) && TVN_food[h.supper];
 /** A fresh depth: one supper, from the first step to the last. The moment it is spent is saved as well. */
 BUS.on('levelStart', ({ L: l }) => {
   if (!TVN_ok() || !l || l.kind !== 'level') return;
@@ -125,7 +126,7 @@ function TVN_tool(h, cup) {
   const d = V.norm(V.lerp(cup ? [.22, 0, 1] : [.86, -.1, .54], V.norm(p), k));
   return { hand: rig.hand('L'), tip: V.add([h.x, h.y, h.z], rig.worldOffset(V.add(j, V.mul(d, cup ? 4 : 3.5)))), t };
 }
-function TVN_inHand(h, r, cup) {
+function TVN_inHand(h, r, cup, bread) {
   if (h.rig instanceof E.Humanoid) return;
   const { hand, tip, t } = TVN_tool(h, cup), s = r.view.scale;
   r.queue(h.x, h.y, h.z, g => {
@@ -133,6 +134,9 @@ function TVN_inHand(h, r, cup) {
     if (cup) {
       px.line(g, x, y, u, v, '#532620', 5 * s); px.line(g, x, y, u, v, '#c47e36', 3.5 * s);
       px.ell(g, u, v, 2.6 * s, 1.25 * s, '#ffedbd'); px.dot(g, u + s, v - s, '#fffce8');
+    } else if (bread) {
+      px.line(g, x, y, u, v, '#894322', 3 * s); px.line(g, x, y, u, v, '#ffbe4d', 1.8 * s);
+      px.disc(g, u, v, s * (t < 1.5 ? 1.7 : 1), '#fff1ad');
     } else {
       px.line(g, x, y, u, v, '#502738', 2 * s); px.line(g, x, y, u, v, '#f4bc63', s);
       px.disc(g, u, v, Math.max(1, 1.4 * s), t < 1.5 ? '#ffe290' : '#d88949');
@@ -146,22 +150,29 @@ E.Humanoid.thing('ladle', { draw(w) {
   w.rod(V.sub(w.hand, V.mul(d, 1.4)), b, .55, '#eab568', 1); w.dot(b, 1.13, '#ffd576', 1.2);
 } });
 const TVN_ready = h => TVN_can(h) && Math.hypot(h.vx, h.vy) < 48;
+E.Humanoid.thing('crust' /* not words */, { draw(w) {
+  const V = E.V3, to = V.add(w.J.head, [2.55, 0, -1]), d = V.norm(V.sub(to, w.hand)), b = V.add(w.hand, V.mul(d, 2.35));
+  w.rod(w.hand, b, 1.16, '#bc6824', 1); w.dot(b, 1.4, '#ffe79e', 1.2);
+} });
 function TVN_dine(W, h, s, u) {
   if (!TVN_ready(h) || s.by) return false;
   const M = TVN_food[s.id], gold = TVN_price(TUNE.mealGold), paid = !TVN_order(h) && h.gold >= gold;
-  const X = h.x, Y = h.y, A0 = new E.Action('eat', { body: h, side: -1, thing: 'ladle' });
+  const tool = s.id === 'loaf' ? 'crust' : 'ladle', X = h.x, Y = h.y, turn = h.facing, A0 = new E.Action('eat', { body: h, side: -1, thing: tool });
+  // At a fixed chair the turn towards a side camera would carry both feet off their marks.
+  const body = h.rig instanceof E.Humanoid ? h.rig.o : null, cheek = body?.cheat;
   const a = startAction(h, { name: 'TVN_supper' /* not words */, atUse: u, collide: false, cancel: true, moveK: 0, quiet: true, keepsPose: true, face: -.38, rig: {},
     use: () => ['{key:interact} ' + (a.paid ? TX('tavern.set', { name: M.name }) : TX('tavern.up')), TX('tavern.verb.up'), () => { a.leave = true; }],
     update(dt) {
       this.t += dt; h.vx = h.vy = 0;
       const t = this.t, k = FEL_up(t / .3), go = MOV_stick(h);
+      this.face = E.lerpAng(turn, -.38, FEL_up(t / .28));
       h.x = lerp(X, s.x, k); h.y = lerp(Y, s.y, k); this.rig = t < .13 ? { pose: 'crouch' } : { seat: 5.7 };
       if (this.leave || (t > .15 && Math.hypot(...go) > .32)) return false;
       if (t >= .3 && !this.heard) { this.heard = true; if (!W.news) W.news = TVN_road(); }
       if (t > .29 && !this.ate && paid) {
         const take = FEL_up(Math.min((t - .29) / .15, (.68 - t) / .2));
         Object.assign(this.rig, { handL: take, handLX: s.x + 6, handLY: s.y - 8, handLZ: 12.6 });
-        if (t <= .47) this.rig.heldL = 'ladle';
+        if (t <= .47) this.rig.heldL = tool;
         if (t > .47) {
           if (A0.update(dt)) Object.assign(this.rig, TWL_words(A0)); else this.ate = true;
           if (A0.beat === 'bite' && !this.paid && h.gold >= gold && !TVN_order(h)) {
@@ -173,9 +184,9 @@ function TVN_dine(W, h, s, u) {
       } else if (k === 1) { const n = W.folk.find(n => n.bubble); this.rig.lookAt = { x: n ? n.x : W.who.mira.x, y: n ? n.y : W.who.mira.y, z: 24 }; }
       return true;
     },
-    end() { s.by = null; MOV_sheathe(h, this, false); sfxAt('hnd_kneel', h, { vol: .25 }); },
-    draw(r) { if (this.t > .47 && !this.ate && paid) TVN_inHand(h, r, false); } });
-  s.by = h; MOV_sheathe(h, a, true); sfxAt('hnd_kneel', h, { vol: .4 }); return true;
+    end() { s.by = null; if (body) body.cheat = cheek; MOV_sheathe(h, this, false); sfxAt('hnd_kneel', h, { vol: .25 }); },
+    draw(r) { if (this.t > .47 && !this.ate && paid) TVN_inHand(h, r, false, s.id === 'loaf'); } });
+  s.by = h; if (body) body.cheat = 0; MOV_sheathe(h, a, true); sfxAt('hnd_kneel', h, { vol: .4 }); return true;
 }
 
 /* ---------- a round for the house, or a turn on the table ---------- */
@@ -270,7 +281,11 @@ function TVN_life(l, W, dt) {
   for (const n of W.folk) n.TWL_crowd = !!(W.mood || W.news);
   const beat = Math.floor(TWL_beat());
   if (W.show && beat !== W.beat) { W.beat = beat; sfxAt('hnd_clap', TVN_dance, { vol: .44, pitch: beat & 1 ? 1 : .8 }); P.ring(TVN_dance.x, TVN_dance.y, 4, 25, '#ffc779', .25); }
-  for (const s of W.seats) if (s.by && (!s.by.act || s.by.act.atUse !== s.use || !ED.heroes.includes(s.by))) s.by = null;
+  for (const s of W.seats) if (s.by) {
+    const h = s.by;
+    if (!h.act || h.act.atUse !== s.use || !ED.heroes.includes(h)) s.by = null;
+    else HME_plant(h.act, h.rig, dt, false, h.act.t > .44);   // leave the heels where they came down even as he turns to listen
+  }
 }
 const TVN_patron = (id, x, y, f, look, voice) => TOWN.kit.npc(id, { at: [x, y], facing: f, voice, talkR: 13, keepFacing: true,
   name: CAPS(TX('tavern.' + id + '.name')), title: TX('tavern.' + id + '.title'), story: () => [TX('tavern.' + id + '.line')],
@@ -314,7 +329,7 @@ function TVN_folk(l, W, K, id, role) {
     if (n.talking) { K.setIK(n, null, dt); if (!n.sign) K.tells(n, 'tell'); return; }
     if (n.sign) { K.setIK(n, null, dt); return; }
     if (id === 'mira') {
-      const k = t % 9, x = k < 4 ? 83 : 144;
+      const k = t % 9, x = k < 4 ? 83 : W.seats.length === 4 ? 105 : 144;
       if (Math.abs(n.x - x) > 1.5) { K.stepTo(n, x, 65, 41, dt); K.setIK(n, null, dt); }
       else if (k < 4) { K.setIK(n, { R: [8 + 1.25 * Math.sin(t * 8), 3 + 2.5 * Math.cos(t * 8), 11.7, 'root'], L: [7.5, -4, 11.8, 'root'] }, dt); rs.expr = 'smile'; }
       else if (idle <= t) { K.signs(n, 'pour', { secs: 1.6, keep: '', thing: 'mug' }); idle = t + 5; }
@@ -333,7 +348,10 @@ function TVN_plate(r, g, x, y, z, id) {
   K.cyl(r, g, x, y, z, z + 1.5, 3.5, '#b48255', { top: '#ffe8ae', n: 10 });
   K.cyl(r, g, x, y, z + 1.5, z + 2, 2.8, '#874324', { top: c, n: 10 });
   const [u, v] = r.w(x, y, z + 2.25);
-  if (id === 'moon') for (const i of [-1, 1, 0]) { px.disc(g, u + 1.4 * i * s, v - (i ? .5 : 1.7) * s, s * 1.25, '#e2f4ff'); px.dot(g, u + 1.4 * i * s, v - (i ? 1 : 2.2) * s, '#ffffff'); }
+  if (id === 'loaf') {
+    px.ell(g, u, v - s, 4.1 * s, 2.2 * s, '#7e3825'); px.ell(g, u, v - s * 1.55, 3.9 * s, 2 * s, c);
+    for (const d of [-2, 0, 2]) px.line(g, u + s * d, v - s * 3, u + s * (d - .8), v - s * 1.6, '#fff1c2', s);
+  } else if (id === 'moon') for (const i of [-1, 1, 0]) { px.disc(g, u + 1.4 * i * s, v - (i ? .5 : 1.7) * s, s * 1.25, '#e2f4ff'); px.dot(g, u + 1.4 * i * s, v - (i ? 1 : 2.2) * s, '#ffffff'); }
   else if (id === 'cake') { K.obox(r, g, x, y, z + 1.7, z + 4.3, 2, 1.7, .4, '#ffcf72', '#cd7720'); px.dot(g, u, v - 2 * s, '#ffc9a6'); }
   if (id !== 'cake') for (let i = 0; i < 3; i++) { const a = (t * .57 + i / 3) % 1;
     px.blend(g, Math.sin(a * Math.PI) * .75, 'normal', () => px.disc(g, u + (i - 1 + Math.sin(a * TAU)) * s, v - (4 + a * 10) * s, s * (.65 + a), i & 1 ? c : '#fff5de')); }
@@ -365,12 +383,15 @@ function TVN_bar(l, W, K, add) {
       if (i === 0 || i === 11) { K.cyl(r, g, x, 81, z, z + 5, 2.3, '#bb8844', { top: '#fff9e6', bands: [z + 1], band: '#774733' }); K.line3(r, g, [x + 2, 81, z + 3.5], [x + 3.4, 81, z + 2], '#f4bf74'); }
     }));
   }
+  // Ketta squeezes up the row. Keep the tap at the end of the bar and Lope's elbow free.
+  const loaf = HME_ok() && TUNE.kettaLoaf > 0 && ED.heroes.some(h => HME_here(h, 0));
   for (const [i, id] of Object.keys(TVN_food).entries()) {
-    const M = TVN_food[id], x = 70 + 30 * i, s = { x, y: 91, id, by: null }; W.seats.push(s);
+    if (id === 'loaf' && !loaf) continue;
+    const M = TVN_food[id], x = loaf ? 64 + 26 * i : 70 + 30 * i, s = { x, y: 91, id, by: null }; W.seats.push(s);
     const stool = add(K.stool(x, s.y)); stool.solid = false;
     add(K.piece('TVN_food' /* not words */, x + 6, 83, 0, (r, g) => TVN_plate(r, g, x + 6, 83, 10.8 * MOV_tall(r.view), id),
       { light(r) { L.add(x + 6, 84, 16, 23, .18, { color: M.color }); } }));
-    s.use = addUse(l, { x, y: s.y, r: 9, can: h => !s.by && TVN_ready(h) && h.y >= 85,
+    s.use = addUse(l, { x, y: s.y, r: 9, can: h => !s.by && TVN_ready(h) && h.y >= 85 && (id !== 'loaf' || HME_here(h, 0)),
       text(h) { const price = TVN_price(TUNE.mealGold); return TVN_order(h) ? TX('tavern.hear', { name: TVN_order(h).name }) : h.gold < price ? TX('tavern.bench', { price: NUM(price) }) : TX('tavern.offer', { meal: M.offer(), price: NUM(price) }); },
       verb: h => TVN_order(h) || h.gold < TVN_price(TUNE.mealGold) ? TX('tavern.verb.hear') : TX('tavern.verb.eat'), press: (h, u) => TVN_dine(W, h, s, u) });
   }

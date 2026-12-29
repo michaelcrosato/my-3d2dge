@@ -66,12 +66,16 @@ The **core** files are:
 52-layouts.js       every other layout, and what a layout may say of itself: its plan (Shapes); 52a-shapes.js what a shape brings with it (rails, turning floors, a nave's organ, the floors that are its own)
 54-treasure.js      a depth's chests, all that breaks, the camp's fire, a great find; 54a-mimic.js the chest that bites; 54b-altars.js the altars' boons (Hands: treasure); 54c-braziers.js the Rime Deep's braziers (Hands: what ails them)
 54c-hound.js        the stray in the deep, and his hound from then on; 54d-banner.js a pack's banner; 56a-animals.js the town's hen and cat in somebody's hands (Hands: beasts)
+54e-lost.js         the eight names and faces and their records. 54e-scenes.js for the working cage, gate, beam, ice, knots, silk, ledge and chains
+54f-delvers.js      a freed traveller, the pursuit and the journey home. 54f-delver-bodies.js for two figures in one another’s hands
+54g-gifts.js        what each one lends the hero on his next journey (Hands: back in Emberhold)
 55-town-core.js     heldItem(), NPC framework (makeNPC/updateNPC/drawNPC/say), TOWN.build hook + fallback, the Waykeeper
 56b-town-life.js    what Emberhold does for whoever comes home: a welcome, what is bought handed over, seats, a dance (56-town.js: its people, one by one) (Hands: Emberhold)
 57b-tavern.js       the Last Coal, its suppers, stories and dancing (Hands: Emberhold)
 57c-arm.js          Varr's arm-wrestling table in the tavern (Hands: Emberhold)
 57d-forge.js        Harrow's tongs, the hero's three blows and the straw man by the forge (Hands: Harrow's yard)
 57e-trophies.js     the Warden’s token from the stone to its place in the tavern (Hands: Emberhold)
+57f-home.js         those who have come home for good, their work and their words (Hands: back in Emberhold)
 58-way-down.js      the leap into the waystone, how each theme lands a hero (def('landings')), the step through a portal, the line of light who blinks goes by (Hands: the way down, and in)
 59-opening.js       the first two depths of whoever begins: which levels they are, what is laid out in them, the signs that stand for words (Hands: the opening)
 60-ui-core.js       UI kit (UI.def/open/close, hot(), button, tipBox, panelBox, menuKeys), HUD, minimap, the pause,
@@ -86,6 +90,7 @@ The **core** files are:
 72-music.js         four instruments and a crowd for the synthesizer, a song with a part for whoever plays: musicPart(), musicFlourish(), musicCall() (Hands: the yard)
 85-join.js          players joining on one device: MULTIPLAYER's lobby, drop-ins, a save each, a guest's pause, a lost pad, Controls' Player tabs (Several heroes)
 86-party.js         two to four heroes on one screen: falls and raising, the waystone's wait, the camera's frame and the leash, plates and rings (Several heroes)
+86a-friends.js      a fallen friend crawls and is raised by the hand, the high five after a boss (Several heroes)
 87-versus.js        versus in the Proving Grounds: trial heroes, the blows between them, lives and knock-outs, the clock, the result (Several heroes)
 88-split.js         the split screen: a view, a camera and a HUD for each hero, what is drawn once over them (Several heroes)
 89-feelings.js      feel(): what a hero shows with his hands, and the wheel it is picked on (Hands: Emberhold)
@@ -130,9 +135,10 @@ Converting a core file's words is allowed: the core is closed to new content, no
     `18-characters` character, characters; `20-hero` hero; `21-codex` codex; `22-char-dan` dan; `23-executions` execution; `23b-throw` hurl; `24-moves` move; `25-skills-core` slot; `26-skills-melee` melee;
     `28-progression` tree (passives, P), skills (the skills panel, K); `29-codex-skills` codex_skills; `30-monsters-core` monsters; `31-monsters` bestiary; `32-wardens` warden; `33-beasts` beast; `33a-at-rest` rest; `35-bosses-core` bosses;
     `36-bosses` arena; `40-loot-core` item (rarity, slot, grade, deep, name), loot; `41-loot` pickup; `42-inventory` bag, smith, vendor, mystic, stash; `45-mechanics-core` mechanics; `48a-hands-a` light; `48c-room-book` chamber; `48d-gates` gate; `50-levels-core` depth;
-    `53-scenes` room; `54-treasure` treasure; `54b-altars` altar; `54c-braziers` brazier; `54c-hound` hound; `54d-banner` banner; `55-town-core` npc; `56-town` town; `56a-animals` animals; `56b-town-life` home; `57-quarter` quarter; `57b-tavern` tavern; `57c-arm` arm; `57d-forge` forge; `57e-trophies` prize; `60-ui-core` hud, ui, pause, death, waystone, card; `60a-rows` rows;
+    `53-scenes` room; `54-treasure` treasure; `54b-altars` altar; `54c-braziers` brazier; `54c-hound` hound; `54d-banner` banner; `54e-lost` delver; `54e-scenes` rescue; `54f-delvers` escort; `54g-gifts` and `57f-home` kept;
+    `55-town-core` npc; `56-town` town; `56a-animals` animals; `56b-town-life` home; `57-quarter` quarter; `57b-tavern` tavern; `57c-arm` arm; `57d-forge` forge; `57e-trophies` prize; `60-ui-core` hud, ui, pause, death, waystone, card; `60a-rows` rows;
     `61-controls` controls, action (the engine reads `action.<action>` itself for its controls screen and touch buttons); `63-character-menu` chooser; `64-menu` menu;
-    `85-join` join (the lobby, a player's card, his pause's way out, his Controls page); `86-party` party; `87-versus` versus; `89-feelings` feel; `90-scenes` title, scene; `91-reel` moment (a moment's goal and progress:
+    `85-join` join (the lobby, a player's card, his pause's way out, his Controls page); `86-party` and `86a-friends` party; `87-versus` versus; `89-feelings` feel; `90-scenes` title, scene; `91-reel` moment (a moment's goal and progress:
     `moment.<id with _>.goal`); `92-gallery` gallery; `93-autopilot` autopilot; `93-door` door; `93-playground` playground; `95-perf` perf; `96-hero-manners` manners; `97-rumble` rumble; `98-hub-card` lineup; `98-net` net; `98-hub` round;
     `99-start` start.
   - A tip, wherever it is: `tip.<its id>.<what it says>` (its own id is a save key: `'lot:bag'` is `tip.lot_bag.*`).
@@ -241,7 +247,7 @@ Register every part with `def(kind, id, spec)`. The kinds, with each spec docume
 | `skills` | 25-skills-core.js | core: `blade`, `ember` |
 | `archetypes` | 30-monsters-core.js | core: `husk skeleton knight slime wisp` |
 | `ai` | 30-monsters-core.js | core: `melee pouncer orb boss` |
-| `foeActs` (what has hold of a monster's body), `foeWears` (a row of what it wears) | 30-foe-acts.js (Hands: a foe's body) | `finished held thrown launched floored rising`, `bound` (48a-hands-a.js), `fingers totters caged` (48b-hands-b.js), `spent toppled last clings` (35a-boss-rides.js), `reeling collared grabbed aloft hurled` (23-executions.js, 23b-throw.js), `rests startles called` (33a-at-rest.js), `hugs dazed ridden sinks` (34a-holds.js), `abed throned bends smiths guards` (48c-room-book.js), `dogged baits` (54c-hound.js); `stagger launched_up blow own act`, `ails` (30-foe-ails.js) |
+| `foeActs` (what has hold of a monster's body), `foeWears` (a row of what it wears) | 30-foe-acts.js (Hands: a foe's body) | `finished held thrown launched floored rising`, `bound` (48a-hands-a.js), `fingers totters caged` (48b-hands-b.js), `spent toppled last clings` (35a-boss-rides.js), `reeling collared grabbed aloft hurled` (23-executions.js, 23b-throw.js), `rests startles called` (33a-at-rest.js), `hugs dazed ridden sinks` (34a-holds.js), `abed throned bends smiths guards` (48c-room-book.js), `dogged baits` (54c-hound.js), `DLV_snatch` (54f-delvers.js); `stagger launched_up blow own act`, `ails` (30-foe-ails.js) |
 | `holds` (how a foe takes hold of a hero), `mounts` (whose back he can climb) | 34a-holds.js (Hands: holds and rides) | `hug`, `jaws` (35b-giants.js); `brute`, and each boss of `giants` |
 | `giants` (what a boss is in being brought down) | 35a-boss-rides.js (Hands: a boss brought down) | `cinderking broodmother wyrm`, and by its body `boneking colossus fleshtitan reaver` |
 | `finishers` (the ways a foe near its end is felled) | 23-executions.js is the manual, 23a-finishers.js has them (Hands: finishers and the throw) | the number a finisher travels by is its place there: append |
@@ -363,7 +369,9 @@ What a part puts into a depth for hands to find (a chest, a crank, a lantern, a 
   Whatever waits for something to happen puts its `'level'` listeners on in `start`, which is told again when he comes back through the town portal; `levelStart` is not.
 - **A use** is something the use button works: `addUse(L, { thing, text, verb, can(h), press(h), hold: { secs, tick, done }, rank, fight })`; `u.dead = true` takes it away.
   Set `saysHold` on an order that already says to hold. The reminder after a short tap will leave it alone.
-  One is offered to a hero at a time, in one order with everything else that wants the button (a foe to be had, a fallen friend, what he holds, an item, a keg, a rope); in a fight those come as ever, and of a depth's own uses only one with `fight: true`, which is offered in the midst of his own swings and casts too.
+  A hero sees one offer at a time. Within `PTY_REACH` the fallen friend comes first, unless the stick or the cursor points at a foe that can be had. The press takes that very foe, even with another nearer.
+  Without a direction the friend still has the button during a swing and in the .4 seconds after a foe slips away. A press already held to raise the friend stays theirs.
+  Then come what he holds, an item, a keg, a rope. In a fight those come as ever. Of a depth's own uses only one with `fight: true` is offered, even in the midst of his own swings and casts.
   One whose `first(h)` says that it is worth more to him than any one foe (a rune circle with a crowd in it) comes before all of these. A use may have a word and no line: the press does it, and a touch screen's button says it.
   It is his from the press on, and `can` is asked again then and while he holds, so what opens once opens once, whoever presses with him.
   So no part of a depth sets a prompt or reads the key itself. The rule for all of them: a tap does it, a hold takes it in hand, letting go throws it.
@@ -600,6 +608,22 @@ Half of a depth's rooms lie off the way. From the third depth on one or two of w
 - **For the next room:** letters, a `book`, and a look at it in its depth, from the way and from inside, in the three views: `node tools/move-film.mjs rooms --only <name>-lies`.
 - **Tests:** `node tools/ed-hands-test.mjs gates deeds book book-more book-wire`; films: `node tools/move-film.mjs gates`, `rooms`. Knobs: Physics & world, Rooms and gates.
 
+### Hands: bringing them back
+
+`54e-scenes.js` chooses at most one of the missing people in `54e-lost.js`. It places them after the camps and all the rooms have settled. A brass figure with both hands up marks the spot. In the barracks and at the throne, look for the same sign in the doorway.
+
+- **Ketta and Sere.** The cage in depth 3 and the cell in 7 have their own working iron. Wind the cook in or lift the grate for the archer. The room still pays its prize. Its ordinary captive has a page to get home by. A named delver needs a lift to the stone.
+- **Penn and Vey.** Bear a fallen beam in 4 while the mapmaker crawls out. In 11 the light is on the very brink. A hand on each wrist, sit back into the pull and the lamp lighter gets both feet on rock. Let go or take a hit too soon and they slip back.
+- **Gant and Tovi.** In 6 a crack stays in the ice after the first blow. The second frees the mason. In 10 tear the silk apart before taking the child by the hand. The cocoon lies out of reach of the mother's waking and the eggs' hatch.
+- **Kitt and Tarn.** In 8 a short tug breaks the rope and wakes the pack. Hold Use to untie it quietly. In 12 the gold catch gives under both hands and the chains fall across the steps.
+
+The places change on return visits. If a particular room or a drop is missing, another rescue can take its place, even with side rooms turned off. Each use stands on an existing path to the stone. The rescue adds no wall, chasm, guard or obstacle.
+`L.RSC.person` is the same `RMB_captive` before and during the release. Its own `freed` event passes the body and the hero to `DLV_free` exactly once. This is still short of the stone. Nobody is credited with a return at the cell.
+
+In a close view the first turn of the handle shares the frame with the high cage. The rescuer's heels can come down beside the skills, both faces stay in view and the call is clear of the map. A split follows the crank only on the side using it. Let go and the usual look ahead returns. A wide view, reduced motion and a shared frame keep their own camera.
+The `delvers` placer stays out of the opening, rounds, races and versus. A show can ask for it. Physics & world → Rescues sets the time to lift, break free and untie quietly. The old windlass still has its own setting.
+`node tools/ed-hands-test.mjs rescue rescue-choices rescue-places rescue-keys rescue-next rescue-view rescue-show rescue-calls cage-frame` plays the encounters and `node tools/move-film.mjs rescue --measure` shows the hands.
+
 ### Hands: tables and doors
 
 The `timber` placer runs after the campfires and the packs at rest. It takes no floor and moves no bed or guard. Like the rooms, it starts at depth 3. It stays out of the Proving Grounds, versus, a race, clips that do not ask for it, and games with the moves or the placers off.
@@ -659,6 +683,22 @@ On four legs, all of them the engine's beasts (section 33): a friend, two foes, 
   The use key is a townsperson's first, then the animal's (`!townUse`, 90-scenes.js); the cat, who lies beside the bard, has it from whoever is nearer to her.
 - **Codex and Dan** do all of it their own way: the rows `coax`, `pet`, `pull_up`, `carry_cradle` of `def('moves', ...)`.
 - **Tests:** `node tools/ed-hands-test.mjs fangs hound hound-fight hound-ways hound-net banner animals`; films: `node tools/move-film.mjs hound`, `fangs`, `banner`, `animals`. The numbers are knobs (Settings, Tuning, Physics & world, Hands: beasts).
+
+### The road home
+
+A release hands the same person and their body to `DLV_free` (54f-delvers.js). They get their name, an open hand and a mark on the map. A party can leave them there, finish a fight or go after a hoard.
+The waystone is enough. Carry them into its light once it works and `HME_home` remembers the journey for the party.
+
+- A tap of Use brings them up by the hand or into an embrace. In the same movement an adult goes over the shoulder. Tovi takes a hand and runs. A second press sets them down where another hero can take their turn.
+- The free arm fights. Every basic attack works, including Quillshot and Reap. Ember Bolt leaves from that arm. A roll, a lunge or a two-handed skill waits for the player to put the passenger down and press again.
+  A light or shield goes on the floor. An adult slows the bearer. The child stays with a sprint. A fall or an unexpected swim leaves the person on dry land.
+- A blow that fells a carrier or frees a captive leaves another body still moving. Unfold them while they drop, with the height of the head kept above the floor. Look for a landing that clears both the obstacle and the carrier. The next hand can reach them there.
+- A pack that sees its chance goes after them. The traveller on the shoulder swings at whoever comes up behind. On the ground Penn and Tovi seek cover. Sere, Ketta and Vey can throw a stone. Close up, an adult can fight a little.
+  Put Kitt down at the barracks with a pack inside and the keeper can brace the real doors through the fuse while the hero fights.
+- The red arc buys time. A blow on the captor releases a lost traveller even after the lift. Someone carried off when the pack gets away or the party falls can be found deeper down. A town portal leaves the traveller in the saved depth.
+- A tap on the working stone is still a choice to bring somebody home. Keep the descent clock running, but finish an actual pickup before leaping. Simply standing there takes the party down as usual, even if a traveller is close enough to reach. `rescue-stone` checks both decisions.
+- Every local seat can do it. Only a show asks an autopilot to do it. Off in rounds, races, versus, ordinary staged scenes and with the moves off. The settings are under Physics & world, The road home.
+  Use `node tools/ed-hands-test.mjs delvers pursuit delver-show` and `node tools/move-film.mjs delvers --measure` to check the journey.
 
 ### Standard floor tags (50-levels-core.js)
 Floor tags are shared by themes, layouts and mechanics: `pit` (void, blocked for walkers; knocked-back, airborne and flying monsters cross it), `water` (slows), `deep` (deep water:
@@ -1469,6 +1509,7 @@ Inside, Finch has taken his evening seat on a table and the cat sleeps by the fi
 
 - A dish hangs on the seat before it. At the first bite of the pepper pot, the moon dumplings or the trail cake (`addUse`, `TVN_dine`), that seat's hero pays `mealGold` and remembers one word, `h.supper`, in his own save. The stick or a tap gets him up, and before the bite the coin is still his. Listening is free, even to a guest who has already eaten.
   Codex puts a spoon to its mask and Dan comes down to the bowl, scythes curled out of the way. The engine's `eat` and `toast` and the two gestures of the other bodies keep the same beats.
+  Ketta’s loaf gives the free hand a crust. The seat and the lift use the same planted steps (`HME_plant` in `54f-delver-bodies.js`). Let a foot turn in the air and give each heel a mark on the boards. In profile keep both marks when he turns to listen. `stool-steps` checks all three diners at once and the turn back to the camera as they stand.
 - Mira names the first destination on the party leader's waystone. `TVN_road` reads the visit about to be made without counting it, including the two chosen openings. Lope names its elements. Ness tells who holds the stone shut or whether it is open. Wilk tells how to work a seal **if** there is one.
   The powers in the party, the other rooms and the floor available will still have their say when that vault is laid out.
 - The meal is kept through a trip back down a portal. The next **new** depth spends it at the landing. Stew mends life, dumplings restore ember and the cake adds full flasks (`mealRegen`, `mealEmber`, `mealFlask`). Each is a buff of that depth alone. It waits behind a portal for the hero who bought it. Nobody in a round or a moment goes to the tavern.
@@ -1485,6 +1526,24 @@ Inside, Finch has taken his evening seat on a table and the cat sleeps by the fi
 - One shove a breath. Catch him as he draws air (`armOpen`). A hasty press spends the chance. Holding a key never repeats the shove. The cadence changes after each win so that it pays to watch. Press Use or the first attack while the hands are locked. The two share section 31's blade lock for the contest of strength.
   The clasp travels on a circle about the line through their two elbows, which fixes both forearms' lengths right down to the wood. The table and the bodies draw in one character projection so the two hands meet even from above. A panel holds the bout and its poses still (`keepsPose`).
 - `node tools/ed-hands-test.mjs arm` plays it, `node tools/move-film.mjs arm --measure` shows the catch and pin.
+
+### Hands: back in Emberhold
+
+Eight people, with the same faces and names in every depth and when they walk back into town. Reuse the look and the story, never a body left standing on another floor.
+The party leader's book tells who needs finding. The rescue belongs to everyone who made it. The gifts belong to the people who earned them.
+
+- `54e-lost.js` keeps two sets of eight bits per hero. A bit in `deeds.delvers` means safely through the stone. Its twin in `deeds.welcome` waits for the first word from a friend.
+  Missing or invalid records confer nothing. `deeds.below` remembers where someone was carried off. A retry must be deeper. Give each depth's own encounter first call, then a search party's next chance, then anyone still missing.
+  This leaves a way to find them all even after the planned depths. An exhibition can reach the stone without writing either outcome.
+- `57f-home.js` gives the cook a place by Mira, the other seven their own places in the square. Someone asks before a rescue, or calls out on seeing a familiar face. Only one welcome at a time so the other voices can be heard.
+  Nobody names Tarn before he is found. Mira leaves the stove to put her arms round Ketta, choosing a stretch of the bar away from a customer so the hug can be read in profile. Pip has someone to race.
+  Talk to any of the eight about their trade. The second line changes with the visit (`deeds.calls`). Doors within the town keep the same day. Hands draw the line of a bow and open a sheet between them. A tool gives way to a greeting.
+- `54g-gifts.js` takes a copy for each hero on arrival at a new depth. A rescue never changes the battle they have just fought. A return by portal never refills the gifts.
+  Ketta's fourth stool sells a crust for the price of a normal meal, with armor on the same terms. Penn chalks crosses on the map without revealing rooms or which chests bite. Gant saves a failing bridge, even for someone following, but a deliberate cut still works.
+  Sere sends a single arrow down a clear line at the beginning of a fight, sparing packs at rest. Kitt trims the fuse on a door you brace. Tovi lends speed to the first steps, Vey a belt light, Tarn a bell that sends the pack back once when life runs low.
+  Sere shoots from nearer the shoulder if the space behind is occupied. In front she waits for a clear line. A travelling bolt can give `accepts` to stop harmlessly on the wrong person or thing, and `hit.noClatter` to leave sleepers alone. The test `covering-shot` puts powder and cursed chests in the way. A shot the player takes still lights the fuse.
+  All eight gifts can be turned down to zero in **Loot & gold → Back in Emberhold**. The story stays in the save with moves off. None of it is needed to open a waystone.
+- `node tools/ed-hands-test.mjs home-again keepsakes` follows the return, visits, gifts and the next departure. `node tools/move-film.mjs keepsakes --measure` shows the cooks meeting, the fourth supper, the children and the covering shot.
 
 ### Hands: Harrow's yard
 
@@ -1596,12 +1655,19 @@ A party's rules (H-1b; 86-party.js and a line each where the thing is; D188 to D
   the drop that hero's (`d.owner`): only he takes it (`dropFor(d, h)`), a ring in his colour under it. One who left leaves
   his to anyone; what a hero lays down, and what no hero's roll made (a cocoon's gold), has no owner. A boss's chest is
   the one's who opened it.
-- **Falls:** a hero who falls while a friend stands lies there (BUS `heroFall`; `heroDie` fires at every fall); a friend
-  within `PTY_REACH` holds interact for `coopRaise` seconds (`PTY_use`, a held use: any blow or a roll ends it, and it begins on
-  a fresh press) and he is up with `coopRaiseLife` of his life and the potions he had (`PTY_raise`, BUS `heroRaise`). The next depth,
-  the town and the portal raise everyone. The last one's fall is the wipe: `PTY_lastDown(h)` in a `heroDie` listener
-  that is about the party's defeat (the drama, the report, the boss's scars, the notices cleared), `PTY_down()` where
-  `h.dead` used to ask for the death panel.
+- **Falls.** When someone still stands, a fall tells the party (`heroFall`). Every fall tells `heroDie`. The next depth, the town and the portal raise everyone.
+  The last one down is the wipe. `PTY_lastDown(h)` gates the death music, report and boss's scars. `PTY_down()` tells the death panel whose fall to wait for.
+- **A hand up** (`86a-friends.js`). The blow still decides how a hero falls. On the ground the hero crawls on elbows towards the nearest friend in sight, stops short of a gap or a wall, and holds up a hand.
+  A friend within `PTY_REACH` holds interact. A fresh press takes the offered hand. Keep holding and they lean apart, then up comes the fallen one on a knee. A blow or roll breaks the grip.
+  If the rescuer keeps holding after a hit the pull starts over. Let go and it takes another press. Of two who reach for the same hand together the first gets it.
+  If they had to step apart for the pull, its reach lasts through a fresh attempt from that spot. Only that pair and that fall retain it. They lose it if they separate, lose sight or a third helper takes over. Nobody gets a longer reach on a first press.
+  `coopCrawl` sets the speed. The whole pull takes `coopRaise × coopPull`, .9 seconds by default. The other hero comes up with `coopRaiseLife` of their life and the potions they had (`PTY_raise`, BUS `heroRaise`).
+  The old kneel and rise, lasting `coopRaise`, stay in place with `?moves=off`.
+- **A high five** after a boss. Stand beside a friend with empty hands and tap interact once. Both spring up for the clap. One per pair, so a group of four can celebrate together.
+  On one device holding the button still lifts the friend for a throw. A busy friend keeps their own move. There is no reward to collect or delay at the waystone.
+  Both new moves use the pairs in engine section 36 and the foot of each player must have a place on the floor. They work on one screen, across a split and during shared co-op play.
+  No new move in races, versus or moments. The final boss of an online round still ends it at once.
+  `tools/hands/friends.mjs`, `friend-wire.mjs` and `uses.mjs` check the first press, interruptions and contact. Film them with `node tools/move-film.mjs friends --measure`.
 - **Time:** `slowMo(k, dur, id)` is the world's. A slow motion that is one hero's (`perfect`, `finisher`, `execute`) is
   quiet in a party (`PTY_quiet(id)`: a new one like them goes in its list), and so is a flash that is his alone.
 - **The way:** the waystone down, once open, waits for every hero who stands (`PTY_waiting` says for whom), and they leap in one after another (`DWN_allIn`); any hero's
@@ -1879,7 +1945,7 @@ done and folded: `git show c90d6af:docs/HANDOFF-52IN1.md`, The standards, with w
 
 | Standard | Where | Its tool |
 | --- | --- | --- |
-| Sessions | https://52in1.com/lib/hub/README.md | the client `session.js` (1.5.0, MIT) and the harness (`harness.html`, `bridge.js`, `round.js`, `smooth.js`) |
+| Sessions | https://52in1.com/lib/hub/README.md | the client `session.js` (1.6.0, MIT) and the harness (`harness.html`, `bridge.js`, `round.js`, `smooth.js`) |
 | Catalogue | https://52in1.com/lib/hub/catalogue.md | `catalogue-check.mjs` |
 | Languages | https://52in1.com/lib/hub/languages.md | the engine's side is done: section 6b, `docs/LANGUAGES.md`, `tools/lines.mjs` |
 | Attract mode | my-game-matrix `matrix.config.json`, `dimensions.attractMode`, `attr-10s-v3` (quoted in Part E) | `my-ai-marketing/tools/footage/capture.mjs` films it |
@@ -1895,6 +1961,8 @@ All of it is `98-net.js` on the engine's module `engine/modules/hub-world.js` (`
 - **`ED.net`** is `'host'`, `'client'` or null.
   Null everywhere else: alone, a party on one screen, a parallel, ghost or moments round plays exactly as it did.
   `NET` is the page's world (on `HUB`), `NET.server` a host with no player.
+  A fresh use on a fallen friend begins on the player's copy. Only the host raises them. Both places and the moving grip travel with the helper, so the fallen player can see their own avatar pulled up by the same hand.
+  The clock for an automatic return at the entrance keeps running during the pull. The level record remembers which pairs have celebrated a boss together.
   The world and each input go 30 times a second, each unreliable message within one packet of 1,100 bytes including its stamp. A record that cannot fit behind all four heroes gets its turn ahead of them.
   `netDrawHero` tells the harness where each player is drawn (`HUB.drawn`), including the glide on this copy's own hero.
   What the part changes of the game it wraps when such a round begins (`netWrap`) and never before; the core files hold only a check of `ED.net` each.

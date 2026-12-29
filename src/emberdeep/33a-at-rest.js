@@ -654,7 +654,7 @@ Object.assign(RST_TELLS, {
 BUS.on('step', ({ dt, L: L0 }) => { if (L0 && L0.map && ED.mode === 'level' && !MOV.off) RST_bodies(L0, dt); }, 'global');
 
 /* ---------- what is heard of a fight ---------- */
-BUS.on('strike', e => { if (!e.act || e.act.name !== 'execute') RST_noise(e.h.x, e.h.y, RST.strike); }, 'global'); BUS.on('hit', e => { if (e.src && e.src.team === 'hero' && e.tgt && e.tgt.team === 'foe') RST_noise(e.tgt.x, e.tgt.y, RST.blow); }, 'global');
+BUS.on('strike', e => { if (!e.act || e.act.name !== 'execute') RST_noise(e.h.x, e.h.y, RST.strike); }, 'global'); BUS.on('hit', e => { if (!e.hit?.noClatter && e.src && e.src.team === 'hero' && e.tgt && e.tgt.team === 'foe') RST_noise(e.tgt.x, e.tgt.y, RST.blow); }, 'global');
 BUS.on('broke', e => RST_noise(e.x, e.y, RST.clatter, 0), 'global');
 
 netFile({ makers: { RST_tells: [() => RST_tells, f => { RST_tells = f; }] } });

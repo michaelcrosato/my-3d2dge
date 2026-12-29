@@ -280,7 +280,7 @@ const STB_stepped = h => (!!h.act && h.act.name === 'STB_step' /* not words */) 
  *  third: his chain is at its last blow (STB_ending); held: he presses nothing (a skill's ctx.held). What another copy says wins (h.NET_how: 98-net.js), and h.STB_how is what this one said */
 function STB_picks(h, third, held) {
   const told = h.NET_how !== undefined ? h.NET_how : h.net && !h.bot ? [] : null; if (told) return (h.STB_how = MOV.off ? [] : told);
-  return (h.STB_how = !STB_on(h) ? [] : third ? STB_ending(h) : STB_pick(h, held));
+  return (h.STB_how = !STB_on(h) || DLV_carry(h) ? [] : third ? STB_ending(h) : STB_pick(h, held));
 }
 /** what carries him off, the lunge and the running cut, comes of a press alone: whoever keeps the button down, or has the touch assist strike for him, strikes on where he points */
 function STB_pick(h, held) { const O = h.STB_open; return !held && O && O.m.alive && STB_reaches(h, O.m) && STB_means(h, O.m) ? ['open', O.m] : !held && STB_fast(h) && STB_runs(h) ? ['run'] : STB_stepped(h) ? ['step'] : []; }
@@ -445,6 +445,8 @@ BUS.on('draw', ({ r }) => {
 /** hero h's run this step (20-hero.js): how many times as fast he goes: 1, or up to TUNE.sprint once he has run clear for TUNE.sprintAfter seconds. md, mlen: his stick on the ground */
 function STB_run(h, dt, md, mlen) {
   const T = h.STB_go || (h.STB_go = { t: 0, k: 0, a: 0, seen: 0, look: 0, near: false, on: false, at: -9 }); let on = false;
+  const escort = DLV_carry(h);
+  if (escort && !escort.child) { T.on = false; T.t = T.k = 0; return TUNE.delverRun; }
   if (h.net && !h.bot) on = !!(h.net.extra && h.net.extra.s) && !h.act;
   else if (TUNE.sprint > 1 && !MOV.off && HND_hand(h) && (ED.mode === 'level' || ED.mode === 'proving' || ED.mode === 'town')) {
     if ((T.look -= dt) <= 0) { T.look = .1; T.near = ED.foes.some(m => m.alive && !m.dormant && (m.boss || (m.ai && m.ai.aware)) && d2(m.x, m.y, h.x, h.y) < STB.calm * STB.calm) || rivalsOf(h).length > 0; }

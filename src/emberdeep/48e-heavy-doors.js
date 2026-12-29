@@ -167,7 +167,7 @@ function BWD_door(L0, q) {
   addUse(L0, { thing: t, fight: true, saysHold: true, text: () => TX('timber.shut'), verb: () => TX('timber.hold'),
     near(h, more) { const d = BWD_along(t, h.x, h.y), b = Math.abs(BWD_across(t, h.x, h.y)); return d > -1 - more && d < 19 + more && b < 12 + more ? Math.hypot(d - 8, b) : null; },
     can: h => t.st === 1 ? t.holder === h : t.st === 0 && g.to && !g.shut && !g.use?.who && g.z >= 22 && HNA_clear(h, t) && t.ready,
-    hold: () => BWD_brace(L0, t) }); return t;
+    hold: h => BWD_brace(L0, t, h) }); return t;
 }
 const BWD_DUG = [[5, 6, 0], [1, 5.5, 0]];   // Dan's claws. The Wanderer comes round to the two marks of holdShut.
 /** Pivot on one heel as he pulls the leaves in, then set the second. Two quick steps too if he comes to the table from the end of his reach. */
@@ -193,9 +193,9 @@ function BWD_turn(t, h, to) {
   };
 }
 /** Reserve only this hold. The press belongs to whoever got there first, and his own roll, a fall or a lost connection still gives it up. */
-function BWD_brace(L0, t) {
+function BWD_brace(L0, t, by) {
   const o = { x: t.x + t.c * 1.4, y: t.y + t.s * 1.4, z: 0, facing: t.a }; let A, b, x, y, turn;
-  return { secs: TUNE.doorFuse, tough: true, bare: true, act: { cancel: true, placed: true, fresh: true }, rig: { stow: true },
+  return { secs: TUNE.doorFuse * (HME_with(by, 4) ? 1 - TUNE.kittFuse / 100 : 1), tough: true, bare: true, act: { cancel: true, placed: true, fresh: true }, rig: { stow: true },
     tick(h, u, k, dt) {
       if (!A) {
         t.holder = h; t.cover = true; t.st = 1; t.t = 0; t.hits = 0;
@@ -249,6 +249,7 @@ def('foeActs', 'BWD_spill' /* not words */, { rank: 2, noMind: true, noPush: tru
 function BWD_finish(L0, t, h, won) {
   if (t.st !== 1 || h !== t.holder) return; t.st = won ? 3 : 2; t.t = 0; t.holder = null; t.cover = false;
   if (ED.net !== 'client') {
+    if (ED.L?.DLV === h) h = h.owner;   // (the keeper braced it for the one who lowered the keeper here)
     const g = t.gate; if (g.z >= GAT.man) GAT_bars(g, L0, false);
     for (const m of t.q.foes) {
       const a = m.act; if (!m.alive || !a || a.gate !== t || a.name !== 'BWD_ram') continue;
@@ -276,7 +277,7 @@ function BWD_burst(t, won) {
 function BWD_doorTick(t, dt) {
   t.t += dt; if (!t.st && ED.net !== 'client') t.ready = t.q.foes.some(m => m.alive && RMB_in(t.q, m));
   if (t.st !== 1) return; const h = t.holder;
-  if (ED.net !== 'client' && (!h || !h.alive || h.dead || !(PTY.all || ED.heroes).includes(h) || useAt(h) !== t.use)) { BWD_finish(ED.L, t, h, false); return; }
+  if (ED.net !== 'client' && (!h || !h.alive || h.dead || (ED.L?.DLV !== h && !(PTY.all || ED.heroes).includes(h)) || useAt(h) !== t.use)) { BWD_finish(ED.L, t, h, false); return; }
   if (t.t >= .14 && t.t - dt < .14) { sfxAt('hnd_lock', t); sfxAt('hnd_plank', t); }
   if (Math.floor(t.t * 25) !== Math.floor((t.t - dt) * 25)) TRS_quiet(() => P.sparks(...BWD_at(t, 2, (t.k * 2 - 1) * 14), 33.8 - 6 * t.k, 2, null, { color: '#ff9b3a' }));
 }
