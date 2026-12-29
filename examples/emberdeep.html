@@ -11,12 +11,12 @@
 <head>
 <meta charset="utf-8">
 <script>
-/*! aihub-session 1.5.0 — AI Hub Session Protocol v1 client. Paste it into your game unmodified. */
+/*! aihub-session 1.6.0 — AI Hub Session Protocol v1 client. Paste it into your game unmodified. */
 (function (root) {
   'use strict';
   if (root.AIHub) return;
 
-  var VERSION = '1.5.0';
+  var VERSION = '1.6.0';
   var HELLO_EVERY_MS = 500;
   /** Unanswered hellos before the game plays alone: ten seconds of them. */
   var HELLO_TRIES = 20;
@@ -140,34 +140,59 @@
   // hub says when its page goes in and out, so the game's own toggle and its
   // fullscreenchange listeners work as they always did.
   var fullscreenOn = false;
+  /** What the hub's fullscreen stands in for: { on, key, was, is }, `was` undefined where the page had none of its own. */
+  var replaced = [];
+  function replace(on, key, is) {
+    var was = Object.getOwnPropertyDescriptor(on, key);
+    try {
+      Object.defineProperty(on, key, is);
+      replaced.push({ on: on, key: key, was: was, is: is });
+    } catch (e) {}
+  }
   if (hub.active && root.Element && root.document) {
     var asks = function (on) {
-      return function () {
-        post('fullscreen', { on: on });
-        return Promise.resolve();
+      return {
+        configurable: true,
+        writable: true,
+        value: function () {
+          post('fullscreen', { on: on });
+          return Promise.resolve();
+        },
       };
     };
-    var proto = root.Element.prototype;
-    proto.requestFullscreen = proto.webkitRequestFullscreen = asks(true);
-    root.document.exitFullscreen = root.document.webkitExitFullscreen = asks(false);
-    var shown = function () {
-      return fullscreenOn ? root.document.documentElement || null : null;
+    var shown = {
+      configurable: true,
+      get: function () {
+        return fullscreenOn ? root.document.documentElement || null : null;
+      },
     };
-    try {
-      Object.defineProperty(root.document, 'fullscreenElement', { configurable: true, get: shown });
-      Object.defineProperty(root.document, 'webkitFullscreenElement', { configurable: true, get: shown });
-    } catch (e) {}
+    var goIn = asks(true);
+    var goOut = asks(false);
+    replace(root.Element.prototype, 'requestFullscreen', goIn);
+    replace(root.Element.prototype, 'webkitRequestFullscreen', goIn);
+    replace(root.document, 'exitFullscreen', goOut);
+    replace(root.document, 'webkitExitFullscreen', goOut);
+    replace(root.document, 'fullscreenElement', shown);
+    replace(root.document, 'webkitFullscreenElement', shown);
   }
 
   /**
-   * No hub after all: play on, with Math.random the page's own again. The
-   * empty storage stays: the game has read it already, and what it writes
-   * must never land on the player's real saves.
+   * No hub after all: play on, with Math.random and fullscreen the page's own
+   * again, but for what the game has set itself since. The empty storage
+   * stays: the game has read it already, and what it writes must never land
+   * on the player's real saves.
    */
   function standAlone() {
     hub.active = false;
     if (seededRandom && Math.random === seededRandom) Math.random = realRandom;
     hub.seeded = false;
+    for (var i = 0; i < replaced.length; i++) {
+      var r = replaced[i];
+      var there = Object.getOwnPropertyDescriptor(r.on, r.key);
+      if (!there || there.value !== r.is.value || there.get !== r.is.get) continue;
+      if (r.was) Object.defineProperty(r.on, r.key, r.was);
+      else delete r.on[r.key];
+    }
   }
 
   var origin = '*';
@@ -177,6 +202,8 @@
   var goAt = null;
   var sentReady = false;
   var reported = false;
+  var twice = false;
+  var failed = false;
   var handlers = {};
   var pending = {};
   var tokens = limits.burst;
@@ -240,7 +267,8 @@
   }
 
   function onMessage(event) {
-    if (event.source !== root.parent) return;
+    // Once the game plays alone, a hub that answers late is not heard any more.
+    if (!hub.active || event.source !== root.parent) return;
     var m = event.data;
     if (!m || m.aihub !== 1 || typeof m.type !== 'string') return;
     if (m.type === 'welcome') {
@@ -440,9 +468,16 @@
     return copy;
   }
 
+  /** A round takes one report from a game. A later one changes nothing, which is worth a word: once, as some games report on every frame. */
+  function again() {
+    if (!twice) warn('only the first result() or finish() counts');
+    twice = true;
+  }
+
   /** Race and side by side: report your own outcome once, {time: ms} (lower wins) or {score: n} (higher wins), with optional stats and awards. */
   hub.result = function (outcome) {
-    if (!welcomed || ended || reported) return;
+    if (!welcomed || ended) return;
+    if (reported) return again();
     var fields = outcomeOf(outcome);
     if (!fields) return;
     var given = outcome || {};
@@ -458,8 +493,11 @@
 
   /** Versus and co-op: the host reports the standings once, best first, ties grouped: [[2], [0, 3], [1]]. */
   hub.finish = function (outcome) {
-    if (!welcomed || ended || reported) return;
+    if (!welcomed || ended) return;
     if (!hub.isHost) return warn('finish is for the host only');
+    if (reported) return again();
+    // The hub takes no finish before the world has begun: sent now, it would be the only one, and the round would come to nothing.
+    if (!(hub.time() >= 0)) return warn('finish before the start of play is ignored');
     var fields = outcomeOf(outcome);
     if (!fields) return;
     if (!Array.isArray(fields.standings)) return warn('finish needs standings');
@@ -509,9 +547,10 @@
     }
   };
 
-  /** The game cannot run here (no WebGL, failed load): the hub skips it. */
+  /** The game cannot run here (no WebGL, failed load): the hub skips it. Said once: a game that fails on every frame has failed. */
   hub.fail = function (message) {
-    if (!hub.active) return;
+    if (!hub.active || failed) return;
+    failed = true;
     post('error', { message: String(message || 'error').slice(0, 500), fatal: true });
   };
 
@@ -3146,6 +3185,47 @@
     "banner.wrath.name": "Banner of Wrath",
     "banner.haste.name": "Banner of Haste",
     "banner.ward.name": "Banner of Warding",
+    "delver.ketta": "Ketta",
+    "delver.penn": "Penn",
+    "delver.gant": "Gant",
+    "delver.sere": "Sere",
+    "delver.kitt": "Kitt",
+    "delver.tovi": "Tovi",
+    "delver.vey": "Vey",
+    "delver.tarn": "Tarn",
+    "rescue.gibbet": "Hold to wind {name} in",
+    "rescue.beam": "Hold the beam up for {name}",
+    "rescue.ice": "Hold to chip {name} free",
+    "rescue.cell": "Lift the bars for {name}",
+    "rescue.camp": "Free {name} or hold to untie quietly",
+    "rescue.silk": "Hold to tear the silk off {name}",
+    "rescue.lip": "Hold to pull {name} up",
+    "rescue.chain": "Hold to break the irons on {name}",
+    "rescue.heave": "Lift",
+    "rescue.chip": "Chip",
+    "rescue.untie": "Untie",
+    "rescue.tear": "Tear",
+    "rescue.haul": "Haul",
+    "rescue.snap": "Break",
+    "rescue.cook": "It’s {name}! Still warm!",
+    "rescue.archer": "It’s {name}! Out of arrows!",
+    "rescue.map": "I marked that roof safe.",
+    "rescue.bell": "All this iron. Not one bell.",
+    "escort.lift": "Carry {name} to the stone",
+    "escort.lead": "Take {name} by the hand",
+    "escort.down": "Set {name} down",
+    "escort.wait": "Ask {name} to wait",
+    "escort.door": "Let {name} hold the doors",
+    "escort.verb.lift": "Carry",
+    "escort.verb.lead": "Lead",
+    "escort.verb.down": "Set down",
+    "escort.verb.wait": "Wait",
+    "escort.full": "Set {name} down first",
+    "escort.hand": "Let go of {name} first",
+    "escort.stop": "Hit the captor!",
+    "escort.saved": "{name} is safe in Emberhold",
+    "escort.lost": "They took {name} deeper",
+    "kept.race": "Tovi’s head start",
     "town.waykeeper.name": "Ilsa",
     "town.waykeeper.title": "Waykeeper",
     "town.waykeeper.line_1": "The waystone remembers every depth you have reached. Step on it when you are ready.",
@@ -3346,6 +3426,8 @@
     "quarter.wren.nth_4": "The fourth",
     "quarter.wren.nth_5": "The fifth",
     "quarter.wren.nth": "Number {n}",
+    "tavern.loaf_offer": "Hearth loaf, {n} armor",
+    "tavern.loaf": "Hearth loaf",
     "tavern.name": "The Last Coal",
     "tavern.where": "The Last Coal",
     "tavern.enter": "Enter the Last Coal",
@@ -3444,6 +3526,62 @@
     "prize.verb": "Hang",
     "prize.where": "{what}  ·  Depth {depth}",
     "prize.home": "{what}  ·  To the tavern",
+    "kept.role.0": "Cook",
+    "kept.ask.0": "Ketta went below with my soup pot. Heard her whistle?",
+    "kept.glad.0": "Ketta! I kept your apron by the fire.",
+    "kept.gift.0": "I bake a fourth dish now. Hearth loaf puts a little iron under your coat.",
+    "kept.a.0": "Pull up a stool. You get both crusts.",
+    "kept.b.0": "A hard bit at the heel? That’s the part you dip.",
+    "kept.c.0": "I kept your place by the stove.",
+    "kept.role.1": "Mapmaker",
+    "kept.ask.1": "Penn can draw a town from memory. Could you find him?",
+    "kept.glad.1": "Penn, you drew the crooked step! Nobody else ever does.",
+    "kept.gift.1": "Look for a chalk cross on your map. A hoard there. I never said it was safe.",
+    "kept.a.1": "I found room on the back for another river.",
+    "kept.b.1": "That stair looks straight on paper, doesn’t it?",
+    "kept.c.1": "I ink the way out first now.",
+    "kept.role.2": "Mason",
+    "kept.ask.2": "Find Gant in the ice. He built the arch above us.",
+    "kept.glad.2": "Gant! I saved the first blow for you.",
+    "kept.gift.2": "My pegs will hold a failing bridge. Cut the ropes yourself if you want it down.",
+    "kept.a.2": "Can you feel it under your feet? No give at all.",
+    "kept.b.2": "I put the good stone in where nobody sees.",
+    "kept.c.2": "Two knocks for a crack. One for the way home.",
+    "kept.role.3": "Archer",
+    "kept.ask.3": "Sere missed our shoot. Listen for her at the bars.",
+    "kept.glad.3": "I heard that bow! Welcome back, Sere.",
+    "kept.gift.3": "When a fight starts, my first arrow goes past your shoulder. Leave me a clear shot.",
+    "kept.a.3": "Duck? No. I know where your head is.",
+    "kept.b.3": "One red feather. You’ll know which arrow was mine.",
+    "kept.c.3": "No need to turn round. I’m here.",
+    "kept.role.4": "Doorkeeper",
+    "kept.ask.4": "Kitt was scouting the barracks. Watch where you tread.",
+    "kept.glad.4": "Kitt, the keys have been waiting for you.",
+    "kept.gift.4": "I cut the fuses shorter on the barracks doors. Brace them and listen for the last hiss.",
+    "kept.a.4": "I oiled the hinges while you were out.",
+    "kept.b.4": "I know every door in town by the way it squeaks.",
+    "kept.c.4": "A quick match, now. Mind your thumbs.",
+    "kept.role.5": "Pip’s friend",
+    "kept.ask.5": "Find Tovi for me? We were going to race.",
+    "kept.glad.5": "Tovi! Last one to the well is a turnip!",
+    "kept.gift.5": "Pip and I give you a head start. Run when you land!",
+    "kept.a.5": "Pip says a shortcut is a kind of cheating.",
+    "kept.b.5": "I only let Pip win ONCE.",
+    "kept.c.5": "Ready? I’ll count real slow.",
+    "kept.role.6": "Lamplighter",
+    "kept.ask.6": "Vey went to relight the far lamps. Look over the edge.",
+    "kept.glad.6": "Vey! You brought the morning with you.",
+    "kept.gift.6": "I hung an amber light on your belt. Keep a torch for the Maw. Mine is for finding your feet.",
+    "kept.a.6": "I see light on the stone and I know it’s you.",
+    "kept.b.6": "Hold still. That wick needs trimming.",
+    "kept.c.6": "I leave one burning all night. Just in case.",
+    "kept.role.7": "Bell founder",
+    "kept.glad.7": "Tarn? I knew that hand the moment you struck the bell.",
+    "kept.gift.7": "One peal when your life runs low. It will drive them back just once each descent. Use that space.",
+    "kept.a.7": "Nobody called for me. You came all the same.",
+    "kept.b.7": "Listen. It has its low note back.",
+    "kept.c.7": "The bronze remembers every hammer.",
+    "kept.echo": "Mira calls down the shaft. “Any sign of Ketta?”",
     "gallery.pose.leap_in.name": "The way down",
     "gallery.pose.leap_in.desc": "He leaps up, turns over and dives into the ring, blade first.",
     "gallery.pose.landing.name": "Landing",
@@ -3910,6 +4048,8 @@
     "party.wait": "You are down: a friend can raise you",
     "party.stairs.waiting": "Waiting for {names}",
     "party.note": "{name}: {text}",
+    "party.five": "High five {name}",
+    "party.verb.five": "High five",
     "versus.mode": "Versus",
     "versus.title": "Versus",
     "versus.card.lives": {"one":"{count} life each","other":"{count} lives each"},
@@ -8442,6 +8582,47 @@
     "banner.wrath.name": "The name of a buff: the captured banner that makes him strike harder. All three are captured war banners; the name shows in the tooltip of the icon.",
     "banner.haste.name": "The same: the banner that makes him quicker.",
     "banner.ward.name": "The same: the banner that shields him.",
+    "delver.ketta": "Given name of a lost delver, a cook. The same name appears under ground and in Emberhold after the rescue.",
+    "delver.penn": "Given name of a lost delver, a mapmaker. The same name appears under ground and in Emberhold after the rescue.",
+    "delver.gant": "Given name of a lost delver, a mason. The same name appears under ground and in Emberhold after the rescue.",
+    "delver.sere": "Given name of a lost delver, an archer. The same name appears under ground and in Emberhold after the rescue.",
+    "delver.kitt": "Given name of a lost delver, a doorkeeper. The same name appears under ground and in Emberhold after the rescue.",
+    "delver.tovi": "Given name of a lost delver, a child, Pip’s friend. The same name appears under ground and in Emberhold after the rescue.",
+    "delver.vey": "Given name of a lost delver, a lamplighter. The same name appears under ground and in Emberhold after the rescue.",
+    "delver.tarn": "Given name of a lost delver, a bell founder, the last person to be found. The same name appears under ground and in Emberhold after the rescue.",
+    "rescue.gibbet": "Use prompt at a windlass. Hold the button to reel in a cage with the named person inside.",
+    "rescue.beam": "Use prompt. Hold the button to bear a fallen timber while the named person crawls out.",
+    "rescue.ice": "Use prompt. Hold the button to chip a named person out of the ice.",
+    "rescue.cell": "Use prompt. Lift a grate so the named prisoner can get out.",
+    "rescue.camp": "Use prompt. Tap to snap the bonds loudly or keep holding for the quieter choice. The named captive lies among sleepers.",
+    "rescue.silk": "Use prompt at a sleeping child wrapped up in spider silk. The name may also be an adult's.",
+    "rescue.lip": "Use prompt. The named person is hanging by their fingertips over a pit.",
+    "rescue.chain": "Use prompt. Free the named prisoner from iron chains at the foot of a throne.",
+    "rescue.heave": "Short touch button at a fallen timber.",
+    "rescue.chip": "Short touch button to chip away the ice.",
+    "rescue.untie": "Short touch button for the bonds around a prisoner's wrists.",
+    "rescue.tear": "Short touch button to rip the silk.",
+    "rescue.haul": "Short touch button to haul someone up over a ledge.",
+    "rescue.snap": "Short touch button to break a shackle.",
+    "rescue.cook": "The cook calls out from a swinging cage. Her name goes in the braces.",
+    "rescue.archer": "The archer calls from behind bars. Her name goes in the braces.",
+    "rescue.map": "The cartographer under a fallen beam. A wry admission.",
+    "rescue.bell": "The bell founder, chained on the steps of a throne.",
+    "escort.lift": "Use prompt at a wounded adventurer. The stone is the working waystone at the end of the level. All names here are a person's first name.",
+    "escort.lead": "Use prompt at the runaway child. A request to the hero.",
+    "escort.down": "Use prompt while carrying a wounded adventurer on one shoulder.",
+    "escort.wait": "Use prompt while leading a child by the hand. They will stay beside this spot.",
+    "escort.door": "Use prompt by the barracks with the doorkeeper over one shoulder. Put them down to help here.",
+    "escort.verb.lift": "One short command on the touch button.",
+    "escort.verb.lead": "The touch command to lead a child.",
+    "escort.verb.down": "The touch command to set down a person, gently.",
+    "escort.verb.wait": "The touch command asking a child to stay here.",
+    "escort.full": "The hero tried to roll or fight with both hands while carrying someone.",
+    "escort.hand": "The hero tried to roll or use a skill while holding the child's hand. The Wait prompt is still visible.",
+    "escort.stop": "A monster just picked somebody up. Striking that monster frees them.",
+    "escort.saved": "A freed traveller has escaped to town through the waystone.",
+    "escort.lost": "The monsters have got away with a traveller who can be found again later in the game.",
+    "kept.race": "Name of the brief running bonus at the start of a depth after Tovi, a child, has come home.",
     "town.waykeeper.name": "Ilsa's name (a name on the list), shown in capitals over her head and as the speaker of her talk. This is the bare stand-in town that shows only when Emberhold itself is missing from a test page.",
     "town.waykeeper.title": "What Ilsa is, shown small under her name over her head: she keeps the waystone, the standing stone that takes the hero down to the depths he has reached.",
     "town.waykeeper.line_1": "Ilsa the Waykeeper, to the hero, when they talk (one line a talk), in the bare stand-in town. The waystone is the standing stone that takes the hero down to the depths; a depth is one level of the descent.",
@@ -8642,6 +8823,8 @@
     "quarter.wren.nth_4": "In her story: the exhibit's place in the order (as in \"The fourth: Scarfrunner, ...\").",
     "quarter.wren.nth_5": "In her story: the exhibit's place in the order (as in \"The fifth: Scarfrunner, ...\").",
     "quarter.wren.nth": "In her story, past the fifth exhibit: its number.",
+    "tavern.loaf_offer": "The fourth dish on the meal prompt. {n} includes the plus sign. Armor is a flat increase until the end of the next depth.",
+    "tavern.loaf": "The fourth dish, after bringing Ketta home. A squat brown loaf baked on the hearth.",
     "tavern.name": "The tavern at the north-west corner of Emberhold, named for the coal the keeper never lets burn out.",
     "tavern.where": "The place name at the top of the screen when inside the tavern.",
     "tavern.enter": "At the open tavern door. The control is printed before the words.",
@@ -8740,6 +8923,62 @@
     "prize.verb": "Touch button to mount a trophy on the tavern wall.",
     "prize.where": "An empty peg. {what} is the trophy, {depth} the first depth to win it.",
     "prize.home": "As the hero lifts {what}, a trophy just brought home, this hints at its destination.",
+    "kept.role.0": "Ketta. Job under the rescued person’s name when you talk.",
+    "kept.ask.0": "Ketta. An older resident asking after this person while they are missing.",
+    "kept.glad.0": "Ketta. A friend seeing the rescued person back in town. A short speech bubble.",
+    "kept.gift.0": "Ketta. The first thing the resident says when asked about the next descent, explaining the gift.",
+    "kept.a.0": "Ketta. On a returning visit.",
+    "kept.b.0": "Ketta. On another visit.",
+    "kept.c.0": "Ketta. On a third visit.",
+    "kept.role.1": "Penn. Job under the rescued person’s name when you talk.",
+    "kept.ask.1": "Penn. An older resident asking after this person while they are missing.",
+    "kept.glad.1": "Penn. A friend seeing the rescued person back in town. A short speech bubble.",
+    "kept.gift.1": "Penn. The first thing the resident says when asked about the next descent, explaining the gift.",
+    "kept.a.1": "Penn. On a returning visit.",
+    "kept.b.1": "Penn. On another visit.",
+    "kept.c.1": "Penn. On a third visit.",
+    "kept.role.2": "Gant. Job under the rescued person’s name when you talk.",
+    "kept.ask.2": "Gant. An older resident asking after this person while they are missing.",
+    "kept.glad.2": "Gant. A friend seeing the rescued person back in town. A short speech bubble.",
+    "kept.gift.2": "Gant. The first thing the resident says when asked about the next descent, explaining the gift.",
+    "kept.a.2": "Gant. On a returning visit.",
+    "kept.b.2": "Gant. On another visit.",
+    "kept.c.2": "Gant. On a third visit.",
+    "kept.role.3": "Sere. Job under the rescued person’s name when you talk.",
+    "kept.ask.3": "Sere. An older resident asking after this person while they are missing.",
+    "kept.glad.3": "Sere. A friend seeing the rescued person back in town. A short speech bubble.",
+    "kept.gift.3": "Sere. The first thing the resident says when asked about the next descent, explaining the gift.",
+    "kept.a.3": "Sere. On a returning visit.",
+    "kept.b.3": "Sere. On another visit.",
+    "kept.c.3": "Sere. On a third visit.",
+    "kept.role.4": "Kitt. Job under the rescued person’s name when you talk.",
+    "kept.ask.4": "Kitt. An older resident asking after this person while they are missing.",
+    "kept.glad.4": "Kitt. A friend seeing the rescued person back in town. A short speech bubble.",
+    "kept.gift.4": "Kitt. The first thing the resident says when asked about the next descent, explaining the gift.",
+    "kept.a.4": "Kitt. On a returning visit.",
+    "kept.b.4": "Kitt. On another visit.",
+    "kept.c.4": "Kitt. On a third visit.",
+    "kept.role.5": "Tovi. Job under the rescued person’s name when you talk.",
+    "kept.ask.5": "Tovi. An older resident asking after this person while they are missing.",
+    "kept.glad.5": "Tovi. A friend seeing the rescued person back in town. A short speech bubble.",
+    "kept.gift.5": "Tovi. The first thing the resident says when asked about the next descent, explaining the gift.",
+    "kept.a.5": "Tovi. On a returning visit.",
+    "kept.b.5": "Tovi. On another visit.",
+    "kept.c.5": "Tovi. On a third visit.",
+    "kept.role.6": "Vey. Job under the rescued person’s name when you talk.",
+    "kept.ask.6": "Vey. An older resident asking after this person while they are missing.",
+    "kept.glad.6": "Vey. A friend seeing the rescued person back in town. A short speech bubble.",
+    "kept.gift.6": "Vey. The first thing the resident says when asked about the next descent, explaining the gift.",
+    "kept.a.6": "Vey. On a returning visit.",
+    "kept.b.6": "Vey. On another visit.",
+    "kept.c.6": "Vey. On a third visit.",
+    "kept.role.7": "Tarn. Job under the rescued person’s name when you talk.",
+    "kept.glad.7": "Tarn. A friend seeing the rescued person back in town. A short speech bubble.",
+    "kept.gift.7": "Tarn. The first thing the resident says when asked about the next descent, explaining the gift.",
+    "kept.a.7": "Tarn. On a returning visit.",
+    "kept.b.7": "Tarn. On another visit.",
+    "kept.c.7": "Tarn. On a third visit.",
+    "kept.echo": "Heard on reaching the islands by a newcomer who has never been up to Emberhold. Mira is the tavern keeper and Ketta the missing cook.",
     "gallery.pose.leap_in.name": "The name of a pose in the Gallery's Poses reel, in capitals over its caption: the leap into the waystone, the lit ring in the floor that takes the hero down to the next depth. \"The way down\" is what this game calls going from one depth to the next.",
     "gallery.pose.leap_in.desc": "The caption of \"The way down\" (Gallery, Poses reel). He: the hero, whichever is played. The ring: the waystone's, in the floor.",
     "gallery.pose.landing.name": "The name of a pose in the Gallery's Poses reel, in capitals over its caption: how the hero comes down as he falls into a depth, on a knee and a hand, into a puffball, down a rope and so on, one after another.",
@@ -9206,6 +9445,8 @@
     "party.wait": "Over the skill bar of a player whose own hero lies fallen while his friends still fight: he can do nothing until one of them helps him up.",
     "party.note": "A notice at the top of the screen that is meant for one player of a party alone, in his colour (P2: SHOULDER CHARGE IS YOURS. ...): {name} is his short name on the screen (P2: player 2), {text} a whole sentence in capitals, from another line.",
     "party.stairs.waiting": "Shown to a hero who stands on the waystone that leads to the next depth, while others of his party are still on their way: it takes everyone down together. {names} are the short names of those it waits for (P2, or P2 and P3).",
+    "party.five": "The prompt beside a friend after a victory. Tap the use key to clap palms above your heads. {name} is the other player's short name, such as P2.",
+    "party.verb.five": "The same invitation on the small touch button.",
     "versus.mode": "The screen where friends on one device join, the row that says which game they play (join.mode: 'Mode: Versus'), in capitals: the players' heroes fight each other. The other choice is join.mode.coop (Co-op).",
     "versus.title": "The title of the card shown as a match between the players begins: their heroes fight each other while monsters attack everyone.",
     "versus.card.lives": "Under that title, in capitals: how often each player's hero may fall before they are out. {count} is usually 3. The match's longest time (3:00) follows.",
@@ -11741,6 +11982,16 @@
     "hound.verb.stroke": 10,
     "hound.verb.up": 10,
     "banner.verb.pull": 10,
+    "rescue.heave": 10,
+    "rescue.chip": 10,
+    "rescue.untie": 10,
+    "rescue.tear": 10,
+    "rescue.haul": 10,
+    "rescue.snap": 10,
+    "escort.verb.lift": 10,
+    "escort.verb.lead": 10,
+    "escort.verb.down": 10,
+    "escort.verb.wait": 10,
     "town.waykeeper.name": 12,
     "town.waykeeper.title": 16,
     "town.harrow.name": 12,
@@ -11848,6 +12099,7 @@
     "join.leave.do": 10,
     "party.verb.raise": 10,
     "party.down": 10,
+    "party.verb.five": 10,
     "versus.ko": 4,
     "versus.back_in": 14,
     "versus.out": 12,
@@ -50636,7 +50888,7 @@ sprites: {
 
 </script>
 <script>
-/* ---- inlined from src/emberdeep (00-core.js, 01-tune.js, 05-elements.js, 10-combat.js, 15-stats.js, 17-hands.js, 18-characters.js, 19-heroes.js, 20-hero.js, 21-codex.js, 22-char-dan.js, 23-executions.js, 23a-finishers.js, 23b-throw.js, 24-moves.js, 24a-stand-ins.js, 24b-feelings.js, 24b-step-and-blade.js, 24c-step-bodies.js, 24d-hero-falls.js, 24e-hero-ails.js, 25-skills-core.js, 26-skills-melee.js, 27-skills-spells.js, 28-progression.js, 28a-arts.js, 28b-guard.js, 28c-shield-ride.js, 28d-batter.js, 28e-hook.js, 28f-hook-bodies.js, 29-codex-skills.js, 30-foe-acts.js, 30-foe-ails.js, 30-foe-falls.js, 30-monsters-core.js, 31-monsters.js, 31a-taken-shield.js, 32-wardens.js, 33-beasts.js, 33a-at-rest.js, 33a-beasts-by-hand.js, 34-fangs.js, 34a-holds.js, 34b-hold-bodies.js, 35-bosses-core.js, 35a-boss-rides.js, 35b-giants.js, 36-bosses.js, 40-loot-core.js, 41-loot.js, 42-inventory.js, 45-mechanics-core.js, 46-mechanics-a.js, 47-mechanics-b.js, 48-rooms.js, 48a-hands-a.js, 48b-hands-b.js, 48c-room-book.js, 48d-gates.js, 48e-arts-lie.js, 48e-heavy-doors.js, 48e-heavy-gears.js, 48e-heavy.js, 48f-ways.js, 50-levels-core.js, 51-themes.js, 52-layouts.js, 52a-shapes.js, 53-scenes.js, 54-treasure.js, 54a-mimic.js, 54b-altars.js, 54c-braziers.js, 54c-hound.js, 54d-banner.js, 55-town-core.js, 56-town.js, 56a-animals.js, 56b-town-life.js, 57-quarter.js, 57b-tavern.js, 57c-arm.js, 57d-forge.js, 57e-trophies.js, 58-way-down.js, 59-opening.js, 60-ui-core.js, 60a-rows.js, 61-controls.js, 62-developer.js, 63-character-menu.js, 64-menu.js, 70-audio.js, 71-hands.js, 72-music.js, 85-join.js, 86-party.js, 87-versus.js, 88-split.js, 89-feelings.js, 90-scenes.js, 91-attract.js, 91-reel.js, 92-gallery.js, 93-autopilot.js, 93-door.js, 93-playground.js, 94-tips.js, 95-perf.js, 96-hero-manners.js, 97-rumble.js, 98-hub-card.js, 98-hub.js, 98-net.js, 99-start.js) ---- */
+/* ---- inlined from src/emberdeep (00-core.js, 01-tune.js, 05-elements.js, 10-combat.js, 15-stats.js, 17-hands.js, 18-characters.js, 19-heroes.js, 20-hero.js, 21-codex.js, 22-char-dan.js, 23-executions.js, 23a-finishers.js, 23b-throw.js, 24-moves.js, 24a-stand-ins.js, 24b-feelings.js, 24b-step-and-blade.js, 24c-step-bodies.js, 24d-hero-falls.js, 24e-hero-ails.js, 25-skills-core.js, 26-skills-melee.js, 27-skills-spells.js, 28-progression.js, 28a-arts.js, 28b-guard.js, 28c-shield-ride.js, 28d-batter.js, 28e-hook.js, 28f-hook-bodies.js, 29-codex-skills.js, 30-foe-acts.js, 30-foe-ails.js, 30-foe-falls.js, 30-monsters-core.js, 31-monsters.js, 31a-taken-shield.js, 32-wardens.js, 33-beasts.js, 33a-at-rest.js, 33a-beasts-by-hand.js, 34-fangs.js, 34a-holds.js, 34b-hold-bodies.js, 35-bosses-core.js, 35a-boss-rides.js, 35b-giants.js, 36-bosses.js, 40-loot-core.js, 41-loot.js, 42-inventory.js, 45-mechanics-core.js, 46-mechanics-a.js, 47-mechanics-b.js, 48-rooms.js, 48a-hands-a.js, 48b-hands-b.js, 48c-room-book.js, 48d-gates.js, 48e-arts-lie.js, 48e-heavy-doors.js, 48e-heavy-gears.js, 48e-heavy.js, 48f-ways.js, 50-levels-core.js, 51-themes.js, 52-layouts.js, 52a-shapes.js, 53-scenes.js, 54-treasure.js, 54a-mimic.js, 54b-altars.js, 54c-braziers.js, 54c-hound.js, 54d-banner.js, 54e-lost.js, 54e-scenes.js, 54f-delver-bodies.js, 54f-delvers.js, 54g-gifts.js, 55-town-core.js, 56-town.js, 56a-animals.js, 56b-town-life.js, 57-quarter.js, 57b-tavern.js, 57c-arm.js, 57d-forge.js, 57e-trophies.js, 57f-home.js, 58-way-down.js, 59-opening.js, 60-ui-core.js, 60a-rows.js, 61-controls.js, 62-developer.js, 63-character-menu.js, 64-menu.js, 70-audio.js, 71-hands.js, 72-music.js, 85-join.js, 86-party.js, 86a-friends.js, 87-versus.js, 88-split.js, 89-feelings.js, 90-scenes.js, 91-attract.js, 91-reel.js, 92-gallery.js, 93-autopilot.js, 93-door.js, 93-playground.js, 94-tips.js, 95-perf.js, 96-hero-manners.js, 97-rumble.js, 98-hub-card.js, 98-hub.js, 98-net.js, 99-start.js) ---- */
 (()=>{"use strict"
 const E=My3D2dge,{px:px,clamp:clamp,lerp:lerp,approach:approach,TAU:TAU}=E
 const qs=new URLSearchParams(location.search)
@@ -50891,6 +51143,17 @@ knob("loot","Tavern",2,"mealRegen","Pepper pot",.5,0,10,.1,"","Life the hot stew
 knob("loot","Tavern",2,"mealEmber","Moon dumplings",2,0,25,.5,"","Ember the dumplings give back each second.","57b-tavern.js")
 knob("loot","Tavern",2,"mealFlask","Trail cake",1,0,4,1,"","Extra potion flasks the cake gives, already full.","57b-tavern.js")
 knob("loot","Tavern",2,"roundGold","A round for the house",4,0,200,1,"","Gold to buy everybody in the tavern a drink.","57b-tavern.js")
+knob("loot","Back in Emberhold",2,"kettaLoaf","Hearth loaf",4,0,50,1,"","Extra armor for the next depth from the loaf Ketta bakes at the Last Coal.","57b-tavern.js")
+knob("loot","Back in Emberhold",2,"pennMarks","Chalk marks",3,0,8,1,"","How many unopened hoards Penn marks on your map even in unexplored rooms.","54g-gifts.js")
+knob("loot","Back in Emberhold",2,"gantSpans","Reinforced bridges",1,0,4,1,"","How many failing bridges Gant saves for you in a depth. You can still cut their ropes.","54g-gifts.js")
+knob("loot","Back in Emberhold",2,"sereBolt","Covering shot",.4,0,3,.05,"x","Damage of the arrow Sere sends at the start of a fight, in blows of your weapon.","54g-gifts.js")
+knob("loot","Back in Emberhold",2,"serePause","Lull between fights",1.5,.25,8,.25,"s","How long you need to be out of a fight before Sere can shoot for you again.","54g-gifts.js")
+knob("loot","Back in Emberhold",2,"kittFuse","Shorter fuse",15,0,50,1,"%","How much sooner the powder goes off when you brace the oak doors with help from Kitt.","48e-heavy-doors.js")
+knob("loot","Back in Emberhold",2,"toviRun","Head start",8,0,50,1,"%","Extra running speed at the start of a depth once Tovi is home.","54g-gifts.js")
+knob("loot","Back in Emberhold",2,"toviSecs","First strides",6,1,30,1,"s","How long the extra speed from Tovi lasts after you land.","54g-gifts.js")
+knob("loot","Back in Emberhold",2,"veyLamp","Amber light",68,0,180,2,"u","Reach of the little lamp Vey hangs at your belt.","54g-gifts.js")
+knob("loot","Back in Emberhold",2,"tarnBell","Last bell",110,0,350,5,"u/s","How hard Tarn’s bell drives the pack back the first time a blow leaves you low on life in a depth.","54g-gifts.js")
+knob("loot","Back in Emberhold",2,"tarnLife","Bell threshold",25,1,90,1,"%","Below this much life, a hit that leaves you standing will sound the bell once a depth.","54g-gifts.js")
 knob("progress","Experience",1,"xpCurve","XP needed per level",1,.05,10,.05,"x","Scales the experience every hero level costs. 0.5 levels twice as fast.","00-core.js (SCALE.xpNeed)")
 knob("progress","Points",1,"skillPts","Skill points per level",1,0,10,1,"","Skill points (ranks for actives) gained each level up.","20-hero.js (gainXp)")
 knob("progress","Points",1,"passivePts","Passive points per level",1,0,10,1,"","Passive tree points gained each level up.","20-hero.js (gainXp)")
@@ -50925,6 +51188,12 @@ knob("world","Pillars and silk",1,"pillarPush","Rocking a pillar",.9,.5,4,.05,"s
 knob("world","Pillars and silk",1,"pillarHit","What the pillar crushes",4,0,15,.1,"x","Damage to monsters under a falling pillar, in blows of your weapon. A giant that charges into one takes the blow too.","48e-heavy.js (HVY_crush)")
 knob("world","Pillars and silk",2,"pillarHurt","Under a pillar",12,0,70,1,"%","How much of your full life a pillar can take if it falls on you. Roll clear before the stone hits.","48e-heavy.js (HVY_crush)")
 knob("world","Pillars and silk",1,"silkPull","Hauling the Brood Mother down",1.1,.6,5,.1,"s","How long to hold Use at the dangling thread before the Brood Mother wakes. Let go early and she climbs back up. Finish the pull and she lands spent, open to a ride.","48e-heavy.js (HVY_pull)")
+knob("world","The road home",1,"delverRun","Speed with a passenger",.82,.4,1,.01,"x","How fast you run with a wounded delver over your shoulder. A child can keep up at a sprint.","24b-step-and-blade.js (STB_run)")
+knob("world","The road home",2,"delverPunch","A helping hand",.35,0,4,.05,"x","What a delver’s fist or thrown stone does in blows of your weapon. It always leaves the last hit to you.","54f-delvers.js (DLV_hit)")
+knob("world","The road home",2,"delverRest","Between blows",1.5,.5,8,.1,"s","How long a wounded delver rests before fighting again.","54f-delvers.js (DLV_fight)")
+knob("world","The road home",2,"delverRange","The scent of a captive",96,0,200,4,"","How close an awake pack must be to come after a delver. Zero turns off pursuit. One tile is 16 units.","54f-delvers.js (DLV_hunt)")
+knob("world","The road home",2,"delverWait","Before a pursuit",2,0,12,.1,"s","How long you have to get between a pack and a delver you just set down.","54f-delvers.js (DLV_hunt)")
+knob("world","The road home",1,"delverFlee","Time to catch a captor",4,1,15,.5,"s","How long you have to land a blow once a monster carries someone off. A lost delver can be found again deeper down.","54f-delvers.js (DLV_away)")
 knob("world","Wolves, the hound and banners",1,"fangs","How many wolves and boars",1,0,4,.1,"x","How many wolves a pack has and how many boars go together, in the depths that have any (from the fourth on).","34-fangs.js (FNG_settle)")
 knob("world","Wolves, the hound and banners",2,"fangOdds","Wolves in the mixes",.4,0,1,.05,"x","How often a depth past the fifteenth has a pack of wolves, and a little less often boars.","34-fangs.js (placer: fangs)")
 knob("world","Wolves, the hound and banners",1,"houndHold","How long the hound holds one",1.8,0,8,.1,"s","How long your hound has a monster by the leg: it can do nothing meanwhile. A champion gets loose sooner, a knight or a rare kicks it off in less than half of that.","54c-hound.js (HOU_grips)")
@@ -50939,6 +51208,9 @@ knob("world","Cracked walls and the charge",1,"wallBlows","Blows that bring down
 knob("world","Cracked walls and the charge",1,"chargeFar","Shoulder Charge: how far",150,40,320,5,"","How far a Shoulder Charge runs if nothing stops it (world units; 16 = one tile).","28a-arts.js (CHG_cast)")
 knob("world","Cracked walls and the charge",1,"chargeHit","Shoulder Charge: bowled over",1.2,0,10,.05,"x","What it does to each monster it runs through, in blows of your weapon (half of it to the one it picks up).","28a-arts.js (CHG_cast)")
 knob("world","Cracked walls and the charge",1,"chargeCrash","Shoulder Charge: into the wall",3,0,20,.1,"x","What it does to the monster it carries when that meets a wall, in blows of your weapon. Whoever stands there is thrown off his feet.","28a-arts.js (CHG_cast)")
+knob("world","Rescues",1,"rescueLift","Lifting a weight",1.1,.7,4,.05,"s","How long you hold Use to lift a beam off somebody or pull them up from a ledge. Let go early and they slip back.","54e-scenes.js (RSC_work)")
+knob("world","Rescues",2,"rescueBreak","Breaking someone free",1,.6,4,.05,"s","How long you hold Use to break the chains, tear the silk or chip someone out of the ice. The first crack in the ice stays.","54e-scenes.js (RSC_work)")
+knob("world","Rescues",2,"rescueQuiet","Untying a knot quietly",.75,.4,3,.05,"s","How long you hold Use after taking the knot to untie it quietly. A tap snaps the rope and wakes the sleepers.","54e-scenes.js (RSC_work)")
 knob("world","Rooms and gates",1,"madeRooms","Rooms made by hand",2,0,5,1,"","How many side rooms to try to place from depth 3 on, including cells, barracks and sealed vaults. At zero there are no such rooms or spare copies of books. The original books of the arts keep their places.","48c-room-book.js (placer: rooms)")
 knob("world","Rooms and gates",1,"roomLoot","What they hold",1,0,6,.05,"x","How much gold and how many items the prizes of those rooms hold.","48c-room-book.js (RMB_pays)")
 knob("world","Rooms and gates",1,"gateHit","How hard a gate comes down",4,0,20,.1,"x","What an iron gate does to a monster that stands under it as it falls, in blows of your weapon. You are only pushed aside.","48d-gates.js (GAT_lands)")
@@ -50992,7 +51264,9 @@ knob("world","Light & camera",2,"camLead","Camera look-ahead",1,0,4,.05,"x","How
 knob("world","Together",2,"coopLife","Monster life per friend",.75,0,3,.05,"x","How much more life monsters and bosses have for each hero past the first in the world when they appear (0.75 = +75% with two heroes, +150% with three). Alone it changes nothing.","30-monsters-core.js (spawnMonster)")
 knob("world","Together",2,"coopTokens","Attackers per friend",.5,0,3,.05,"x","How much the limit on monsters attacking at the same moment grows for each hero past the first (0.5 = half as many again with two heroes).","30-monsters-core.js (AI.maxAttackers)")
 knob("world","Together",2,"coopXp","Shared experience",1,0,3,.05,"x","The share of a kill’s experience that each hero of a party gets, whoever made it (1 = all of it, for everyone).","30-monsters-core.js (foeDie)")
-knob("world","Together",2,"coopRaise","Raising a friend",1.5,.2,10,.1,"s","Seconds you hold the use key beside a fallen friend to raise him. Letting go, or a hit on you, starts it over.","86-party.js (PTY_use)")
+knob("world","Together",2,"coopRaise","Raising a friend",1.5,.2,10,.1,"s","Base time to hold the use key beside a fallen friend. A hand up takes a share of this time. Letting go or taking a hit starts it over.","86-party.js (PTY_use)")
+knob("world","Together",2,"coopPull","A hand up",.6,.25,1,.05,"x","With the moves on, pulling a friend to their feet takes this share of the usual time.","86a-friends.js (FRD_hold)")
+knob("world","Together",2,"coopCrawl","Crawling to help",10,0,32,1,"","How far a fallen hero can crawl towards a friend each second. At zero they wait where they fell.","86a-friends.js (FRD_crawl)")
 knob("world","Together",2,"netGrace","Dodge grace online",.12,0,.4,.01,"s","In an online round, co-op or versus: how long a monster’s blow on another player’s hero waits for a roll he had already pressed (his press takes a moment to reach the host’s copy). A rival’s blow waits until that press has been heard; 0 turns both off.","98-net.js (netGraced)")
 knob("world","Together",2,"coopRaiseLife","Life when raised",.5,.05,1,.05,"x","Share of his maximum life a fallen friend gets up with.","86-party.js (PTY_raise)")
 knob("world","Together",2,"coopBehind","Friend’s level behind",2,0,30,1,"","A friend whose hero is more levels under yours than this as he joins is raised to that many under you, with gear to match (2 = level 18 beside your 20). 0 brings him level with you.","85-join.js (JOIN_catchUp)")
@@ -51341,7 +51615,7 @@ return false}if(map&&map.heightAt(nx,ny)>p.z){if(p.bounce>0){p.bounce--
 if(map.heightAt(nx,p.y)>p.z)p.vx=-p.vx
 else p.vy=-p.vy
 elBurst(p.x,p.y,p.z,p.el,3)}else{elBurst(p.x,p.y,p.z,p.el,4)
-if(p.team==="hero")RST_noise(p.x,p.y,RST.clatter,0)
+if(p.team==="hero"&&!p.hit?.noClatter)RST_noise(p.x,p.y,RST.clatter,0)
 end()
 return false}}else{p.x=nx
 p.y=ny}if(lk.trail!==false&&Math.random()<dt*30)trail()
@@ -51349,7 +51623,8 @@ if(p.team==="foe"&&!p.nearMiss)for(const h of ED.heroes)if(heroDodges(h)&&d2(p.x
 heroNearMissOf(h,p.src,()=>-1)
 break}let done=false
 eachEnemy(p.team,p.x,p.y,p.r,u=>{if(done||p.hitSet.has(u)||p.z>Math.max(u.act&&u.act.spec&&u.act.spec.top||0,(u.z||0)+(u.head||20)+6)&&!p.grav)return
-if(p.team==="foe"&&u.act&&u.act.meets&&u.act.meets(p)){p.hitSet.add(u)
+if(p.accepts&&!p.accepts(u)){done=true
+return}if(p.team==="foe"&&u.act&&u.act.meets&&u.act.meets(p)){p.hitSet.add(u)
 done=true
 return}p.hitSet.add(u)
 const h=mkHit(p,{ang:Math.atan2(p.vy,p.vx),tags:p.tags||["proj"]})
@@ -51366,7 +51641,8 @@ p.t=Math.min(p.t,p.life*.5)
 return}}if(p.pierce>0)p.pierce--
 else done=true})
 if(p.team==="hero"&&!done)eachThing(p.x,p.y,p.r,t=>{if(done||p.hitSet.has(t)||p.z>t.top+(t.hitStep?p.r:6))return
-p.hitSet.add(t)
+if(p.accepts&&!p.accepts(t)){done=true
+return}p.hitSet.add(t)
 if(t.soft){hitThing(t,{src:p.src,amount:0,ang:Math.atan2(p.vy,p.vx),tags:[]})
 return}hitThing(t,mkHit(p,{ang:Math.atan2(p.vy,p.vx)}))
 done=!p.pierce&&!t.through},x0,y0)
@@ -51745,9 +52021,10 @@ const HND_plays=h=>!MOV.off&&(HND_hand(h)||!!h.bot&&!!h.bot.show)
 const HND_first=h=>HND_plays(h)&&h.alive&&!heroDodges(h,0)&&!uiBusy(h)&&ED.L&&ED.L.HND&&(!h.act||h.act.free||HND_blow(h))?HND_best(h,ED.L,h.HND_u,q=>!!q.first&&!!q.first(h,q)):null
 function HND_pick(h,L0,cur,blow=false){const top=HND_first(h)
 if(top)return top
-const play=!MOV.off&&(HND_hand(h)||!!h.bot.show)&&!HND_slip(h)
-let u=play?HND_best(h,L0,cur,q=>q.foe):null
+const play=HND_plays(h)&&!HND_slip(h),f=FRD_wants(h)
+let u=play?HND_best(h,L0,cur,q=>q.foe&&(!f||FRD_points(h,q.of||q.thing||q))):null
 if(u)return u
+if(f)return PTY_use(f)
 if(blow)return play?HND_best(h,L0,cur,q=>!!q.fight&&!q.foe&&!q.by):null
 if(!h.act){const f=PTY_fallen(h)
 if(f)return PTY_use(f)}if(!play)return null
@@ -52456,7 +52733,8 @@ if(h.z>0){h.vz-=520*TUNE.gravity*dt
 h.z=Math.max(0,h.z+h.vz*dt)
 if(!h.z){h.vz=0
 P.dust(h.x,h.y,0,6,{speed:40})
-sfx("thud",{vol:.5})}}const w=MOV_drowned(h),D=w?null:heroLies(h,dt)
+sfx("thud",{vol:.5})}}if(FRD_crawl(h,dt))return
+const w=MOV_drowned(h),D=w?null:heroLies(h,dt)
 h.rig.update(w?dt*w.k:dt,h.rigState=Object.assign({x:h.x,y:h.y,z:h.z,facing:h.facing,pose:h.z>1?null:"die",air:h.z>1,hurt:h.z>1,expr:"wince"},D,w&&w.rig))
 return}heroRises(h)
 const s=h.stats
@@ -52465,8 +52743,11 @@ h.healT-=dt
 h.ember=Math.min(h.maxEmber,h.ember+(TRS_dry(h)?0:s.emberRegen||0)*dt)
 if(h.dodges<h.maxDodge&&(h.dodgeRe-=dt*(1+(s.dodgeCd||0)/100))<=0){h.dodges++
 h.dodgeRe=TUNE.dodgeRecharge}const{md:md,mlen:mlen}=heroAim(h,dt),sp=statusSpeed(h)
-const canDodge=h.dodges>0&&h.dodgeT<=0&&sp>0&&(!h.act||h.act.cancel!==false)
-if(inp.buffered("dodge",.12)&&!canDodge&&h.dodges>0){inp.consume("dodge")
+const escort=DLV_carry(h)
+if(escort){h.dodgeQ=0
+if(inp.buffered("dodge",.12)){inp.consume("dodge")
+DLV_busy(h,escort)}}const canDodge=!escort&&h.dodges>0&&h.dodgeT<=0&&sp>0&&(!h.act||h.act.cancel!==false)
+if(!escort&&inp.buffered("dodge",.12)&&!canDodge&&h.dodges>0){inp.consume("dodge")
 h.dodgeQ=.35
 h.dodgeQT=game.time}if(!(h.act&&h.act.cancel===false)||game.time-(h.dodgeQT||0)>1.2)h.dodgeQ=(h.dodgeQ||0)-dt
 if((inp.buffered("dodge",.12)||h.dodgeQ>0)&&canDodge){const told=h.NET_roll
@@ -52548,10 +52829,12 @@ MOV_lively(h,rs,dt,town,mlen,!!act||h.dodgeT>0||!!h.MAN||!!rs.carryTrophy)
 heroAils(h,rs,dt,md,mlen)
 if(h.dodgeT>0&&!profile.ownLayers)rs.flip=1-h.dodgeT/dodgeTime
 for(const M of HERO_LEFT)if(M.state)M.state(h,rs)
+if(escort)DLV_body(h,escort,rs)
 h.rigState=rs
 if(sp===0){if(!h.st.freeze||!MOV.off)h.rig.update(dt,rs)}else h.rig.update(dt*(h.st.chill?.8:1),rs)
 if(profile.ownLayers)return
-if(!(sp===0&&h.st.freeze))heroLeftArm(h,dt,rs,rs.pose||h.hurtT>0?0:low)
+if(escort)h.drinkK=rs.drinkRight||0
+else if(!(sp===0&&h.st.freeze))heroLeftArm(h,dt,rs,rs.pose||h.hurtT>0?0:low)
 const ph=Math.floor(h.rig.phase/Math.PI)
 if(ph!==h.stepPh){h.stepPh=ph
 if(Math.hypot(h.vx,h.vy)>30&&h.z<1&&!(act&&act.quiet))sfx("step",{vol:.35})}if(MOV_capeFree(h,rs,dt,h.rig)&&!(rs.frozen>0)&&h.dodgeT<=0&&!(act&&act.rig&&act.rig.attack&&act.rig.attack.phase==="active"))settleCape(h.rig,dt,h.hurtT>0?1:clamp(1-Math.hypot(h.vx,h.vy)/60,0,1))}const _probe={x:0,y:0,r:0,z:0,step:2}
@@ -52618,7 +52901,8 @@ for(const n in HERO_HEAVE)if(J[n])J[n]=[J[n][0],J[n][1],J[n][2]+heave*HERO_HEAVE
 return[[J.hipC[0]+.9,J.hipC[1]-o.hipHalf*1.3,J.hipC[2]+o.torso*.36],[-.5,-1,-.3]]}})
 function drawFlask(h,g,ox,oy,view){if(characterOf(h).ownLayers)return
 if(!(h.potionT>0)||!h.drinkK)return
-const[x,y,dep]=rigScreen(h.rig,h.rig.J.handL,ox,oy,view),hd=rigScreen(h.rig,h.rig.J.head,ox,oy,view)[2],z=view.zoom||1,tilt=h.drinkK
+const hand=h.rigState?.drinkRight?h.rig.J.handR:h.rig.J.handL
+const[x,y,dep]=rigScreen(h.rig,hand,ox,oy,view),hd=rigScreen(h.rig,h.rig.J.head,ox,oy,view)[2],z=view.zoom||1,tilt=h.drinkK
 if(dep<hd-.5&&Math.hypot(x-rigScreen(h.rig,h.rig.J.head,ox,oy,view)[0],0)<4*z)return
 px.rect(g,x-1*z,y-(4+tilt)*z,2*z,2*z,"#c8b890")
 px.disc(g,x,y-1*z,2.4*z,"#6a1a2a")
@@ -52648,11 +52932,11 @@ if(ghost)h.lastGhost=t
 const V=W?W.view:view,dz=MOV_drawZ(h,view),fl=h.flash>0?["#ffe6d8",.3]:W&&W.mix>0?[W.color,W.mix]:heroCharred(h)||(ailIce(h)>0?null:statusTint(h))
 const lay=foeAslant(h,V,heroDowned(h)&&!flat)
 if(h.dead&&h.lies&&!(h.z>1)&&!flat&&h.lies.t>.3)foeLiesShadow(h,r,1,lay)
-if(!(W&&W.alpha===0)&&!HLD_joined(h,r))WYS_actor(r,h,dz,(g,ox,oy)=>{ailThrough(h,()=>{if(!CHG_two(h,g,ox,oy,lay))h.rig.draw(g,ox,oy,lay)})
+if(!(W&&W.alpha===0)&&!HLD_joined(h,r))WYS_actor(r,h,dz,(g,ox,oy)=>{ailThrough(h,()=>{if(!DLV_two(h,g,ox,oy,lay)&&!CHG_two(h,g,ox,oy,lay))h.rig.draw(g,ox,oy,lay)})
 if(W&&W.cut)W.cut(g,ox,oy,dz)
 drawFlask(h,g,ox,oy,lay)
 if(h.drawExtra)h.drawExtra(g,ox,oy,lay)
-if(h.dead&&h.lies&&h.lies.ice)FAL_iced(g,ox,oy,Math.ceil(26*(view.scale||1.5)),h.lies)},{xray:h.act&&h.act.clear?HERO_XLINE:HERO_XRAY,alpha:(h.dead?1:h.fade!==undefined?h.fade:MOV_alpha(h))*(W?W.alpha:1),bias:h.act&&h.act.over||h.drawBias||0,flash:fl&&fl[0],flashMix:fl&&fl[1],outlineColor:h.flash>0?"#fff4e6":undefined,ghost:seen?actGhost(h,ghost):null})
+if(h.dead&&h.lies&&h.lies.ice)FAL_iced(g,ox,oy,Math.ceil(26*(view.scale||1.5)),h.lies)},{xray:h.act&&h.act.clear||DLV_carry(h)?HERO_XLINE:HERO_XRAY,alpha:(h.dead?1:h.fade!==undefined?h.fade:MOV_alpha(h))*(W?W.alpha:1),bias:h.act&&h.act.over||h.drawBias||0,flash:fl&&fl[0],flashMix:fl&&fl[1],outlineColor:h.flash>0?"#fff4e6":undefined,ghost:seen?actGhost(h,ghost):null})
 h.rig.drawSmear(r,h.act&&h.act.smear||h.smear)
 if(h.act&&h.act.draw)h.act.draw(r)
 if(view.isSide&&L.ambient>.8)return
@@ -53161,7 +53445,7 @@ gem(p,1.6,C.light,2.6)
 for(let finger=-1;finger<=1;finger++)line(V.add(p,V.add(V.mul(along,1),V.mul(flat,finger*.75))),V.add(p,V.add(V.add(V.mul(along,reach),V.mul(flat,finger*(1-.4*grip))),V.mul(curl,.6+1.6*grip))),C.gold)
 line(V.add(p,V.mul(flat,-sgn*1.1)),V.add(p,V.add(V.mul(along,1.8-grip),V.mul(flat,-sgn*(2.1-grip)))),C.gold)
 const wrist=V.add(p,V.mul(along,-1.9))
-line(V.add(wrist,V.mul(flat,-1.2)),V.add(wrist,V.mul(flat,1.2)),edging,2,.1)}if(this.o.weapon&&!(h.act&&h.act.TRN)){const a=this.J.handR,dir=this.J.bladeDir,on=n=>V.add(a,V.mul(dir,n)),b=on(13),back=on(-6),lean=V.norm([-dir[0]*dir[2]-.2,.75-dir[1]*dir[2],1-dir[2]*dir[2]+.2]),vane=(n,out)=>V.add(on(n),V.mul(lean,out))
+line(V.add(wrist,V.mul(flat,-1.2)),V.add(wrist,V.mul(flat,1.2)),edging,2,.1)}if(this.o.weapon&&!(h.act&&h.act.TRN)&&!(this.state.fallen||this.state.raiseFriend||this.state.takeHand||this.state.palmHigh)){const a=this.J.handR,dir=this.J.bladeDir,on=n=>V.add(a,V.mul(dir,n)),b=on(13),back=on(-6),lean=V.norm([-dir[0]*dir[2]-.2,.75-dir[1]*dir[2],1-dir[2]*dir[2]+.2]),vane=(n,out)=>V.add(on(n),V.mul(lean,out))
 line(back,b,C.gold,2)
 line(a,b,accent)
 line(on(10.8),b,C.darkGold,2,.08)
@@ -53844,7 +54128,8 @@ function exeTarget(h){if(!h||!h.alive||h.dead||h.dodgeT>0||h.act&&!h.act.free&&!
 const L0=ED.L,old=h.bot&&!h.bot.manual&&!h.bot.show,reach=m=>{const d=Math.hypot(m.x-h.x,m.y-h.y),k=d<=(m.boss?BRD_K.reach:EXE.range.finish)+m.r?exeKind(h,m):null
 return!!k&&!(old&&(m.boss||m.build!=="rig"||RST_still(m)||k==="finish"&&!!m.st.freeze))&&d<=(m.boss?BRD_K.reach:EXE.range[k])+m.r}
 const near=E.targets(h,ED.foes,{range:ED.boss?BRD_K.reach:EXE.range.finish,sight:L0&&L0.map,filter:reach})
-return near.length?{m:near[0].target,kind:exeKind(h,near[0].target)}:null}function hearNoise(o,noise,k){if(o.hear){o.hear(k,noise)
+const q=FRD_target(h,near)
+return q?{m:q.target,kind:exeKind(h,q.target)}:null}function hearNoise(o,noise,k){if(o.hear){o.hear(k,noise)
 return}if(o.ai.aware)return
 o.ai.aware=true
 for(const q of ED.foes)if(q.pack&&q.pack===o.pack)q.ai.aware=true
@@ -54123,7 +54408,7 @@ h.dodges=Math.min(h.maxDodge,h.dodges+1)
 P.text(h.x,h.y,(h.head||26)+10,CAPS(TX(kind==="silent"?"execution.silent":"execution.executed")),kind==="silent"?"#8fe3ff":"#ffb04a")
 makeNoise({x:m.x,y:m.y,z:10,loud:EXE.noise[kind]},m)
 BUS.emit("execute",{h:h,m:m,kind:kind})}const EXE_veils=new Map,EXE_VEIL=.24,EXE_veil=m=>EXE_veils.size&&EXE_veils.has(m)?1-(1-EXE_VEIL)*EXE_veils.get(m):1
-function EXE_clears(dt){const v=game.view,z=v.zoom||1,two=MOV.off?[]:ED.heroes.filter(h=>h.act&&h.act.clear&&h.alive).flatMap(h=>[h,h.act.holds]).filter(Boolean),before=m=>two.some(b=>{if(Math.abs(m.x-b.x)>60||Math.abs(m.y-b.y)>60)return false
+function EXE_clears(dt){const v=game.view,z=v.zoom||1,two=MOV.off?[]:ED.heroes.filter(h=>h.act&&h.act.clear&&h.alive).flatMap(h=>[h,h.act.holds||h.act.FRD?.f]).filter(Boolean),before=m=>two.some(b=>{if(Math.abs(m.x-b.x)>60||Math.abs(m.y-b.y)>60)return false
 const p=v.p(m.x-b.x,m.y-b.y,0),s=m.scale||1
 return p[1]>z&&p[1]<38*s*z&&Math.abs(p[0])<(9+(m.r||5)*s)*z})
 if(two.length)for(const m of ED.foes)if(m.alive&&!m.boss&&!two.includes(m)&&!(m.act&&m.act.rank>=6)&&!EXE_veils.has(m)&&before(m))EXE_veils.set(m,0)
@@ -54533,7 +54818,7 @@ function THR_friendUses(){const L0=ED.L
 if(MOV.off||PTY.vs||ED.net||!L0||ED.heroes.length<2)return
 const has=f=>HND_of(L0).uses.some(u=>u.of===f&&u.id==="lift")
 for(const f of ED.heroes){if(has(f))continue
-addUse(L0,{of:f,id:"lift",rank:-1,fight:true,r:5,text:()=>TX("hurl.friend",{name:seatName(f)}),verb:()=>TX("hurl.verb.lift"),can:(h,u)=>THR_stands(f)&&(!h.act||h.act.atUse===u)&&ED.heroes.includes(f)&&!THR_else(h),hold:()=>({secs:.3,sound:null,act:{cancel:true},done:h=>THR_friend(h,f)})})}}function THR_else(h){const L0=ED.L,e=L0.exit
+addUse(L0,{of:f,id:"lift",rank:-1,fight:true,r:5,text:()=>TX("hurl.friend",{name:seatName(f)}),verb:()=>TX("hurl.verb.lift"),can:(h,u)=>FRD_empty(h)&&FRD_empty(f)&&THR_stands(f)&&(!h.act||h.act.atUse===u)&&ED.heroes.includes(f)&&!THR_else(h),hold:()=>({secs:.3,sound:null,act:{cancel:true},done:h=>THR_friend(h,f)})})}}function THR_else(h){const L0=ED.L,e=L0.exit
 return ED.mode==="town"&&!!townUse(L0,h)||!!(e&&e.open&&Math.hypot(e.x-h.x,e.y-h.y)<14)}const THR_stands=f=>f.alive&&!f.dead&&!f.act&&!(f.z>.5)&&f.dodgeT<=0&&!(f.potionT>0)&&Math.hypot(f.vx,f.vy)<8
 const THR_presses=f=>{const I=heroInput(f)
 if(f.slotQ||f.dodgeQ>0){f.slotQ=null
@@ -56063,7 +56348,7 @@ h.STB_stepT=game.time}return t<all}})}})
 const STB_stepped=h=>!!h.act&&h.act.name==="STB_step"||game.time-(h.STB_stepT===undefined?-9:h.STB_stepT)<.22
 function STB_picks(h,third,held){const told=h.NET_how!==undefined?h.NET_how:h.net&&!h.bot?[]:null
 if(told)return h.STB_how=MOV.off?[]:told
-return h.STB_how=!STB_on(h)?[]:third?STB_ending(h):STB_pick(h,held)}function STB_pick(h,held){const O=h.STB_open
+return h.STB_how=!STB_on(h)||DLV_carry(h)?[]:third?STB_ending(h):STB_pick(h,held)}function STB_pick(h,held){const O=h.STB_open
 return!held&&O&&O.m.alive&&STB_reaches(h,O.m)&&STB_means(h,O.m)?["open",O.m]:!held&&STB_fast(h)&&STB_runs(h)?["run"]:STB_stepped(h)?["step"]:[]}function STB_means(h,m){const I=heroInput(h),s=MOV_stick(h),off=u=>Math.abs(E.angDiff(h.aim,angTo(h,u)))
 if(off(m)<1.5||!(I.aimSource==="mouse"||I.padAim||I.aimSource==="bot"&&I.aimAt||Math.hypot(s[0],s[1])>.1))return true
 let other=false
@@ -56293,7 +56578,10 @@ r.decal(()=>{r.groundRing(at[0],at[1],10*p,"#fff2c4",.8)
 r.groundRing(at[0],at[1],3,"#ffd36a",.7)},{emissive:.6})}},"global")
 function STB_run(h,dt,md,mlen){const T=h.STB_go||(h.STB_go={t:0,k:0,a:0,seen:0,look:0,near:false,on:false,at:-9})
 let on=false
-if(h.net&&!h.bot)on=!!(h.net.extra&&h.net.extra.s)&&!h.act
+const escort=DLV_carry(h)
+if(escort&&!escort.child){T.on=false
+T.t=T.k=0
+return TUNE.delverRun}if(h.net&&!h.bot)on=!!(h.net.extra&&h.net.extra.s)&&!h.act
 else if(TUNE.sprint>1&&!MOV.off&&HND_hand(h)&&(ED.mode==="level"||ED.mode==="proving"||ED.mode==="town")){if((T.look-=dt)<=0){T.look=.1
 T.near=ED.foes.some(m=>m.alive&&!m.dormant&&(m.boss||m.ai&&m.ai.aware)&&d2(m.x,m.y,h.x,h.y)<STB.calm*STB.calm)||rivalsOf(h).length>0}const a=Math.atan2(md[1],md[0]),top=profileRun(h),clear=mlen>.85&&!h.act&&!(h.hurtT>0)&&!h.holdZ&&Math.abs(E.angDiff(T.a,a))<1.3&&(h.dodgeT>0||Math.hypot(h.vx,h.vy)>top*.7)
 T.a=mlen>.3?E.approachAng(T.a,a,dt*5):a
@@ -56525,7 +56813,7 @@ if(!going){MOV_mercy(h)
 handsEvent("risen",{h:h,how:"hand"})}return going}})}function HFL_bare(h){h.MAN=h.MAN_wish=null}function heroDiesBy(h,hit={},st={}){if(MOV.off){h.lies=null
 return}MOV.applied=true
 HFL_bare(h)
-const said=h.lies&&!h.lies.t?h.lies:null,pair=h.act&&h.act.rig&&h.act.rig.paired,el=hit.el||"phys",L0=h.lies=said||(pair?{paired:pair}:{})
+const said=h.lies&&!h.lies.t?h.lies:null,pair=h.act&&h.act.rig&&!h.act.rig.palmHigh&&h.act.rig.paired,el=hit.el||"phys",L0=h.lies=said||(pair?{paired:pair}:{})
 if(Array.isArray(hit.lies)){foeLiesPut(h,hit.lies,true)
 HFL_sent(h,h.lies,h.lies.thrown)
 return}const aimed=!!hit.src||hit.ang!==undefined,from=L0.from=aimed?foeFrom(h,hit):0
@@ -56787,7 +57075,9 @@ function useSlot(h,i,held){const id=h.slots[i]
 if(!id||h.dead)return false
 const S=REG.skills[id]
 if(!skillAvailable(h,S)||skillRank(h,id)<=0)return false
-if(held&&(h.act?h.act.fresh||!(h.act.skill===id&&S.again)&&!(h.act.free||h.act.cancel==="skill"):h.cds[id]>0||h.ember<skillCost(h,S)))return false
+const escort=DLV_carry(h)
+if(escort&&!DLV_one(S)){if(!held)DLV_busy(h,escort)
+return!held}if(held&&(h.act?h.act.fresh||!(h.act.skill===id&&S.again)&&!(h.act.free||h.act.cancel==="skill"):h.cds[id]>0||h.ember<skillCost(h,S)))return false
 const ctx=skillCtx(h,id,i)
 ctx.held=!!held
 if(h.act&&h.act.skill===id&&S.again){const on=S.again(h,h.act,ctx)
@@ -56803,6 +57093,7 @@ if(S.cd)h.cds[id]=skillCd(h,S)
 act.skill=id
 act.slot=i
 act.gained=0
+if(escort)act.clear=true
 if(act!==h.act)startAction(h,act)
 BUS.emit("skill",{id:id,slot:i,h:h,ctx:ctx})
 return true}BUS.on("hit",e=>{const h=heroOf(e.src)
@@ -56910,12 +57201,12 @@ act.end=()=>comboLeft(self,h)
 if(third)STB_faces(h,act)
 return act},again:(h,act,ctx)=>STB_again(h,act,STB_WAYS,ctx.held)})
 const EMBER_THROW={rel:true,hand:"L",a0:-2.3,a1:.2,z0:1.5,z1:-1,reach:8.5,wind:.07,active:.06,recover:.16,lunge:.9,lean:.3,twist:1.3,blade:0,hitAt:0}
-def("skills","ember",{name:TX("skill.ember.name"),kind:"core",tags:["spell","proj"],el:"fire",cost:8,unlock:1,color:"#8a3a1a",runes:[{id:"split",name:TX("skill.ember.rune.split.name"),desc:TX("skill.ember.rune.split.desc")},{id:"blast",name:TX("skill.ember.rune.blast.name"),desc:TX("skill.ember.rune.blast.desc")}],desc:(rank,rune)=>TX("skill.ember.desc")+(rune==="split"?" "+TX("skill.ember.rune.split.desc_short"):rune==="blast"?" "+TX("skill.ember.rune.blast.desc_short"):""),icon:(g,x,y,s)=>ICON.orb(g,x,y,s,"#ffb347"),cast(h,ctx){const atk=new E.Attack(Object.assign({name:"emberthrow"},EMBER_THROW))
+def("skills","ember",{name:TX("skill.ember.name"),kind:"core",tags:["spell","proj"],el:"fire",cost:8,unlock:1,color:"#8a3a1a",runes:[{id:"split",name:TX("skill.ember.rune.split.name"),desc:TX("skill.ember.rune.split.desc")},{id:"blast",name:TX("skill.ember.rune.blast.name"),desc:TX("skill.ember.rune.blast.desc")}],desc:(rank,rune)=>TX("skill.ember.desc")+(rune==="split"?" "+TX("skill.ember.rune.split.desc_short"):rune==="blast"?" "+TX("skill.ember.rune.blast.desc_short"):""),icon:(g,x,y,s)=>ICON.orb(g,x,y,s,"#ffb347"),cast(h,ctx){const hand=DLV_carry(h)?"R":"L",atk=new E.Attack(Object.assign({name:"emberthrow"},EMBER_THROW,{hand:hand}))
 atk.start()
 h.facing=h.aim
 const act={name:"ember",atk:atk,moveK:.55,face:h.aim,cancel:true,speed:h.castMul,rig:{attack:null},free:false,update(dt){const began=atk.update(dt)
 this.rig.attack=atk.state
-if(began==="active"){const[hx,hy]=h.rig.hand("L"),n=1+ctx.proj+(ctx.rune==="split"?2:0),spread=n>1?.22*(n-1):0
+if(began==="active"){const[hx,hy]=h.rig.hand(hand),n=1+ctx.proj+(ctx.rune==="split"?2:0),spread=n>1?.22*(n-1):0
 for(let i=0;i<n;i++){const a=h.aim+(n>1?(i/(n-1)-.5)*spread:0)
 FX.bolt({team:"hero",src:h,x:hx,y:hy,z:11,ang:a,speed:270,life:1.1,r:3,el:"fire",pierce:ctx.pierce,chain:ctx.chains,hit:ctx.hit(1,{kb:70,extra:{statusChance:.45}}),look:{kind:"bolt",color:"#ffb347",core:"#fff3c4",size:2},onEnd:ctx.rune==="blast"?p=>FX.nova({team:"hero",src:h,x:p.x,y:p.y,r0:3,r1:26*ctx.area,dur:.22,el:"fire",hit:ctx.hit(.5,{kb:90})}):null})}sfx("shoot",{vol:.6})
 P.fire(hx,hy,11,3,{size:2})}this.free=!atk.state||atk.state.phase==="recover"
@@ -62880,6 +63171,8 @@ if(m.elite){sfx("explode",{vol:.4})
 P.glints(m.x,m.y,16,10,m.elite===2?"#ffd36a":"#6a9aff")}}const AI={tokens:0,nextTurn:0,shotNext:0,target(m){const H=ED.heroes
 if(H.length<2)return H[0]||null
 PTY.stats.branches++
+const hunted=ED.L?.DLV&&DLV_mark(m,ED.L.DLV)
+if(hunted)return m.tgt=hunted
 let best=null,bd=Infinity
 for(const h of H){if(!h.alive||h.dead)continue
 const d=d2(h.x,h.y,m.x,m.y)
@@ -67299,7 +67592,7 @@ shake(1.5)},found(m){P.text(m.x,m.y,foeTop(m)+8,"!","#ff5a3a",{scale:2})
 sfxAt("wdnSpot",m,{vol:.7,pitch:1.4})}})
 BUS.on("step",({dt:dt,L:L0})=>{if(L0&&L0.map&&ED.mode==="level"&&!MOV.off)RST_bodies(L0,dt)},"global")
 BUS.on("strike",e=>{if(!e.act||e.act.name!=="execute")RST_noise(e.h.x,e.h.y,RST.strike)},"global")
-BUS.on("hit",e=>{if(e.src&&e.src.team==="hero"&&e.tgt&&e.tgt.team==="foe")RST_noise(e.tgt.x,e.tgt.y,RST.blow)},"global")
+BUS.on("hit",e=>{if(!e.hit?.noClatter&&e.src&&e.src.team==="hero"&&e.tgt&&e.tgt.team==="foe")RST_noise(e.tgt.x,e.tgt.y,RST.blow)},"global")
 BUS.on("broke",e=>RST_noise(e.x,e.y,RST.clatter,0),"global")
 netFile({makers:{RST_tells:[()=>RST_tells,f=>{RST_tells=f}]}})
 window.__edRest={RST:RST,UP:RST_UP,of:RST_of,still:RST_still,sleeps:RST_sleeps,wakes:RST_wakes,noise:RST_noise,loud:RST_loud,groups:RST_groups,lay:(g,kind)=>RST_lays(ED.L,RNG(7),g,TRS_way(ED.L),kind),put:(m,as,x,y,f)=>{const P=RST_pack(ED.L,[m],"beds",x,y)
@@ -77881,10 +78174,10 @@ for(const m of ED.foes)if(!m.canFly&&!(m.spawnT>0)&&look(m)&&near&&m.ai&&m.ai.aw
 for(const h of PTY.all||ED.heroes)look(h)
 for(const a of ED.allies)if(a.kind==="hound")look(a)
 return load}function HNB_bridgeStep(B,dt,L0){if(B.st<2){const load=HNB_onIt(B),S=B.S
-if(B.must&&!B.st)HNB_behind(B)
-if(!B.st){const holds=TUNE.bridgeHolds*(B.side?.7:1),over=load>=holds&&TUNE.bridgeHolds>0
+if(B.must&&!B.st&&!B.HME_pin)HNB_behind(B)
+if(!B.st){const holds=TUNE.bridgeHolds*(B.side?.7:1),over=!B.HME_pin&&load>=holds&&TUNE.bridgeHolds>0
 B.strain=over?B.strain+dt/HNB_BR.tell*Math.min(1.8,load/holds):Math.max(0,B.strain-dt*.5)
-if(B.strain>=1){const F=B.on.filter(u=>u.team==="foe")
+if(B.strain>=1&&!HME_pins(B,nearestHero(B.x,B.y))){const F=B.on.filter(u=>u.team==="foe")
 HNB_snap(B,F.reduce((a,u)=>a+HNB_along(S,u.x,u.y),0)/Math.max(1,F.length),nearestHero(B.x,B.y))}}else HNB_goes(B,dt,L0)}HNB_bridgeShow(B,dt)}function HNB_behind(B){const S=B.S,C=B.came||(B.came=new Map),H=(PTY.all||ED.heroes).filter(h=>h.alive&&!h.dead),went=(h,e)=>{const s=HNB_along(S,h.x,h.y)
 return e?S.len-s:s}
 for(const h of H){if(!B.on.includes(h)){C.delete(h)
@@ -77893,7 +78186,7 @@ const e=C.get(h),far=went(h,e)
 if(far<S.len*.34||far>S.len*.8||(h.vx*S.ux+h.vy*S.uy)*(e?-1:1)<20||H.some(q=>{if(q===h)return false
 const w=went(q,e)
 return w<far&&(B.on.includes(q)||w>-150&&Math.hypot(q.x-S.ox-S.ux*(e?S.len:0),q.y-S.oy-S.uy*(e?S.len:0))<150)}))continue
-HNB_snap(B,e?S.len:0,h)
+if(!HME_pins(B,h))HNB_snap(B,e?S.len:0,h)
 return}}function HNB_goes(B,dt,L0){const S=B.S,K=HNB_BR
 if((B.t+=dt)<K.snap)return
 const gone=[]
@@ -79179,7 +79472,8 @@ if(t.st===0){const sees=d<RMB_CAP.call&&(t.held||L0.map.los(...t.bars||t.home,h.
 if(sees&&!t.seen){t.seen=true
 t.call=0}if(sees)t.facing=E.approachAng(t.facing,angTo(t,h),dt*7)
 if(sees&&(t.call-=dt)<=0){t.call=5.5
-RMB_say(t,"chamber.captive.call_"+(1+(t.who+t.said++)%3))
+if(t.firstCall&&!t.said){t.said++
+say(t,t.firstCall,2.2)}else RMB_say(t,"chamber.captive.call_"+(1+(t.who+t.said++)%3))
 sfxAt("hnd_blade_shield",t,{vol:.35,pitch:1.5,far:2})}const e=t.bars&&sees?t.bars:t.home,l=Math.hypot(e[0]-t.x,e[1]-t.y),v=l>1?Math.min(70,l/Math.max(dt,1e-4)):0,a=Math.atan2(e[1]-t.y,e[0]-t.x)
 if(v){t.x+=Math.cos(a)*v*dt
 t.y+=Math.sin(a)*v*dt
@@ -79197,7 +79491,8 @@ else Object.assign(rs,{act:t.t<RMB_CAP.says-.5?"joy":null,pose:t.t<RMB_CAP.says-
 if(t.t>RMB_CAP.says&&ED.net!=="client")RMB_goesHome(t)}else if(t.st===3){rs.pose="cast"
 if(t.t>RMB_CAP.line){t.st=4
 t.mapColor=null
-t.hidden=true}}rs.x=t.x
+t.hidden=true}}if(t.hidden)return
+rs.x=t.x
 rs.y=t.y
 rs.facing=t.facing
 if(go)rs.z=t.z=Math.max(0,t.z-dt*60)
@@ -79681,7 +79976,8 @@ bars(g,true)},{bias:-R1-1})
 r.queue(x,y,Z,g=>bars(g,false),{bias:R1+1})
 r.queue(x,y,Z+H,g=>{const z=r.view.zoom||1,e=r.w(x,y,Z+H+5*tl),h=r.w(t.x+Math.cos(a)*43,t.y+Math.sin(a)*43,46*tl),k=clamp((t.at-.15)/.65,0,1),top=[lerp(h[0],r.w(t.x,t.y,46*tl)[0],k*.9),lerp(h[1],r.w(t.x,t.y,46*tl)[1],k*.9)]
 HNB_links(g,e,top,z,c)},{bias:.4})
-const[lx,ly]=[x+Math.cos(a+1.2)*R1,y+Math.sin(a+1.2)*R1]
+const lamp=t.who.S.name?Math.cos(a+.5)>=0?-.5:Math.PI-.5:a+1.2
+const[lx,ly]=[x+Math.cos(lamp)*R1,y+Math.sin(lamp)*R1]
 L.add(lx,ly,z0+22,78,.95,{color:"#ffc070"})
 r.queue(lx,ly,Z+20*tl,g=>{const[X,Y]=r.w(lx,ly,Z+19*tl),s=r.view.zoom||1
 px.rect(g,X-2*s,Y-3*s,4*s,6*s,"#2a2024")
@@ -80496,7 +80792,7 @@ if(Math.floor(t.t*36)!==Math.floor((t.t-dt)*36))TRS_quiet(()=>{for(const d of[-1
 g.barsBy=()=>t.st===1
 g.dim=()=>!!t.st&&(t.st===1||t.t<.75)
 addUse(L0,{thing:t,fight:true,saysHold:true,text:()=>TX("timber.shut"),verb:()=>TX("timber.hold"),near(h,more){const d=BWD_along(t,h.x,h.y),b=Math.abs(BWD_across(t,h.x,h.y))
-return d>-1-more&&d<19+more&&b<12+more?Math.hypot(d-8,b):null},can:h=>t.st===1?t.holder===h:t.st===0&&g.to&&!g.shut&&!g.use?.who&&g.z>=22&&HNA_clear(h,t)&&t.ready,hold:()=>BWD_brace(L0,t)})
+return d>-1-more&&d<19+more&&b<12+more?Math.hypot(d-8,b):null},can:h=>t.st===1?t.holder===h:t.st===0&&g.to&&!g.shut&&!g.use?.who&&g.z>=22&&HNA_clear(h,t)&&t.ready,hold:h=>BWD_brace(L0,t,h)})
 return t}const BWD_DUG=[[5,6,0],[1,5.5,0]]
 function BWD_turn(t,h,to){const r=h.rig,start=h.facing,dan=h.character==="dan",brace=t.gate
 if(!r.J.footL||!brace&&Math.hypot(to.x-h.x,to.y-h.y)<2&&Math.abs(E.angDiff(start,t.a))<.4)return null
@@ -80509,9 +80805,9 @@ return(s,u)=>{s.facing=E.lerpAng(start,t.a,E.ease.inOut(u))
 if(dan){s[brace?"holdShut":"upend"]=.001
 s.bwdSet=u}for(const f of feet){const[k,v]=f===lead?BWD_step(u,0,.5):BWD_step(u,.5,1)
 const lift=!brace&&!dan&&f===lead?4.8:3
-Object.assign(s,E.contact(f.key,[lerp(f.x,to.x+f.dx,k),lerp(f.y,to.y+f.dy,k),(1-k)*f.z+lift*v]))}}}function BWD_brace(L0,t){const o={x:t.x+t.c*1.4,y:t.y+t.s*1.4,z:0,facing:t.a}
+Object.assign(s,E.contact(f.key,[lerp(f.x,to.x+f.dx,k),lerp(f.y,to.y+f.dy,k),(1-k)*f.z+lift*v]))}}}function BWD_brace(L0,t,by){const o={x:t.x+t.c*1.4,y:t.y+t.s*1.4,z:0,facing:t.a}
 let A,b,x,y,turn
-return{secs:TUNE.doorFuse,tough:true,bare:true,act:{cancel:true,placed:true,fresh:true},rig:{stow:true},tick(h,u,k,dt){if(!A){t.holder=h
+return{secs:TUNE.doorFuse*(HME_with(by,4)?1-TUNE.kittFuse/100:1),tough:true,bare:true,act:{cancel:true,placed:true,fresh:true},rig:{stow:true},tick(h,u,k,dt){if(!A){t.holder=h
 t.cover=true
 t.st=1
 t.t=0
@@ -80567,7 +80863,8 @@ t.st=won?3:2
 t.t=0
 t.holder=null
 t.cover=false
-if(ED.net!=="client"){const g=t.gate
+if(ED.net!=="client"){if(ED.L?.DLV===h)h=h.owner
+const g=t.gate
 if(g.z>=GAT.man)GAT_bars(g,L0,false)
 for(const m of t.q.foes){const a=m.act
 if(!m.alive||!a||a.gate!==t||a.name!=="BWD_ram")continue
@@ -80590,7 +80887,7 @@ game.freeze(won?.06:.035)}function BWD_doorTick(t,dt){t.t+=dt
 if(!t.st&&ED.net!=="client")t.ready=t.q.foes.some(m=>m.alive&&RMB_in(t.q,m))
 if(t.st!==1)return
 const h=t.holder
-if(ED.net!=="client"&&(!h||!h.alive||h.dead||!(PTY.all||ED.heroes).includes(h)||useAt(h)!==t.use)){BWD_finish(ED.L,t,h,false)
+if(ED.net!=="client"&&(!h||!h.alive||h.dead||ED.L?.DLV!==h&&!(PTY.all||ED.heroes).includes(h)||useAt(h)!==t.use)){BWD_finish(ED.L,t,h,false)
 return}if(t.t>=.14&&t.t-dt<.14){sfxAt("hnd_lock",t)
 sfxAt("hnd_plank",t)}if(Math.floor(t.t*25)!==Math.floor((t.t-dt)*25))TRS_quiet(()=>P.sparks(...BWD_at(t,2,(t.k*2-1)*14),33.8-6*t.k,2,null,{color:"#ff9b3a"}))}E.addAssets({set:"bwd",format:1,shapes:{oak:{params:{a:0,wear:0},mats:{b:"#64361d",w:"#b16b35",l:"#ce8849",i:"#5d6270 metal",g:"#ecb653 metal",c:"#a33030 cloth"},make({a:a,wear:wear}){const planks=[["box","b",[0,-7,9.5],[34,14,1.2]]]
 for(let i=0;i<4;i++)planks.push(["box",i&1?"l":"w",[0,-12.25+3.5*i,10.5],[34,3.2,1.5]])
@@ -85384,6 +85681,1057 @@ if(s&&!t.st){t.by=netHero(r[2])
 t.gone=0
 if(t.use)t.use.dead=true}if(s!==t.st&&!(t.st===2&&s===1))t.st=s}}}})
 window.__edBanner={KINDS:BAN_KINDS,BAN:BAN,plant:BAN_plant,pull:BAN_pull,takes:BAN_takes,of:BAN_of,pack:BAN_pack,worn:BAN_worn,stands:BAN_stands}
+const HME_cast=[[TX("delver.ketta"),"cook",3,"#e45a36","#be765b","#482636","ponytail","tunic","band","#f8deab",1],[TX("delver.penn"),"cartographer",4,"#429eb3","#f3c292","#462924","short","coat","cap","#edb74a",.94],[TX("delver.gant"),"mason",6,"#589066","#885643","#272335","bald","tunic","band","#c4d3d2",1.06],[TX("delver.sere"),"archer",7,"#bd4f79","#e1b478","#471f32","long","coat",null,"#ffe4a3",1],[TX("delver.kitt"),"keeper",8,"#db8629","#81513e","#181a2b","short","coat","cap","#523f52",.97],[TX("delver.tovi"),"child",10,"#f5c542","#c5886c","#532739","short","tunic","cap","#398ca4",.68],[TX("delver.vey"),"lighter",11,"#7566c4","#b0704a","#e5d5a8","ponytail","robe",null,"#9ef5ef",.93],[TX("delver.tarn"),"founder",12,"#677386","#e8b693","#ece3d4","long","coat","band","#e8a355",1.03]].map(([name,role,depth,color,skin,hairColor,hair,outfit,style,trim,size],id)=>{const child=role==="child",colors={skin:skin,hair:hairColor,cloth:color,coat:color,pants:"#473545",belt:"#56341f",boot:"#392733",trim:trim}
+const look={size:size,weapon:null,sleeves:id===2?"none":child||!id?"short":"long",hair:hair,outfit:outfit,colors:colors}
+if(style)look.hat={style:style,color:trim}
+if(child)look.face={eyes:"big",bangs:.85}
+if(id===2)look.build="bulky"
+return{id:id,name:name,role:role,child:child,color:color,depth:depth,look:look}})
+const HME_rig=id=>new E.Humanoid(HME_cast[id].look)
+const HME_ok=()=>!MOV.off&&!MOV.noPlace&&!ED.round&&!ED.net&&!PTY.vs&&(ED.staged?mayPlace("delvers"):!ED.demo)
+const HME_bits=h=>h&&h.deeds&&Number.isInteger(h.deeds.delvers)&&h.deeds.delvers>=0&&h.deeds.delvers<=255?h.deeds.delvers:0
+const HME_here=(h,id)=>!!(HME_bits(h)&1<<id)
+const HME_below=(h,id)=>{const d=h&&h.deeds&&Array.isArray(h.deeds.below)&&h.deeds.below[id]
+return Number.isSafeInteger(d)&&d>0?d:0}
+function HME_missing(L0){const d=L0.depth,h=ED.heroes[0]
+if(!HME_ok()||d<3||L0.kind!=="level")return[]
+const own=[],lost=[],missed=[]
+for(const p of HME_cast){const i=p.id,below=HME_below(h,i)
+if(d<p.depth||HME_here(h,i)||d<=below)continue
+if(d===p.depth||i===0&&d===13||i===3&&d===14)own.push(i)
+else if(below)lost.push(i)
+else if(d%5&&d!==9)missed.push(i)}return own.concat(lost,missed)}const HME_remember=h=>!ED.staged&&!(h?.bot?.show&&!h.bot.manual)
+function HME_home(L0,id,h){if(!HME_ok()||!Number.isInteger(id)||!HME_cast[id]||L0.HME_returned||L0.HME_taken)return false
+L0.HME_returned=true
+if(HME_remember(h)){for(const q of ED.heroes){if(HME_here(q,id))continue
+const D=TWL_deeds(q)
+D.delvers=HME_bits(q)|1<<id
+D.welcome=(D.welcome||0)&D.delvers|1<<id
+if(Array.isArray(D.below))D.below[id]=0}saveGame()}BUS.emit("delverHome",{L:L0,id:id,h:h})
+return true}function HME_lost(L0,id,h){if(!HME_ok()||!Number.isInteger(id)||!HME_cast[id]||L0.HME_returned||L0.HME_taken)return false
+L0.HME_taken=true
+if(HME_remember(h)){for(const q of ED.heroes){if(HME_here(q,id))continue
+const D=TWL_deeds(q)
+if(!Array.isArray(D.below))D.below=[]
+D.below[id]=Math.max(L0.depth,HME_below(q,id))}saveGame()}BUS.emit("delverLost",{L:L0,id:id,h:h})
+return true}window.__edLost={cast:HME_cast,rig:HME_rig,here:HME_here,ok:HME_ok,home:HME_home,lost:HME_lost,missing:HME_missing}
+const RSC_kinds=["gibbet","beam","ice","cell","camp","silk","lip","chain"]
+const RSC_stands={gibbet:15,beam:12,ice:24,cell:18,camp:18,silk:17,lip:7,chain:19}
+const RSC_ease=(x,a,b)=>E.ease.inOut(clamp((x-a)/(b-a),0,1))
+const RSC_at=(s,d=0,w=0,z=0)=>[s.x+Math.cos(s.a)*d-Math.sin(s.a)*w,s.y+Math.sin(s.a)*d+Math.cos(s.a)*w,z]
+const RSC_stand=s=>RSC_at(s,-RSC_stands[s.kind]).slice(0,2)
+const RSC_firm=(L0,x,y)=>HVY_firm(L0,x,y)&&!["gear","span","bridge"].includes(L0.map.floorAt(x,y))
+const RSC_room=(L0,page)=>(L0.RMB?.rooms||[]).find(q=>q.page===page)
+function RSC_inside(L0,kind,W){const q=RSC_room(L0,kind==="camp"?"barracks":kind==="chain"?"throne":kind)
+if(!q)return null
+let s
+if(kind==="gibbet"||kind==="cell"){const t=q.cage?q.cage.wind:q.gate
+s={kind:kind,x:t.x,y:t.y,a:q.cage?t.face+Math.PI:Math.atan2(-t.out[1],-t.out[0]),fixture:t,person:q.who}}else if(kind==="camp"&&q.beds){const[x,y]=RMB_at(q,0,48)
+s={kind:kind,x:x,y:y,a:q.side==="W"?Math.PI:-Math.PI/2,camp:q.foes[0]?.RST?.P}}else if(kind==="chain"&&q.seat){const[x,y,a]=q.seat
+s={kind:kind,x:x+27*Math.cos(a),y:y+27*Math.sin(a),a:a+Math.PI,throne:q.seat}}if(!s)return null
+s.door=q.door
+const p=RSC_stand(s)
+return W.off(...p)>=0&&botWalkable(L0,...p)&&(s.fixture||RSC_firm(L0,...p)&&RSC_firm(L0,s.x,s.y))?s:null}function RSC_fits(L0,s){const test=(d,w)=>RSC_firm(L0,...RSC_at(s,d,w))
+if(!test(0,0)||!test(-RSC_stands[s.kind],0)||!test(-8,0))return false
+switch(s.kind){case"lip":return test(-18,0)&&test(0,-5)&&test(0,5)
+case"beam":return[-20,-10,0,9].every(d=>test(d,15))&&test(0,-16)
+case"chain":return!!s.throne||test(20,0)
+default:return test(0,-6)&&test(0,6)}}function RSC_ground(L0,R,W,kind){const m=L0.map,list=[],lip=kind==="lip",camp=kind==="camp",silk=kind==="silk",sleepers=camp?ED.foes.filter(RST_sleeps):[]
+if(camp&&!sleepers.length)return null
+const safe=L0.things.filter(t=>!t.dead&&!t.hidden&&(t.use||t.solid||t.kind==="MKB_pad"))
+const eggs=L0.things.filter(t=>t.kind==="bst_egg"&&!t.dead),props=L0.props.filter(q=>!q.hidden&&!q.z)
+for(let j=1;j<m.h-1;j++)for(let i=1;i<m.w-1;i++){if(!m.walkable(i,j))continue
+const x=(i+.5)*T16,y=(j+.5)*T16,off=W.off(x,y),tag=m.floorTags[j*m.w+i],p={x:x,y:y},near=(q,r)=>d2(x,y,q.x,q.y)<r*r
+if(off<0||tag&&!["slabs","ice","web"].includes(tag)||near(L0.start,62)||near(L0.exit,55)||ED.boss&&near(ED.boss,195))continue
+if(lip&&!HVY_axes.some(([u,v])=>m.floorTags[(j+v)*m.w+i+u]==="pit"))continue
+let who
+if(camp&&!(who=sleepers.find(q=>near(q,38)&&m.los(q.x,q.y,x,y))))continue
+if(eggs.some(q=>near(q,48+RSC_stands[kind])))continue
+if(silk&&!HVY_axes.every(([dx,dy])=>m.walkable(i+dx,j+dy)))continue
+if(!HVY_clear(L0,p)||L0.runes.some(q=>near(q,q.r+12))||safe.some(t=>near(t,Math.min(32,t.r||5)+21)))continue
+if(props.some(q=>near(q,9))||L0.torches.some(q=>near(q,13))||ED.foes.some(q=>near(q,q.r+9)))continue
+const wide=kind==="beam"||silk,room=wide&&(props.some(q=>near(q,39))||safe.some(q=>near(q,39))||HVY_axes.some(([dx,dy])=>!m.walkable(i+dx*2,j+dy*2)))?-6:0
+const score=room+R()*2-Math.abs(off-4)*.31-Math.abs(.4-W.along(x,y))*9+(tag==="ice"&&kind==="ice"||tag==="web"&&silk?3:0)
+list.push({kind:kind,x:x,y:y,i:i,j:j,score:score,camp:who?.RST?.P})}let best=null,top=-Infinity
+for(const s of list.sort((a,b)=>b.score-a.score)){if(s.score<top)break
+const seen=W.seen(s.x,s.y),v=s.score-(seen?0:4)
+if(v<=top)continue
+for(const a of lip?[0,Math.PI/2,Math.PI,-Math.PI/2]:kind==="beam"?[.3,Math.PI+.3,0,Math.PI]:[0,Math.PI,-.46,Math.PI-.46,-Math.PI/2,Math.PI/2]){s.a=a
+if(lip&&m.floorAt(...RSC_at(s,16))!=="pit"||!RSC_fits(L0,s))continue
+const value=v-(kind==="beam"&&Math.cos(a)<0?2:0)
+if(value>top){best={...s}
+top=value}break}}return best}const RSC_lane=(s,h)=>h&&h.x<s.x-4?1:-1
+function RSC_place(L0,R){const[id]=HME_missing(L0)
+if(id===undefined||L0.RSC||!L0.exit)return
+const W=TRS_way(L0),own=RSC_kinds[id]
+let s=RSC_inside(L0,own,W)
+if(!s&&own!=="gibbet"&&own!=="cell")s=RSC_ground(L0,R,W,own)
+if(!s)s=RSC_inside(L0,"cell",W)||RSC_inside(L0,"gibbet",W)||RSC_ground(L0,R,W,"beam")||RSC_ground(L0,R,W,"silk")
+if(!s)return
+const n=s.person||RMB_captive(L0,s.x,s.y,s.a+Math.PI,{who:id})
+n.who=id
+n.rig=HME_rig(id)
+n.S.name=HME_cast[id].name
+L0.RSC=Object.assign(s,{id:id,person:n,rig:n.rig,by:null,done:false,k:0,t:0,chip:false})
+n.mapColor="#ffbd65"
+if(s.fixture){n.firstCall=id===0?TX("rescue.cook",{name:n.S.name}):id===3?TX("rescue.archer",{name:n.S.name}):null
+s.use=s.fixture.use
+if(s.kind==="gibbet")s.use.saysHold=true
+else if(s.fixture.out[1])n.bars[0]=s.x-10
+const draw=s.fixture.draw
+s.fixture.draw=function(r){draw.call(this,r)
+if(s.done)RSC_prize(s,L0,r)}
+const text=s.use.text,verb=s.use.verb
+s.use.text=h=>s.done?text(h):RSC_text(s)
+if(s.kind==="cell")s.use.verb=h=>s.done?verb(h):TX("chamber.verb.cell")}else{s.use=RSC_use(L0,s)
+RSC_step(s,0)}n.update=dt=>{if(s.done){n.st=4
+return}if(s.fixture){s.t+=dt
+if(n.bars&&!n.st&&s.fixture.out[1]&&s.use.who)n.bars[0]=s.x+10*RSC_lane(s,s.use.who)
+RMB_captiveStep(n,dt,L0)}else RSC_step(s,dt)}
+n.draw=r=>{if(s.fixture)RMB_drawCaptive(n,r)
+else RSC_draw(s,r)
+RSC_sign(s,r)}}def("placers","delvers",{last:2,dressed:true,place:RSC_place,start(L0){const s=L0.RSC
+if(!s)return
+BUS.on("draw",({r:r})=>{if(s.done&&!s.fixture)RSC_remains(s,r)},"level")
+if(s.done)return
+BUS.on("use",({h:h,u:u,what:what})=>{if(!s.done&&u===s.use&&what==="begin")h.slotQ=null},"level")
+if(s.fixture)BUS.on("step",()=>{if(!s.done)RSC_iron(s)},"level")
+if(s.kind==="cell")BUS.on("found",e=>{const n=s.person
+if(e.thing!==n||!s.fixture.out[1]||!n.to)return
+for(const off of[14,10]){const x=s.x+off*RSC_lane(s,e.h)
+if(RSC_firm(L0,x,n.to[1])&&L0.map.los(n.x,n.y,x,n.to[1])){n.to[0]=x
+break}}},"level")
+BUS.on("freed",e=>{const n=s.person
+if(s.done||e.thing!==n||e.why!=="friend")return
+const h=isHero(e.h)?e.h:nearestHero(n.x,n.y)
+const p={x:n.x,y:n.y,facing:n.facing,rig:n.rig,lie:s.lie}
+if(!botWalkable(L0,p.x,p.y))[p.x,p.y]=RSC_stand(s)
+s.done=true
+s.by=h
+s.held=false
+s.h=null
+n.st=2
+n.hidden=true
+n.mapColor=n.bubble=null
+if(!s.fixture)s.use.dead=true
+DLV_free(L0,s.id,h,p)},"level")}})
+function RSC_prize(s,L0,r){const d=L0.DLV
+if(!d||!d.first||d.gone||d.lost||UI_bare()||!r.visible(d.x,d.y,d.z,40,65,35))return
+r.overlay(()=>{const tl=MOV_tall(r.view),w=15*(r.view.zoom||1)
+for(const b of[d,d.carrier||s.by]){if(!b||!HVY_near(b,d,64))continue
+const[x,y]=r.w(b.x,b.y,0),top=r.w(b.x,b.y,((b.z||0)+(b.head||26)+9)*tl)[1]-10
+LOT_bubbles.push([x-w,top,2*w,y-top+4])}})}const RSC_verbs={beam:"rescue.heave",ice:"rescue.chip",camp:"rescue.untie",silk:"rescue.tear",lip:"rescue.haul",chain:"rescue.snap"}
+const RSC_text=s=>TX("rescue."+s.kind,{name:HME_cast[s.id].name})
+function RSC_reach(L0,s,h){const[x,y]=RSC_stand(s)
+if(Math.hypot(h.x-x,h.y-y)>27||!L0.map.los(h.x,h.y,x,y))return false
+for(let k=1;k<=5;k++)if(!botWalkable(L0,lerp(h.x,x,k/5),lerp(h.y,y,k/5)))return false
+return RSC_fits(L0,s)}function RSC_use(L0,s){const u={x:s.x,y:s.y,size:7,r:15,fight:true,beforeLoot:true,saysHold:true,can:h=>!s.done&&!s.ready&&RSC_reach(L0,s,h),text:()=>RSC_text(s),verb:()=>TX(RSC_verbs[s.kind]),hold:h=>RSC_work(s,h)}
+if(s.kind==="camp"){u.beat={face:s.a,rig:k=>RSC_pose(s,.25*k),update(dt){const h=s.use.who
+if(h)HVY_set(h,RSC_stand(s),dt)}}
+u.press=h=>RSC_snap(s,h)}return addUse(L0,u)}function RSC_snap(s,h){const a=startAction(h,{name:"RSC_snap",atUse:s.use,cancel:true,fresh:true,frail:true,moveK:0,face:s.a,quiet:true,ring:0,rig:RSC_pose(s,.25),update(dt){this.t+=dt
+const k=this.k=Math.min(1,.25+this.t*2.5)
+this.rig=RSC_pose(s,k)
+RSC_tick(s,h,k,dt)
+if(k<1)return true
+s.ready=h
+return false},end(){MOV_sheathe(h,this,false)}})
+MOV_sheathe(h,a,true)
+h.slotQ=null
+s.snap=true
+return true}function RSC_work(s,h){const k=s.kind,first=s.chip?.5:k==="camp"?.25:0,t=k==="camp"?TUNE.rescueQuiet:k==="beam"||k==="lip"?TUNE.rescueLift:TUNE.rescueBreak*(1-first)
+const at=u=>first+(1-first)*u
+return{secs:t,bare:true,ring:0,act:{face:s.a,quiet:true,fresh:true,placed:true},rig:(q,u,f)=>RSC_pose(s,at(f)),tick(q,u,f,dt){s.snap=false
+RSC_tick(s,h,at(f),dt)},done(){s.ready=h},stop(){if(s.k>.25)sfxAt("hnd_slip",h,{pitch:1.3,vol:.55})}}}function RSC_beam(k){const lift=clamp((k-.1)/.44,0,1),out=RSC_ease(k,.79,1),held=Math.sin(lift*2.5)*Math.sin(49*k)
+const z=6+.96*GAT_along_(GAT_LIFT,lift)+.43*held*lift
+return{bear:.001+lift+out*.95,grip:RSC_ease(k,.06,.16)*(1-RSC_ease(k,.79,.88)),z:lerp(z,6,out*out),d:lerp(lerp(-12,-6,RSC_ease(k,0,.15)),-4.4,RSC_ease(k,.27,.5))-5*out}}function RSC_lip(k){const catch1=RSC_ease(k,.1,.33),drag=RSC_ease(k,.28,.82),slip=Math.sin(Math.PI*RSC_ease(k,.48,.62)),over=RSC_ease(k,.6,.94)
+const d=6.8-10*drag,z=1.2+2.5*catch1+12*drag-2*slip
+return{d:d,z:z,grip:RSC_ease(k,.16,.32)*(1-RSC_ease(k,.78,.97)),feet:-7-8*over,body:12-14.5*over,up:-18.5+18.5*drag-2*slip}}function RSC_knot(s,k){const tear=s.kind==="silk",turn=Math.sin(Math.PI*k*5),shift=RSC_ease(k,.34,.67),back=RSC_ease(k,.72,.94)
+const d=tear?-5-2.5*shift:-6-2.6*shift+.35*turn,z=tear?14.5+Math.sin(Math.PI*k)*3:9+3.5*shift-back
+return{d:d,z:z,w:1.4+(tear?6:1.6)*shift+4*back,twist:tear?.64*turn+4.5*shift:1.4*turn,grip:RSC_ease(k,.1,.28)*(1-RSC_ease(k,.76,.89))}}function RSC_pose(s,k){const r={bare:true,stow:true,expr:k<.65?"angry":"shout"}
+if(s.kind==="ice"){r.ironBeat=Math.max(.001,k>.5?(k-.5)*2:k*2)
+return r}const beam=s.kind==="beam",lip=s.kind==="lip",b=beam?RSC_beam(k):lip?RSC_lip(k):RSC_knot(s,k)
+if(beam){r.bear=b.bear
+r.strain=.42+.44*k}else if(s.kind==="silk"){r.pull=8+3*Math.sin(Math.PI*k)
+r.strain=.4+.5*k}else{const knot=s.kind==="camp"
+r.rescueTug=knot?Math.max(.001,Math.min(.215,k)+.022*Math.sin(k*8)-.15*RSC_ease(k,.76,1)):Math.max(.001,k)
+if(knot)r.expr=null}for(const j of[-1,1]){const p=RSC_at(s,beam?0:b.d,j*(beam?4.6:lip?4:b.w),b.z+(b.twist||0)*j)
+Object.assign(r,E.contact(j>0?"handR":"handL",p,b.grip))}return r}function RSC_tick(s,h,k,dt){const held=s.h===h&&s.held,old=held?s.k:0,what=s.kind
+if(!held){sfxAt("hnd_grip",h,{pitch:HVY_pitch(h),vol:.6})
+s.h=h}s.held=true
+s.k=k
+h.drift=null
+const d=what==="beam"?RSC_beam(k).d:what==="lip"?RSC_lip(k).feet:-RSC_stands[what]
+HVY_set(h,RSC_at(s,d),dt)
+const on=p=>old<p&&k>=p
+if(what==="beam"&&on(.21)||what==="lip"&&on(.35)){sfxAt("hnd_heave",h,{pitch:HVY_pitch(h),vol:.85})
+TRS_quiet(()=>P.dust(h.x,h.y,0,4,{speed:18}))
+if(what==="beam"){sfxAt("hnd_body_wood",s)
+HVY_warn(s)}}if(what==="beam"&&on(.98)){sfxAt("hnd_gate_land",s)
+shake(2)
+TRS_quiet(()=>P.dust(s.x,s.y,0,12,{speed:39}))}if(what==="ice"&&(!s.chip&&on(.305)||on(.805))){const final=s.chip
+s.chip=true
+s.flash=1
+sfxAt("hnd_ice_break",s,{pitch:final?.76:1.4,vol:final?.95:.65})
+shake(final?2.7:1.4)
+TRS_quiet(()=>{P.bits(s.x,s.y,16,final?32:9,["#5894dd","#a1eaff","#eafeff"])
+P.impact(...RSC_at(s,-7,0,17),6,"#adffff")})
+HVY_warn(s)}if(what==="silk"&&on(.35))sfxAt("hnd_rope",s,{pitch:1.3})
+if(what==="chain"&&on(.37))sfxAt("hnd_chain",s,{vol:.5})
+if((what==="chain"||what==="silk"||what==="camp")&&on(.76)){const loud=what==="chain"||what==="camp"&&s.snap
+sfxAt(what==="chain"?"hnd_lock":"hnd_rope_snap",s,{vol:loud?1:.32,pitch:what==="silk"?1.6:.82})
+if(loud){HVY_warn(s)
+shake(1.5)}TRS_quiet(()=>{if(what==="chain")P.sparks(s.x,s.y,10,14,null,{color:"#ffc555"})
+else P.bits(s.x,s.y,13,what==="silk"?18:5,what==="silk"?["#e5faff","#9fa9bd"]:["#c8924c","#e5b050"])})}}E.gesture("rescueTug",{rank:"move",word:v=>v,legs:true,fade:.04,out:.13,beats:[["ready",.05],["low",.16],["reach",.13],["brace",.14],["slip",.08],["draw",.2],["back",.09],["rest",.15]],poses:{ready:{hips:[0,0,-.06],bend:[.18,0,.04],handR:[.46,.16,-.6],handL:[.45,.17,-.46],head:[.15,.05]},low:{hips:[-.08,-.05,-.35],bend:[.67,-.09,.15],handR:[.66,.07,-.43],handL:[.59,.2,-.47],head:[.3,.06]},reach:{hips:[.12,-.04,-.53],bend:[1.1,.1,.12],handR:[.93,.02,-.36],handL:[.95,.04,-.33],head:[.38,-.18]},brace:{hips:[-.04,-.07,-.43],bend:[.72,-.1,-.12],handR:[.84,.12,-.39],handL:[.8,.12,-.29],head:[.19,-.12]},slip:{hips:[.05,-.12,-.49],bend:[.94,-.04,-.16],handR:[.91,.07,-.44],handL:[.95,.03,-.38],head:[.28,-.06]},draw:{hips:[-.11,-.05,-.13],bend:[.07,-.09,-.12],handR:[.7,.06,-.31],handL:[.69,.13,-.27],head:[.26,.06]},back:{hips:[-.04,.02,-.09],bend:[-.24,-.09,-.14],handR:[.41,.12,-.17],handL:[.51,.24,-.03],head:[-.03,-.06]},rest:{hips:[0,0,-.19],bend:[.4,.02,-.11],handR:[.49,.22,-.41],handL:[.67,.21,-.41],head:[.17,-.09]}}})
+def("moves","rescue_tug",{word:"rescueTug",entry:"rescueTug",state:{rescueTug:.34},rank:4,rate:[23,13],gives:"none",like:{pose:"crouch"},codex(k,t,s){const low=RSC_ease(k,0,.26)-RSC_ease(k,.56,.78),lean=Math.sin(Math.PI*RSC_ease(k,.59,.98)),slip=Math.sin(Math.PI*RSC_ease(k,.45,.63))
+const hand=[6+6*low,6,17-12*low+4*lean]
+return{z:17-9*low-2*slip+4*lean,at:[-1+4*low-3*lean,0],tilt:[.19+.71*low-.54*lean,.14*slip],nod:.33*low,wide:.27+.44*low,shut:.55*low+.4*slip-.3*lean,leaves:[-3+7*lean,3+5*slip,0],halo:[4*lean,2+5*slip,-.3*lean],L:hand,R:hand,gripL:.88,gripR:.95,quick:5}},dan(k){const low=RSC_ease(k,0,.27)-RSC_ease(k,.58,.86),lean=Math.sin(Math.PI*RSC_ease(k,.73,1)),slip=Math.sin(Math.PI*RSC_ease(k,.45,.61))
+const hand=[6+6*low,6,16-13*low+3*lean,14,64]
+return{z:11-4*low-slip+1.3*lean,at:[-1.3+1.8*low-1.2*lean,.4*slip],tilt:[.46+.46*low-.48*lean,-.08*slip],L:hand,R:hand,heave:low,nod:.15+.18*low-.3*lean,footL:[3.5,5.3,0],footR:[-4.5,5.4,0],heel:32+20*low,jaw:.25+.5*lean,tail:[3+4*lean-4*low,2*slip,2]}}})
+function RSC_hangs(s,n,r){const k=s.k,b=RSC_lip(k);[n.x,n.y,n.z]=RSC_at(s,b.body,0,b.up)
+if(k<.69){r.hang=true
+r.hangZ=Math.max(1,b.z-n.z)}else{r.crouch=1-RSC_ease(k,.73,.99)
+r.lean=1-k}for(const j of[-1,1]){const wave=j<0&&k===0?Math.max(0,Math.sin(s.t*4))*3.8:0
+Object.assign(r,E.contact(j<0?"handR":"handL",RSC_at(s,b.d,4*j,b.z+wave),1-RSC_ease(k,.84,.98)))}r.expr=k<.5?"shout":"wince"
+s.lie="up"}function RSC_step(s,dt){const n=s.person,h=s.h
+s.t+=dt
+if(dt&&!s.k&&!s.held&&!n.bubble&&!ED.heroes.some(q=>HVY_near(q,s,420)))return
+s.flash=Math.max(0,(s.flash||0)-dt*6)
+if(s.held&&!s.ready&&(!ED.heroes.includes(h)||useAt(h)!==s.use)){s.held=false
+s.h=null}if(!s.held)s.k=Math.max(0,s.k-3.5*dt)
+const k=s.k,r={facing:n.facing,frame:true,expr:"wince"}
+if(s.kind==="lip")RSC_hangs(s,n,r)
+else if(s.kind==="beam"){const x=n.x,y=n.y,crawl=RSC_ease(k,.27,.86);[n.x,n.y]=RSC_at(s,1-21*crawl,15)
+s.lie="face"
+Object.assign(r,{crawl:true,prone:"low",vx:dt?(n.x-x)/dt:0,vy:dt?(n.y-y)/dt:0,expr:crawl<.1?"wince":"shout"})}else if(s.kind==="ice"){r.frozen=1-RSC_ease(k,.8,.95)
+r.cold=k>.8?.9:0}else if(s.kind==="silk"){const sway=(1-RSC_ease(k,0,.32))*Math.sin(s.t*2.9)*1.4;[n.x,n.y,n.z]=RSC_at(s,0,sway,(8+.25*Math.abs(sway))*(1-RSC_ease(k,.72,.96)))
+r.sit=k<.83
+r.doze=k<.64
+r.expr=k<.64?"asleep":"shout"
+s.lie="up"}else{r.sit=true
+s.lie="seat"
+r.expr=s.kind==="camp"?"worry":"wince"
+const b=RSC_knot(s,k),up=Math.sin(s.t*2.6)*.5*(1-b.grip)
+for(const j of[-1,1])Object.assign(r,E.contact(j>0?"handL":"handR",RSC_at(s,b.d+.8,1.1*j,b.z+up),1-RSC_ease(k,.78,.95)))}if(n.bubble&&((n.bubble.t-=dt)<=0||s.held))n.bubble=null
+if(dt&&!n.seen&&!s.held&&(s.id===1||s.id===7)&&ED.heroes.some(q=>HVY_near(q,n,105)&&ED.L.map.los(q.x,q.y,n.x,n.y))){n.seen=true
+RMB_say(n,s.id===1?"rescue.map":"rescue.bell",2.2)}n.rig.update(dt,n.rigState=Object.assign(r,{x:n.x,y:n.y,z:n.z}))
+if(s.held&&h&&useAt(h)===s.use)RSC_hold(s,h)
+if(!s.ready)return
+n.by=s.ready
+handsEvent("found",{h:n.by,what:"captive",thing:n})
+handsEvent("freed",{thing:n,by:n.by,why:"friend"})}window.__edRescue={stand:RSC_stand,at:RSC_at,beam:RSC_beam,lip:RSC_lip,knot:RSC_knot,load:RSC_load,pick:RSC_pick}
+function RSC_speech(r,x,top,w,h){let y=top
+if(NT.top.length&&!NT_card()){const b=NT.rect,F=UI.frame,split=SPL.on&&SPL_feed(game.W-F.l-F.r)
+const first=F.t+(split?split.y:28+UI_up()+HUD_under())
+y=Math.max(top,first+UI_lh(10)+2,b?b[1]+b[3]-6:0)}const box=TVN_speech(r,x,y,w,h)
+if(box[1]>top+8){const gap=w/2+6+10*(r.view.zoom||1)
+for(const side of[1,-1]){const[a,b]=TVN_speech(r,x-side*gap,y,w,h)
+if(side*(x-a-w/2)>=gap-.5)return[a,b,side]}}return box}E.addAssets({set:"rsc",format:1,shapes:{beam:{mats:{d:"#532a20 planks",w:"#92512b planks",g:"#df9651",i:"#47475b metal",b:"#c89a50 metal"},parts:[["box","w",[0,0,.3],[47,6.8,5.6]],["box","d",[0,2.9,0],[48,1.2,1.8]],["box","g",[0,2.95,5.1],[47,.9,.9]],["box","d",[-22,0,.3],[7,4,2.8]],["box","w",[22,-1,3],[6,2.8,1.9]],...[-18,-6,6,18].flatMap(x=>[["box","i",[x,0,-.3],[2.5,7.8,6.7]],["ball","b",[x,-3.8,3],.8],["ball","b",[x,3.8,3],.8],["ball","b",[x,0,6.6],.8]])]},block:{mats:{a:"#69546a bricks",b:"#968793 speck amount=.1"},parts:[["box","a",[0,0,0],[9,9,2.7]],["box","b",[1,-.4,2.7],[7,8,3.2]],["box","a",[-4.8,3.5,0],[4.6,6,1.7]]]}}})
+const RSC_line=(g,p,q,c,w=1)=>px.line(g,p[0],p[1],q[0],q[1],c,Math.max(1,Math.round(w)))
+const RSC_W=(s,r)=>(d,w,z=0)=>{const[x,y]=RSC_at(s,d,w)
+return r.w(x,y,z*MOV_tall(r.view))}
+function RSC_badge(r,x,y,z,t,color){const tl=MOV_tall(r.view)
+r.queue(x,y,z*tl,g=>{const[X,Y]=r.w(x,y,(z+1.2*Math.sin(t*3.8))*tl),f=r.view.zoom||1,p=(u,v)=>[X+u*f,Y+v*f]
+const triangle=w=>[[0,-6],[5.2,-2],[4.6,2],[0,6.6],[-4.6,2],[-5.2,-2]].map(([a,b])=>p(a*w,b*w))
+px.poly(g,triangle(1.23),"#251727")
+px.poly(g,triangle(1),"#ffca64")
+px.poly(g,triangle(.82),"#512737")
+px.disc(g,...p(0,-1.7),1.25*f,"#fff6cd")
+for(const b of[-1,1])RSC_line(g,p(0,1.4),p(b*3.1,-1),"#fff4c2",f)
+RSC_line(g,p(0,1.4),p(0,3.3),color,2*f)},{emissive:.94,bias:30})}function RSC_sign(s,r){const n=s.person,p=HME_cast[s.id]
+if(s.done||!r.visible(s.x,s.y,0,116,110,90))return
+if(s.door&&(s.kind==="chain"||s.kind==="camp")&&viewHeroes(r).some(h=>h&&Math.hypot(h.x-s.door[0],h.y-s.door[1])<120&&!HVY_near(h,s,80))){RSC_badge(r,...s.door,24,s.t,p.color)
+L.add(...s.door,14,38,.47,{color:"#ffe196"})}const close=viewHeroes(r).some(h=>h&&(HVY_near(h,s,165)||HVY_near(h,n,165)))
+if(!close)return
+const lit=s.kind==="lip"?"#afeefa":s.kind==="ice"?"#8fe9ff":"#ffcc83"
+L.add(n.x,n.y,Math.max(8,n.z+14),55,.52+.08*Math.sin(s.t*4.4),{color:lit})
+if(s.held||s.use.who||n.st||n.bubble&&!UI_bare())return
+const z=Math.max(n.z+33*n.rig.o.size,18)
+RSC_badge(r,n.x,n.y,z,s.t,p.color)
+if(UI_bare()||UI.modal||!r.visible(n.x,n.y,n.z))return
+r.overlay(g=>{const[x,y]=r.w(n.x,n.y,z*MOV_tall(r.view)),tf=UI_tf({align:"center",outline:"#140e20"})
+E.font.text(g,p.name,x,y-15-UI_up(tf)*2,"#ffe39b",tf)})}function RSC_load(s){const b=RSC_beam(s.k),a=[s.x,s.y,b.z]
+if(!s.held||!b.grip)return a
+const r=s.h.rig
+return E.V3.lerp(a,E.V3.lerp(r.hand("L"),r.hand("R"),.5),b.grip)}function RSC_wood(s,r){const[x,y,z]=RSC_load(s)
+for(const j of[-1,1]){const[x,y]=RSC_at(s,0,j*21)
+r.shape("rsc:block",x,y,0,{facing:s.a+.13*j,hides:false})}r.shape("rsc:beam",x,y,(z-.6)*MOV_tall(r.view),{facing:s.a,hides:false,bias:2})}function RSC_pick(s){const h=s.h,[x,y]=RSC_at(s,-7),u=s.k>.5?(s.k-.5)*2:s.k*2
+return h&&s.held?TRN_geom({a:{x:x,y:y},n:s.person},{h:h,u:u}):null}function RSC_crystal(s,r){const p=RSC_W(s,r),z=r.view.zoom||1,gone=RSC_ease(s.k,.805,.95)
+const cone=(g,front)=>{if(gone>=1)return
+const high=(d,w,h)=>p(d,w,h*(1-gone)),apex=high(2,1,36)
+const vertex=(j,rad,h)=>high(Math.cos(j*TAU/7)*rad,Math.sin(j*TAU/7)*rad,h)
+for(let j=0;j<7;j++){const a=(j+.5)*TAU/7+s.a
+if(Math.cos(a)*r.view.fx+Math.sin(a)*r.view.fy>0!==front)continue
+const A0=vertex(j,10,0),B0=vertex(j+1,10,0),c=vertex(j+1,8,25),d=vertex(j,8,25)
+px.blend(g,front?.21:.72,"normal",()=>{px.poly(g,[A0,B0,c],"#52daff")
+px.poly(g,[A0,c,d],"#326dc9")
+px.poly(g,[c,d,apex],j%2?"#b5faff":"#63b5ed")})
+RSC_line(g,A0,B0,"#a9ffff",z)
+RSC_line(g,c,apex,"#d6fbff",z)
+if(!front||j%3)RSC_line(g,A0,d,j%2?"#aaefff":"#529ada",z)}if(front&&s.chip){const path=[[-7,0,17],[-8,-3,14],[-9,-1.4,12],[-7,-5,6],[-8,-3,1]]
+for(let i=1;i<path.length;i++){const a=high(...path[i-1]),b=high(...path[i])
+RSC_line(g,a,b,"#245378",2.4*z)
+RSC_line(g,a,b,"#d3fbff",z)}RSC_line(g,high(-7,0,17),high(-7,4,23),"#edffff",z)}}
+r.queue(s.x,s.y,0,g=>cone(g,false),{gives:true,bias:-11})
+r.queue(s.x,s.y,0,g=>cone(g,true),{gives:true,bias:11,emissive:.4+s.flash*.5})
+if(!s.held)HNA_spark(r,...RSC_at(s,-7,0,17.2*MOV_tall(r.view)),s.t,1.8)
+else r.queue(s.x,s.y,0,g=>{const{grip:grip,head:head}=RSC_pick(s),u=r.w(...grip),v=r.w(...head),dx=v[0]-u[0],dy=v[1]-u[1],d=Math.hypot(dx,dy)||1
+const side=n=>[v[0]+n*dy/d*z,v[1]-n*dx/d*z]
+RSC_line(g,u,v,"#291820",3*z)
+RSC_line(g,u,v,"#d68b43",1.3*z)
+RSC_line(g,side(-1.8),side(1.9),"#23172a",4.3*z)
+RSC_line(g,side(-1.7),side(1.7),"#606980",2.8*z)
+RSC_line(g,side(-1.7),side(1.7),"#c5dcdf",z)
+px.disc(g,...v,z,"#eba02f")},{bias:28})}function RSC_web(s,r){const n=s.person,k=s.k,tl=MOV_tall(r.view),v=r.view.zoom||1,q=RSC_W(s,r)
+const p=(d,w,z)=>{const[x,y]=RSC_at(s,d,w)
+return r.w(x+n.x-s.x,y+n.y-s.y,(z+n.z)*tl)}
+const split=RSC_ease(k,.38,.78),letGo=RSC_ease(k,.74,.96)
+const strand=(g,a,b,width,color)=>{RSC_line(g,a,b,"#443956",width*v+1.5)
+RSC_line(g,a,b,color,width*v)}
+r.queue(s.x,s.y,0,g=>{const knot=p(0,0,17)
+for(const j of[-1,1]){const e=q(1,23*j,49),u=q(0,8*j,32)
+strand(g,knot,e,1,"#a1a6ce")
+strand(g,u,q(17,j*20,28),1,"#7c83ae")
+strand(g,p(0,0,-2),p(0,7*j,8),2.6,"#b2c1db")
+strand(g,p(0,7*j,8),knot,2.2,"#e4eaff")}},{gives:true,bias:-8})
+r.queue(s.x,s.y,0,g=>{const loop=p(-5,0,6.5)
+for(const j of[-1,1]){let tip=p(-5,j*1.4,6)
+if(s.held){const grip=r.w(...TWL_seen(s.h,s.h.rig.hand(j<0?"L":"R"))),on=RSC_ease(k,.06,.27)
+tip=[lerp(tip[0],grip[0],on),lerp(tip[1],grip[1],on)]}const tail=[lerp(tip[0],loop[0]+11*j*v,letGo),lerp(tip[1],loop[1]+11*v,letGo)]
+for(let i=0;i<4;i++){const a=p(-2,6.1*j,(7.4-i*2.3)*(1-letGo)),loose=p(-5.4,j*(4.9*split-.5),(5.1-i*1.9)*(1-letGo))
+const b=[lerp(loose[0],tail[0],split*.86),lerp(loose[1],tail[1]+i*v,split*.86)]
+strand(g,a,b,i%2?1.1:1.65,i%2?"#afb7d9":"#efffff")}strand(g,p(-2,j*5,7*(1-letGo)),tail,1.6,"#e0f1ff")}if(k<.23)px.disc(g,...loop,1.9*v,"#ffe0a0")},{gives:true,bias:15,emissive:.17})}function RSC_bindings(s,r){const camp=s.kind==="camp",p=RSC_W(s,r),v=r.view.zoom||1,b=RSC_knot(s,s.k),drop=RSC_ease(s.k,.76,.91)
+if(!camp&&!s.throne){const[x,y]=RSC_at(s,24)
+r.shape("rmb:throne",x,y,0,{facing:s.a+Math.PI,hides:false})}if(camp)r.shape("rst:mat",s.x,s.y,0,{facing:s.a,scale:.92,shadow:false,bias:-16})
+else r.decal(()=>{for(const[d,w]of[[16,16],[11,19],[6,22]]){const face=[p(d,w),p(d,-w),p(d-5,-w),p(d-5,w)]
+px.poly(r.tgt,face,"#59506b")
+RSC_line(r.tgt,face[2],face[3],"#272135",2*v)
+RSC_line(r.tgt,face[0],face[1],"#a7979d",v)
+px.poly(r.tgt,[p(d,6),p(d,-6),p(d-5,-6),p(d-5,6)],"#852b42")}})
+r.queue(s.x,s.y,0,g=>{const wrist=j=>{const n=s.person,[x,y,z]=TWL_seen(n,n.rig.hand(j<0?"R":"L"))
+return r.w(x,y,z)}
+for(const j of[-1,1]){const end=p(3,j*4),w=drop===1?end:wrist(j),tip=[lerp(w[0],end[0],drop),lerp(w[1],end[1],drop)]
+const joint=p(b.d,0,b.z*(1-drop))
+if(!camp)RMB_chain(g,p(20,j*8,4),tip,(3.4-2.8*b.grip)*v,v)
+const light=camp?"#ffd884":"#cbd8eb"
+RSC_line(g,tip,joint,"#2e2031",3*v)
+RSC_line(g,tip,joint,light,v)
+px.disc(g,...tip,2.1*v,"#37252e")
+px.disc(g,...tip,1.3*v,light)
+if(s.held&&!drop&&!s.done){const h=s.h,point=r.w(...TWL_seen(h,h.rig.hand(j<0?"L":"R")))
+const grip=[lerp(joint[0],point[0],b.grip),lerp(joint[1],point[1],b.grip)]
+RSC_line(g,joint,grip,"#41232d",2.4*v)
+RSC_line(g,joint,grip,light,v)}}if(!camp&&!drop){const[x,y]=p(b.d,0,b.z),a=2.5*v
+px.rect(g,x-a-1,y-a-1,a*2+2,a*2+2,"#2b172a")
+px.rect(g,x-a,y-a,a*2,a*2,"#e1953c")
+px.rect(g,x-a,y-a,a*2,v,"#fffa9c")
+px.disc(g,x,y,v,"#542537")}},{gives:true,bias:15})
+if(!s.held&&!s.done)HNA_spark(r,...RSC_at(s,-5,0,11*MOV_tall(r.view)),s.t,1.4)}function RSC_lamp(s,r){const p=RSC_W(s,r),f=r.view.zoom||1,c="#9ffff9",[x,y]=RSC_at(s,-7,-11)
+L.add(x,y,8,52,.72+Math.sin(s.t*5.7)*.14,{color:c})
+r.queue(x,y,0,g=>{const lamp=p(-7,-11,4),q=p(-7,-11,7),v=p(-7,-11,.3)
+RSC_line(g,v,q,"#301b25",5*f)
+RSC_line(g,v,q,"#c46d32",3.7*f)
+px.disc(g,...lamp,2.4*f,c)
+px.disc(g,...lamp,1.4*f,"#f1ffdc")
+r.glowDisc(g,...lamp,7*f,c,.22)},{gives:true,emissive:.8,bias:3})}function RSC_remains(s,r){if(!r.visible(s.x,s.y,0,64,72,52))return
+if(s.kind==="beam")RSC_wood(s,r)
+else if(s.kind==="lip")RSC_lamp(s,r)
+else if(s.kind==="camp"||s.kind==="chain")RSC_bindings(s,r)}function RSC_draw(s,r){const n=s.person,z=n.z*MOV_tall(r.view),low=n.z<0
+if(!r.visible(s.x,s.y,0,68,87,50))return
+if(!low)r.shadow(n.x,n.y,5*n.rig.o.size,.48)
+const y=r.view.isSide&&r.cut!=null&&viewHeroes(r).some(h=>h&&HVY_near(h,s,35))?Math.min(n.y,r.cut-1):n.y
+r.actor(n.x,y,z,(g,ox,oy)=>{n.rig.draw(g,ox,oy,r.view)
+if(low)MOV_hideUnder(g,ox,oy,r.view,n.x,n.y,z,Math.cos(s.a),Math.sin(s.a),23)},{own:low,outline:true})
+if(n.bubble)drawNPCWords(n,r)
+if(s.kind==="beam")RSC_wood(s,r)
+else if(s.kind==="ice")RSC_crystal(s,r)
+else if(s.kind==="silk")RSC_web(s,r)
+else if(s.kind==="lip")RSC_lamp(s,r)
+else RSC_bindings(s,r)}def("shows","rescue",{step(h,I,B,dt){const L0=ED.L,s=L0.RSC
+if(!s||s.done||!B.show||!HME_ok()||h!==ED.heroes[0])return false
+if(useAt(h)===s.use){I._d.interact=true
+I.worldMove=[0,0]
+return true}if(h.act||h.dodgeT>0||inFight(h)||s.use.who)return false
+if(useOf(h)?.thing?.kind==="ART_tome")return false
+if(s.person.st){I.worldMove=[0,0]
+return true}if(useOf(h)===s.use&&useCan(s.use,h)){I.worldMove=[0,0]
+I.press("interact")
+I._d.interact=!!s.use.hold
+I.aimAt=[s.x,s.y]
+return true}const[x,y]=RSC_stand(s),d=Math.hypot(x-h.x,y-h.y)
+const v=B.rescue?.scene===s?B.rescue:B.rescue={scene:s,path:new E.FlowField(HOU_floor(L0)),x:h.x,y:h.y,stuck:0}
+if(!v.on||v.version!==L0.map.version){v.path.update(x,y)
+v.version=L0.map.version
+v.on=true}if(HVY_near(h,v,5))v.stuck+=dt
+else{v.stuck=0
+v.x=h.x
+v.y=h.y}if(v.stuck>2.5||d<1)return false
+const mv=d<28&&HOU_clear(h.x,h.y,x,y)?[(x-h.x)/d,(y-h.y)/d]:v.path.dir(h.x,h.y,x,y)
+if(!mv[0]&&!mv[1])return false
+const a=Math.atan2(mv[1],mv[0])+(v.stuck<.45?0:v.stuck<1.3?1.4:-1.4)
+I.worldMove=[Math.cos(a),Math.sin(a)]
+I.aimAt=[s.x,s.y]
+return true}})
+function RSC_hold(s,h){const r=h.rigState,n=s.person
+if(!r||s.kind==="ice")return
+for(const side of["L","R"]){const limb="hand"+side,w=r[limb],other=side==="L"?"R":"L"
+if(!(w>0))continue
+const at=[r[limb+"X"],r[limb+"Y"],r[limb+"Z"]]
+const grip=h.rig instanceof E.Humanoid?h.rig.hand(side):DLV_hand(h.rig,side,at,w)
+if(s.kind==="lip"){const wrist=DLV_hand(n.rig,other,grip,w)
+DLV_hand(h.rig,side,wrist,w)}}if(s.kind==="beam"||s.kind==="lip")RSC_steps(s,h)}function RSC_steps(s,h){const r=h.rig,J=r.J,V=E.V3,k=s.k,heavy=s.kind==="beam",w=RSC_ease(k,.01,.09)*(1-RSC_ease(k,.93,1))
+if(!J.footR||!w)return
+for(const j of[-1,1]){const side=j<0?"L":"R",ankle="foot"+side,heel="hock"+side,thigh=J["hip"+side],knee="knee"+side
+const[step,lift]=heavy?j<0?BWD_step(k,0,.19):BWD_step(k,.19,.39):[0,0]
+const[back,up]=heavy?j<0?BWD_step(k,.85,1):BWD_step(k,.7,.85):j<0?BWD_step(k,.72,.92):BWD_step(k,.49,.72)
+const d=(heavy?-12+7.4*step-5*back:-7-8*back)-j*(J[heel]?3.2:1.9),at=RSC_at(s,d,j*(J[heel]?5.2:2.75),(lift+up)*3.2)
+const foot=V.lerp(J[ankle],DLV_local(r,at),w),long=J[heel]&&V.sub(J[ankle],J[heel]),to=long?V.sub(foot,long):foot
+const a=V.len(V.sub(J[knee],thigh)),b=V.len(V.sub(J[long?heel:ankle],J[knee]))
+const[K,A0]=E.ik3(thigh,to,a,b,[1,j*.3,.12])
+J[knee]=K
+if(long)J[heel]=A0
+J[ankle]=long?V.add(A0,long):A0}}function RSC_iron(s){const h=s.use.who,t=s.fixture
+if(!h||useAt(h)!==s.use)return
+const k=h.act.k,wind=s.kind==="gibbet",theta=(t.turn||0)*TAU
+const latch=wind?RSC_ease(k,0,.11):RSC_ease(k,0,.095)*(1-RSC_ease(k,.53,.61))
+if(!latch)return
+const along=(h.y-t.y)*Math.cos(s.a)-(h.x-t.x)*Math.sin(s.a)
+for(const j of[-1,1]){const grip=wind?RSC_at(s,4.2*Math.sin(theta),2.4*j,14+4.2*Math.cos(theta)):RSC_at(s,0,along+5*j,2.7+t.z)
+DLV_hand(h.rig,j<0?"L":"R",grip,latch)}}function RSC_eye(h,at){const s=ED.L?.RSC
+if(!s||s.kind!=="gibbet"||s.done||s.use.who!==h||!h.act||h.act.atUse!==s.use||PTY.frame.length&&!SPL.on||MOV.off||game.reduceMotion)return at
+const n=s.person,k=s.person.cage.at,v=game.view,V=SPL.on&&game.viewports[SPL_viewOf(h)]
+const w=(V?V.w:game.W)/2,half=(V?V.h:game.H)/2
+const[dx,dy]=v.p(n.x-h.x,n.y-h.y,n.z+32*n.rig.o.size*MOV_tall(v))
+const[ax,ay]=v.p(at[0]-h.x,at[1]-h.y,at[2])
+const need=Math.max(Math.abs(dx-ax)-w+106,ay-dy-half+60)
+const share=RSC_ease(need,0,32)*RSC_ease(k,0,.13)*(1-RSC_ease(k,.48,.86))
+if(!share||!v.bz)return at
+const f=clamp((w-36)/(Math.abs(dx)||1),0,.54),x=lerp(h.x,n.x,f),y=lerp(h.y,n.y,f)
+const margin=v.isSide&&!TOUCH.el?lerp(52,10,RSC_ease(Math.abs(dx*f),70,98)):52
+const up=clamp(dy*.5,Math.min(-8,margin-half),-8),z=(up-v.p(x-h.x,y-h.y,0)[1])/v.bz
+return[lerp(at[0],x,share),lerp(at[1],y,share),lerp(at[2],z,share)]}const DLV_ease=w=>E.ease.inOut(clamp(w,0,1))
+const DLV_point=(r,key)=>E.V3.add([r.x,r.y,r.z],r.worldOffset(r.J[key]))
+const DLV_local=(r,pt)=>{const[x,y,z]=E.V3.sub(pt,[r.x,r.y,r.z]),[c,s]=r.worldOffset([1,0,0]),k=c*c+s*s
+return[(x*c+y*s)/k,(y*c-x*s)/k,z/r.worldOffset([0,0,1])[2]]}
+function DLV_hand(r,side,pt,share=1,pole){const J=r.J,V=E.V3,sh=J["sh"+side],e="elbow"+side,p="hand"+side,tip="tip"+side,sign=side==="L"?-1:1
+const at=V.lerp(J[p],DLV_local(r,pt),share),was=J[p]
+if(!sh)J[p]=at
+else{const a=r.o.armUpper||V.len(V.sub(J[e],sh)),b=r.o.armLower||V.len(V.sub(was,J[e]));[J[e],J[p]]=E.ik3(sh,at,a,b,pole||[-.6,sign,-.38])
+if(J[tip])J[tip]=V.add(J[p],V.sub(J[tip],was))}return DLV_point(r,"hand"+side)}function DLV_clasp(d,h,side,want,w){const A=h.rig,B=d.rig,V=E.V3,knuckle=DLV_point(B,"shR")
+const limit=(p,r,s,q)=>{const J=r.J,shoulder=J["sh"+s]
+if(!shoulder)return p
+const v=V.sub(p,q),length=Math.hypot(...v),reach=(Math.hypot(...V.sub(J["elbow"+s],shoulder))+Math.hypot(...V.sub(J["hand"+s],J["elbow"+s])))*r.o.size-.06
+return length<=reach?p:V.add(q,V.mul(v,reach/length))}
+let p=want
+const arm=A.J["sh"+side]&&DLV_point(A,"sh"+side)
+for(let i=0;i<3;i++)p=limit(limit(p,A,side,arm),B,"R",knuckle)
+DLV_hand(A,side,p,w)
+DLV_hand(B,"R",p,w)
+d.contact={side:side,at:p,w:w,other:"R"}}function DLV_leg(d,h,w){const knee=DLV_point(d.rig,"kneeR"),ankle=DLV_point(d.rig,"footR"),at=E.V3.lerp(knee,ankle,.14)
+DLV_hand(h.rig,"L",at,w,[-.7,-1,-.63])
+d.contact={side:"L",at:at,w:w}}const DLV_freeHand=new WeakMap
+function DLV_body(h,d,s){if(d.carrier!==h||d.phase!=="walk")return
+if(DLV_other(h)||h.dodgeT>0)return
+if(!h.act){s.pose=null
+s.lookAt=d.child&&Math.hypot(h.vx,h.vy)<9?[d.x,d.y,d.head*.81]:{yaw:-.35*Math.max(0,Math.sin(d.t*2.6)),pitch:d.child?-.13:0}}if(s.attack?.spec&&(s.attack.spec.hand==="L"||s.attack.spec.hand==="both"||s.attack.spec.danBoth)){const spec=s.attack.spec
+if(!DLV_freeHand.has(spec))DLV_freeHand.set(spec,Object.assign({},spec,{hand:"R",danBoth:false}))
+s.attack=Object.assign({},s.attack,{spec:DLV_freeHand.get(spec)})}if(!h.act&&h.rig instanceof E.Humanoid&&h.potionT>0){const u=1-h.potionT/.8
+s.drinkRight=DLV_ease(u/.23)*DLV_ease((1-u)/.21)
+s.stow=true}if(d.child){s.friendLead=1
+if(!h.rig.J.tipR&&d.contact&&d.contact.side==="L")Object.assign(s,E.contact("handL",d.contact.at))}else Object.assign(s,E.bear(h,d).his)}function DLV_pose(d,dt,state){d.state=Object.assign({x:d.x,y:d.y,z:d.z,facing:d.facing,vx:d.vx,vy:d.vy,stow:true},state)
+d.rig.update(dt,d.state)}function DLV_wait(d,who,afraid){const b=d.blow,s={expr:d.first&&d.t<2?"smile":afraid?"wince":null}
+if(who)s.lookAt={x:who.x,y:who.y,z:(who.z||0)+(who.head||20)*.78}
+if(d.first&&d.lie&&d.lie!=="up"){if(d.lie==="seat")s.sit=true
+else{s.down=1
+s.lie=d.lie}if(d.lie==="face"){s.fallen=true
+s.reaching=.88+.12*Math.sin(d.t*6)}}else if(d.fallen>0){s.pose="kneel"
+s.hurt=true}else if(d.first){if(d.t<1)s.pose="cheer"
+else if(d.t%4<1.5)s.pose="wave"}else if(b?.toss){const u=b.t
+if(u<.31){s.pose="kneel"
+const k=DLV_ease(u/.18)
+Object.assign(s,E.contact("handR",[d.x+6*Math.cos(d.facing),d.y+6*Math.sin(d.facing),1.4]))
+s.handR=k}else s.overarm=Math.min(.998,(u-.31)/.53)}else if(b){s.pose="block"
+s.expr="angry"}else if(afraid)s.afraid=1
+else s.pose="kneel"
+return s}function DLV_shoulder(d,h,q){const r=h.rig
+if(!r.J.shL){const p=DLV_point(r,"shC"),w=r.worldOffset([-1.2,-7.7,1.6])
+q.x=p[0]+w[0]
+q.y=p[1]+w[1]
+q.z=p[2]+w[2]}else{const w=r.worldOffset([-.9,r.J.tipR?-1.85:-.95,.62])
+q.x+=w[0]
+q.y+=w[1]
+q.z+=w[2]}return q}function DLV_over(d,h,dt){const q=DLV_shoulder(d,h,E.bear(h,d)),r=h.rig
+q.its.borneZ=q.z-h.z
+d.x=q.x
+d.y=q.y
+d.z=q.z
+d.facing=q.facing
+const m=d.blow?.m,k=Math.sin((r.phase||0)+.65),s=Object.assign(q.its,{expr:m?"angry":"wince",lookAt:{yaw:m?E.angDiff(d.facing,angTo(d,m)):.32*k,pitch:m?.35:-.24}})
+DLV_pose(d,dt,s)
+DLV_leg(d,h,1)}function DLV_lead(L0,d,h,dt){const x=d.x,y=d.y,wide=h.rig.J.tipR?12.8:h.rig.J.shL?12.4:15.1,a=h.facing-2.92
+const angle=E.approachAng(angTo(h,d),a,dt*12),step=Math.hypot(h.vx,h.vy)
+const close=8.5+(wide-8.5)*DLV_ease(1-Math.abs(E.angDiff(angle,a))*.5)
+const gap=Math.max(7.5,Math.min(wide,approach(DLV_far(d,h),close,dt*(67+step))))
+d.x=h.x+Math.cos(angle)*gap
+d.y=h.y+Math.sin(angle)*gap
+d.z=0
+collideUnit(d)
+if(!HOU_clear(x,y,d.x,d.y)||!L0.map.los(x,y,d.x,d.y)){d.x=x
+d.y=y}if(DLV_far(d,h)>19||!L0.map.los(h.x,h.y,d.x,d.y)){DLV_fall(L0,d)
+return}d.vx=(d.x-x)/dt
+d.vy=(d.y-y)/dt
+const run=Math.hypot(d.vx,d.vy),on=angTo(d,h),way=run>8?Math.atan2(d.vy,d.vx):h.facing
+d.facing=E.approachAng(d.facing,on+clamp(E.angDiff(on,way),-1.22,.72),dt*18)
+DLV_pose(d,dt,{sprint:run>58,gait:true,expr:"smile",lookAt:{yaw:E.angDiff(d.facing,on),pitch:.4}})
+if(h.rig.J.shL){const a=DLV_point(h.rig,"shL"),b=DLV_point(d.rig,"shR"),reach=r=>((r.o.armUpper||4.6)+(r.o.armLower||4.6))*r.o.size
+const l=Math.hypot(a[0]-b[0],a[1]-b[1]),length=(h.rig.J.tipR?12:reach(h.rig))+reach(d.rig)-.25
+const flat=Math.sqrt(Math.max(0,length*length-(a[2]-b[2])**2))
+if(l>flat&&l>.01){const k=1-flat/l,x1=d.x+(a[0]-b[0])*k,y1=d.y+(a[1]-b[1])*k
+if(!DLV_safe(L0,x1,y1,d.r)||!HOU_clear(d.x,d.y,x1,y1)){if(l-flat>2){DLV_fall(L0,d)
+return}}else{d.x=d.rig.x=d.state.x=x1
+d.y=d.rig.y=d.state.y=y1
+d.vx=(x1-x)/dt
+d.vy=(y1-y)/dt}}}const w=E.lead(h,d,{by:"hand",dt:0,map:L0.map}).his
+DLV_clasp(d,h,"L",w?.handL?[w.handLX,w.handLY,w.handLZ-1.8]:E.V3.lerp(h.rig.hand("L"),d.rig.hand("R"),.5),1)}function DLV_fit(d,h){const pair=h.rigState.pair
+const k=pair==="pickUp.up"?DLV_ease((d.u-.64)/.29):pair==="layDown.feet"?1-DLV_ease(d.u/.19):0
+if(!k)return
+const q=DLV_shoulder(d,h,E.bear(h,d))
+for(const j of["x","y","z"])d.pose[j]=d[j]=lerp(d[j],q[j],k)}function DLV_join(d,h){const s=h.rigState,u=d.u
+d.contact=null
+if(d.join){DLV_clasp(d,h,"L",E.V3.lerp(h.rig.hand("L"),d.rig.hand("R"),.5),d.join)
+return}if((s.pair==="helpUp"||s.pair==="helpUp.face")&&s.handR>0)DLV_clasp(d,h,"R",[s.handRX,s.handRY,s.handRZ],s.handR)
+if((s.pair==="hug"||s.pair==="hug.low")&&!(h.rig instanceof E.Humanoid)){const w=DLV_ease((u-.1)/.14)*DLV_ease((1-u)/.16)
+for(const side of["L","R"])DLV_hand(h.rig,side,DLV_point(d.rig,side==="R"?"shL":"shR"),w)}if(s.pair==="hug.low"&&u>.8)DLV_clasp(d,h,"L",E.V3.lerp(h.rig.hand("L"),d.rig.hand("R"),.5),DLV_ease((u-.8)/.18))
+if(s.pair==="pickUp.up")DLV_leg(d,h,DLV_ease((u-.38)/.22))
+if(s.pair==="layDown.feet")DLV_leg(d,h,1-DLV_ease((u-.12)/.4))}function DLV_feet(d,r,dt){const h=d.carrier
+if(h.drinkK>0)DLV_hand(r,"R",E.V3.add(r.head(),r.worldOffset([r.o.headR*.9,.65,-1.35])),h.drinkK,[-.2,1,-.4])
+HME_plant(d,r,dt,d.phase==="walk")}function HME_plant(move,r,dt,walking,settled=false){const V=E.V3,J=r.J
+if(!J.footL||!(dt>0))return
+const K=move.soles||(move.soles={up:-1,x:r.x,y:r.y,at:["L","R"].map(k=>DLV_point(r,"foot"+k))})
+const vx=(r.x-K.x)/dt,vy=(r.y-K.y)/dt,v=Math.hypot(vx,vy),time=clamp(7.4/(v||1),.054,.106)
+K.x=r.x
+K.y=r.y
+const q=["L","R"].map(k=>{const p=DLV_point(r,"foot"+k)
+p[2]=0
+if(walking&&v>12){const o=r.worldOffset([0,(k==="L"?-1:1)*(J.hockL?4.6:2.65),0]),ahead=Math.min(.047,3.4/v)
+p[0]=r.x+o[0]+vx*ahead
+p[1]=r.y+o[1]+vy*ahead}return p})
+if(K.up<0&&!settled){const gap=q.map((p,i)=>V.len(V.sub(p,K.at[i])))
+if(Math.max(...gap)>1.45){K.up=gap[0]>gap[1]?0:1
+K.t=0}}const swing=K.up,u=Math.min(1,K.t=(K.t||0)+dt/time)
+for(const[i,side]of["L","R"].entries()){let p=K.at[i]
+if(i===swing){p=V.lerp(p,q[i],DLV_ease((u-.08)/.84))
+p[2]+=2.7*Math.sin(Math.PI*u)
+if(u===1){K.up=-1
+K.at[i]=q[i]}}const hip=J["hip"+side],knee="knee"+side,heel="hock"+side,foot="foot"+side,goal=DLV_local(r,p),sign=i?1:-1
+if(J[heel]){const bone=V.sub(J[heel],J[foot]),at=V.add(goal,bone);[J[knee],J[heel]]=E.ik3(hip,at,6.8,6.4,[1,sign*.18,.25])
+J[foot]=V.sub(J[heel],bone)}else[J[knee],J[foot]]=E.ik3(hip,goal,r.o.legUpper,r.o.legLower,[1,sign*.28,-.1])}}const DLV_pairRow=(id,key,codex,dan)=>def("moves",id,{entry:"pair",state:{pair:key,pairU:.46},when:s=>(s.pair===key||s.pair===key+".low"||s.pair===key+".face")&&Math.max(.001,s.pairU||0),rank:4,gives:"none",rate:[14,13],like:{pose:"kneel"},codex:codex,dan:dan})
+DLV_pairRow("delver_hug","hug",(x,t,s)=>{const u=DLV_ease(x/.21)*DLV_ease((1-x)/.16),k=Math.sin(x*Math.PI*4)
+return{z:20-(s.pair==="hug.low"?10:6)*u,hands:[6,8-4*u,15],shut:.24*u,tilt:[.36*u,k*.14*u],mask:[-.5,2*u,0],palm:[1,.4,.6],quill:[-.8,.6,.3],gripL:.8,gripR:.8,nod:u*.22}},(x,t,s)=>{const u=DLV_ease(x/.23)*DLV_ease((1-x)/.2)
+return{z:13-(s.pair==="hug.low"?6.7:4)*u,tilt:[.44-.26*u,.14*Math.sin(x*Math.PI*4)],at:[-3.3*u,0],hands:[8,9,16,53,115],jaw:.14,nod:.4*u,tail:[.8,4*u,.4]}})
+DLV_pairRow("delver_rise","helpUp",x=>{const down=DLV_ease(x/.27)*DLV_ease((.78-x)/.4)
+return{z:20-8*down,R:[9,3,18-9*down],gripR:1,L:[-2,11,17+3*down],shut:.65*down,tilt:[.6*down-.17,.2*down],quick:3,nod:.47*down}},x=>{const down=DLV_ease(x/.25)*DLV_ease((.75-x)/.33)
+return{z:13-5*down,R:[11,3,16-10*down,66,73],armL:[-3,2.4,-6,0,120],tilt:[.18+.66*down,0],tail:[2.5*down,-3,.3],jaw:.53*down,nod:.3*down}})
+const DLV_bookLift=x=>{const down=DLV_ease((x-.06)/.38)*DLV_ease((.76-x)/.24),load=DLV_ease((x-.44)/.26)
+return{z:20-8*down-load,tilt:[.36*down,-.33*down+.11*load],quick:3,L:[8-5*load,3+4*load,16-8*down+3*load],R:[6,4+5*load,17-7*down],gripL:1,palm:[.6,.25,.75],shut:.8*down+.2*load,nod:.48*down,quill:[0,.5,.86]}}
+const DLV_danLift=x=>{const down=DLV_ease(x/.46)*DLV_ease((.76-x)/.25),load=DLV_ease((x-.4)/.3)
+return{z:13-6.2*down,tilt:[.34+.51*down,-.38*down+.13*load],at:[-1.3-down,.7*load],L:[7,4,14-7*down+4*load,26,112],R:[9-6*load,5,15-6*down,16,90],jaw:.2+.55*down,nod:.26*down,tail:[4*down,3*load,.42]}}
+DLV_pairRow("delver_up","pickUp.up",DLV_bookLift,DLV_danLift)
+DLV_pairRow("delver_down","layDown.feet",x=>DLV_bookLift(1-x),x=>DLV_danLift(1-x))
+def("moves","delver_carry",{word:"carryShoulder",state:{carryShoulder:-1},rank:3.1,rate:[18,12],gives:"none",like:{pose:"block"},codex:(x,t)=>({L:[3,8,20],gripL:1,palm:[.6,.15,.8],shut:.4,add:{z:-1.3,tilt:[.16,.13+.04*Math.sin(t*5)]}}),dan:(x,t)=>({armL:[3,2,-4,15,115],tail:[1,4,.35],add:{tilt:[.12,.12+.035*Math.sin(t*6)],nod:.1}})})
+def("moves","delver_lead",{word:"friendLead",state:{friendLead:1,handL:1,handLX:3,handLY:-8,handLZ:13},rank:2.4,rate:[12,10],gives:"none",like:{pose:"wave"},codex:{gripL:.8,palm:[.4,-.6,-.58],add:{tilt:[.12,-.17],z:-2}},dan(x,t,s,r){const point=STD_told(s,"L",r.o.size)||[-5,8,15]
+return{L:[...point,26,95],add:{tilt:[-.19,-.12],turn:.61,at:[-.8,0]},tail:[2,5,.34,1.6],jaw:.08}}})
+function DLV_two(h,g,ox,oy,view){const d=DLV_carry(h)
+if(!d)return false
+const r=h.rig,part=r instanceof E.Humanoid?r:{x:h.x,y:h.y,z:h.z,near:d.child?-3.2:-5.5,draw:(c,x,y,v)=>r.draw(c,x,y,v)}
+const head=r.o.cheat,other=d.rig.o.cheat
+if(part===r)r.o.cheat=0
+d.rig.o.cheat=0
+try{E.drawTogether(g,ox,oy,view,[part,d.rig])}finally{if(part===r)r.o.cheat=head
+d.rig.o.cheat=other}return true}BUS.on("draw",({r:r})=>{const d=ED.L?.DLV
+if(!d||d.gone||!HME_ok())return
+const tall=MOV_tall(r.view),x=d.x,y=d.y,z=d.z*tall,free=d.phase==="free",taken=!!d.hunter,a=d.hunter?.act
+const color=taken?"#ff8c5c":DLV_color(d),gone=d.phase==="home",fade=gone?1-DLV_ease((d.t-.19)/.36):1
+const seen=r.visible(x,y,z,26,32,42)
+if(!seen&&!UI_bare()&&!UI.hideHud&&(taken||free&&!d.first))r.marker(x,y,10,{color:color,label:d.person.name})
+if(!seen)return
+if(d.person.role==="lighter")L.add(d.x,d.y,d.z+9,48,.54*fade,{color:"#9ef5ef"})
+if(d.z<2&&!gone)r.shadow(x,y,d.r+1,.46)
+if(!d.carrier)r.actor(x,y,z,(g,ox,oy)=>d.rig.draw(g,ox,oy,r.view),{own:true,alpha:fade,outline:OPT.outlines!==false,xray:free||taken?HERO_XLINE:null,flash:gone?"#fff3aa":undefined,flashMix:gone?.85*(1-fade):0})
+for(const q of d.stones){const u=clamp((q.t-.044)/q.dur,0,1),to=[lerp(q.p[0],q.tx,u),lerp(q.p[1],q.ty,u),lerp(q.p[2],q.tz,u)+24*u*(1-u)]
+DLV_stone(r,[q.x,q.y,q.z],to)}if(d.blow?.toss&&d.blow.t>.17&&!d.blow.hit)DLV_stone(r,DLV_point(d.rig,"handR"))
+if(!free&&!taken)return
+r.decal(()=>{r.groundRing(x,y,7.3,color,.8)
+if(a){const k=a.mode==="run"?1-a.close/TUNE.delverFlee:a.mode==="lift"?1:a.close/.62
+r.groundArc(x,y,8.2,10,-Math.PI/2,-Math.PI/2+TAU*clamp(k,0,1),color,.95)}},{emissive:.56})
+if(!UI_bare()&&!UI.hideHud)r.overlay(g=>{const[sx,sy]=r.w(x,y,Math.max((d.z||0)+(taken&&!free?10:d.head+6),taken?34:0)*tall)
+E.font.text(g,d.person.name,sx,sy-6,color,{font:"tiny",align:"center",outline:"#1d0b1a"})})},"global")
+BUS.on("minimap",({g:g,at:at,inside:inside})=>{const d=ED.L?.DLV
+if(!d||d.gone||d.carrier||!HME_ok())return
+const p=at(d.x,d.y)
+if(!inside(p))return
+const c=d.hunter?"#ff5850":DLV_color(d)
+px.disc(g,p[0],p[1],2.7,"#311832")
+px.disc(g,p[0],p[1],1.8,c)
+px.dot(g,p[0],p[1],"#fff8cd")},"global")
+function DLV_stone(r,p,from){const tall=MOV_tall(r.view),zoom=r.view.zoom||1
+r.actor(p[0],p[1],p[2]*tall,(g,ox,oy)=>{if(from){const[x,y]=E.charView(r.view).p(...E.V3.sub(from,p))
+px.line(g,ox+x,oy+y,ox,oy,"#e5a760",zoom)}px.disc(g,ox,oy,1.95*zoom,"#77543d")
+px.disc(g,ox,oy,1.48*zoom,"#ffe196")
+px.dot(g,ox-1,oy-1,"#fffbd0")},{outline:true,bias:1,emissive:.4})}const DLV_carry=h=>{const d=ED.L&&ED.L.DLV
+return d&&d.carrier===h&&h?d:null}
+const DLV_far=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
+const DLV_safe=(L0,x,y,r=3)=>botWalkable(L0,x,y)&&!MOV_solidAt(L0,x,y,r)
+const DLV_able=h=>h&&h.alive&&!h.dead&&ED.heroes.includes(h)
+const DLV_turn=(d,who,dt)=>{if(who&&DLV_far(d,who)>1)d.facing=E.approachAng(d.facing,angTo(d,who),dt*8)}
+const DLV_color=d=>E.mix(d.person.color,"#fff8c2",.58)
+const DLV_tag=d=>({name:d.person.name})
+function DLV_land(L0,d,at){const map=L0.map
+for(const b of[at,d.bank,d.owner,L0.start])if(b)for(const n of[0,6,12,18,24,32])for(let i=0;i<(n?12:1);i++){const a=d.facing+i*Math.PI/6,x=b.x+n*Math.cos(a),y=b.y+n*Math.sin(a)
+if(DLV_safe(L0,x,y,d.r)&&(!n||map.solidAt(b.x,b.y)||map.los(b.x,b.y,x,y)))return{x:x,y:y}}return L0.start}function DLV_free(L0,id,h,p){if(L0!==ED.L||L0.DLV||!L0.exit||!HME_ok()||!HME_cast[id])return null
+MOV.applied=true
+const person=HME_cast[id],d=L0.DLV={id:id,person:person,child:person.child,owner:h,rig:p.rig||HME_rig(id),facing:p.facing??angTo(p,h),x:p.x,y:p.y,z:0,vx:0,vy:0,vz:0,r:person.child?3:4,head:26*person.look.size,alive:true,phase:"free",t:0,first:true,lie:p.lie,carrier:null,hunter:null,blow:null,rest:0,grace:TUNE.delverWait,stones:[]}
+const mouse=h&&heroKeys(h)?.mouse
+if(mouse)d.cursor=[mouse.cx,mouse.cy]
+Object.assign(d,DLV_land(L0,d,p))
+d.bank={x:d.x,y:d.y}
+addUse(L0,{thing:d,r:17,rank:1,fight:true,bot:()=>false,first:h=>d.carrier===h,can:h=>DLV_able(h)&&!d.gone&&!L0.leaving&&HME_ok()&&!h.net&&!heroDodges(h,0)&&h.z<1&&statusSpeed(h)>0&&(!h.act||h.act.free||HND_blow(h))&&(d.carrier?h===d.carrier&&d.phase==="walk":d.phase==="free"&&!d.door&&!d.drop&&useHeld(d.use,h)&&!DLV_gate(L0,d,h)),text:()=>DLV_text(L0,d),verb:()=>d.carrier?d.child?TX("escort.verb.wait"):TX("escort.verb.down"):d.child?TX("escort.verb.lead"):TX("escort.verb.lift"),press:h=>DLV_take(L0,d,h,!!d.carrier)})
+DLV_pose(d,0,DLV_wait(d,h))
+P.glints(d.x,d.y,d.head*.7,7,DLV_color(d),12)
+return d}function DLV_gate(L0,d,h){const s=L0.RSC,g=d.first&&s?.id===d.id&&s.kind==="cell"&&s.fixture
+if(!g?.use||useGap(g.use,h)===null||!useCan(g.use,h))return false
+const I=heroInput(h),mouse=I.mouse
+if(I.aimSource==="mouse"&&mouse&&d.cursor&&Math.hypot(mouse.cx-d.cursor[0],mouse.cy-d.cursor[1])>4&&Math.hypot(h.tx-g.x,h.ty-g.y)<8)return true
+const[x,y]=I.aimSource==="pad"&&I.padAim?game.view.screenDirToGround(...I.padAim):MOV_stick(h),v=Math.hypot(x,y)
+if(v<.35)return false
+const dot=t=>((t.x-h.x)*x+(t.y-h.y)*y)/((DLV_far(h,t)||1)*v)
+return dot(g)>.65&&dot(g)>dot(d)+.12}function DLV_text(L0,d){const p=DLV_tag(d)
+if(!d.carrier)return d.child?TX("escort.lead",p):TX("escort.lift",p)
+if(DLV_door(L0,d,d.carrier))return TX("escort.door",p)
+return d.child?TX("escort.wait",p):TX("escort.down",p)}function DLV_thanks(d,h){const x=(h.x+d.x)/2,y=(h.y+d.y)/2
+P.add({kind:"text",text:"♥",x:x,y:y,z:Math.max(d.head,h.head)+2,vz:18,g:4,color:"#ff8591",max:.76,scale:1})
+sfxAt("hnd_body_soft",d,{vol:.6,pitch:1.35})
+P.glints(x,y,d.head*.88,5,DLV_color(d),14)}function DLV_ground(L0,d,at){const p=DLV_land(L0,d,at)
+d.drop=null
+if(d.phase!=="free"&&d.rig.z>1){const safe=DLV_safe(L0,d.x,d.y,d.r)&&DLV_far(d,p)<17&&HOU_clear(d.x,d.y,p.x,p.y)
+d.drop={x:safe?d.x:p.x,y:safe?d.y:p.y,z:DLV_mass(d.rig),t:0}
+if(safe){const a=angTo(p,d),x=p.x+Math.cos(a)*10,y=p.y+Math.sin(a)*10
+if(DLV_safe(L0,x,y,d.r)&&HOU_clear(p.x,p.y,x,y)){p.x=x
+p.y=y}}}d.x=(d.drop||p).x
+d.y=(d.drop||p).y
+d.bank=p
+d.z=d.drop?d.rig.z:0
+d.vx=d.vy=0
+d.phase="free"
+d.t=0
+d.grace=TUNE.delverWait
+d.carrier=d.use.by=d.blow=d.shelter=d.contact=null
+d.use.rank=0
+d.use.who=null}const DLV_mass=r=>(DLV_point(r,"hipC")[2]+DLV_point(r,"head")[2])*.5
+function DLV_down(L0,d,dt){const f=d.drop,u=DLV_ease((f.t+=dt)/.2),x=lerp(f.x,d.bank.x,u),y=lerp(f.y,d.bank.y,u)
+if(DLV_safe(L0,x,y,d.r)){d.x=x
+d.y=y}else if(!DLV_safe(L0,d.x,d.y,d.r))Object.assign(d,DLV_land(L0,d,d.bank))
+DLV_pose(d,dt,{pose:"kneel",hurt:true,expr:"wince"})
+const lowest=Math.min(...["handL","handR","footL","footR"].map(k=>DLV_point(d.rig,k)[2]))
+const fall=f.z-260*TUNE.gravity*f.t*f.t-DLV_mass(d.rig)
+d.z=Math.max(0,d.z+Math.max(-lowest,Math.min(0,fall)))
+if(d.z<.75&&u>=1){d.z=0
+d.drop=null
+d.fallen=.22
+d.rig.kick(-2)
+P.dust(d.x,d.y,0,5)
+sfxAt("hnd_body_soft",d)}d.rig.z=d.state.z=d.z}function DLV_fall(L0,d){const h=d.carrier
+if(h&&h.act?.delver===d){endAction(h)
+return}DLV_ground(L0,d,d.child&&DLV_safe(L0,d.x,d.y)?d:d.bank)
+d.fallen=.42
+d.lie=null
+if(!d.drop){P.dust(d.x,d.y,0,4,{speed:24})
+sfxAt("hnd_body_soft",d)}}function DLV_take(L0,d,h,down){if(!useCan(d.use,h)||!useHeld(d.use,h))return false
+if(d.hunter)endFoeAct(d.hunter,"let")
+if(h.act)endAction(h)
+d.doorT=0
+d.toDoor=down&&DLV_door(L0,d,h)
+if(h.SHD_on)SHD_drops(h.SHD_on)
+if(h.HNA_l){HNA_lets(h,h.HNA_l,null)
+h.HNA_dn=0}d.owner=d.carrier=d.use.by=h
+d.use.rank=1e3
+d.blow=d.shelter=d.contact=null
+d.fallen=d.t=0
+d.soles=null
+d.phase=down?"down":"lift"
+h.dodgeQ=0
+h.slotQ=null
+const body={x:h.x,y:h.y,z:0,vx:0,vy:0,facing:h.facing,rig:h.rig,r:h.r},map=L0.map
+let A,next=0
+const lift=()=>new E.Action("pickUp",{body:body,other:d,lie:"up",map:map,on:{take:()=>sfxAt("hnd_grip",h),lift:()=>sfxAt("hnd_heave",h,{vol:.7}),recover:()=>{P.dust(h.x,h.y,0,5)
+h.rig.kick(-2)}}})
+if(!down&&d.first){A=d.lie&&d.lie!=="up"?new E.Action("helpUp",{body:body,other:d,lie:d.lie,map:map,on:{clasp:()=>sfxAt("hnd_grip",h),pull:()=>DLV_thanks(d,h)}}):E.together(body,d,"hug",{map:map,along:angTo(h,d),on:{hold:()=>DLV_thanks(d,h)}})
+if(A)next=d.child?1:2}if(!A&&!d.child)A=down?new E.Action("layDown",{body:body,other:d,onto:"feet",map:map,on:{lower:()=>sfxAt("hnd_kneel",h),leave:()=>{P.dust(d.x,d.y,0,4)
+sfxAt("hnd_body_soft",d)}}}):lift()
+const a=startAction(h,{name:"DLV_lift",atUse:d.use,delver:d,cancel:false,quiet:true,placed:true,moveK:0,clear:true,tall:true,rig:{bare:true,stow:true},update(dt){this.t+=dt
+h.vx=h.vy=0
+h.drift=null
+if(d.gone||d.carrier!==h||!HME_ok())return false
+if(A){if(body.rig!==h.rig){MOV_sheathe(h,this,false)
+body.rig=h.rig
+MOV_sheathe(h,this,true)}const more=A.update(dt*(next?A.name==="hug"?d.child?2.1:3.25:2:down?1.7:1.75))
+const s=A.rigState(),other=A.otherState()
+if(DLV_safe(L0,body.x,body.y,h.r)&&HOU_clear(h.x,h.y,body.x,body.y)&&map.los(h.x,h.y,body.x,body.y)){h.x=body.x
+h.y=body.y}this.face=h.facing=s.facing
+this.z=s.z||0
+this.rig=Object.assign(s,{x:h.x,y:h.y,bare:true,stow:true})
+d.pose=other
+d.u=A.u
+if(more)return true
+if(next===2){d.lie=null
+next=0
+A=lift()
+return true}}else{const k=clamp(this.t/.21,0,1),f=down?1-k:k
+this.rig={friendLead:f,stow:true,bare:true}
+d.pose={expr:"smile"}
+if(k<1){d.join=f
+return true}}this.finished=true
+return false},end(){MOV_sheathe(h,this,false)
+if(A&&!A.done)A.cancel()
+d.pose=null
+d.join=0
+if(d.carrier!==h)return
+if(!this.finished){d.toDoor=null
+DLV_ground(L0,d,d.z<3?d:h)
+return}d.first=false
+d.lie=null
+if(down){DLV_ground(L0,d,d)
+if(d.child)sfxAt("step",d,{vol:.5})}else{d.t=0
+d.phase="walk"
+h.dodgeQ=0
+d.bank=DLV_land(L0,d,h)
+sfxAt("hnd_grip",h)}}})
+MOV_sheathe(h,a,true)
+return true}const DLV_other=h=>h.act&&!h.act.skill&&h.act.name!=="portal"
+const DLV_one=S=>S.kind==="basic"||["ember","cleave","uppercut","bladethrow","cx_seal","dan_frenzy"].includes(S.id)
+function DLV_busy(h,d){if(!(d.warn>0)&&HND_hand(h)){d.warn=1.4
+heroNote(h,d.child?TX("escort.hand",DLV_tag(d)):TX("escort.full",DLV_tag(d)),DLV_color(d),1.4)
+sfxAt("cancel",h,{vol:.32})}}function DLV_mark(m,d){const h=d.carrier
+return h&&m.ai?.aware&&!m.dormant&&!m.boss&&!m.atk&&!m.act&&DLV_able(h)&&DLV_far(m,h)<TUNE.delverRange&&ED.L.map.los(m.x,m.y,h.x,h.y)?h:null}function DLV_walk(L0,d,h,dt){if(DLV_other(h)||h.dodgeT>0||h.z>3||MOV_deep(L0,h.x,h.y)){DLV_fall(L0,d)
+return}if(DLV_safe(L0,h.x,h.y,d.r))d.bank={x:h.x,y:h.y}
+const e=L0.exit
+if(e.open&&DLV_far(h,e)<=13&&L0.map.los(h.x,h.y,e.x,e.y)){if(HME_home(L0,d.id,h)){d.phase="home"
+d.use.dead=true
+d.carrier=d.use.by=null
+d.t=0
+d.from=[d.x,d.y,d.z]
+d.blow=null
+heroNote(h,TX("escort.saved",DLV_tag(d)),DLV_color(d),3)
+sfxAt("chime",e)
+P.ring(e.x,e.y,2,21,DLV_color(d),.45)
+P.glints(e.x,e.y,16,12,DLV_color(d),20)}return}if(d.child)DLV_lead(L0,d,h,dt)
+else{DLV_over(d,h,dt)
+const m=DLV_enemy(d,22,f=>Math.cos(angTo(h,f)-h.facing)<-.3)
+DLV_fight(d,h,m,dt,true)}}function DLV_enemy(d,range,when){let best=null,near=range
+for(const m of ED.foes){if(!aimable(m)||m.dormant||!(m.ai?.aware||m.boss)||m.act?.noHit||RST_still(m)||m.fallT>0||m.air||m.z>8)continue
+const gap=DLV_far(m,d)-m.r
+if(gap<near&&(!when||when(m))&&ED.L.map.los(d.x,d.y,m.x,m.y)){near=gap
+best=m}}return best}function DLV_hit(d,h,m,p,thrown){if(!DLV_able(h)||!aimable(m)||!TUNE.delverPunch||m.dormant)return
+const hit=heroHit(h,TUNE.delverPunch,{tags:[thrown?"proj":"melee"],kb:thrown?30:72,extra:{ang:angTo(d,m),proc:true,leaves:1,statusChance:0}})
+if(!dealDamage(m,hit))return
+P.impact(...p,5,"#fff4c2")
+P.sparks(...p,5,hit.ang,{color:"#ffaf5b"})
+sfxAt("hnd_body_soft",m,{pitch:1.2})
+shake(1.1)
+game.freeze(.028)}function DLV_fight(d,h,m,dt,up){if(!d.blow&&m&&d.rest<=0&&TUNE.delverPunch>0&&!d.child){const far=DLV_far(d,m)-m.r>13,canThrow=!up&&["cook","archer","lighter"].includes(d.person.role)
+if(far&&!canThrow&&!up)return
+const gap=s=>{const[x,y]=DLV_point(d.rig,s)
+return Math.hypot(x-m.x,y-m.y)}
+const throwIt=far&&canThrow
+d.blow={m:m,t:0,side:throwIt||gap("shR")<gap("shL")?"R":"L",toss:throwIt}}const b=d.blow
+if(!b)return
+b.t+=dt
+d.rest=TUNE.delverRest
+if(b.toss)DLV_throw(d,h,b)
+else DLV_punch(d,h,b)
+if(b.t>(b.toss?.84:.47))d.blow=null}function DLV_punch(d,h,b){const m=b.m,r=d.rig,V=E.V3,S=DLV_point(r,"sh"+b.side),sign=b.side==="L"?-1:1
+const wind=DLV_ease(b.t/.14),thrust=DLV_ease((b.t-.13)/.095),loose=DLV_ease((b.t-.24)/.22)
+const back=V.add(S,r.worldOffset([.6,2*sign,2])),toward=[m.x,m.y,clamp(S[2],2,foeTop(m)-1)]
+const p=V.lerp(back,toward,thrust),pt=DLV_hand(r,b.side,p,wind*(1-loose),[-1,sign,-.15])
+if(b.t<.21||b.hit)return
+b.hit=true
+if(Math.hypot(pt[0]-m.x,pt[1]-m.y)<=m.r+2&&pt[2]<=foeTop(m)+2&&ED.L.map.los(d.x,d.y,m.x,m.y))DLV_hit(d,h,m,pt,false)}function DLV_throw(d,h,b){const p=DLV_point(d.rig,"handR")
+if(b.t<.57||b.hit)return
+b.hit=true
+const m=b.m
+d.stones.push({p:p,x:p[0],y:p[1],z:p[2],tx:m.x,ty:m.y,tz:Math.min(foeTop(m)*.55,14),t:0,dur:Math.max(.08,DLV_far(d,m)/210),h:h})
+sfxAt("hnd_whoosh",d,{vol:.45,pitch:1.45})}function DLV_stones(L0,d,dt){for(let i=d.stones.length-1;i>=0;i--){const q=d.stones[i],u=Math.min(1,(q.t+=dt)/q.dur),x=lerp(q.p[0],q.tx,u),y=lerp(q.p[1],q.ty,u),z=lerp(q.p[2],q.tz,u)+24*u*(1-u)
+const stops=!L0.map.los(q.x,q.y,x,y)||MOV_solidAt(L0,x,y,1)
+const m=!stops&&ED.foes.find(m=>aimable(m)&&!m.dormant&&!m.act?.noHit&&d2(m.x,m.y,x,y)<(m.r+1)**2&&z<=foeTop(m)+1)
+q.x=x
+q.y=y
+q.z=z
+if(m)DLV_hit(d,q.h,m,[x,y,z],true)
+if(m||stops||u>=1){d.stones.splice(i,1)
+P.bits(x,y,z,3,["#bfad84","#76645e"])}}}function DLV_door(L0,d,p){if(d.person.role!=="keeper"||!L0.BWD||d.first)return null
+return L0.BWD.find(t=>t.gate&&!t.st&&!t.use.who&&DLV_far(t,p)<29&&BWD_along(t,p.x,p.y)>0&&t.use.can(d))||null}function DLV_shut(L0,d,dt){const t=d.door||d.toDoor
+d.toDoor=null
+if(!t||!d.door&&(t.st||t.use.who||!t.use.can(d)||DLV_far(t,d)>40))return false
+if(!d.door){const[x,y]=BWD_at(t,9.6),gap=Math.hypot(x-d.x,y-d.y)
+if(gap>9){if((d.doorT+=dt)>.6||!L0.map.los(d.x,d.y,x,y))return false
+d.toDoor=t
+d.vx=(x-d.x)*62/gap
+d.vy=(y-d.y)*62/gap
+d.x+=d.vx*dt
+d.y+=d.vy*dt
+collideUnit(d)
+DLV_turn(d,t,dt)
+DLV_pose(d,dt,{gait:true,expr:"angry"})
+return true}d.door=t
+d.blow=d.shelter=null
+d.brace=BWD_brace(L0,t)
+d.act={t:0,atUse:t.use}
+d.lie=null
+if(d.hunter)endFoeAct(d.hunter,"let")}const a=d.act
+a.t+=dt
+d.brace.tick(d,t.use,Math.min(1,a.t/d.brace.secs),dt)
+DLV_pose(d,dt,a.rig)
+if(a.t>=d.brace.secs||t.holder!==d)DLV_release(d,true)
+return true}function DLV_release(d,won){if(!d.door)return
+if(won)d.brace.done(d)
+else d.brace.stop(d)
+d.door=d.brace=d.act=null
+d.grace=TUNE.delverWait}function DLV_hide(L0,d,foe){let near=39,cover=null
+for(const t of L0.things){if(t.dead||!t.solid&&!t.cover||t.r<4||DLV_far(t,d)>39)continue
+const a=angTo(foe,t),r=t.r+d.r+1.5
+for(const da of[0,.8,-.8,1.36,-1.36]){const x=t.x+Math.cos(a+da)*r,y=t.y+Math.sin(a+da)*r,gap=Math.hypot(x-d.x,y-d.y)
+if(gap>near||!DLV_safe(L0,x,y,d.r)||!L0.map.los(d.x,d.y,x,y))continue
+cover={x:x,y:y}
+near=gap
+break}}return cover}function DLV_floor(L0,d,dt){if(!d.lost&&DLV_shut(L0,d,dt))return
+if(!botWalkable(L0,d.x,d.y))DLV_ground(L0,d,d)
+const h=DLV_able(d.owner)?d.owner:nearestHero(d.x,d.y),m=DLV_enemy(d,HND_K.fight)
+if(h)d.owner=h
+const hides=d.child||d.person.role==="cartographer",cower=hides&&m
+if(!d.first&&cower&&!d.shelter)d.shelter=DLV_hide(L0,d,m)||{x:d.x,y:d.y}
+const q=d.shelter
+d.vx=d.vy=0
+if(q&&DLV_far(d,q)>1){const x=d.x,y=d.y,k=Math.min(DLV_far(d,q),42*dt)/DLV_far(d,q)
+d.x+=(q.x-x)*k
+d.y+=(q.y-y)*k
+collideUnit(d)
+if(!botWalkable(L0,d.x,d.y)){d.x=x
+d.y=y}d.vx=(d.x-x)/dt
+d.vy=(d.y-y)/dt
+if(Math.hypot(d.vx,d.vy)<4){q.x=d.x
+q.y=d.y}DLV_turn(d,q,dt)}else DLV_turn(d,d.first?h:m||h,dt)
+DLV_pose(d,dt,DLV_wait(d,d.first?h:m||h,!!cower))
+if(!hides&&!d.first&&h&&!d.fallen&&!d.lost)DLV_fight(d,h,m,dt,false)
+DLV_hunt(d)}function DLV_hunt(d,last=false){if(d.hunter||d.grace>0||!TUNE.delverRange||d.door||d.lost)return
+const m=DLV_enemy(d,TUNE.delverRange,m=>m.rig instanceof E.Humanoid&&!m.boss&&!m.act&&(last||!m.atk)&&!m.sp&&!m.st?.stun&&!m.st?.freeze&&!m.st?.fear&&!(m.stunT>0)&&!(m.kbT>0))
+if(!m||!foeAct(m,{name:"DLV_snatch",d:d,mode:"chase",close:0}))return
+d.hunter=m
+P.text(m.x,m.y,foeTop(m)+5,"!","#ff8754",{bounce:true})}function DLV_away(m,a,d,dt){const L0=ED.L
+if(!d||d!==L0.DLV||d.hunter!==m||d.gone||d.carrier||d.door||m.st.fear||!TUNE.delverRange)return false
+if(a.mode==="run"){const h=nearestHero(m.x,m.y)||d.owner
+const f=h?angTo(h,m):m.facing
+if(!a.way||(a.look-=dt)<=0){a.look=.24
+for(const off of[0,.7,-.7,1.4,-1.4,2.1,-2.1,Math.PI]){const x=Math.cos(f+off),y=Math.sin(f+off)
+if([9,17].every(n=>DLV_safe(L0,m.x+n*x,m.y+n*y,m.r))){a.way=[x,y]
+break}}}if(a.way){AI.move(m,a.way,dt)
+AI.face(m,Math.atan2(a.way[1],a.way[0]),dt,7)}a.close+=dt
+if(a.close>=TUNE.delverFlee){DLV_lost(L0,d)
+d.gone=true
+return false}return true}if(a.mode==="lift"){const more=a.A.update(dt*1.48)
+if(DLV_safe(L0,a.b.x,a.b.y,m.r)){m.x=a.b.x
+m.y=a.b.y}const s=a.A.rigState()
+m.facing=s.facing
+a.pose=s
+delete s.x
+delete s.y
+delete s.z
+d.pose=a.A.otherState()
+m.vx=m.vy=0
+if(!more){a.mode="run"
+a.close=0
+a.pose=d.pose=null
+d.phase="taken"}return true}const gap=DLV_far(m,d)
+if(gap>TUNE.delverRange+16||!L0.map.los(m.x,m.y,d.x,d.y)||a.t>5)return false
+AI.face(m,angTo(m,d),dt,8)
+if(gap>m.r+8){AI.move(m,[(d.x-m.x)/gap,(d.y-m.y)/gap],dt)
+a.close=0
+return true}AI.move(m,[0,0],dt)
+a.close+=dt
+if(a.close<.62)return true
+d.phase="taken"
+d.blow=null
+d.vx=d.vy=0
+a.mode="lift"
+a.b=BWD_body(m)
+d.pose=d.state
+a.A=new E.Action("pickUp",{body:a.b,other:d,map:L0.map,lie:d.lie||"up",on:{lift:()=>sfxAt("hnd_heave",m,{pitch:.75})}})
+if(!d.lost)for(const h of standing())heroNote(h,TX("escort.stop"),"#ffac70",1.6)
+return true}def("foeActs","DLV_snatch",{rank:2,noMind:true,update:(dt,m,a)=>DLV_away(m,a,a.d,dt),wear:{rig:(m,u,a)=>a.pose||(a.mode==="run"?{carryShoulder:-1,stow:true}:{stow:true,expr:"angry",reach:a.close>.16,crouch:a.close>.34?.7:0})},struck(hit,m){endFoeAct(m,"hit")},end(why,m,a){const d=a.d
+if(!d||d.hunter!==m)return
+d.hunter=null
+if(d.gone)return
+if(a.A&&!a.A.done)a.A.cancel()
+d.grace=TUNE.delverWait
+if(d.phase==="taken"){d.pose=null
+d.first=false
+d.lie=null
+d.fallen=.48
+DLV_ground(ED.L,d,d.z>1?m:d)
+if(!d.drop){P.dust(d.x,d.y,0,5)
+sfxAt("hnd_body_soft",d)}}}})
+function DLV_lost(L0,d){if(d.lost||!HME_lost(L0,d.id,d.owner))return
+d.use.dead=d.lost=true
+P.glints(d.x,d.y,13,7,DLV_color(d),14)
+sfxAt("hnd_slip",d)
+for(const h of ED.heroes)heroNote(h,TX("escort.lost",DLV_tag(d)),"#ffbc8a",2.8)}function DLV_wipe(L0,d){if(!d.lost){DLV_release(d,false)
+d.grace=0
+DLV_hunt(d,true)
+DLV_lost(L0,d)}}function DLV_step(L0,d,dt){if(!(dt>0)||d.gone||!HME_ok())return
+d.t+=dt
+d.grace=Math.max(0,d.grace-dt)
+d.rest=Math.max(0,d.rest-dt)
+d.fallen=Math.max(0,(d.fallen||0)-dt)
+d.warn=Math.max(0,(d.warn||0)-dt)
+if(d.first&&!d.carrier&&d.t>=RMB_CAP.says)d.use.rank=0
+DLV_stones(L0,d,dt)
+if(d.phase==="home"){const e=L0.exit,k=DLV_ease(d.t/.55)
+d.x=lerp(d.from[0],e.x,k)
+d.y=lerp(d.from[1],e.y,k)
+d.z=lerp(d.from[2],4,k)+(d.child?8:4)*Math.sin(k*Math.PI)
+DLV_turn(d,e,dt)
+DLV_pose(d,dt,k<.11&&!d.child?{borne:"shoulder",borneZ:d.z,down:1}:{air:k<.58,pose:k>=.46?"cheer":null,expr:"smile"})
+if(k>=1){d.gone=true
+P.glints(e.x,e.y,5,9,DLV_color(d),16)}return}if(d.carrier&&(!DLV_able(d.carrier)||d.phase!=="walk"&&d.carrier.act?.delver!==d||!HND_plays(d.carrier)))DLV_fall(L0,d)
+if(d.hunter&&(!d.hunter.alive||d.hunter.act?.d!==d||!ED.foes.includes(d.hunter))){d.hunter=null
+DLV_ground(L0,d,d)}if(!standing().length)DLV_wipe(L0,d)
+if(d.phase==="walk")DLV_walk(L0,d,d.carrier,dt)
+else if(d.drop)DLV_down(L0,d,dt)
+else if(d.phase==="free")DLV_floor(L0,d,dt)
+else if(d.pose){if(d.carrier)DLV_fit(d,d.carrier)
+DLV_pose(d,dt,d.pose)
+if(d.carrier)DLV_join(d,d.carrier)}else if(d.phase==="taken"&&d.hunter?.act?.mode==="run")DLV_over(d,d.hunter,dt)
+if(d.carrier&&!d.carrier.st.freeze)DLV_feet(d,d.carrier.rig,dt)}BUS.on("felled",({h:h,m:m})=>{const d=!m&&h&&DLV_carry(h)
+if(d)DLV_fall(ED.L,d)},"global")
+BUS.on("heroDie",({h:h})=>{const L0=ED.L,d=L0?.DLV
+if(!d||d.gone||d.phase==="home"||!HME_ok())return
+if(d.carrier===h)DLV_fall(L0,d)
+if(PTY_lastDown(h))DLV_wipe(L0,d)},"global")
+BUS.on("step",({L:L0,dt:dt})=>{if(L0?.DLV)DLV_step(L0,L0.DLV,dt)},"global")
+BUS.on("levelEnd",({L:L0})=>{const d=L0?.DLV
+if(!d||d.gone)return
+DLV_release(d,false)
+if(d.carrier)DLV_fall(L0,d)
+if(ED.savedLevel?.L===L0)d.grace=Math.max(TUNE.delverWait,2)},"global")
+def("shows","escort",{step(h,I,B,dt){const L0=ED.L,d=L0.DLV
+if(!d||d.gone||d.lost||d.phase==="home"||d.owner!==h||!HME_ok()||!B.show)return false
+if(d.carrier===h&&d.phase!=="walk"){I.worldMove=[0,0]
+return true}if(!d.carrier&&useOf(h)===d.use&&useCan(d.use,h)){I.press("interact")
+I.worldMove=[0,0]
+I.aimAt=[d.x,d.y]
+return true}const target=d.hunter||nearestEnemy("hero",h.x,h.y,38),fight=target&&!target.dormant&&L0.map.los(h.x,h.y,target.x,target.y)
+const goal=!d.carrier?d:L0.exit.open||!ED.boss?.alive?L0.exit:ED.boss
+if(!goal||h.act&&!h.act.skill)return false
+const v=B.escort?.level===L0?B.escort:B.escort={level:L0,path:new E.FlowField(HOU_floor(L0)),stuck:0,x:h.x,y:h.y}
+const gap=DLV_far(h,goal),at=Math.floor(goal.y/T16)*L0.map.w+Math.floor(goal.x/T16)
+if(v.at!==at||v.version!==L0.map.version){v.path.update(goal.x,goal.y)
+v.at=at
+v.version=L0.map.version}if(DLV_far(v,h)>6){v.stuck=0
+v.x=h.x
+v.y=h.y}else v.stuck+=dt
+const a=angTo(h,goal),move=gap<28&&HOU_clear(h.x,h.y,goal.x,goal.y)?[Math.cos(a),Math.sin(a)]:v.path.dir(h.x,h.y,goal.x,goal.y)
+if(v.stuck>.6){const w=Math.atan2(move[1],move[0])+(v.stuck<1.3?1:-1)*1.45
+move[0]=Math.cos(w)
+move[1]=Math.sin(w)
+if(v.stuck>2)v.stuck=0}I.worldMove=gap<5?[0,0]:move
+I.aimAt=fight?[target.x,target.y]:[h.x+move[0]*15,h.y+move[1]*15]
+if(fight){const i=h.slots.findIndex(id=>id&&REG.skills[id]?.kind==="basic")
+if(i>=0)I._d[SLOT_ACTS[i]]=true}return true}})
+window.__edDelvers={free:DLV_free,carrying:DLV_carry,hand:DLV_point,one:DLV_one}
+const HME_share=(h,id)=>{const L0=ED.L,A=L0&&L0.HME_away,p=A&&A.get(h)
+return p&&p.mask&1<<id&&HME_ok()&&!ED.staged?p:null}
+const HME_with=(h,id)=>!!HME_share(h,id)
+BUS.on("levelStart",({L:L0})=>{if(!L0||L0.kind!=="level"||!HME_ok()||ED.staged||!mayPlace("delvers")||L0.HME_away)return
+for(const h of ED.heroes){const mask=HME_bits(h)
+if(!mask)continue
+const A=L0.HME_away||(L0.HME_away=new Map)
+A.set(h,{mask:mask,bell:false,bolts:0,rest:0,pins:0,shot:null})
+if(HME_with(h,5)&&TUNE.toviRun>0){MOV.applied=true
+A.get(h).run=LOT_buff(h,"HME_race",TX("kept.race"),HME_cast[5].color,TUNE.toviSecs,{moveSpeed:TUNE.toviRun})
+P.glints(h.x,h.y,3,8,HME_cast[5].color,10)}}},"global")
+BUS.on("levelEnd",({L:l})=>{if(!l||!l.HME_away)return
+for(const[h,p]of l.HME_away){p.shot=null
+if(!p.run)continue
+const i=h.buffs.indexOf(p.run)
+if(i>=0){h.buffs.splice(i,1)
+computeStats(h)}p.run=null}},"global")
+function HME_marks(L0,h,put){if(!HME_with(h,1)||!TUNE.pennMarks)return
+let n=0
+for(const t of L0.things)if(t.kind==="TRS_chest"&&t.mapColor&&!t.st&&!t.dead&&!t.hidden){put(t)
+if(++n>=TUNE.pennMarks)break}}BUS.on("minimap",({g:g,at:at,inside:inside,big:big,mid:mid})=>{HME_marks(ED.L,mid,t=>{const[x,y]=at(t.x,t.y),d=big?3:1
+if(!inside([x-d,y-d])||!inside([x+d,y+d]))return
+for(const k of[-1,1])px.line(g,x-d,y-k*d,x+d,y+k*d,"#ffe7bb")
+px.dot(g,x,y,"#ec7a25")})},"global")
+function HME_pins(B,h){const p=HME_share(h,2)
+if(!p||p.pins>=TUNE.gantSpans||!HND_hand(h))return false
+MOV.applied=true
+p.pins++
+B.HME_pin=true
+B.strain=0
+for(const a of B.posts)P.glints(a.x,a.y,7,4,"#ffce72",5)
+sfxAt("hnd_lock",B,{pitch:.78})
+return true}function HME_lane(x,y,m,r,z){const vx=m.x-x,vy=m.y-y,len=vx*vx+vy*vy||1
+const across=t=>{if(z>t.top+(t.hitStep?r:6))return false
+if(t.hitStep)return t.hitStep(x,y,m.x,m.y,r)
+const u=clamp(((t.x-x)*vx+(t.y-y)*vy)/len,0,1)
+return d2(t.x,t.y,x+u*vx,y+u*vy)<=(r+(t.r||6))**2}
+return!ED.L.things.some(t=>t.hittable&&!t.dead&&across(t))&&!FAL.ice.some(t=>!t.dead&&across(t))}function HME_shoot(h,p,m){const a=angTo(h,m),c=Math.cos(a),s=Math.sin(a),L0=ED.L,r=3,z=13
+if(!HME_lane(h.x,h.y,m,r,z))return
+let d=26
+while(d>=2&&(!L0.map.los(h.x-d*c,h.y-d*s,h.x,h.y)||L0.map.solidAt(h.x-d*c,h.y-d*s)||!HME_lane(h.x-d*c,h.y-d*s,h,r,z)))d-=4
+const x=h.x-Math.max(0,d)*c,y=h.y-Math.max(0,d)*s,tags=["proj","proc"],color=HME_cast[3].color
+MOV.applied=true
+p.bolts++
+p.rest=TUNE.serePause
+p.shot=FX.bolt({src:h,team:"hero",x:x,y:y,z:z,ang:a,speed:270,life:.54,r:r,tags:tags,el:"phys",look:{kind:"arrow",color:color,core:"#fff2ce"},accepts:q=>q===m&&!q.dormant&&!RST_still(q)&&!q.untargetable&&!q.act?.noTarget,hit:heroHit(h,TUNE.sereBolt,{tags:tags,extra:{noClatter:true}})})
+P.glints(x,y,z,4,color,5)
+sfxAt("hnd_whoosh",{x:x,y:y},{pitch:1.45,vol:.48})}BUS.on("step",({L:L0,dt:dt})=>{if(!L0||!L0.HME_away||!TUNE.sereBolt)return
+for(const h of ED.heroes){const p=HME_share(h,3)
+if(!p||!h.alive||h.dead||!HND_hand(h))continue
+if(!inFight(h)){p.rest=Math.max(0,p.rest-dt)
+continue}if(p.rest>0){p.rest=TUNE.serePause
+continue}let mark=null,d=HND_K.fight**2
+for(const m of ED.foes){if(!m.alive||m.dormant||m.untargetable||m.spawnT>0||m.introT>0||RST_still(m)||m.act&&(m.act.noHit||m.act.noTarget)||!(m.boss||m.ai?.aware))continue
+const q=d2(h.x,h.y,m.x,m.y)
+if(q<d&&L0.map.los(h.x,h.y,m.x,m.y)){d=q
+mark=m}}if(mark)HME_shoot(h,p,mark)}},"global")
+BUS.on("hit",({tgt:h})=>{if(!h||h.team!=="hero"||!(h.hp>0&&h.hp<h.maxHp*TUNE.tarnLife/100)||!TUNE.tarnBell)return
+const p=HME_share(h,7)
+if(!p||p.bell||!HND_hand(h))return
+p.bell=true
+MOV.applied=true
+const r=HND_K.fight
+for(const m of ED.foes)if(m.alive&&!m.boss&&!m.dormant&&m.ai?.aware&&d2(h.x,h.y,m.x,m.y)<r*r&&ED.L.map.los(h.x,h.y,m.x,m.y))knock(m,angTo(h,m),TUNE.tarnBell)
+sfxAt("chime",h,{pitch:.64})
+P.ring(h.x,h.y,4,r,"#f5b350",.38)
+P.ring(h.x,h.y,2,r*.8,"#fff1b4",.53)},"global")
+BUS.on("draw",({r:r})=>{const L0=ED.L
+if(!L0||!L0.HME_away||!HME_ok())return
+for(const p of L0.HME_away.values()){const arrow=p.shot
+if(!arrow||arrow.ended||arrow.t>=arrow.life||!r.visible(arrow.x,arrow.y,arrow.z))continue
+const{x:x,y:y,z:z,ang:ang}=arrow
+r.queue(x,y,z,g=>{const q=(d,k)=>r.w(x-d*Math.cos(ang),y-d*Math.sin(ang),z+k)
+const s=r.view.zoom||1,a=q(0,0),b=q(15,0)
+px.line(g,...b,...a,"#47142b",2*s)
+px.line(g,...b,...a,"#fff1c8",s)
+const ux=b[0]-a[0],uy=b[1]-a[1],v=2.4*s/Math.max(1,Math.hypot(ux,uy))
+for(const d of[-1,1])px.line(g,...q(10,0),b[0]+d*uy*v,b[1]-d*ux*v,"#d83164",s*1.7)
+px.disc(g,...a,1.3*s,"#fff4bd")},{emissive:.25})}if(TUNE.veyLamp)for(const h of ED.heroes)if(h.alive&&!h.dead&&HME_with(h,6)){const a=h.facing+2,x=h.x+Math.cos(a)*4,y=h.y+Math.sin(a)*4,z=((h.z||0)+11)*MOV_tall(r.view)
+L.add(x,y,z,TUNE.veyLamp,.7,{color:"#ffb64c"})
+if(r.visible(x,y,z))r.queue(x,y,z,g=>{const[u,v]=r.w(x,y,z),k=r.view.zoom||1
+px.disc(g,u,v,1.5*k,"#aa5428")
+px.dot(g,u,v,"#fff5b2")},{emissive:true})}for(const t of L0.things)if(t.HME_pin&&!t.st&&!t.dead)for(const q of t.posts)if(r.visible(q.x,q.y,4))r.queue(q.x,q.y,4,g=>{const[x,y]=r.w(q.x,q.y,HNB_BR.post*MOV_tall(r.view)),s=r.view.zoom||1
+px.line(g,x-2*s,y,x+2*s,y,"#ffd46a",2*s)
+px.dot(g,x,y-s,"#ffffd3")},{gives:true,emissive:.4})},"global")
+Object.assign(window.__edLost,{marks:HME_marks,with:HME_with})
 function rigScreen(rig,p,ox,oy,view){const v=rig.lastView||view,w=rig.worldOffset(p),s=v.p(w[0],w[1],w[2])
 return[ox+s[0],oy+s[1],v.depth(w[0],w[1],w[2])]}function heldItem(g,rig,ox,oy,view,spec){const J=rig.J,hand=spec.hand==="L"?"L":"R",H=J["hand"+hand],El=J["elbow"+hand]
 if(!H||!El)return
@@ -85458,16 +86806,16 @@ r.actor(n.x,n.y,n.z,(g,ox,oy)=>{const held=S.held,behind=held&&held.behind
 if(held&&behind)heldItem(g,n.rig,ox,oy,r.view,held)
 n.rig.draw(g,ox,oy,r.view)
 if(held&&!behind)heldItem(g,n.rig,ox,oy,r.view,held)
-if(S.drawExtra)S.drawExtra(g,ox,oy,r.view,n)},{outline:true,alpha:r.view.isSide&&ED.L?.TRO_pegs?TRO_clear(n,r):1})
+if(S.drawExtra)S.drawExtra(g,ox,oy,r.view,n)},{outline:true,alpha:r.view.isSide?Math.min(HME_clear(n,r),ED.L?.TRO_pegs?TRO_clear(n,r):1):1})
 if(S.after)S.after(n,r)
 if(!n.bubble?.news)drawNPCWords(n,r)}function drawNPCWords(n,r){const S=n.S
 if(!UI_bare()&&(n.near&&!UI.modal&&!n.TWL_crowd||n.bubble)&&(!r.viewport||n.bubble?.news||r.visible(n.x,n.y,n.z||0)))r.overlay(g=>{const[x,y]=r.w(n.x,n.y,(n.z||0)+(n.rig.o.size||1)*34*MOV_tall(r.view))
 const nf=UI_tf({align:"center",outline:false}),tv=!nf.font
-if(n.bubble){const B=n.bubble,[vx,,vw]=viewBox(r),wide=Math.min(tv?150:118,B.news?Math.max(36,vw-24):150)
+if(n.bubble){const B=n.bubble,call=n===ED.L?.RSC?.person,[vx,,vw]=viewBox(r),wide=Math.min(tv?150:118,B.news||call?Math.max(36,vw-24):150)
 const lines=B.lines&&B.tv===tv&&B.wide===wide?B.lines:(B.tv=tv,B.wide=wide,B.lines=E.font.wrap(B.text,wide,nf)),lh=UI_lh(tv?9:7,nf),w=Math.max(...lines.map(l=>E.font.width(l,nf)))+8,hh=lines.length*lh+4
 const age=B.max-B.t,pop=age<.12?age/.12:1,top=Math.round(y-11-hh+(1-pop)*3)
-const[bx,by,edge]=B.news?TVN_speech(r,x,top,w,hh):[Math.round(clamp(x-w/2,vx+2,vx+vw-w-2)),top,0]
-if(!MOV.off&&!B.news)LOT_bubbles.push([bx,by,w,hh+4])
+const[bx,by,edge]=call?RSC_speech(r,x,top,w,hh):B.news?TVN_speech(r,x,top,w,hh):[Math.round(clamp(x-w/2,vx+2,vx+vw-w-2)),top,0]
+if(!MOV.off&&!B.news)LOT_bubbles.push(edge?[bx+Math.min(0,5*edge),by,w+5,hh]:[bx,by,w,hh+4])
 E.ui.box(g,bx,by,w,hh,{bg:"#f0e8d8",border:"#3a2a3a",shadow:false,gradient:false})
 if(edge){const a=edge<0?bx:bx+w-1,b=by+Math.floor(hh/2)
 px.poly(g,[[a,b-3],[a+edge*5,b],[a,b+3]],"#3a2a3a")
@@ -88476,8 +89824,8 @@ TOWN.quarter={panel:QTR_PANEL,buttons:X=>QTR_buttons(X).map(b=>b.label),places:Q
 const TVN_ok=()=>!MOV.off&&!ED.round&&!ED.net&&!ED.staged&&!ED.demo&&!PTY.vs
 const TVN_can=h=>TVN_ok()&&h.alive&&!h.dead&&!(h.dodgeT>0)&&HND_hand(h)&&!h.act&&!ED.L.leaving
 const TVN_price=n=>Math.max(0,Math.round(n))
-const TVN_food={pot:{name:TX("tavern.pot"),color:"#ff7540",glyph:"heart",stat:"lifeRegen",amount:()=>TUNE.mealRegen,offer:()=>TX("tavern.pot_offer",{n:"+"+NUM(TUNE.mealRegen)})},moon:{name:TX("tavern.moon"),color:"#9adfff",glyph:"bolt",stat:"emberRegen",amount:()=>TUNE.mealEmber,offer:()=>TX("tavern.moon_offer",{n:"+"+NUM(TUNE.mealEmber)})},cake:{name:TX("tavern.cake"),color:"#ffce60",glyph:"drop",stat:"potionCharges",amount:()=>TUNE.mealFlask,offer:()=>TX("tavern.cake_offer",{n:"+"+NUM(TUNE.mealFlask)})}}
-const TVN_order=h=>typeof h.supper==="string"&&Object.hasOwn(TVN_food,h.supper)&&TVN_food[h.supper]
+const TVN_food={pot:{name:TX("tavern.pot"),color:"#ff7540",glyph:"heart",stat:"lifeRegen",amount:()=>TUNE.mealRegen,offer:()=>TX("tavern.pot_offer",{n:"+"+NUM(TUNE.mealRegen)})},moon:{name:TX("tavern.moon"),color:"#9adfff",glyph:"bolt",stat:"emberRegen",amount:()=>TUNE.mealEmber,offer:()=>TX("tavern.moon_offer",{n:"+"+NUM(TUNE.mealEmber)})},cake:{name:TX("tavern.cake"),color:"#ffce60",glyph:"drop",stat:"potionCharges",amount:()=>TUNE.mealFlask,offer:()=>TX("tavern.cake_offer",{n:"+"+NUM(TUNE.mealFlask)})},loaf:{name:TX("tavern.loaf"),color:"#eda044",glyph:"shield",stat:"armor",amount:()=>TUNE.kettaLoaf,offer:()=>TX("tavern.loaf_offer",{n:"+"+NUM(TUNE.kettaLoaf)})}}
+const TVN_order=h=>typeof h.supper==="string"&&Object.hasOwn(TVN_food,h.supper)&&(h.supper!=="loaf"||HME_here(h,0))&&TVN_food[h.supper]
 BUS.on("levelStart",({L:l})=>{if(!TVN_ok()||!l||l.kind!=="level")return
 for(const h of ED.heroes){const M=TVN_order(h)
 if(!M)continue
@@ -88540,25 +89888,32 @@ const TVN_lip=rig=>{const J=rig.J,q=J.snout?[0,0,-.45]:[2.45,0,-.8]
 return E.V3.add(J.snout||J.head,q)}
 function TVN_tool(h,cup){const rig=h.rig,V=E.V3,j=rig.J.handL,p=V.sub(TVN_lip(rig),j),t=(h.rigState.actN||0)%1e6,k=cup?TVN_tip(t):TVN_bite(t)
 const d=V.norm(V.lerp(cup?[.22,0,1]:[.86,-.1,.54],V.norm(p),k))
-return{hand:rig.hand("L"),tip:V.add([h.x,h.y,h.z],rig.worldOffset(V.add(j,V.mul(d,cup?4:3.5)))),t:t}}function TVN_inHand(h,r,cup){if(h.rig instanceof E.Humanoid)return
+return{hand:rig.hand("L"),tip:V.add([h.x,h.y,h.z],rig.worldOffset(V.add(j,V.mul(d,cup?4:3.5)))),t:t}}function TVN_inHand(h,r,cup,bread){if(h.rig instanceof E.Humanoid)return
 const{hand:hand,tip:tip,t:t}=TVN_tool(h,cup),s=r.view.scale
 r.queue(h.x,h.y,h.z,g=>{const[x,y]=r.w(...TWL_seen(h,hand)),[u,v]=r.w(...TWL_seen(h,tip))
 if(cup){px.line(g,x,y,u,v,"#532620",5*s)
 px.line(g,x,y,u,v,"#c47e36",3.5*s)
 px.ell(g,u,v,2.6*s,1.25*s,"#ffedbd")
-px.dot(g,u+s,v-s,"#fffce8")}else{px.line(g,x,y,u,v,"#502738",2*s)
+px.dot(g,u+s,v-s,"#fffce8")}else if(bread){px.line(g,x,y,u,v,"#894322",3*s)
+px.line(g,x,y,u,v,"#ffbe4d",1.8*s)
+px.disc(g,u,v,s*(t<1.5?1.7:1),"#fff1ad")}else{px.line(g,x,y,u,v,"#502738",2*s)
 px.line(g,x,y,u,v,"#f4bc63",s)
 px.disc(g,u,v,Math.max(1,1.4*s),t<1.5?"#ffe290":"#d88949")}},{bias:.04})}E.Humanoid.thing("ladle",{draw(w){const V=E.V3,J=w.J,p=V.sub(V.add(J.head,[2.55,0,-1]),w.hand),k=FEL_up((w.hand[2]-12.6)/3.3)
 const d=V.norm(V.lerp([.45,0,-.86],V.norm(p),k)),b=V.add(w.hand,V.mul(d,2.35))
 w.rod(V.sub(w.hand,V.mul(d,1.4)),b,.55,"#eab568",1)
 w.dot(b,1.13,"#ffd576",1.2)}})
 const TVN_ready=h=>TVN_can(h)&&Math.hypot(h.vx,h.vy)<48
+E.Humanoid.thing("crust",{draw(w){const V=E.V3,to=V.add(w.J.head,[2.55,0,-1]),d=V.norm(V.sub(to,w.hand)),b=V.add(w.hand,V.mul(d,2.35))
+w.rod(w.hand,b,1.16,"#bc6824",1)
+w.dot(b,1.4,"#ffe79e",1.2)}})
 function TVN_dine(W,h,s,u){if(!TVN_ready(h)||s.by)return false
 const M=TVN_food[s.id],gold=TVN_price(TUNE.mealGold),paid=!TVN_order(h)&&h.gold>=gold
-const X=h.x,Y=h.y,A0=new E.Action("eat",{body:h,side:-1,thing:"ladle"})
+const tool=s.id==="loaf"?"crust":"ladle",X=h.x,Y=h.y,turn=h.facing,A0=new E.Action("eat",{body:h,side:-1,thing:tool})
+const body=h.rig instanceof E.Humanoid?h.rig.o:null,cheek=body?.cheat
 const a=startAction(h,{name:"TVN_supper",atUse:u,collide:false,cancel:true,moveK:0,quiet:true,keepsPose:true,face:-.38,rig:{},use:()=>["{key:interact} "+(a.paid?TX("tavern.set",{name:M.name}):TX("tavern.up")),TX("tavern.verb.up"),()=>{a.leave=true}],update(dt){this.t+=dt
 h.vx=h.vy=0
 const t=this.t,k=FEL_up(t/.3),go=MOV_stick(h)
+this.face=E.lerpAng(turn,-.38,FEL_up(t/.28))
 h.x=lerp(X,s.x,k)
 h.y=lerp(Y,s.y,k)
 this.rig=t<.13?{pose:"crouch"}:{seat:5.7}
@@ -88566,7 +89921,7 @@ if(this.leave||t>.15&&Math.hypot(...go)>.32)return false
 if(t>=.3&&!this.heard){this.heard=true
 if(!W.news)W.news=TVN_road()}if(t>.29&&!this.ate&&paid){const take=FEL_up(Math.min((t-.29)/.15,(.68-t)/.2))
 Object.assign(this.rig,{handL:take,handLX:s.x+6,handLY:s.y-8,handLZ:12.6})
-if(t<=.47)this.rig.heldL="ladle"
+if(t<=.47)this.rig.heldL=tool
 if(t>.47){if(A0.update(dt))Object.assign(this.rig,TWL_words(A0))
 else this.ate=true
 if(A0.beat==="bite"&&!this.paid&&h.gold>=gold&&!TVN_order(h)){h.gold-=gold
@@ -88577,9 +89932,11 @@ sfxAt("bloop",h,{pitch:1.15,vol:.55})
 P.glints(h.x,h.y,19,7,M.color,9)
 handsEvent("rested",{h:h,what:"seat",thing:s})}}}else if(k===1){const n=W.folk.find(n=>n.bubble)
 this.rig.lookAt={x:n?n.x:W.who.mira.x,y:n?n.y:W.who.mira.y,z:24}}return true},end(){s.by=null
+if(body)body.cheat=cheek
 MOV_sheathe(h,this,false)
-sfxAt("hnd_kneel",h,{vol:.25})},draw(r){if(this.t>.47&&!this.ate&&paid)TVN_inHand(h,r,false)}})
+sfxAt("hnd_kneel",h,{vol:.25})},draw(r){if(this.t>.47&&!this.ate&&paid)TVN_inHand(h,r,false,s.id==="loaf")}})
 s.by=h
+if(body)body.cheat=0
 MOV_sheathe(h,a,true)
 sfxAt("hnd_kneel",h,{vol:.4})
 return true}TOWN.cheer=(l,x,y,seconds,id)=>{const W=l&&l.TVN
@@ -88675,7 +90032,9 @@ for(const n of W.folk)n.TWL_crowd=!!(W.mood||W.news)
 const beat=Math.floor(TWL_beat())
 if(W.show&&beat!==W.beat){W.beat=beat
 sfxAt("hnd_clap",TVN_dance,{vol:.44,pitch:beat&1?1:.8})
-P.ring(TVN_dance.x,TVN_dance.y,4,25,"#ffc779",.25)}for(const s of W.seats)if(s.by&&(!s.by.act||s.by.act.atUse!==s.use||!ED.heroes.includes(s.by)))s.by=null}const TVN_patron=(id,x,y,f,look,voice)=>TOWN.kit.npc(id,{at:[x,y],facing:f,voice:voice,talkR:13,keepFacing:true,name:CAPS(TX("tavern."+id+".name")),title:TX("tavern."+id+".title"),story:()=>[TX("tavern."+id+".line")],rig:Object.assign({weapon:null,outfit:"tunic"},look)})
+P.ring(TVN_dance.x,TVN_dance.y,4,25,"#ffc779",.25)}for(const s of W.seats)if(s.by){const h=s.by
+if(!h.act||h.act.atUse!==s.use||!ED.heroes.includes(h))s.by=null
+else HME_plant(h.act,h.rig,dt,false,h.act.t>.44)}}const TVN_patron=(id,x,y,f,look,voice)=>TOWN.kit.npc(id,{at:[x,y],facing:f,voice:voice,talkR:13,keepFacing:true,name:CAPS(TX("tavern."+id+".name")),title:TX("tavern."+id+".title"),story:()=>[TX("tavern."+id+".line")],rig:Object.assign({weapon:null,outfit:"tunic"},look)})
 TVN_patron("mira",93,65,Math.PI/2,{build:"bulky",sleeves:"short",hair:"ponytail",hat:{style:"band",color:"#ffcf8c"},colors:{skin:"#b66d49",cloth:"#26726a",trim:"#fff1c9",hair:"#3a2232",belt:"#d99046"}},1.12)
 TVN_patron("lope",49,90,-.8,{size:1.1,hair:"ponytail",cape:{len:5,width:5,seg:3},colors:{cloth:"#594888",trim:"#badff4",cape:"#4e4c91",skin:"#e39e70",hair:"#ecc36a"}},.92)
 TVN_patron("wilk",198,80,-.74,{build:"bulky",hair:"short",face:{beard:.8},colors:{cloth:"#b65830",hair:"#4b2920",skin:"#b77c60",trim:"#f4aa3e"}},.82)
@@ -88713,7 +90072,7 @@ P.dust(n.x,n.y,0,3,{speed:16})}return}if(diner)n.seat=5.7
 if(n.talking){K.setIK(n,null,dt)
 if(!n.sign)K.tells(n,"tell")
 return}if(n.sign){K.setIK(n,null,dt)
-return}if(id==="mira"){const k=t%9,x=k<4?83:144
+return}if(id==="mira"){const k=t%9,x=k<4?83:W.seats.length===4?105:144
 if(Math.abs(n.x-x)>1.5){K.stepTo(n,x,65,41,dt)
 K.setIK(n,null,dt)}else if(k<4){K.setIK(n,{R:[8+1.25*Math.sin(t*8),3+2.5*Math.cos(t*8),11.7,"root"],L:[7.5,-4,11.8,"root"]},dt)
 rs.expr="smile"}else if(idle<=t){K.signs(n,"pour",{secs:1.6,keep:"",thing:"mug"})
@@ -88725,7 +90084,9 @@ return n}function TVN_plate(r,g,x,y,z,id){const K=TOWN.kit,s=r.view.scale,M=TVN_
 K.cyl(r,g,x,y,z,z+1.5,3.5,"#b48255",{top:"#ffe8ae",n:10})
 K.cyl(r,g,x,y,z+1.5,z+2,2.8,"#874324",{top:c,n:10})
 const[u,v]=r.w(x,y,z+2.25)
-if(id==="moon")for(const i of[-1,1,0]){px.disc(g,u+1.4*i*s,v-(i?.5:1.7)*s,s*1.25,"#e2f4ff")
+if(id==="loaf"){px.ell(g,u,v-s,4.1*s,2.2*s,"#7e3825")
+px.ell(g,u,v-s*1.55,3.9*s,2*s,c)
+for(const d of[-2,0,2])px.line(g,u+s*d,v-s*3,u+s*(d-.8),v-s*1.6,"#fff1c2",s)}else if(id==="moon")for(const i of[-1,1,0]){px.disc(g,u+1.4*i*s,v-(i?.5:1.7)*s,s*1.25,"#e2f4ff")
 px.dot(g,u+1.4*i*s,v-(i?1:2.2)*s,"#ffffff")}else if(id==="cake"){K.obox(r,g,x,y,z+1.7,z+4.3,2,1.7,.4,"#ffcf72","#cd7720")
 px.dot(g,u,v-2*s,"#ffc9a6")}if(id!=="cake")for(let i=0;i<3;i++){const a=(t*.57+i/3)%1
 px.blend(g,Math.sin(a*Math.PI)*.75,"normal",()=>px.disc(g,u+(i-1+Math.sin(a*TAU))*s,v-(4+a*10)*s,s*(.65+a),i&1?c:"#fff5de"))}}function TVN_hearth(K,x,y){return K.piece("TVN_hearth",x,y,13,(r,g)=>{const s=r.view.scale,box=(u,v,z,hi,w,d,c)=>K.obox(r,g,x+u,y+v,z,hi,w,d,0,E.shade(c,.17),c)
@@ -88749,12 +90110,14 @@ K.obox(r,g,x,78,z-2,z,5.3,6,0,"#77452c","#56331c",{edge:false})
 K.line3(r,g,[x-5,84,z],[x+5,84,z],"#eda955")
 K.line3(r,g,[x-5,83.2,3],[x+5,83.2,3],"#c88940")
 if(i===0||i===11){K.cyl(r,g,x,81,z,z+5,2.3,"#bb8844",{top:"#fff9e6",bands:[z+1],band:"#774733"})
-K.line3(r,g,[x+2,81,z+3.5],[x+3.4,81,z+2],"#f4bf74")}}))}for(const[i,id]of Object.keys(TVN_food).entries()){const M=TVN_food[id],x=70+30*i,s={x:x,y:91,id:id,by:null}
+K.line3(r,g,[x+2,81,z+3.5],[x+3.4,81,z+2],"#f4bf74")}}))}const loaf=HME_ok()&&TUNE.kettaLoaf>0&&ED.heroes.some(h=>HME_here(h,0))
+for(const[i,id]of Object.keys(TVN_food).entries()){if(id==="loaf"&&!loaf)continue
+const M=TVN_food[id],x=loaf?64+26*i:70+30*i,s={x:x,y:91,id:id,by:null}
 W.seats.push(s)
 const stool=add(K.stool(x,s.y))
 stool.solid=false
 add(K.piece("TVN_food",x+6,83,0,(r,g)=>TVN_plate(r,g,x+6,83,10.8*MOV_tall(r.view),id),{light(r){L.add(x+6,84,16,23,.18,{color:M.color})}}))
-s.use=addUse(l,{x:x,y:s.y,r:9,can:h=>!s.by&&TVN_ready(h)&&h.y>=85,text(h){const price=TVN_price(TUNE.mealGold)
+s.use=addUse(l,{x:x,y:s.y,r:9,can:h=>!s.by&&TVN_ready(h)&&h.y>=85&&(id!=="loaf"||HME_here(h,0)),text(h){const price=TVN_price(TUNE.mealGold)
 return TVN_order(h)?TX("tavern.hear",{name:TVN_order(h).name}):h.gold<price?TX("tavern.bench",{price:NUM(price)}):TX("tavern.offer",{meal:M.offer(),price:NUM(price)})},verb:h=>TVN_order(h)||h.gold<TVN_price(TUNE.mealGold)?TX("tavern.verb.hear"):TX("tavern.verb.eat"),press:(h,u)=>TVN_dine(W,h,s,u)})}addUse(l,{x:169,y:87,r:13,can:h=>h.y>83&&!W.contest&&!W.round&&TVN_can(h),text:()=>TX("tavern.round",{price:NUM(TVN_price(TUNE.roundGold))}),verb:TX("tavern.verb.toast"),press:(h,u)=>TVN_drinks(W,h,u)})}function TVN_tables(l,W,K,add){const D=TVN_dance
 add(K.piece("TVN_table",D.x,D.y,D.r,(r,g,x,y)=>{const z=D.z*MOV_tall(r.view)
 const s=r.view.scale,rim=(angle,d=17)=>[x+d*Math.cos(angle),y+d*Math.sin(angle),z],oak="#8e5032"
@@ -89462,7 +90825,182 @@ add(p)
 addUse(L0,{thing:p,r:17,sight:false,many:true,can:h=>L0.TRO?.get(h)?.wall[i]===1,text:TX("prize.hang",{what:name}),verb:TX("prize.verb"),press:(h,u)=>TRO_hang(h,p,u)})
 addUse(L0,{thing:p,id:"mark",r:14,sight:false,can:h=>L0.TRO?.get(h)?.wall[i]!==1,text:TX("prize.where",{what:name,depth:NUM(d)})})
 return p})}
-REG.landings={}
+const HME_homes=[["mira",128,64,Math.PI/2,"big","me"],["cobb",352,188,1.1,"low","weigh"],["harrow",291,289,-.28,"insist","heart"],["ilsa",534,319,.22,"blade","you"],["bram",451,535,.57,"weigh","tell"],["pip",351,404,-.4,"hop","hen"],["seren",463,211,.46,"up","heart"],["finch",420,455,-.33,"heart","stone"]]
+const HME_say=(id,day)=>day%3===1?TX("kept.b."+id):day%3===2?TX("kept.c."+id):TX("kept.a."+id)
+const HME_name=id=>"HME_person_"+id
+const HME_pt=(n,f,w,z)=>[n.x+Math.cos(n.facing)*f-Math.sin(n.facing)*w,n.y+Math.sin(n.facing)*f+Math.cos(n.facing)*w,z]
+const HME_reach=(n,rs,side,...p)=>Object.assign(rs,E.contact("hand"+side,HME_pt(n,...p),E.ease.inOut(n.HME_in)))
+const HME_loose=n=>!n.duo&&!n.busy&&!n.talking&&!n.serving
+function HME_run(n,dt,rs){const K=TOWN.kit,p=TWL_npc("pip"),t=n.lt,run=p&&HME_loose(p)&&p.pip&&p.pip.st!=="rest"&&p.x>255&&p.x<542&&p.y>254&&p.y<485
+const[x,y]=run?HME_pt(p,-15,8,0):t%9<4?[467,376]:n.home
+if(run&&Math.hypot(n.x-p.x,n.y-p.y)<17&&Math.hypot(p.vx,p.vy)<4){n.vx=n.vy=0
+n.facing=E.approachAng(n.facing,angTo(n,p),dt*9)
+if(!n.sign&&(!n.HME_again||t>n.HME_again)){K.tells(n,"hop")
+n.HME_again=t+3.5}}else if(K.stepTo(n,x,y,run?84:53,dt)){if(p)n.facing=E.approachAng(n.facing,angTo(n,p),dt*6)
+rs.pose="hips"
+rs.expr="smile"}K.pushOut(n)}function HME_work(n,dt,rs){const i=n.HME,K=TOWN.kit,w=ED.L.TVN
+if(i===5){HME_run(n,dt,rs)
+return}n.vx=n.vy=0
+if(w&&w.mood){if(n.HME_mood!==w.mood){K.signs(n,w.round?"toast":w.mood.id==="cheer"?"joy":"clapAlong",{bare:true,keep:""})
+n.HME_mood=w.mood}return}n.HME_mood=null
+if(i===0&&K.stepTo(n,n.home[0],n.home[1],39,dt)===false)return
+const a=n.S.facing
+n.facing=E.approachAng(n.facing,a,dt*6)
+if(n.sign||Math.abs(E.angDiff(a,n.facing))>.02)return
+const u=n.lt/[2.4,4.2,2,3,3.2,1,2.8,5][i]%1,wave=Math.sin(TAU*u)
+const ease=(lo,hi)=>E.ease.inOut(clamp((u-lo)/(hi-lo),0,1)),pull=ease(.09,.58)-ease(.68,.86)
+const hand=(side,...p)=>HME_reach(n,rs,side,...p)
+n.HME_in=Math.min(1,(n.HME_in||0)+dt*5)
+n.HME_job={u:u,pull:pull}
+switch(i){case 0:{rs.lean=.2+.16*pull
+hand("R",8+.9*wave,2+Math.cos(u*TAU)*1.6,15+4*pull)
+hand("L",7,-4,13)
+rs.lookAt={x:n.x,y:n.y+10,z:8}
+break}case 1:rs.lean=.22-.14*pull
+for(const side of["L","R"])hand(side,7,(side==="L"?-1:1)*(3+3.8*pull),14.5+2*pull)
+rs.lookAt={x:n.x+3,y:n.y+6,z:12}
+break
+case 2:case 7:{const hit=ease(.06,.42)-ease(.44,.56),near=ease(.44,.56)-ease(.62,.89)
+rs.lean=.17+near*.27
+rs.crouch=near*.16
+hand("R",5.5-3*hit+near,4+2*hit,16+9*hit-2.6*near)
+hand("L",7,-3,13)
+if(u>.55&&u<.68&&!n.HME_struck){n.HME_struck=true
+const[x,y,z]=HME_pt(n,10,2,10)
+if(i===2)P.sparks(x,y,z,4,null,{color:"#ffd16e"})
+else if(!n.HME_rang){n.HME_rang=true
+P.ring(x,y,2,30,"#ffdc90",.45)
+sfxAt("chime",n,{pitch:.68,vol:.42})}}if(u<.45)n.HME_struck=false
+break}case 3:{const draw=ease(.09,.47)-ease(.61,.7)
+rs.lean=.12*(1-draw)
+hand("L",8.4,-4.3,16+1.5*draw)
+hand("R",6-7*draw,1.8+2*draw,16.5+draw)
+rs.expr=draw>.8?"angry":null
+break}case 4:hand("R",5,3.7+4*pull,13+4*pull)
+hand("L",6.5,-3.7,14)
+rs.lean=.24-.16*pull
+break
+case 6:hand("L",6,-3,16+2.5*pull)
+hand("R",6.8,2-2.4*pull,12+3*pull)
+rs.lean=.18*pull
+break}}function HME_tools(g,x,y,v,n){const J=n.rig.J,job=n.HME_job
+if(!job||!J.handL||n.HME_in<.45||n.duo)return
+const f=q=>rigScreen(n.rig,q,x,y,v),k=v.zoom||1,A=f(J.handL),B=f(J.handR),point=(p,dx,dy)=>[p[0]+k*dx,p[1]+k*dy]
+const line=(p,q,c,w=1)=>px.line(g,p[0],p[1],q[0],q[1],c,Math.max(1,w*k)),dot=(p,d,c)=>px.disc(g,p[0],p[1],d*k,c)
+switch(n.HME){case 0:{const end=f([12,0,12.4+2*job.pull])
+line(B,end,"#5a321a",2)
+line(B,end,"#f6cd80")
+dot(end,1.55,"#dd8a3d")
+break}case 1:{const D=f([9,0,10.5]),C=f([7.5,0,17.4+2*job.pull]),left=point(A,0,5),right=point(B,0,5)
+px.poly(g,[left,D,right,B,C,A],"#e3ba77")
+line(left,D,"#6f402a")
+line(D,right,"#623c34")
+line(A,C,"#fff4ce")
+line(C,B,"#fff4ce")
+line(C,D,"#bb9554")
+const mark=point(D,1,-2.3)
+line(A,mark,"#775337")
+line(point(mark,-1,-1),point(mark,1,1),"#af321d")
+line(point(mark,1,-1),point(mark,-1,1),"#af321d")
+break}case 2:case 7:{const swing=smooth((job.u-.44)/.12)-smooth((job.u-.72)/.28),V=E.V3
+const shaft=V.lerp(V.norm([2,1,6]),V.norm(V.sub([10,2,11],J.handR)),swing)
+const p=f(V.add(J.handR,V.mul(V.norm(shaft),4.7)))
+line(B,p,"#553322",2)
+line(B,p,"#b17641")
+line(point(p,-2,0),point(p,2,0),n.HME===2?"#b5b8c3":"#815237",3)
+break}case 3:{const lo=f(E.V3.add(J.handL,[-2.4,0,-10])),hi=f(E.V3.add(J.handL,[-2.4,0,10]))
+line(lo,A,"#ffb35f",1.6)
+line(A,hi,"#ffb35f",1.6)
+line(lo,B,"#eecfb0")
+line(hi,B,"#eecfb0")
+dot(A,1.8,"#8c4131")
+break}case 4:{const tail=point([(A[0]+B[0])/2,(A[1]+B[1])/2],0,5.5-job.pull*4)
+line(A,tail,"#ebbb68",1.4)
+line(tail,B,"#ebbb68",1.4)
+dot(B,1.5,"#ff7c2b")
+break}}function smooth(a){return E.ease.inOut(clamp(a,0,1))}}function HME_near(n){const W=ED.L.HME_house
+if(!W||!HME_loose(n)||ED.L.TVN?.mood||ED.L.TVN?.news)return
+n.greetT=1.85
+n.waveT=0
+n.rig.kick(1.6)
+TOWN.kit.tells(n,HME_homes[n.HME][5])
+if(W.quiet>0||n.bubble||UI.modal||ED.L.TWL?.C?.on)return
+say(n,HME_say(n.HME,W.day),2.6)
+W.quiet=2.85}function HME_chat(n){n.bubble=null
+const i=n.HME,lines=[TX("kept.gift."+i),HME_say(i,ED.L.HME_house.day+1+(n.HME_chat||0))]
+n.HME_chat=(n.HME_chat||0)+1
+n.hands=[[HME_homes[i][4],"you"],[HME_homes[i][5],"tell"]]
+return lines}function HME_station(l,n){const i=n.HME,K=TOWN.kit,[x,y]=i===0?[128,76]:HME_pt(n,10,2,0)
+if(i===0)addThing(l,K.piece("HME_soup",x,y,0,(r,g)=>{const z=MOV_tall(r.view)
+K.cyl(r,g,x,y,10.8*z,12.5*z,4,"#a94929",{top:"#ffba43",band:"#ffcf8a",bands:[12.1*z]})
+const[u,v]=r.w(x,y,12.6*z)
+px.dot(g,u-1,v,"#fff3ce")}))
+if(i===2||i===7)addThing(l,K.piece("HME_block",x,y,0,(r,g)=>{const z=MOV_tall(r.view),bell=i===7,a=n.S.facing
+K.obox(r,g,x,y,0,4*z,3.8,6,a,"#a36d45","#663923")
+if(bell){for(const[lo,hi,rad]of[[4,5,5],[5,7,4],[7,10,3.5],[10,11,2]])K.cyl(r,g,x,y,lo*z,hi*z,rad,"#996436",{top:"#c28c52"})
+K.cyl(r,g,x,y,5.3*z,5.8*z,4.4,"#42262c",{top:"#5a3630"})
+K.cyl(r,g,x,y,8.4*z,9*z,3.8,"#674125",{top:"#f1bd6b"})}else{K.obox(r,g,x,y,4*z,9.5*z,4,6.5,a,"#b2a6a0","#827779")
+K.cyl(r,g,x,y,9.5*z,11*z,1.3,"#7c5534",{top:"#ffd983"})}}))}for(const p of HME_cast){const i=p.id,[,x,y,a]=HME_homes[i]
+TOWN.kit.npc(HME_name(i),{name:CAPS(p.name),title:TX("kept.role."+i),rig:p.look,at:[x,y],facing:a,talkR:i===0?16:20,voice:p.child?1.68:i===7?.78:1.02,keepFacing:true,story:HME_chat,hears:["feelFor",{}],near:HME_near,work:HME_work,idle(n){if(!n.HME_job)n.HME_in=0
+n.HME_job=null},items:()=>i===6?[{kind:"lantern",hand:"L",color:"#ffcb53"}]:[],drawExtra:HME_tools})}function HME_place(l,o){const party=ED.heroes,lead=party[0]
+if(!lead||!HME_ok()||ED.staged||!l.emberhold&&!l.TVN)return
+const home=party.reduce((bits,h)=>bits|HME_bits(h),0),newDay=l.emberhold&&o.arrive!=="door"&&o.arrive!=="quarter"
+const W=l.HME_house={folk:[],home:home,day:0,t:0,quiet:0,asked:false,told:false}
+for(const h of party){const D=TWL_deeds(h)
+if(home&&newDay)D.calls=((Number.isSafeInteger(D.calls)?D.calls:0)+1)%300
+if(h===lead)W.day=D.calls||0}for(const p of HME_cast)if(home&1<<p.id&&p.id===0===!!l.TVN){const n=TOWN.kit.person(l,HME_name(p.id))
+n.HME=p.id
+n.S={...n.S}
+const body=l.things.find(q=>q.n===n)
+if(body)body.solid=false
+n.greeted=game.time-9
+W.folk.push(n)
+HME_station(l,n)}}function HME_clear(n,r){const W=ED.L&&ED.L.HME_house
+if(!W?.home||n.talking||n.duo||n.TWL_crowd||n.bubble)return 1
+let alpha=1
+for(const h of viewHeroes(r))if(h&&h.alive){const d=Math.abs(h.y-n.y)
+if(d<43)continue
+const near=W.folk.some(q=>q!==n&&Math.abs(q.y-h.y)<35&&Math.abs(q.x-n.x)<18)
+if(near||Math.abs(n.x-h.x)<16)alpha=Math.min(alpha,1-.82*clamp((d-43)/42,0,1))}return alpha}function HME_meet(l,W,n,q){if(!q||!HME_loose(q))return
+if(q.HME===5&&l.TWL&&Math.hypot(q.x-n.x,q.y-n.y)<28&&!n.seat){TWL_meet(l.TWL,n,q,"highFive",{on:{clap:()=>sfxAt("hnd_grip",n,{pitch:1.4})}})
+return}if(q.HME!==0||!l.TVN)return
+const free=x=>Math.min(...ED.heroes.map(h=>Math.abs(h.x-x)))
+const x=[107,124,88].sort((a,b)=>free(b)-free(a))[0]
+const pair=E.together(n,q,"hug",{along:[1,0],at:[x,64],map:l.map})
+if(!pair)return
+for(const a of[n,q]){TOWN.kit.hush(a,true)
+TOWN.kit.setIK(a,null,1)
+a.greetT=a.waveT=0
+a.duo=pair
+a.HME_job=null}W.pair=pair}function HME_words(l,W,dt){if(W.pair){if(W.pair.update(dt))return
+W.pair=null}W.t+=dt
+W.quiet=Math.max(0,W.quiet-dt)
+if(W.t<1.45||W.quiet||W.told||UI.modal||talk.open||l.TWL?.C?.on||l.TVN?.mood||l.TVN?.news||!HME_ok())return
+const H=ED.heroes,pending=H.reduce((a,h)=>a|(h.deeds?.welcome||0),0)&W.home
+const available=n=>n&&!n.bubble&&!n.duo&&!n.talking&&(l.TVN||!n.busy)&&H.some(h=>h.alive&&HND_hand(h)&&!h.act&&d2(h.x,h.y,n.x,n.y)<96*96)
+const speak=(n,id,met)=>{const text=met?TX("kept.glad."+id):TX("kept.ask."+id)
+say(n,text,3.1)
+n.greetT=2.1
+n.waveT=0
+TOWN.kit.tells(n,met?"hop":"heart")
+W.quiet=3.3
+if(met){for(const h of H)if(h.deeds?.welcome)h.deeds.welcome&=~(1<<id)
+const q=W.folk.find(v=>v.HME===id)
+if(q&&HME_loose(q)){q.greetT=1.8
+TOWN.kit.tells(q,"heart")}HME_meet(l,W,n,q)
+W.told=true
+saveGame()}else W.asked=true}
+for(const up of[true,false])for(const p of HME_cast){const i=p.id
+if(up?!(pending&1<<i):i===7||W.asked||W.home&1<<i)continue
+const friend=TWL_npc(HME_homes[i][0])
+if(available(friend)){speak(friend,i,up)
+return}}}BUS.on("step",({dt:dt,L:l})=>{if(l&&l.HME_house)HME_words(l,l.HME_house,dt)},"global")
+BUS.on("levelStart",({L:l})=>{const h=ED.heroes[0]
+if(l?.depth===3&&HME_ok()&&!ED.staged&&h?.newcomer&&h.visits?.[3]===1&&!HME_here(h,0))notify(TX("kept.echo"),"#ffe5a5",3.2)},"global")
+{const before=TOWN.build
+TOWN.build=(o={})=>{const l=before(o)
+HME_place(l,o)
+return l}}REG.landings={}
 const DWN_K={leap:.7,gap:.13,rim:13,hole:11.5,up:34,high:1.3,rest:.335,hold:.55,press:2.4,seen:.13,lead:.1,share:.5,back:1.1,burst:1.3,step:.26,out:.4,stays:.4,line:.62,town:.52}
 const DWN_LIGHT="#6fd6cc",DWN_WHITE="#e4fffa"
 const DWN_on=()=>!MOV.off,DWN_all=()=>PTY.all||ED.heroes
@@ -93027,14 +94565,18 @@ menuSay(TX("controls.bind.saved",{input:q.codeLabel(code)}))}function JOIN_contr
 return[{kind:"note",id:"whose",text:pad?TX("join.controls.pad"):TX("join.controls.keys")},{kind:"head",id:"actions",label:TX("controls.actions")}].concat(CONTROL_ACTIONS.filter(([a])=>!(pad&&MOVE_ACTS.includes(a)&&!JOIN_codes(q,a).length)).map(([a,label])=>controlRow(a,label,kind,()=>JOIN_codes(q,a),c=>q.codeLabel(c),()=>beginBinding(a,kind,q),()=>JOIN_rebind(q,a,[]),undefined,q)),[{kind:"go",id:"controls:reset",label:TX("join.controls.reset"),go:()=>{JOIN_keep(q,{})
 menuSay(TX("controls.reset.done"))}}])}const PTY_REACH=18,PTY_MARGIN=40,PTY_STRAY=2.5
 BUS.on("heroFall",({h:h})=>{if(!PTY.vs)notify(CAPS(TX("party.fallen",{name:seatName(h)})),seatColor(h),3)},"global")
-function PTY_fallen(h,d=PTY_REACH){let best=null
-if(PTY.vs)return best
-for(const f of PTY.all||ED.heroes){if(f===h||!f.dead)continue
-const q=Math.hypot(f.x-h.x,f.y-h.y)
-if(q<d){d=q
-best=f}}return best}function PTY_use(f){const down=()=>f.dead&&(PTY.all||ED.heroes).includes(f)
-return f.PTY_u||(f.PTY_u=HND_use({of:f,raise:true,many:true,text:()=>TX("party.raise",{name:seatName(f)}),verb:()=>TX("party.verb.raise"),can:down,near:(h,more)=>{const d=Math.hypot(f.x-h.x,f.y-h.y)
-return d<PTY_REACH+more?d:null},hold:()=>({secs:TUNE.coopRaise,ring:0,act:{name:"PTY_raise",cancel:true},done:h=>PTY_raise(f,h),tick(h,u,k,dt){if(Math.random()<dt*14)P.glints(f.x,f.y,4+Math.random()*8,1,seatColor(f),10)}})}))}function PTY_raise(f,by){if(!f||!f.dead)return false
+function PTY_fallen(h,d=PTY_REACH){let best=null,nearest=Infinity
+if(PTY.vs||!FRD_empty(h))return best
+const u=h.HND_key,hands=FRD_on()
+if(hands&&u?.raise&&useDown(h)&&useCan(u,h)&&!useGone(u)&&useHeld(u,h))return u.of
+for(const f of FRD_all()){if(f===h||!f.dead)continue
+const q=Math.hypot(f.x-h.x,f.y-h.y),by=f.PTY_u?.who
+if(q>=nearest||q>=(hands&&d===PTY_REACH?FRD_reach(h,f):d))continue
+if(hands&&(by&&by!==h&&useAt(by)===f.PTY_u||d<=PTY_REACH&&(f.z>2||f.lies?.FRD_wait>game.time||!FRD_visible(h,f))))continue
+nearest=q
+best=f}return best}function PTY_use(f){const down=h=>!PTY.vs&&FRD_empty(h)&&!(f.lies?.FRD_wait>game.time)&&f.dead&&FRD_all().includes(f)&&(!FRD_on()||FRD_visible(h,f))
+return f.PTY_u||(f.PTY_u=HND_use({of:f,raise:true,many:!FRD_on(),text:()=>TX("party.raise",{name:seatName(f)}),verb:()=>TX("party.verb.raise"),can:down,near:(h,more)=>{const d=Math.hypot(f.x-h.x,f.y-h.y),held=h.act?.FRD?.f===f||h.HND_key===f.PTY_u&&useDown(h)
+return d<(FRD_on()?held?32:FRD_reach(h,f):PTY_REACH)+more?d:null},hold:()=>FRD_on()?FRD_hold(f):{secs:TUNE.coopRaise,ring:0,act:{name:"PTY_raise",cancel:true},done:h=>PTY_raise(f,h),tick(h,u,k,dt){if(Math.random()<dt*14)P.glints(f.x,f.y,4+Math.random()*8,1,seatColor(f),10)}}}))}function PTY_raise(f,by,pulled=false){if(!f||!f.dead)return false
 const potions=f.potions,lie=!MOV.off&&f.lies?heroLay(f):undefined
 reviveHero(f)
 f.potions=potions
@@ -93043,16 +94585,16 @@ if(by&&!PTY_open(ED.L,f.x,f.y))PTY_stand(f,by,heroSeat(f))
 f.z=f.vx=f.vy=f.vz=0
 f.inv=2
 f.blinkUntil=game.time+2
-const up=new E.Action("getUp",{body:f,speed:1.6,lie:lie})
+if(pulled)f.HFL_up=null
+else{const up=new E.Action("getUp",{body:f,speed:1.6,lie:lie})
 startAction(f,{name:"PTY_up",cancel:true,moveK:0,rig:{down:1,lie:lie},update(dt){const on=up.update(dt)
 this.rig=up.rigState()
-return on}})
-P.ring(f.x,f.y,3,34,seatColor(f),.45)
+return on}})}P.ring(f.x,f.y,3,34,seatColor(f),.45)
 P.glints(f.x,f.y,14,14,"#fff6d0",16)
 sfx("powerup",{vol:.6})
 sfx("chime",{vol:.4})
 notify(CAPS(TX("party.raised",{name:seatName(f)})),seatColor(f),2.5)
-BUS.emit("heroRaise",{h:f,by:by})
+BUS.emit("heroRaise",{h:f,by:by,pulled:pulled})
 return true}function PTY_waiting(on,S){const line=TX("party.stairs.waiting",{names:E.lang.list(S.filter(q=>!on.includes(q)).map(seatName))})
 for(const h of on)if(heroKeys(h))heroPrompt(h,line,null,null)}function PTY_inset(){const F=UI.frame
 return[F.l,Math.max(F.t,TOUCH.el&&game.H>game.W?F.barB:0),F.r,F.b]}function PTY_box(list){const s=PTY.zoom[0]/(game.zoom||1),v=game.view
@@ -93146,13 +94688,14 @@ if(!r.visible(h.x,h.y,0,30,30,40)){if(!UI.hideHud&&!r.viewport)r.marker(h.x,h.y,
 continue}r.decal(()=>{r.groundRing(h.x,h.y,7.5,c,h.dead?.5:.95)
 r.groundRing(h.x,h.y,6.7,c,h.dead?.25:.5)},{emissive:.45})
 const on=h.act&&h.act.atUse
-if(on&&on.raise){const f=on.of,u=clamp(h.act.k,0,1)
-r.decal(()=>{r.groundArc(f.x,f.y,11,14.5,-Math.PI/2,-Math.PI/2+TAU*u,"#fff2c4",.95)
-r.groundRing(f.x,f.y,15,seatColor(f),.8)},{emissive:.7})}}for(const d of ED.drops)if(d.rest&&d.owner&&H.includes(d.owner)&&(d.kind!=="item"||labelShown(d,viewKeys(r)))&&r.visible(d.x,d.y,0,12,12,12))r.decal(()=>r.groundRing(d.x,d.y,5,seatColor(d.owner),.85),{emissive:.4})
+if(on&&on.raise){const f=on.of,u=clamp(h.act.k,0,1),hand=!!h.rigState?.raiseFriend
+r.decal(()=>{r.groundArc(f.x,f.y,hand?12.2:11,hand?14:14.5,-Math.PI/2,-Math.PI/2+TAU*u,hand?"#efb774":"#fff2c4",hand?.72:.95)
+r.groundRing(f.x,f.y,15,seatColor(f),hand?.55:.8)},{emissive:hand?.4:.7})}}for(const d of ED.drops)if(d.rest&&d.owner&&H.includes(d.owner)&&(d.kind!=="item"||labelShown(d,viewKeys(r)))&&r.visible(d.x,d.y,0,12,12,12))r.decal(()=>r.groundRing(d.x,d.y,5,seatColor(d.owner),.85),{emissive:.4})
 if(UI.hideHud)return
 const twin=h=>H.some(q=>q!==h&&q.character===h.character),own=HUD_heroes(r),quiet=UI.modal||talk.open
 r.overlay(g=>{for(const h of H){if(DWN_gone(h)||!r.visible(h.x,h.y,h.z||0,20,20,40))continue
-const[x,y]=r.w(h.x,h.y,(h.z||0)+(h.dead?10:(h.head||26)+5)),f=UI_tf({align:"center",outline:"#0c0818"})
+const pulled=h.rigState?.takeHand,down=pulled?lerp(15,(h.head||26)+7,FRD_ease(pulled,.31,.74))*MOV_tall(r.view):10
+const[x,y]=r.w(h.x,h.y,(h.z||0)+(h.dead?down:(h.head||26)+5)),f=UI_tf({align:"center",outline:"#0c0818"})
 let top=Math.round(y)-(f.font?6:8)-UI_up(f)
 if(h.dead){UI_glyph(g,"skull",Math.round(x)-4,top-2-(game.reduceMotion?0:Math.round(Math.sin(game.real*3))),seatColor(h))
 const by=H.find(q=>q.act&&q.act.atUse&&q.act.atUse.raise&&q.act.atUse.of===h)
@@ -93212,7 +94755,259 @@ if(own)UI_say(g,NUM(own[0]),x+w-3,by-(tv?1:0)-UI_nm(NUM(own[0]),f),own[0]?own[1]
 hot(x,y,w,hh,{tip:()=>[{t:name+"  •  "+characterOf(h).name,c:c},{t:TX("hud.level",{level:NUM(h.level)}),c:"#c8b0ff"},{t:TX("hud.life",{now:fmt(Math.ceil(h.hp)),max:fmt(h.maxHp)}),c:"#ff8a8a"},{t:TX("hud.ember",{now:NUM(Math.floor(h.ember)),max:NUM(h.maxEmber)}),c:"#ffb070"}]})
 let bx=x+w+2
 for(const b of h.buffs.slice(0,4)){drawTimedIcon(g,bx,y,b.color||"#8affc8","#141020",b,b.n,()=>buffPaint(g,b,bx,y))
-bx+=16}return w}const VS_READY=3,VS_BEAT=1.6
+bx+=16}return w}const FRD_all=()=>PTY.all||ED.heroes
+const FRD_on=()=>!MOV.off&&!PTY.vs&&(!ED.round||!!ED.net&&!ED.round.done)&&!ED.staged&&FRD_all().length>1
+function FRD_wants(h){return FRD_on()&&HND_plays(h)&&PTY_fallen(h)}function FRD_points(h,q){if(h.HND_key?.raise&&useDown(h))return 0
+const I=heroInput(h),dx=q.x-h.x,dy=q.y-h.y
+if(I.aimSource==="mouse"||I.aimSource==="bot"&&I.aimAt){const v=game.view,d=v.p(h.tx-q.x,h.ty-q.y),w=(q.r||5)+2,gap=Math.hypot(h.tx-q.x,h.ty-q.y)
+if(gap<=w)return 3-gap/w
+return!v.isSide&&Math.abs(d[0])<v.scale*w&&d[1]<v.scale*3&&d[1]>v.bz*MOV_tall(v)*((q.z||0)+(q.head||20))?2-Math.abs(d[0])/(v.scale*w):0}const[x,y]=I.aimSource==="pad"&&I.padAim?[Math.cos(h.aim),Math.sin(h.aim)]:MOV_stick(h),d=Math.hypot(x,y)
+const dot=d>.3?(x*dx+y*dy)/(d*Math.hypot(dx,dy)||1):0
+return dot>.91?dot:0}function FRD_target(h,near){if(!near.length||!FRD_wants(h))return near[0]
+let best,n=0
+for(const q of near){const k=FRD_points(h,q.target)
+if(k>n){n=k
+best=q}}return best}const FRD_ease=(x,lo=0,hi=1)=>{const t=clamp((x-lo)/(hi-lo),0,1)
+return t*t*(3-2*t)}
+const FRD_clear=(L0,x,y,r)=>EXE_open(L0,x,y,r)&&!MOV_solidAt(L0,x,y,r)
+const FRD_visible=(a,b)=>!ED.L?.map?.los||ED.L.map.los(a.x,a.y,b.x,b.y)
+const FRD_busy=f=>FRD_all().some(h=>h.act?.FRD?.f===f&&!h.act.over||ED.net==="client"&&h.act?.atUse?.of===f&&h.rigState?.raiseFriend)
+function FRD_crawl(f,dt){if(!FRD_on())return false
+if(FRD_busy(f))return true
+const l=f.lies
+if(!l||f.z>0||l.lay===undefined&&f.deadT<1.25||MOV_drowned(f))return false
+if(l.FRD_back){const back=l.FRD_back,t=clamp((back.t+=dt)/back.secs,0,1),k=lerp(back.from,.09,E.ease.inQuad(t))
+f.rig.update(dt,f.rigState={x:f.x,y:f.y,z:0,facing:f.facing,paired:"helpUp.face",pairedU:k,takeHand:k,stow:true,expr:"wince"})
+if(t===1){l.FRD_back=null
+P.dust(f.x,f.y,0,3,{speed:16})}return true}let h,d=Infinity
+for(const q of FRD_all()){if(q.dead||!q.alive)continue
+const n=Math.hypot(f.x-q.x,f.y-q.y)
+if(n<d&&FRD_visible(f,q)){h=q
+d=n}}if(!h&&!l.FRD)return false
+const c=l.FRD||(l.FRD={t:0,reach:0,phase:0,walk:0})
+c.t+=dt
+if(l.lay===undefined)l.lay=f.deadT
+l.ice=false
+l.char=false
+l.t+=dt
+if(h&&d>1)f.facing=E.approachAng(f.facing,angTo(f,h),dt*6)
+const face=f.facing,dx=Math.cos(face),dy=Math.sin(face),near=PTY_REACH-2
+let speed=d>near&&h&&Math.abs(E.angDiff(face,angTo(f,h)))<.35?Math.min(TUNE.coopCrawl*FRD_ease(c.t,.04,.25),(d-near)/(dt||1)):0
+const x=f.x+dx*speed*dt,y=f.y+dy*speed*dt
+if(speed&&FRD_clear(ED.L,x,y,f.r)){f.x=x
+f.y=y
+c.phase=(c.phase+dt*speed*.68)%TAU}else speed=0
+c.walk=approach(c.walk,speed>0?1:0,dt*6)
+c.reach=approach(c.reach,FRD_ease(32-d,0,14),dt*4)
+f.vx=f.vy=f.vz=0
+const s=f.rigState={x:f.x,y:f.y,z:0,vx:dx*speed,vy:dy*speed,facing:face,down:1,fallen:true,lie:"face",expr:"wince",stow:true,reaching:c.reach,dragPhase:c.phase,dragStep:c.walk}
+f.rig.update(dt,s)
+return true}def("moves","crawl_to_help",{word:"fallen",state:{fallen:true,down:1,lie:"face",reaching:.8},vs:{down:1,lie:"face"},rank:12,gives:"none",rate:[5,13],instead:["down"],like:{down:1},codex(x,t,s){const p=s.dragPhase||0,w=s.dragStep||0,n=w*Math.sin(p),k=w*Math.cos(p),r=s.reaching||0
+return{quick:5,z:5.4+Math.abs(n)*.65+r+.25*Math.sin(t*3),at:[1.5+Math.abs(n),.7*n],tilt:[1.29-.28*r,.13*n],turn:-.14*n,shut:.54+.16*n,wide:.2,L:[9+3.5*n,9,1.35+3*Math.max(0,k)],R:[11-3.5*n+2.6*r,8-4.5*r,1.4+3*Math.max(0,-k)+10.2*r],quill:[.7,.6,.12],palm:[.7,0,-.65],gripR:.3+.5*w,gripL:.56,nod:-.25-.54*r,halo:[-2,.25,-1],mask:[0,0,-.5],leaves:[2,.4,-6],shed:.72,dark:.4}},dan(x,t,s){const p=s.dragPhase||0,w=s.dragStep||0,n=w*Math.sin(p),k=w*Math.cos(p),r=s.reaching||0
+return{z:3.6+Math.abs(k)*.55+.25*Math.sin(t*4),at:[-3.5,n],tilt:[1.32-.2*r,-.09*n],turn:-.15*n,footL:[-13-n,5.5,.4],footR:[-15,4.6,.4],heel:80,knees:[0,1,0],L:[8+4*n,7,1.55+2.3*Math.max(0,k),1,116],R:[9-4*n+4*r,7-4*r,1.6+2.4*Math.max(0,-k)+10.5*r,3+6*r,106+40*r],nod:-.45-.3*r,jaw:.32,tail:[-1,.8*n,.25]}}})
+function FRD_places(h,f,five){const L0=ED.L,v=game.view.screenDirToGround(1,0),dx=f.x-h.x,dy=f.y-h.y,d=Math.hypot(dx,dy),a=Math.atan2(v[1],v[0])+(v[0]*dx+v[1]*dy<0?Math.PI:0)
+const off=d>1?E.angDiff(a,Math.atan2(dy,dx)):0,turn=a+clamp(off,-.42,.42),size=five?15:24.5,extra=q=>q.character==="dan"?3:q.character==="codex"?1.5:0
+const fits=(q,x,y,fromX=q.x,fromY=q.y)=>{const n=Math.max(1,Math.ceil(Math.hypot(x-fromX,y-fromY)/1.5))
+for(let i=n;i>0;i--)if(!FRD_clear(L0,lerp(fromX,x,i/n),lerp(fromY,y,i/n),q.r))return false
+return true}
+const spans=[size+extra(h)+extra(f),size,14]
+if(!five&&!FRD_clear(L0,f.x,f.y,f.r)){for(const span of spans)for(const ang of[a+off,turn,a+off-.55,a+off+.55]){const c=Math.cos(ang),s=Math.sin(ang),x=f.x-span*c,y=f.y-span*s
+if(fits(h,x,y)&&fits(h,x-3*c,y-3*s)&&FRD_clear(L0,x+c*span*12.5/size,y+s*span*12.5/size,f.r))return{x:x,y:y,ang:ang,c:c,s:s,span:span,bank:true}}}for(const span of spans)for(const way of[turn,a+off,a,a+.85,a-.85,a+off+Math.PI/2,a+off-Math.PI/2,a+1.57,a-1.57]){const c=Math.cos(way),s=Math.sin(way)
+for(const t of[.5,0,1]){const x=h.x+t*(dx-c*span),y=h.y+t*(dy-s*span),u=x+c*span,w=y+s*span
+if(fits(h,x,y)&&(five||fits(h,x-3*span*c/size,y-3*span*s/size,x,y))&&fits(f,u,w)&&fits(f,(x+u)/2,(y+w)/2,u,w))return{x:x,y:y,ang:way,c:c,s:s,span:span}}}return null}function FRD_pair(h,f,five,spot){const d=five?15:24.5,a={x:0,y:0,z:0,h:32,facing:0},b={...a,x:d,facing:Math.PI}
+const A=five?E.together(a,b,"highFive",{along:[1,0]}):new E.Action("helpUp",{body:a,other:b,lie:"face"})
+const at=q=>[q.x,q.y,q.facing]
+return{h:h,f:f,a:a,b:b,A:A,d:d,five:five,spot:spot,gap:13.5,feet:[FRD_feet(h),FRD_feet(f)],from:[at(h),at(f)],k:0,L:ED.L}}function FRD_play(p,k){const{h:h,f:f,a:a,b:b,A:A,d:d,five:five,spot:m}=p
+if(p.L!==ED.L||!FRD_on()||!FRD_all().includes(f)||!h.alive||h.dead||!m||!FRD_visible(h,f))return false
+A.update(Math.max(0,k-p.k)*A.duration)
+p.k=k
+const words=[A.rigState(),A.otherState()],meet=FRD_ease(k,0,five?.2:.23),along=m.span/d
+const to=(q,i,u)=>{const at=five?lerp(u.x*along,(m.span+(i?p.gap:-p.gap))*.5,FRD_ease(k,.5,.64)):u.x*along
+const[x,y,face]=p.from[i],tx=lerp(x,m.x+m.c*at,meet),ty=lerp(y,m.y+m.s*at,meet),ang=face+E.angDiff(face,m.ang+i*Math.PI)*meet
+return{x:tx,y:ty,facing:ang,ok:FRD_clear(p.L,tx,ty,q.r)}}
+const poses=[to(h,0,a),to(f,1,b)]
+if(poses[1].ok)p.ashore=true
+if(!poses[0].ok||!poses[1].ok&&(!m.bank||p.ashore||k>.67))return false
+for(let i=0;i<2;i++){const q=i?f:h,s=words[i],t=poses[i]
+q.x=t.x
+q.y=t.y
+q.facing=t.facing
+q.z=q.vz=q.vx=q.vy=0
+q.drift=null
+delete s.oneWith
+delete s.atWall
+delete s.vz
+s.x=t.x
+s.y=t.y
+s.z=s.vx=s.vy=0
+s.facing=t.facing
+s.stow=true
+s.hurt=false
+for(const hand of["handL","handR"])if(s[hand]){const u=s[hand+"X"]*along,v=s[hand+"Y"]
+s[hand+"X"]=m.x+m.c*u-m.s*v
+s[hand+"Y"]=m.y+m.s*u+m.c*v
+if(five)s[hand+"Z"]+=Math.max(0,Math.min(h.head,f.head)-26)*.48+(Math.min(h.head,f.head)===26&&Math.max(h.head,f.head)>26?.8:0)}if(!i&&!five){const pt=lerp(a.x,b.x,.54)*along
+s.handL=FRD_ease(k,.58,.745)*(1-FRD_ease(k,.81,.96))
+s.handLX=m.x+pt*m.c+3.1*m.s
+s.handLY=m.y+pt*m.s-3.1*m.c
+s.handLZ=17.5}FRD_step(p,i,q,s)
+if(!s.handL){delete s.handLX
+delete s.handLY
+delete s.handLZ}if(!i&&ED.net){s.peerX=poses[1].x
+s.peerY=poses[1].y
+s.peerF=poses[1].facing}s[five?"palmHigh":i?"takeHand":"raiseFriend"]=Math.max(.001,k)}p.words=words
+return true}function FRD_feet(q){const r=q.rig
+if(!r.J.footR)return null
+return["L","R"].map(side=>{const v=r.worldOffset(r.J["foot"+side])
+return[r.x+v[0],r.y+v[1]]})}function FRD_step(p,i,q,s){const feet=p.feet[i]
+if(!feet)return
+const{spot:m,k:k,five:five,d:d}=p,sign=i?-1:1,dan=!!q.rig.J.hockR,wide=dan?5:2.25,end=five?(m.span-sign*p.gap)*.5:(i?12.5:-3)*m.span/d
+const point=(x,y)=>[m.x+x*m.c-y*m.s-q.x,m.y+x*m.s+y*m.c-q.y]
+s.footing=[]
+for(let j=0;j<2;j++){const side=j?1:-1,rest=point(end+sign*(dan?.8:0),sign*side*wide)
+if(i&&!five){const u=j?FRD_ease(k,.31,.49):FRD_ease(k,.47,.69)
+s.footing.push(...rest,2.8*Math.sin(Math.PI*u),u)
+continue}const x=feet[j][0]-q.x,y=feet[j][1]-q.y,post=point((i?m.span:0)-sign*side*(five?1.5:3.9),sign*side*wide)
+const u=j?FRD_ease(k,0,.12):FRD_ease(k,.095,.23),v=five?FRD_ease(k,.31,.63):j?FRD_ease(k,.63,.8):FRD_ease(k,.78,.97)
+const up=2.6*Math.sin(u*Math.PI)+(five?j?4.8:3.4:2.15)*Math.sin(v*Math.PI)
+s.footing.push(lerp(lerp(x,post[0],u),rest[0],v),lerp(lerp(y,post[1],u),rest[1],v),up,1)}}function FRD_legs(r,feet){const J=r.J,V=E.V3,axis=r.worldOffset([1,0,0]),c=axis[0],sn=axis[1],d=c*c+sn*sn
+if(!J.footR||!d||!Array.isArray(feet)||feet.length!==8)return
+for(const[side,i,n]of[["L",0,-1],["R",4,1]]){const x=feet[i],y=feet[i+1],w=clamp(feet[i+3],0,1)
+if(!w)continue
+const key="foot"+side,hk="hock"+side,foot=V.lerp(J[key],[(c*x+sn*y)/d,(c*y-sn*x)/d,feet[i+2]],w),hip=J["hip"+side]
+const hock=J[hk]?V.sub(J[hk],J[key]):null,ankle=hock?V.add(foot,hock):foot
+const[knee,at]=E.ik3(hip,ankle,hock?6.8:r.o.legUpper,hock?6.4:r.o.legLower,[1,n*.39,.22])
+J["knee"+side]=knee
+if(hock)J[hk]=at
+J[key]=hock?V.sub(at,hock):at}}function FRD_pin(q){const s=q.rigState
+if(!s||!(s.raiseFriend||s.takeHand||s.palmHigh))return
+const r=q.rig,J=r.J,V=E.V3
+FRD_legs(r,s.footing)
+for(const[side,n]of[["L",-1],["R",1]]){const key="hand"+side,k=FRD_ease(s[key]||0)
+if(!k)continue
+const t=STD_told(s,side,r.o.size)
+t[1]*=n
+let to=V.lerp(J[key],t,k)
+const arm="elbow"+side,tip="tip"+side
+if(J[arm]){const a=r.o.armUpper||6.4,b=r.o.armLower||5.6,sh="sh"+side,delta=V.sub(to,J[sh]),out=V.len(delta)-a-b
+if(out>-.01)J[sh]=V.add(J[sh],V.mul(V.norm(delta),Math.min(1.2,out+.01)))
+const pole=V.lerp(V.norm(V.sub(J[arm],J[sh])),[-.6,n*.8,-.34],.32);[J[arm],to]=E.ik3(J[sh],to,a,b,pole)}if(J[tip]){const dir=J["dir"+side]=V.norm(V.lerp(J["dir"+side],[-.74,n*.65,.12],k))
+if(side==="R")J.bladeDir=dir
+J[tip]=V.add(to,V.mul(dir,r.o.bladeLen))}J[key]=to}}BUS.on("step",()=>{for(const q of ED.heroes){FRD_pin(q)
+if(q.FRD_retry)FRD_checkRetry(q)}},"global")
+const FRD_reach=(h,f)=>h.FRD_retry?.f===f&&h.FRD_retry.lie===f.lies?h.FRD_retry.span:PTY_REACH
+function FRD_checkRetry(h){const{f:f,lie:lie,span:span}=h.FRD_retry,d=Math.hypot(f.x-h.x,f.y-h.y)
+if(!h.alive||!f.dead||f.lies!==lie||!FRD_all().includes(f)||FRD_busy(f)||d<PTY_REACH||d>=span||!FRD_visible(h,f))h.FRD_retry=null}function FRD_hold(f){let p
+return{secs:TUNE.coopRaise*TUNE.coopPull,ring:0,bare:true,act:{name:"PTY_raise",cancel:true,placed:true,quiet:true,clear:true},can:h=>FRD_on()&&FRD_visible(h,f)&&!ED.L.leaving,tick(h,u,k,dt){const a=h.act
+if(!p){p=a.FRD=FRD_pair(h,f,false,FRD_places(h,f,false))
+h.slotQ=null
+MOV.applied=true}if(!FRD_play(p,k)){h.HND_key=null
+endAction(h)
+return}a.rig=p.words[0]
+a.face=h.facing
+if(f.lies){f.lies.FRD_back=null
+f.lies.ice=false
+f.lies.char=false
+f.lies.lay=f.deadT}f.rig.update(dt,f.rigState=p.words[1])
+if(ED.net==="client")FRD_pin(f)
+if(k>=.25&&!p.grip){p.grip=true
+const s=p.words[0]
+if(s.handR)P.glints(s.handRX,s.handRY,s.handRZ*MOV_tall(game.view),4,"#fff1a0",8)
+sfxAt("hnd_grip",h,{vol:.55})}if(k>=.39&&!p.pull){p.pull=true
+sfxAt("hnd_heave",h,{vol:.55,pitch:1.18})}if(Math.random()<dt*14)P.glints(f.x,f.y,4+Math.random()*8,1,seatColor(f),10)},stop(h){if(!p?.words||p.L!==ED.L||!f.dead||!f.lies||f.z)return
+const d=Math.hypot(f.x-h.x,f.y-h.y)
+if(d>=PTY_REACH)h.FRD_retry={f:f,lie:f.lies,span:Math.min(d,p.spot.span)+.1}
+if(p.k>.3)f.lies.FRD_back={from:p.k,t:0,secs:.13+p.k*.19}},done(h){if(ED.net!=="client")PTY_raise(f,h,true)
+else if(f.lies)f.lies.FRD_wait=game.time+.5}}}def("moves","raise_friend",{word:"raiseFriend",state:{raiseFriend:.36,pair:"helpUp.face",pairU:.36},gives:"none",rank:13,ghost:{keys:["footing"]},rate:[20,10],like:{pose:"kneel"},codex(x){const low=FRD_ease(x,0,.24)-FRD_ease(x,.38,.7),back=FRD_ease(x,.39,.62)-FRD_ease(x,.63,.95),catchIt=FRD_ease(x,.12,.29)-FRD_ease(x,.74,.93)
+return{z:20-7*low+1.6*back,at:[2.2*low-3.6*back,0],tilt:[.9*low-.38*back,.14*low],turn:-.22*low,shut:.69*catchIt-.37*back,quick:5,nod:.6*low-.14*back,L:[4-8*low-7*back,9+4*back,20-5*low+6*back],R:[5+6*low,8-6*catchIt,20-12*low],gripR:catchIt,palm:[.8,0,-.6],quill:[-.2,.88,.3],halo:[1,1.5,-.65*low],leaves:[1+4*back,2,-3*low]}},dan(x){const low=FRD_ease(x,0,.25)-FRD_ease(x,.4,.7),lean=FRD_ease(x,.31,.58)-FRD_ease(x,.63,.94),plant=FRD_ease(x,0,.2)-FRD_ease(x,.75,.95)
+return{z:13-6*low-1.4*lean,at:[-3*low-4*lean,-.9*low],tilt:[.46+.62*low-.38*lean,.1*low],turn:-.23*low,footL:[1+3*plant,5.5,0],footR:[1-6*plant,6,0],heel:31-15*low,knees:[1,.7,.35],jaw:.12+.52*lean,nod:.68*low-.23*lean,L:[5-8*lean,9+lean*2,15-10*low+5*lean,-8,69],R:[7+4*low,8-6*plant,14-6*low+3*lean,12,97],tail:[2*low,-2.5*lean,.5]}}})
+def("moves","take_hand",{word:"takeHand",state:{takeHand:.54,paired:"helpUp.face",pairedU:.54},gives:"none",rank:13,ghost:{keys:["footing"]},rate:[10,10],instead:["down"],like:{pose:"crouch"},codex(x){const up=FRD_ease(x,.35,.76),floor=1-up,rise=FRD_ease(x,.51,.73)-FRD_ease(x,.74,1),open=FRD_ease(x,.62,.82)-FRD_ease(x,.84,1)
+return{z:20-13.6*floor+2.2*rise,at:[4.5*floor,0],quick:5,tilt:[1.15*floor-.2*rise,-.13*floor],shut:.54*floor-.35*open,wide:.25,L:[6+6*floor,8+3*open,20-18.4*(1-FRD_ease(x,.47,.8))+4*open],R:[5+9*floor,8-6*floor,19-10*floor],palm:[.55,-.42,-.75],quill:[.28,.84,.18],gripR:floor,mask:[.75*floor,0,-.4*floor],halo:[open*5,1+open*4,-floor],leaves:[2+open*7,1+open*7,-6*floor+open*4],shed:floor,dark:floor*.25,nod:-.38*floor+.25*open}},dan(x){const up=FRD_ease(x,.38,.76),floor=1-up,brace=FRD_ease(x,.28,.5)-FRD_ease(x,.59,.82),rise=FRD_ease(x,.51,.74)-FRD_ease(x,.76,.98)
+return{z:13-9*floor+1.2*rise,at:[-.35*floor-.7*brace,-.5*floor],tilt:[.45+.94*floor-.34*brace,-.18*brace],turn:-.19*floor,footL:[1-14*(1-FRD_ease(x,.43,.73)),5.5,.4*floor+1.5*brace],footR:[1-15*(1-FRD_ease(x,.23,.49))+2*brace,5,.35*floor],heel:32+45*floor,knees:[1,.9,.14],L:[6+3*floor,8,14-12.5*(1-FRD_ease(x,.47,.75)),-6,62],R:[6+9*floor,8-6*floor,14-6*floor+3*brace,6,88],jaw:.12+.44*brace,tail:[1+4*rise,-3*brace,.46],nod:-.43*floor+.31*rise}}})
+const FRD_empty=h=>ED.L?.DLV?.carrier!==h
+const FRD_done=(h,f)=>ED.L.FRD.some(p=>p.includes(h)&&p.includes(f))
+const FRD_here=h=>!h.bot||HND_hand(h)
+function FRD_offer(L0,again=false){if(!FRD_on()||L0.FRD&&!again)return
+L0.FRD||=[]
+for(const f of FRD_all()){if(HND_of(L0).uses.some(u=>u.of===f&&u.id==="FRD_five"))continue
+const ok=(h,u)=>L0===ED.L&&FRD_on()&&FRD_here(h)&&FRD_here(f)&&FRD_empty(h)&&FRD_empty(f)&&!inFight(h)&&!inFight(f)&&!THR_else(h)&&!THR_else(f)&&!FRD_done(h,f)&&THR_stands(f)&&(!h.act||h.act.free||HND_blow(h)||useAt(h)===u)&&FRD_all().includes(f)
+const lift=ED.net?null:{beat:{secs:.17,rig:{stance:"ready"}},hold:{secs:.13,ring:0,act:{cancel:true},done:h=>THR_friend(h,f)}}
+addUse(L0,{of:f,id:"FRD_five",rank:-.5,r:5,fight:true,text:()=>TX("party.five",{name:seatName(f)}),verb:()=>TX("party.verb.five"),can:ok,bot:()=>false,press:(h,u)=>FRD_five(h,f,u),...lift})}}BUS.on("bossDown",()=>{if(ED.L&&FRD_on()){ED.L.FRD=[]
+FRD_offer(ED.L,true)}},"global")
+BUS.on("partyJoin",()=>{if(ED.L?.FRD)FRD_offer(ED.L,true)},"global")
+BUS.on("partyLeave",({h:h})=>{if(ED.L?.FRD)ED.L.FRD=ED.L.FRD.filter(p=>!p.includes(h))},"global")
+function FRD_five(h,f,u){const spot=FRD_places(h,f,true)
+if(!spot||!u.can(h,u))return false
+const p=FRD_pair(h,f,true,spot)
+MOV.applied=true
+const join=(q,i)=>{q.MAN=q.MAN_wish=null
+q.slotQ=null
+const act=startAction(q,{name:"FRD_five",FRD:p,placed:true,clear:true,alpha:1,cancel:true,quiet:true,frail:true,moveK:0,rig:{},face:q.facing,atUse:i?null:u,update(dt){if(p.over||f.act?.FRD!==p||h.act?.FRD!==p||!f.alive||f.dead)return false
+if(p.step!==PTY.step){p.step=PTY.step
+if(!FRD_play(p,Math.min(1,p.k+dt/p.A.duration)))return false
+if(ED.net==="client"){f.rig.update(dt,f.rigState=p.words[1])
+FRD_pin(f)}if(!p.met&&p.A.beat==="clap"){p.met=true
+if(ED.net!=="client")p.L.FRD.push([h,f])
+const s=p.words[0]
+sfxAt("hnd_clap",h,{vol:1})
+sfxAt("five",h,{vol:.5})
+P.glints(s.handRX,s.handRY,s.handRZ*MOV_tall(game.view),10,"#fff1a0",14)
+P.ring(s.handRX,s.handRY,3,22,"#ffd460",.32)
+BUS.emit("friendsClap",{h:h,f:f})}}this.face=q.facing
+this.rig=p.words[i]
+this.free=p.k>.62
+return p.k<1},end(){p.over=true
+MOV_sheathe(q,this,false)
+if(!i&&ED.net==="client"&&f.act?.FRD===p)endAction(f)}})
+MOV_sheathe(q,act,true)}
+join(h,0)
+join(f,1)
+return true}def("moves","high_five",{word:"palmHigh",state:{palmHigh:.46,pair:"highFive",pairU:.55},gives:"none",rank:13,ghost:{keys:["footing"]},rate:[11,9],like:{pose:"cheer"},codex(x){const wind=FRD_ease(x,.08,.27)-FRD_ease(x,.27,.4),jump=FRD_ease(x,.29,.44)-FRD_ease(x,.51,.74),land=FRD_ease(x,.57,.69)-FRD_ease(x,.69,.93),fan=FRD_ease(x,.36,.54)-FRD_ease(x,.6,.96)
+return{z:20-8*wind+1.5*jump-4*land,quick:6,at:[-2*wind,-2*jump],mask:[0,0,-2.6*jump],tilt:[.32*wind-.27*jump+.47*land,-.21*jump],turn:-.41*wind+.3*jump,nod:.32*wind-.47*jump,R:[5-13*wind+4*jump,8+4*wind-6*jump,21-3*wind+14*jump-5*land],L:[4-11*jump,8+6*fan,21-5*wind+8*jump],gripR:1-jump,palm:[.1,-.7,.7],quill:[-.5,.6,.5],shut:.82*wind-.53*jump+.47*land,wide:fan,halo:[4*fan,2+7*fan,.38*jump],leaves:[5*fan,2+7*fan,6*fan]}},dan(x){const wind=FRD_ease(x,.1,.27)-FRD_ease(x,.27,.41),spring=FRD_ease(x,.29,.46)-FRD_ease(x,.48,.67),tuck=FRD_ease(x,.33,.49)-FRD_ease(x,.5,.62),land=FRD_ease(x,.56,.69)-FRD_ease(x,.69,.93)
+return{z:13-5*wind+5.5*spring-4.5*land,at:[1.4*spring-2*wind-2*land,-spring],tilt:[.48+.35*wind-.43*spring+.53*land,-.18*spring],turn:.35*wind-.26*spring,jaw:.1+.67*spring,footL:[1+2*tuck,6,2.4*tuck],footR:[1-5*tuck,5,4.6*tuck],heel:30+20*tuck-14*land,knees:[1,1,.3],nod:.3*wind+.12*spring+.34*land,R:[6-12*wind+2*spring,8+3*wind-6*spring,14+5*wind+21*spring-4*land,13,115],L:[6-13*spring,8+4*spring,14-4*wind+9*spring,1,84],tail:[1-3*wind+5*land,-4*spring,.54]}}})
+function FRD_mine(q){const h=netOwn()
+return!!h&&(h.act?.FRD?.f===q||!!(q.dead&&q.lies?.FRD_wait>game.time))}function FRD_guest(me,dt){if(!FRD_on())return
+for(const h of ED.heroes){const s=h.rigState,u=h.act?.atUse
+if(h===me||!u||u.of!==me||!s||!(s.palmHigh||s.raiseFriend))continue
+const five=!!s.palmHigh
+if(five?me.dead||me.act&&!me.act.FRD_reply||heroDodges(me,0):!me.dead)continue
+if(![s.peerX,s.peerY].every(Number.isFinite)||Math.hypot(s.peerX-h.x,s.peerY-h.y)>36)continue
+if(five&&!me.act){const a=startAction(me,{name:"FRD_reply",FRD_reply:true,moveK:0,placed:true,alpha:1,quiet:true,cancel:true,frail:true,rig:{},update(){return h.act?.atUse===u&&!!h.rigState?.palmHigh&&FRD_all().includes(h)},end(){MOV_sheathe(me,this,false)}})
+MOV_sheathe(me,a,true)}me.x=s.peerX
+me.y=s.peerY
+me.facing=netNum(s.peerF)
+me.vx=me.vy=me.z=0
+const pose={x:me.x,y:me.y,z:0,facing:me.facing,stow:true,expr:five||s.raiseFriend>.4?"smile":"wince",paired:five?"highFive":"helpUp.face",pairedU:s.pairU||0,palmHigh:s.palmHigh,takeHand:s.raiseFriend}
+if(s.handR)Object.assign(pose,{handR:s.handR,handRX:s.handRX,handRY:s.handRY,handRZ:s.handRZ})
+if(five){me.act.rig=pose
+me.act.face=me.facing
+me.act.free=s.palmHigh>.62
+if(!me.act.clapped&&s.palmHigh>=.42){me.act.clapped=true
+RMB_feel(heroKeys(me),.29,.075)}}else if(me.lies)me.lies.ice=me.lies.char=false
+me.rig.update(dt,me.rigState=pose)
+FRD_pin(me)
+break}}BUS.on("draw",({r:r})=>{if(!FRD_on())return
+const spark=(p,k,c)=>{const[x,y,z]=p
+if(!r.visible(x,y,z,10,10,10))return
+const high=z*MOV_tall(r.view)
+r.queue(x,y,high,g=>{const[u,v]=r.w(x,y,high),a=Math.round(u),b=Math.round(v),n=Math.max(1,Math.round(k*r.view.scale))
+px.line(g,a-n,b,a+n,b,c)
+px.line(g,a,b-n,a,b+n,c)
+px.dot(g,a,b,"#fffbe2")},{emissive:true,bias:4,gives:true})}
+for(const h of ED.heroes){const s=h.rigState
+if(!s||!(s.handR>.96)||!(s.raiseFriend||s.palmHigh&&s.pair))continue
+spark(h.rig.hand("R"),s.palmHigh?3.5:1.65,"#ffb439")}if(UI_bare()||UI.hideHud||UI.modal)return
+const seen=new Set
+for(const h of viewHeroes(r)){if(!h||h.net||h.act?.atUse||!HND_hand(h))continue
+const u=useOf(h),f=u?.of
+if(!f||seen.has(f))continue
+const pulse=game.reduceMotion?.5:.5+.5*Math.sin(game.time*8)
+if(u.raise&&f.rigState?.reaching>.5){seen.add(f)
+spark(f.rig.hand("R"),1.1+pulse,"#ffbd60")}if(u.id==="FRD_five"){seen.add(h)
+seen.add(f)
+const x=(h.x+f.x)/2,y=(h.y+f.y)/2,z=Math.max(h.head,f.head)+10
+spark([x,y,z],1.4+pulse,"#ffcc60")}}},"global")
+const VS_READY=3,VS_BEAT=1.6
 const VS_CORNERS=[.75,-.25,-.75,.25].map(k=>k*Math.PI)
 const VS_round=(seats=[])=>({seats:seats,ready:VS_READY,t:0,n:0,over:null})
 const VS_tally=seat=>({seat:seat,lives:TUNE.vsStocks,ko:0,falls:0,rise:0,by:null,held:0,free:0})
@@ -93859,7 +95654,7 @@ for(const q of H)reveal(L0,q,Math.round(9*TUNE.reveal))
 PTY_flow(L0)
 lookAfter(h)
 SPL_step(dt)}function lookFor(h){const k=16*TUNE.camLead,x=h.x+Math.cos(h.aim)*k,y=h.y+Math.sin(h.aim)*k,e=RMS_eye(h)
-return WYS_look(h,[e?lerp(x,e[0],e[2]):x,e?lerp(y,e[1],e[2]):y,8+camUp(h)])}function lookAfter(h){game.focus(...lookFor(h))}function sideLine(r){const own=r.viewport?SPL_heroAt(r.viewport.i):null,c=(r.viewport||game).cam.ty
+return RSC_eye(h,WYS_look(h,[e?lerp(x,e[0],e[2]):x,e?lerp(y,e[1],e[2]):y,8+camUp(h)]))}function lookAfter(h){game.focus(...lookFor(h))}function sideLine(r){const own=r.viewport?SPL_heroAt(r.viewport.i):null,c=(r.viewport||game).cam.ty
 let y=-1e9
 for(const h of own?[own]:ED.heroes.length?ED.heroes:[ED.hero])if(h&&(h.alive||h===own||ED.heroes.length<2))y=Math.max(y,h.y)
 return Math.abs(y-c)<60?y+1:c}function camUp(h){const a=h.act,D=a&&a.drop,z=Math.max(0,(D&&D.eye!==undefined?D.eye:h.z)||0)*.7
@@ -94342,11 +96137,12 @@ if(L0.exit&&!L0.exit.open&&(!B||!B.alive)){L0.exit.open=true
 notify(CAPS(TX("scene.waystone_wakes")),"#6fd6cc",3)
 sfx("chime")}const S=standing(),on=L0.exit&&L0.exit.open?S.filter(q=>!HLD_in(q)&&!OPN_fights(q,L0)&&Math.hypot(L0.exit.x-q.x,L0.exit.y-q.y)<12):[],down=clearedNow(L0)
 if(down)for(const q of S)heroPrompt(q,down,null,null)
-else if(on.length&&on.length===S.length){L0.exitT=(L0.exitT||0)+dt
-for(const q of on)heroPrompt(q,CAPS(TX("scene.descending")),null,null)
+else if(on.length&&on.length===S.length){const lifting=L0.DLV?.phase==="lift"&&on.some(q=>q.act?.delver===L0.DLV)
+L0.exitT=(L0.exitT||0)+dt
+if(!lifting)for(const q of on)heroPrompt(q,CAPS(TX("scene.descending")),null,null)
 const now=DWN_on()&&on.some(q=>{const K=!DWN_auto(q)&&heroInput(q)
 return!!K&&!HND_slip(q)&&K.pressed("interact")&&(!q.act||q.act.cancel!==false)})
-if((L0.exitT>.7||now)&&!L0.leaving){L0.leaving=true
+if((L0.exitT>.7||now)&&!lifting&&!L0.leaving){L0.leaving=true
 sfx("portal")
 levelCleared(on[0],L0)
 DWN_allIn(on,L0.exit,()=>descend(ED.depth+1))}}else if(L0.exit){L0.exitT=0
@@ -95777,7 +97573,9 @@ I.worldMove=[Math.cos(a),Math.sin(a)]
 I.press("dodge")
 I.aimAt=[h.x+Math.cos(a)*30,h.y+Math.sin(a)*30]
 dodge=true}if(dodge)return
-let F=L0.flow
+if(h.act?.FRD&&h.act.atUse?.raise){I._d.interact=true
+I.worldMove=[0,0]
+return}let F=L0.flow
 const MW=L0.map.w,MH=L0.map.h
 if(F&&ED.heroes.length>1){if(!B.me||B.me.map!==L0.map)B.me=new E.FlowField(L0.map)
 B.me.update(h.x,h.y)
@@ -108312,6 +110110,8 @@ RMB_feel(K,.18,.05)}})
 BUS.on("perfectDodge",e=>RMB_feel(heroKeys(e&&e.h),.35,.1))
 BUS.on("kill",e=>{const m=e.tgt
 if(m&&m.team==="foe"&&m.elite&&!m.boss)for(const h of eventHeroes("kill",e))RMB_feel(heroKeys(h),.5,.16)})
+BUS.on("friendsClap",({h:h,f:f})=>{for(const q of[h,f])if(!q.net)RMB_feel(heroKeys(q),.29,.075)})
+BUS.on("heroRaise",({h:h,by:by,pulled:pulled})=>{if(pulled)for(const q of[h,by])if(q&&!q.net)RMB_feel(heroKeys(q),.19,.105)})
 BUS.on("bossDown",()=>{for(const K of playerKeys())RMB_feel(K,1,.6)})
 BUS.on("heroLevel",e=>RMB_feel(heroKeys(e&&e.h),.3,.2))
 BUS.on("heroDie",e=>RMB_feel(heroKeys(e&&e.h),.9,.45))
@@ -108627,7 +110427,7 @@ for(const q of ED.net?ED.heroes:h?[h]:[])if(q.rig&&!q.dead)q.rig.update(dt,q.rig
 if(h&&HUB.now<0)lookAfter(h)
 if(HUB.phase==="countdown"&&n<=3&&n!==R0.cd){R0.cd=n
 sfx("blip")}return true}function hubFallen(h=ED.hero){const L0=ED.L,R0=ED.round
-if(R0.moment||!h||!h.dead||!L0||ED.mode!=="level"||wallClock()-(h.deadAt||0)<ROUND_RISE||h.rig&&h.rig.fall<.95)return
+if(R0.moment||!h||!h.dead||!L0||ED.mode!=="level"||wallClock()-(h.deadAt||0)<ROUND_RISE||h.rig&&h.rig.fall<.95&&!h.rigState?.fallen&&!h.rigState?.takeHand)return
 const pots=h.potions
 reviveHero(h)
 h.potions=Math.min(pots,h.maxPotions)
@@ -109121,7 +110921,7 @@ if(ED.drops.length>n){ED.drops.length=n
 NET.send({drop:it})
 netKitSend(true)}}
 knock=(u,ang,kb,up)=>{if(!isHero(u))knock0(u,ang,kb,up)}
-PTY_raise=(f,by)=>NET_making?raise0(f,by):false
+PTY_raise=(f,by,pulled)=>NET_making?raise0(f,by,pulled):false
 const step0=swingStep
 swingStep=(h,fx,fy,v)=>{step0(h,fx,fy,v)
 if(h===netOwn())netDid(8,h,Math.atan2(fy,fx),[Math.round(v),0])}
@@ -109639,6 +111439,7 @@ u.NET_mine=0
 N.ended=N.ended.filter(q=>q!==u)
 if(!N.uses.includes(u))N.uses.push(u)}function netLevelPack(L0){const S=standing(),on=L0.exit&&L0.exit.open&&!L0.leaving?S.filter(h=>Math.hypot(L0.exit.x-h.x,L0.exit.y-h.y)<12):[],m={}
 for(const id of L0.mechs||[])if(NET_MECH[id]&&NET_MECH[id].read)m[id]=NET_MECH[id].read(L0)
+if(L0.FRD)m.five=L0.FRD.map(([a,b])=>[a.pid,b.pid])
 if(PTY.vs)m.vs=netR1(PTY.vs.over?PTY.vs.t:PTY.vs.t-HUB.now)
 return{t:netR1((L0.t||0)-HUB.now),o:L0.exit&&L0.exit.open?1:0,l:L0.leaving?1:0,w:ED.mode==="proving"?PROVE.wave:0,q:on.length?S.filter(h=>!on.includes(h)).map(h=>h.pid):0,m:m,u:netUsesPack(L0)}}function netLevelPut(L0,r,dt){NET_X.level=r
 if(isFinite(HUB.now))L0.t=Math.max(0,HUB.now+netNum(r.t))
@@ -109647,10 +111448,11 @@ if(!(ED.round&&ED.round.done)){notify(CAPS(TX("scene.waystone_wakes")),"#6fd6cc"
 sfx("chime")}}if(r.l&&!L0.leaving)L0.leaving=true
 if(ED.mode==="proving"&&r.w>PROVE.wave){PROVE.wave=netNum(r.w)
 proveSays(PROVE.wave)
-playSong("deep2")}netUsesPut(L0,r.u)
+playSong("deep2")}if(Array.isArray(r.m?.five)&&FRD_on()){FRD_offer(L0)
+L0.FRD=r.m.five.slice(0,6).filter(Array.isArray).map(p=>[netHero(p[0]),netHero(p[1])]).filter(p=>p[0]&&p[1])}netUsesPut(L0,r.u)
 if(r.m&&typeof r.m==="object")for(const id of L0.mechs||[])if(NET_MECH[id]&&NET_MECH[id].write&&r.m[id]!==undefined)NET_MECH[id].write(L0,r.m[id],dt)}const netThings=()=>ED.L&&ED.L.things&&ED.mode!=="hub"?ED.L.things:[]
 const netPid=h=>h&&h.pid!==undefined&&ED.heroes.includes(h)?h.pid:-1
-const NET=E.HubWorld.join(HUB,{game:game,places:true,kinds:{hero:{list:()=>ED.heroes,id:h=>h.pid,pack:netHeroPack,lerp:["x","y","z","vx","vy","mp","lw","pt","fd","fl","dn","uk"],angles:["f"],area:"a",first:true,apply:(h,r,dt)=>netHeroPut(h,r,dt),gone:(h,why)=>netLeft(h,why)},vit:{list:()=>ED.heroes,id:h=>h.pid,pack:netVitPack,prio:()=>8,apply:(h,r,dt)=>netVitPut(h,r,dt)},foe:{list:()=>ED.foes,pack:netFoePack,born:m=>{m.NET_id=NET.idOf(m)
+const NET=E.HubWorld.join(HUB,{game:game,places:true,kinds:{hero:{list:()=>ED.heroes,id:h=>h.pid,held:FRD_mine,pack:netHeroPack,lerp:["x","y","z","vx","vy","mp","lw","pt","fd","fl","dn","uk","raiseFriend","takeHand","palmHigh","pairU","pairedU","peerX","peerY","handRX","handRY","handRZ"],angles:["f","peerF"],area:"a",first:true,apply:(h,r,dt)=>netHeroPut(h,r,dt),gone:(h,why)=>netLeft(h,why)},vit:{list:()=>ED.heroes,id:h=>h.pid,pack:netVitPack,prio:()=>8,apply:(h,r,dt)=>netVitPut(h,r,dt)},foe:{list:()=>ED.foes,pack:netFoePack,born:m=>{m.NET_id=NET.idOf(m)
 if(!MOV.off)m.ph=netPh(m.NET_id)
 return netFoeBorn(m)},why:netFoeWhy,make:netFoeMake,apply:netFoePut,gone:netFoeGone,lerp:[0,1,2,6,14],angles:[3],area:11,prio:netPrio,held:m=>!!m.exeBy&&m.exeBy===netOwn()},thing:{list:netThings,skip:t=>{const K=netThing(t)
 return!!(K&&K.still)},pack:t=>{const K=netThing(t),v=K&&K.read?K.read(t):0
@@ -109852,7 +111654,7 @@ BUS.on("potion",e=>{if(ED.net==="client"&&e.h===netOwn())netSpent({p:1})})
 BUS.on("execute",e=>{if(ED.net==="client"){e.m.NET_felled=true
 if(!MOV.off)e.m.NET_spentReel=true}})
 BUS.on("perfectDodge",e=>{if(ED.net==="host")NET.event("perfect",{p:e.h.pid,m:e.hit&&e.hit.src?NET.idOf(e.hit.src):null})})
-BUS.on("heroRaise",e=>{if(ED.net==="host")NET.event("raise",{p:e.h.pid,b:netPid(e.by)})})
+BUS.on("heroRaise",e=>{if(ED.net==="host")NET.event("raise",{p:e.h.pid,b:netPid(e.by),hand:e.pulled?[netR1(e.h.x),netR1(e.h.y)]:0})})
 BUS.on("levelClear",e=>{if(ED.net==="host")NET.event("clear",{d:e.L.depth,t:netR1(e.t),k:ED.stats.kills})})
 BUS.on("hit",e=>{if(ED.net==="host"&&e.hit.crit&&e.tgt.team==="foe")e.tgt.NET_cr=!e.tgt.NET_cr})
 BUS.on("hurt",e=>{const h=e.tgt,hit=e.hit
@@ -109946,6 +111748,7 @@ updateCorpses(dt)
 for(const[id,d]of NET_X.dead)if(game.time-d.t>4)NET_X.dead.delete(id)
 NET.sweep()
 NET.correct(dt)
+FRD_guest(h,dt)
 if(PTY.vs)netVersusStep(dt)
 if(bot){botThink(h,dt)
 const t=h.exeCur
@@ -109998,7 +111801,8 @@ if(!r)return
 const neu=X.rawNew
 X.rawNew=false
 if(neu){const hu=r[13]
-if(r[9]===1){if(Array.isArray(hu)){h.NET_hb=hu[0]
+if(r[9]===1){if(h.NET_hand>game.time)return
+if(Array.isArray(hu)){h.NET_hb=hu[0]
 h.NET_hk=hu[2]}if(!h.dead)netFell(h,r[16])
 return}if(!h.dead){netStPut(h,r[14])
 if(Array.isArray(hu)&&hu[0]!==h.NET_hb){h.NET_hb=hu[0]
@@ -110032,7 +111836,9 @@ h.vs.falls=v[2]
 h.vs.rise=v[3]}h.NET_kq=r[12]
 if(Array.isArray(hu)&&hu[0]!==h.NET_hn&&!(own&&PTY.vs)){h.NET_hn=hu[0]
 if(!dead){netHurt(h,hu)
-if(own)netShoved(h,hu,NET_X.lag+.1)}if(PTY.vs&&was-r[0]>=1)damageNumber(h,was-r[0],false,"phys")}if(dead&&!h.dead&&!own)netFell(h,r[16])
+if(own)netShoved(h,hu,NET_X.lag+.1)}if(PTY.vs&&was-r[0]>=1)damageNumber(h,was-r[0],false,"phys")}if(dead&&h.NET_hand>game.time)return
+if(!dead)h.NET_hand=0
+if(dead&&!h.dead&&!own)netFell(h,r[16])
 h.NET_upT=!dead&&h.dead?(h.NET_upT||0)+dt:0
 if(h.NET_upT>(own?1.2:.5)){reviveHero(h)
 h.NET_upT=0}if(!h.dead)h.hp=clamp(own&&PTY.vs&&NET_X.raw?NET_X.raw[0]:r[0],1,h.maxHp||1)
@@ -110084,6 +111890,7 @@ h.flash-=dt
 h.cheerT-=dt
 if(PTY.vs)h.inv-=dt
 for(let i=h.buffs.length-1;i>=0;i--)if((h.buffs[i].t-=dt)<=0)h.buffs.splice(i,1)
+if(FRD_mine(h))return
 if(h.dead){h.deadT+=dt
 heroDies(h,dt)
 return}tickStatus(h,dt)
@@ -110094,7 +111901,8 @@ netAs(h,()=>{if(!a.update(dt*(a.speed||1)*statusSpeed(h),h)){endAction(h)
 return}const s2=a.rig&&a.rig.attack,p2=s2?s2.phase:null
 if(p2==="active"&&a._strikePh!=="active")BUS.emit("strike",{h:h,act:a,spec:s2.spec})
 a._strikePh=p2})}function netStub(h,r){const u=r.us?netUseOf(r.us):null,o=u&&(typeof u.hold==="function"?u.hold(h,u):u.hold),a={name:r.an,NET_stub:true,t:0,moveK:0,rig:{},us:r.us,dodges:STB_DODGES.has(r.an)?.05:undefined,update:()=>true}
-return u?Object.assign(a,{atUse:u,k:0,keep:!!(o&&o.keep),sound:o&&o.sound,ring:o&&o.ring}):a}function netHeroPut(h,r,dt){const G=h.NET_G||(h.NET_G={gh:h,real:true,C:characterOf(h)}),a=h.act,O=h.NET_over
+return u?Object.assign(a,{atUse:u,k:0,keep:!!(o&&o.keep),sound:o&&o.sound,ring:o&&o.ring}):a}function netHeroPut(h,r,dt){if(h.NET_hand>game.time&&(r.takeHand||r.fallen||r.p==="die"))return
+const G=h.NET_G||(h.NET_G={gh:h,real:true,C:characterOf(h)}),a=h.act,O=h.NET_over
 G.rig=h.rig
 if(![r.x,r.y,r.z].every(Number.isFinite))return
 if(O&&(r.an!==O.an||game.time-O.t>.3))h.NET_over=null
@@ -110106,6 +111914,7 @@ h.vx=netNum(rs.vx)
 h.vy=netNum(rs.vy)
 h.facing=netNum(rs.facing)
 h.rigState=rs
+FRD_pin(h)
 h.fade=typeof r.fd==="number"?r.fd:undefined
 if(!(h.act&&h.act.skill))h.aim=h.facing
 if(h.act&&h.act.NET_stub){h.act.rig.attack=rs.attack||null
@@ -110176,11 +111985,12 @@ if(h===netOwn()){netRises(h)
 NET_X.raw=null}else h.act=null},raise:d=>{const f=netHero(d.p),by=netHero(d.b)
 if(!f)return
 if(!f.dead)netFell(f)
-const x=f.x,y=f.y
-netMake(()=>PTY_raise(f,by))
+const hand=Array.isArray(d.hand)&&d.hand.length===2&&d.hand.every(Number.isFinite),[x,y]=hand?d.hand:[f.x,f.y]
+netMake(()=>PTY_raise(f,by,hand))
 f.x=x
 f.y=y
 f.NET_upT=0
+if(hand)f.NET_hand=game.time+f.inv
 if(f===netOwn())NET_X.raw=null
 else f.act=null},clear:d=>{ED.stats.kills=netNum(d.k)
 const h=netOwn(),L0=ED.L
