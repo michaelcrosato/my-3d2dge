@@ -134,6 +134,9 @@ function worldDraw(r) {
   if (L0.drawOver) L0.drawOver(r);
   BUS.emit('draw', { r, L: L0 });
   if (!UI.hideHud && !L0.noHud) { sideMarks(r); drawFoeBars(r); drawHUD(r); }   // (noHud: a world whose own band is its HUD, the playground's new version)
+  // On a split screen the arrow to a friend and the tags on twins may cross the story as they move.
+  // Keep the one line of news legible in each view. The tavern has no drops to lay out around it.
+  if (L0.TVN) for (const n of L0.npcs) if (n.bubble?.news) drawNPCWords(n, r);
   if (r.viewport) { devDraw(r); SPL_end(r); } else worldOver(r);   // (a split: once over every view, SPL_hud)
 }
 /** over the world and its HUD, once a frame: the developer's lines, the talk, the panels, the notices and the tooltip */

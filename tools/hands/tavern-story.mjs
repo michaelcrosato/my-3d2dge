@@ -10,9 +10,14 @@ for (const h of G.hs) G.hand(h);
 await G.step(15); await tap(G, G.h);
 const n = G.L.TVN.who.ness;
 check(await G.until(() => n.bubble && n.bubble.text.includes(X.REG.bosses.broodmother.name), 1250) >= 0, 'the Warden named from across the room');
-const box = E.ui.box, seen = [];
+const box = E.ui.box, words = E.font.text, seen = [], order = [];
+const record = what => { const v = X.game.r.viewport; if (v) order.push([v.i, what]); };
+E.font.text = function(g, s) {
+  if (/^P[1-4]$/.test(s)) record('seat');
+  return words.apply(this, arguments);
+};
 E.ui.box = function(g, x, y, w, h, o) {
-  if (o && o.bg === '#f0e8d8') seen.push([x, y, w, h]);
+  if (o && o.bg === '#f0e8d8') { seen.push([x, y, w, h]); record('story'); }
   return box.apply(this, arguments);
 };
 try {
@@ -23,5 +28,14 @@ try {
     check(views.length === 2 && views.every(v => seen.some(([x, y, w, h]) => x >= v.x && x + w <= v.x + v.w && y >= v.y && y + h <= v.y + v.h &&
       (x + w < v.x + v.w - 78 || y > v.y + 58))), view + ': room for what she says in both views, clear of both little maps', [seen, views]);
   }
-} finally { E.ui.box = box; }
+  // Two Dans share a view with Ness. The names that tell them apart and the arrow to the other players went over her words.
+  for (const character of ['wanderer', 'dan']) { const h = X.party.add({ character }); G.hand(h); G.put(h, 110, 80); }
+  X.party.split(true);
+  for (const view of ['iso', 'side', 'topdown']) {
+    X.game.setView(view); X.game.cam.snap = true; await G.step(10); order.length = 0;
+    X.game.advance(1 / 120, { draw: true });
+    const last = new Map(order);
+    check(last.size === 4 && order.some(a => a[1] === 'seat') && [...last.values()].every(q => q === 'story'), view + ': every view reads the line over the party markers', order);
+  }
+} finally { E.ui.box = box; E.font.text = words; }
 done();
