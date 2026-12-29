@@ -22,18 +22,26 @@ async function trial(id, limit) {
 
 // A real hold and release. The assisted throw can hit one of these twice, once on the way and once at rest.
 // The lifted monster and the same one twice must never advance the score.
-{
+for (const dev of ['keyboard', 'gamepad', 'touch']) {
   const G = await trial('over-the-brink', 12), { h, X } = G, c = G.ED.staged, I = X.game.input;
-  const touch = () => { I.lastDevice = 'touch'; }, seen = new Set();
+  const touch = () => { if (dev === 'touch') I.lastDevice = 'touch'; }, seen = new Set();
+  let hold = G.use;
+  if (dev === 'touch') hold = down => I.hold('interact', down);
+  if (dev === 'gamepad') {
+    const pad = { id: 'Standard Gamepad', connected: true, index: 0, mapping: 'standard', timestamp: 1, axes: [0, 0, 0, 0], buttons: Array.from({ length: 18 }, () => ({ value: 0, pressed: false })) };
+    G.page.window.navigator.getGamepads = () => [pad];
+    hold = down => { pad.buttons[10] = { value: +down, pressed: down, touched: down }; pad.timestamp++; };
+    await G.step(3);
+  }
   let flight = null, up = false;
   G.hear('hurled', e => { if (e.by === h) flight = e.m; });
   G.hear('hit', e => { if (flight && e.src === h && e.tgt !== flight && e.hit.tags?.includes('body')) seen.add(e.tgt); });
-  touch(); I.hold('interact', true);
+  touch(); hold(true);
   await G.step(105, () => { touch(); if (h.act?.part === 'up') up = true; });
-  check(up && !flight && !c.bowled, 'on a phone holding the button lifts without throwing or scoring');
-  I.hold('interact', false); await G.step(200, () => { touch(); return !G.ED.round.done; });
+  check(up && !flight && !c.bowled && I.lastDevice === dev, dev + ' holds to lift without throwing or scoring', I.lastDevice);
+  hold(false); await G.step(200, () => { touch(); return !G.ED.round.done; });
   const r = X.HUB.outcome;
-  check(flight && seen.size === c.bowled && seen.size >= 3 && r?.won && r.score === 3, 'release hits the pack, once per foe however hard the landing', [seen.size, c.bowled, r]);
+  check(flight && seen.size === c.bowled && seen.size >= 3 && r?.won && r.score === 3, dev + ' releases into the pack, once per foe however hard the landing', [seen.size, c.bowled, r]);
 }
 
 // Fight with the basic attack held. One wound from above, then leap off. Keep the best point of the ride.
