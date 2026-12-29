@@ -172,14 +172,26 @@ function SFG_duel(c, h, look) {
   const raise = Math.min(38 - crown, spare);
   if (raise > 0) return [look[0], look[1], look[2] - raise / v.bz];
 }
+/** Approach from one of the flanks. Behind the throne there is a post that can hide the whole climb. */
 function SFG_flanks(L0) {
   const b = ED.boss;
   return REEL_band(L0, b.x, b.y, 6, 8, 64, 116).filter(p => REEL_sees(L0, p, b) && Math.abs(p.y - b.y) < 45)
     .sort((p, q) => p.x - q.x || q.y - p.y).filter((p, i, a) => !(i % Math.max(1, Math.floor(a.length / 6)))).slice(0, 6);
 }
-function SFG_king(L0, h, c) {
+/** A clip fights from full life. Join the King part way through his first phase for the challenge.
+ *  The first point at the grip, two for wounds, the last only on the actual topple. A rider who
+ *  can steer him into his own throne gets the whole score that way too. */
+function SFG_giant(L0, h, c) {
   REEL_alone(); const b = ED.boss;
-  if (!c.moment) return;
+  if (!c.moment) {
+    c.home = { x: b.x, y: b.y + (b.kind === 'wyrm' ? 68 : 32) };
+    if (b.kind === 'wyrm') {
+      // Open with the eruption. Restore the full choice on its first stroke, even if nobody climbs.
+      const rest = b.patterns; b.patterns = ['wyrmburst'];
+      const first = BUS.on('step', () => { if (b.pat || b.act) { b.patterns = rest; BUS.off('step', first); } }, 'level');
+    }
+    return;
+  }
   b.hp = Math.round(b.maxHp * .67); c.climb = 0;
   BUS.on('mounted', e => { if (!ED.round.done && e.h === h && e.on === b) c.climb = Math.max(1, c.climb); }, 'level');
   BUS.on('step', () => {
@@ -187,18 +199,28 @@ function SFG_king(L0, h, c) {
   }, 'level');
   BUS.on('toppled', e => { if (!ED.round.done && e.m === b && e.by === h) c.climb = TUNE.bossStabs + 1; }, 'level');
 }
+/** Break the guard with a lunge and a cleave, or a volley of quills. Come alongside, climb and
+ *  steer a long arc back across the arena, leaning into each buck. Keep striking as it falls.
+ *  The player in a hurry can simply hold attack from the first step and tap once to climb. */
 function SFG_ride(c, h, I, dt) {
   const b = c.boss, d = SFG_buttons(h, I, b), p = h.act?.pair;
   if (!b.alive || !h.alive) return;
   if (p?.kind === 'ride') {
     if (p.E0.phase !== 'on') return;
-    c.timeUp = (c.timeUp || 0) + dt;
-    const a = p.fist ? p.way + p.fist.side * Math.PI / 2 : c.moment ? p.way - .5 : angTo(b, c.home) - .8;
+    c.astride = (c.astride || 0) + dt;
+    // Cross the open floor in a wide hook. A straight run on the Wyrm is over at the nearest wall.
+    let a = p.way - .5;
+    if (p.fist) a = p.way + p.fist.side * Math.PI / 2;
+    else if (b.kind === 'wyrm') a = c.astride < .55 ? Math.PI - .28 : Math.atan2(c.home.y + 70 - b.y, c.home.x + 74 - b.x);
+    else if (!c.moment) a = angTo(b, c.home) - .8;
     I.worldMove = [Math.cos(a), Math.sin(a)];
-    if (c.moment || c.timeUp > .48 + 1.18 * b.BRD_n) I._d.s0 = true; return;
+    if (c.moment || c.astride > .48 + 1.18 * b.BRD_n) I._d.s0 = true; return;
   }
   if (p?.kind === 'atop') { I._d.s0 = true; return; }
   if (b.act?.name === 'spent' || b.act?.name === 'last') {
+    if (!c.moment && b.act.name === 'spent' && b.act.u < .19) {
+      const side = h.x < b.x ? -1 : 1; SFG_walk(h, I, b.x + side * 24, b.y - side * 4); return;
+    }
     if (h.HND_u?.of === b || h.exeCur?.m === b) I.press('interact');
     else SFG_walk(h, I, b.x, b.y, b.r + 14);
     return;
@@ -208,13 +230,27 @@ function SFG_ride(c, h, I, dt) {
     if (d < b.r + 24 && !b.untargetable) I._d.s0 = true;
     return;
   }
-  if (!c.home) c.home = { x: b.x, y: b.y + 32 };
-  const quill = h.character === 'codex', r = quill ? 62 : b.r + 14;
+  if (b.kind === 'wyrm' && h.character === 'codex' && c.t < 2.1) {
+    if (c.t < 1.48) { SFG_walk(h, I, b.x, b.y, 64); if (!b.untargetable) I._d.s0 = true; }
+    else SFG_walk(h, I, c.home.x, c.home.y);
+    return;
+  }
+  // The Wyrm dives out of sight, then erupts under the red circle. Bring it out into the open
+  // and roll sideways as the circle locks. Chasing the head underground can strand the rider behind a pillar.
+  if (b.kind === 'wyrm' && b.untargetable && c.t > 1.9) {
+    SFG_walk(h, I, c.home.x, c.home.y, 6);
+    if (b.lastPat === 'wyrmburst' && b.pat?.t > 1.03 && !c.out && heroFree(h) && h.dodges > 0) {
+      const a = botSafeDir(h, Math.PI); I.worldMove = [Math.cos(a), Math.sin(a)]; I.press('dodge'); c.out = true;
+    }
+    return;
+  }
+  const quill = h.character === 'codex', r = quill ? 39 : b.r + 14;
   if (d > r + 5) SFG_walk(h, I, b.x, b.y, r);
   else if (quill && d < r - 12) I.worldMove = [Math.cos(angTo(b, h)), Math.sin(angTo(b, h))];
   if (b.untargetable || c.t < .6) return;
-  if (heroFree(h) || (h.act?.skill && h.act.free)) {
-    const wish = quill ? ['cx_seal', 'cx_orbit'] : d > 38 ? ['lunge', 'ember'] : ['cleave', 'uppercut'];
+  if (h.act?.name === 'cleave') c.swept = true;
+  if (heroFree(h) || (!quill && !c.swept && h.act?.name === 'blade' && h.act.free)) {
+    const wish = quill ? ['cx_seal', 'cx_orbit'] : d > 38 ? ['lunge', 'ember'] : c.swept ? [] : ['cleave'];
     for (const k of wish) {
       const i = h.slots.indexOf(k);
       if (i < 0 || h.cds[k] > 0 || h.ember < skillCost(h, REG.skills[k])) continue;
@@ -247,8 +283,8 @@ if (!MOV.off) {
   def('scene', 'three-judgments', { at: 'level', depth: 14, shot: 3.3, zoom: 1.65, hands: ['step'],
     hero: REEL_W(18, 9), stand: SFG_lock, prep: SFG_judges, botStep: SFG_judge, clip: { secs: 19, plan: 'hands' } });
   def('scene', 'break-the-crown', { at: 'level', depth: 5, shot: 11, zoom: 1.5, hands: ['giants'],
-    hero: REEL_W(16, 10), stand: SFG_flanks, prep: SFG_king, botStep: SFG_ride, clip: { secs: 31, plan: 'hands' },
+    hero: REEL_W(16, 10), stand: SFG_flanks, prep: SFG_giant, botStep: SFG_ride, clip: { secs: 31, plan: 'hands' },
     moment: { verb: 'climb', secs: 15, win: 'topple', zoom: 1, frame: SFG_duel, hero: REEL_W(7, 5) } });
-  def('scene', 'wyrm-rider', { at: 'level', depth: 15, shot: 12, zoom: 1.5, hands: ['giants'],
-    hero: { character: 'codex', level: 30, ilvl: 16, rarity: [2, 3] }, stand: SFG_flanks, prep: REEL_alone, botStep: SFG_ride, clip: { secs: 31, plan: 'hands' } });
+  def('scene', 'wyrm-rider', { at: 'level', depth: 15, shot: 9.8, zoom: 1.5, hands: ['giants'],
+    hero: { character: 'codex', level: 30, ilvl: 20, rarity: [2, 3] }, stand: SFG_flanks, prep: SFG_giant, botStep: SFG_ride, clip: { secs: 31, plan: 'hands' } });
 }
