@@ -513,7 +513,7 @@ function WLD_outlined(g, fn, col = '#140c1c') {
   fn(0, 0);
 }
 /** a depth-sorted, outlined drawing standing at a world point: fn(g, ox, oy) with (ox, oy) that point on screen */
-function WLD_act(r, x, y, z, fn) { r.queue(x, y, z, g => { const p = r.w(x, y, z), ox = Math.round(p[0]), oy = Math.round(p[1]); WLD_outlined(g, (dx, dy) => fn(g, ox + dx, oy + dy)); }); }
+function WLD_act(r, x, y, z, fn, o) { r.queue(x, y, z, g => { const p = r.w(x, y, z), ox = Math.round(p[0]), oy = Math.round(p[1]); WLD_outlined(g, (dx, dy) => fn(g, ox + dx, oy + dy)); }, o); }
 /** screen-space helper: a list of [x, y] offsets from (ox, oy) */
 const WLD_off = (ox, oy, pts) => pts.map(p => [ox + p[0], oy + p[1]]);
 
@@ -672,11 +672,11 @@ const WLD_DECO = {
         // engine paints them again over everything, over a hero walking in front of the cap too
         px.glow(g, 1);
         for (const [dx, dy, rr] of [[-.5, -.2, 1.3], [.2, -.5, 1], [.55, .05, 1.1], [-.1, .2, .9]]) { px.disc(g, ox + bend + dx * cw, top + dy * 4 * s, rr * s, gl); px.dot(g, ox + bend + dx * cw - .5, top + dy * 4 * s - .5, '#ffffff'); }
-      }, { outline: true });
+      }, { gives: !MOV.off });   // (from the side, a cap in the next hall would cover the hands on the Mother's silk)
       r.queue(t.x, t.y, 0, g => {   // the cap's faint halo (a low-alpha wash, harmless over what stands in front)
         const [ox, oy] = r.w(t.x, t.y, 0), s = WLD_zm(r), top = oy - H * s, bend = Math.sin(t.ph) * 3 * s, cw = (t.w || 12) * s, pk = .7 + .3 * Math.sin(t.t * 2.4 + t.ph);
         px.glow(g, 1); r.glowDisc(g, ox + bend, top - 2 * s, cw * .9, gl, .07 * pk);
-      }, { emissive: true, bias: .01 });
+      }, { gives: !MOV.off, emissive: true, bias: .01 });
       if (r.visible(t.x, t.y, 0)) L.add(t.x, t.y, H, 64, .55 + .15 * Math.sin(t.t * 2.4 + t.ph), { color: gl });
     } },
   /* a spore pod: it breathes, swells, bursts in a cloud of spores and slowly grows back (fungal) */

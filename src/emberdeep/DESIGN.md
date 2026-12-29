@@ -58,7 +58,10 @@ The **core** files are:
 48-rooms.js         rooms made by hand, cut into the rock behind a cracked wall: def('rooms', id, { rows, put }), RMS_cut() (Hands: rooms and arts)
 48c-room-book.js    the rooms themselves, each a small story, and where they stand; a plinth to leap from; walls before who shoots (Hands: rooms and gates)
 48d-gates.js        a grate, a lever, a plate, a windlass, a door that asks for what the depth is about: def('deeds') (Hands: rooms and gates)
+48e-heavy-doors.js  a table for cover and the barracks doors (Hands: tables and doors)
 48e-arts-lie.js     where the arts lie, who guards each book, and the first chance to use it (Hands: where the arts lie)
+48e-heavy.js        cracked pillars and the Brood Mother’s silk. 48e-heavy-doors.js for tables and the barracks doors, 48e-heavy-gears.js for the three bars in the works
+48f-ways.js         a run along a wall, a bar over the void and a place for the hook
 50-levels-core.js   PLAN (the planned depths), recipe(), levelName(), the 'halls' layout, the 'crypt' theme, buildLevel()
 52-layouts.js       every other layout, and what a layout may say of itself: its plan (Shapes); 52a-shapes.js what a shape brings with it (rails, turning floors, a nave's organ, the floors that are its own)
 54-treasure.js      a depth's chests, all that breaks, the camp's fire, a great find; 54a-mimic.js the chest that bites; 54b-altars.js the altars' boons (Hands: treasure); 54c-braziers.js the Rime Deep's braziers (Hands: what ails them)
@@ -248,7 +251,7 @@ Register every part with `def(kind, id, spec)`. The kinds, with each spec docume
 | `itemBases`, `itemAffixes`, `powers`, `uniques` | 40-loot-core.js | |
 | `mechanics` | 45-mechanics-core.js | see the PLAN below |
 | `rooms` (a room made by hand: its rows of letters, and its page of the book), `deeds` (what a sealed door asks for, by the depth's element) | 48-rooms.js, 48c-room-book.js; 48d-gates.js (Hands: rooms and gates) | `ring cell gibbet vault barracks throne idol cellar library gap smithy`; `wards chasm gale magma ice brood pylons timewell webs dark bloodrush launch flood quake` |
-| `placers` (what stands in a depth for hands), `shows` (what a show's autopilot does with it) | 17-hands.js (Hands: what a depth holds) | `runes nests pylons lanterns brands sluices`, `light` (48a-hands-a.js); `rest`, the last of its lot (33a-at-rest.js) |
+| `placers` (what stands in a depth for hands), `shows` (what a show's autopilot does with it) | 17-hands.js (Hands: what a depth holds) | `runes nests pylons lanterns brands sluices`, `light` (48a-hands-a.js); `rest` (33a-at-rest.js), `crossings` (48f-ways.js), `weights timber gears` (48e-heavy and its companions) |
 | `rests` (how one of a pack rests), `camps` (how a pack of them does) | 33a-at-rest.js (Hands: packs at rest) | `tells hears drinks plays bets gnaws sleeps dozes slumps warms looks prays watch puddles hangs`; `fire beds cards wall heap vigil roost` |
 | `scents` (what his hound has the wind of) | 54c-hound.js (Hands: beasts) | `chests cracks biters diggers packs` |
 | `themes` | 50-levels-core.js | see the PLAN below |
@@ -335,6 +338,11 @@ Halls are the first two depths' (and one draw in nine of the rest). What a shape
   must be seen from the way (54-treasure.js). It has a light of its own. A dead end is worth a look, in every shape that has one.
 - **A floor that is not to be built on** (`WLD_bare`): a gear, a shape's rails. Whoever sets something down by a spot of his own asks it. What still stands so near the rails that a cart is stopped is moved aside as the level is built (`WLD_clears`).
 - **Turning floors** (`WLD_wheel`): `u.drift` round the middle, feet on the ground alone; idle foes, the slain and what lies there go round with it. `TUNE.gearSpeed`.
+  - **A bar in each hub** (`48e-heavy-gears.js`, placer `gears`). The middle drum takes four clear cells in the time well. The three wheels mesh, so one player at any hub winds the whole train. Come at a bar from one side or the other, or push along its turn when taking hold.
+    Gold arrows promise more speed, blue arrows a reversal. Tap for a shove or hold to walk the ratchet round. Let go to coast. Run the last steps by pushing in any direction and the gear flings the pack along the tangent. Only the gear under his hands can do it, so the empty first one leaves him a fight to try it in.
+  - In profile the bars cross on one line. Draw the teeth below them from the wheel’s own count and phase so he can still see which way it turns.
+  - Feet on a quick wheel take the chord, even in stilled time. Friends keep their own footing and dodge. Foes fly by `flingFoe` and whatever they hit is the driver's doing. The host owns that flight. The train sends one record with its advance and speed, three shaft angles and a kick count.
+    No bars for a race or versus, the bots leave them alone, and the old floor stands with the moves or placers off. Knobs in Shapes are `gearWind` and `gearThrow`. Checks live in `tools/hands/gears.mjs` and `gears-wire.mjs`, with pictures in the `gears` film.
 - `halls` never draws one number more or less: its levels are known to players, and newcomers are staged on two of them.
 
 ### Words a mechanic and a theme carry
@@ -350,9 +358,11 @@ What a part puts into a depth for hands to find (a chest, a crank, a lantern, a 
 
 - **Placing:** `def('placers', id, { place(L, R), start(L, back), dressed, last, proving, vs })`.
   `place` runs once as the depth is built, from a random stream of its own, and only where `mayPlace(id)` lets it: not with the moves off, in a race's round, nor in a clip or a moment whose spec does not ask for it (`hands: ['chests']`).
+  The packs at rest and the crossings go after the first pass with `last: true`. A second pass after both (`last: 2`) leaves a choice of banks for a pillar without moving the wall or rings that were there already.
   A prop it makes real is hidden (`p.hidden`) and a thing put in its place, never taken out of `L.props`.
   Whatever waits for something to happen puts its `'level'` listeners on in `start`, which is told again when he comes back through the town portal; `levelStart` is not.
 - **A use** is something the use button works: `addUse(L, { thing, text, verb, can(h), press(h), hold: { secs, tick, done }, rank, fight })`; `u.dead = true` takes it away.
+  Set `saysHold` on an order that already says to hold. The reminder after a short tap will leave it alone.
   One is offered to a hero at a time, in one order with everything else that wants the button (a foe to be had, a fallen friend, what he holds, an item, a keg, a rope); in a fight those come as ever, and of a depth's own uses only one with `fight: true`, which is offered in the midst of his own swings and casts too.
   One whose `first(h)` says that it is worth more to him than any one foe (a rune circle with a crowd in it) comes before all of these. A use may have a word and no line: the press does it, and a touch screen's button says it.
   It is his from the press on, and `can` is asked again then and while he holds, so what opens once opens once, whoever presses with him.
@@ -448,6 +458,20 @@ What hands find in a chasm, a mine, and wherever chains hang: `48b-hands-b.js`, 
   In a shared world his own copy says where he comes down (`hnb_off`). For whoever leaps off a thing of your own: `HNB_down`, `HNB_touches`, the words `hnbFly` and `hnbSkid`.
 - **Chains and cages** (`chains`): he swings round a chain that hangs to his hands, boots out, and flies on boots first as he lets go; a blow at a ring brings a cage down and shuts in whoever lives under it (the foe act `caged`).
 - **Tests:** `node tools/ed-hands-test.mjs edge-bridges edge-fingers edge-carts edge-chains edge-net` (no browser).
+
+### Hands: pillars and silk
+
+The placer `weights` in `48e-heavy.js` runs after the packs have settled and the books and crossings have their places. A press under the sign takes the load. Holding the button works it. A roll, a blow or letting go costs the hold.
+It stays out of the opening, races and versus, and respects `?moves=off` and `?place=off`. A staged scene asks for `weights` by name and for `giants` as well if it wants the ride.
+
+- **A road on end.** The cracks of a pillar shine and its shadow points the way it will fall. Take two heaves at it or draw a charge through it. The first heave wakes the pack. The charge still gives a chance to ride and carries the stone on along its line.
+  The Brute can take his own pillar on his head, as can whoever lured him there. At a gap, both banks have to be within the pillar’s reach before `changeFloor` opens even one cell. Nobody needs that crossing.
+- **The loose end.** Two pulls at her silk from outside the Brood Mother’s wake distance. If he lets go early or a friend enters her nest, she climbs back up and drops as before. Finish both and she lands spent and on her back.
+  While the nest is quiet a press can take the silk in the middle of a swing. A stroke already waiting gives way to the press. A fresh blow or a roll lets go.
+  After a successful pull the life bar alone gives her name. A second title would hide the first climb as the view comes down with her. Letting go early leaves the old entrance and its title.
+  Her name, her opening, her ride and her life are the boss’s own. She cannot be shot down. The thread is there only where a ride is possible. The Hook art still lies with her chest after the fight.
+- **From behind.** See his shoulder over the edge or, end on, through the lower drums. In profile the whole fall and its warning stay on the near hero’s line. Each half of a split screen has its own line.
+- **Tests and films.** `node tools/ed-hands-test.mjs weights weights-fight weights-keys weights-hud weights-view weights-wire` and `node tools/move-film.mjs weights --measure`. The four knobs are under Physics & world → Pillars and silk.
 
 ### Hands: packs at rest
 
@@ -575,6 +599,21 @@ Half of a depth's rooms lie off the way. From the third depth on one or two of w
 - **Up on something:** a plinth (`RMB_plinth`) he climbs with a tap: any blow from there is a dive (`24b-step-and-blade.js`). There is no upper floor: his place is his action's. **Cover:** a broken line of low walls before two of the packs that shoot.
 - **For the next room:** letters, a `book`, and a look at it in its depth, from the way and from inside, in the three views: `node tools/move-film.mjs rooms --only <name>-lies`.
 - **Tests:** `node tools/ed-hands-test.mjs gates deeds book book-more book-wire`; films: `node tools/move-film.mjs gates`, `rooms`. Knobs: Physics & world, Rooms and gates.
+
+### Hands: tables and doors
+
+The `timber` placer runs after the campfires and the packs at rest. It takes no floor and moves no bed or guard. Like the rooms, it starts at depth 3. It stays out of the Proving Grounds, versus, a race, clips that do not ask for it, and games with the moves or the placers off.
+
+- **A table for cover.** Try the carpet before the throne in depth 12, the barracks or a camp with room beside the fire. Use from a long edge. The figure and the oak share the path of section 34’s `upend`. Two cups fly off as the feet come up. The hero ducks behind the tabletop.
+  A long thin thing can give `eachThing` a `hitStep(x0, y0, x1, y1, r)`. The tabletop clips the whole step of a shot to the thickness of the boards and to their ends. A Quillshot near an end sends the table sliding. A shot parallel to the face can skim past without touching it.
+  It stops a low bone or bolt from either side, up to `tableShots`. A shot above the rim or past the ends still reaches the hero. The shot’s whole step counts, even on the fastest setting. Strike the upturned table to send it skidding into the pack (`tableSpeed`, `tableHit`). Each foe takes one blow. The table breaks against rock, at a drop or at the end of its run.
+- **The barracks doors.** The grate has two wooden leaves on the hall side. While the iron hangs open, hold Use to draw the doors shut, put your back against them and light the powder inside. That wakes the pack. Four come at the doors in two ranks. Each impact drives the hero forward, then the weight goes back on the door (`holdShut`, `E.ram`).
+  Hold through `doorFuse` and the charge hits the pack (`doorBlast`). Let go or roll away and they fall through the doorway. Either way spends the charge. The lever and the quiet route to the chest still work.
+- **Footing.** Pivot on the planted heel and finish the other step. Both feet have marks on the ground at the grip. The Wanderer steps under the rising edge. Dan gathers his hind legs for the duck and curls his tail along the planks as he braces. Codex tips forward and works the same edge with both gauntlets.
+  A fourth number in Dan’s `tail` row can turn the links to one side without shortening them. Leave it out for the old swing. A camera change never takes a foot off its mark.
+- **A party.** One hero at the wood at a time. The iron can move from the lever while he holds the door. Nobody can duck under it until he lets go, or bring the doors to while someone is lifting the grate.
+  On other devices, each copy sees the hero and the moving wood. The host owns the shots, the pack, the blocked cells and the blow. The ordinary autopilot needs neither trick.
+- **Checks.** Run `node tools/ed-hands-test.mjs timber timber-bolts timber-pair timber-wire` and `node tools/move-film.mjs timber`. The five knobs are under Physics & world → Tables and doors.
 
 ### Hands: the opening
 
@@ -1288,6 +1327,10 @@ a word where its mind decides); what it does to the two bodies is the engine's (
 - **Its colour is its own** (`HLD_COLOR`, pink: two arms that close on the floor, `FX.telegraph({ shape: 'arc', arms: true, lunge })`), and so is a ride's (`HLD_RIDE`, green). A finisher's is orange, a takedown's blue. What is painted is what is taken: a warning whose
   foe comes on after it says by how much (`lunge`, `teleReach`).
 - **He gets out by force** within `TUNE.holdTime`: presses of any button, or the stick from side to side, which a hammered key and two arrows over the two of them say. A friend's blow frees him at once. Left alone he is slammed down: a scratch, and the time on the floor. Whoever is torn free of is dazed, and so can be climbed.
+- **A back to climb.** One grown Brute in a pack offers its back at half life, as the first giant did. The first blow through that mark stops there, even with mastery or several cuts on one step. It stands dazed for `bruteReel` seconds (zero leaves the blow alone) and if it comes to it reaches for the hero first.
+  A fallen one stands first. Nothing that has the body already gives it up. The host decides, and the dazed act tells the others. Ordinary autopilots do not ask for an opening. The one in depth 2 keeps its own rule.
+- **His first moment on its shoulders.** It is easy to press once too often to climb it. For the first 1.2 s the use button cannot leap, nor can a run of presses less than .45 s apart. A roll leaves at once.
+  A climb by the hook starts at the cast. Counting again at the shoulders would swallow the first deliberate dismount. On a phone the button says what it does and tips name it that way.
 - **The use button at a giant**: dazed on its feet (`HLD_dazed`), it is for climbing, at whatever life. On its knees a tap finishes it, as every foe on its knees, and a hold takes him up: a tap does it, a hold takes it in hand, and a tap may last a quarter of a second (people press a prompt so long). The key over its head has the colour of what
   it does, and its body says it before any key: dazed it has a green line round it and an arrow over it, seen from across the room. Nothing else is written where a key hangs: a rare's name is left out meanwhile (`drawFoeBars`).
 - **Up there** it goes where he leans, and its fists, meant for him, go through its own pack. Each lurch costs him half a notch of three if he leans the way the blow goes, a whole one and more if not; no ride outlasts six. Its pack's blows do not reach him (his action's `takes(hit, amt)`).

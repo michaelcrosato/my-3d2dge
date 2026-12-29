@@ -41,10 +41,11 @@ function nearestEnemy(team, x, y, rad, skip) {
   eachAimed(team, x, y, rad, u => { if (skip && skip.has(u)) return; const d = d2(u.x, u.y, x, y); if (d < bd) { bd = d; best = u; } });
   return best;
 }
-/** the level's hittable things (kegs, pylons, nests...) near a point: the hero side can strike them */
-function eachThing(x, y, rad, fn) {
+/** the level's hittable things (kegs, pylons, nests...) near a point: the hero side can strike them.
+ * A long thin thing can ask about the whole step from (x0, y0) instead. For a blow where he stands, both ends are the same point. */
+function eachThing(x, y, rad, fn, x0 = x, y0 = y) {
   const L0 = ED.L; if (!L0 || !L0.things) return;
-  for (const t of L0.things) if (t.hittable && !t.dead) { const R = rad + (t.r || 6); if (d2(t.x, t.y, x, y) <= R * R) fn(t); }
+  for (const t of L0.things) if (t.hittable && !t.dead) { const R = rad + (t.r || 6); if (t.hitStep ? t.hitStep(x0, y0, x, y, rad) : d2(t.x, t.y, x, y) <= R * R) fn(t); }
   for (const t of FAL.ice) if (!t.dead) { const R = rad + t.r; if (d2(t.x, t.y, x, y) <= R * R) fn(t); }   // (the dead that lie in ice: 30-foe-falls.js)
 }
 /** a pot, a barrel (t.soft: 54-treasure.js) in the way of a blow from (x, y): it bursts, and the blow knows nothing of it, no spark, no sound, no stop of its own: so it moves no number of the game's */
@@ -92,7 +93,8 @@ let numCol = null;
 function damageNumber(u, amt, crit, el) {
   if (!OPT.numbers) return;
   const t = game.time, hero = u.team === 'hero', col = hero ? '#ff6a5a' : crit ? '#ffd23a' : el && el !== 'phys' ? EL(el).light : '#fff2c4', q = u.numQ;
-  if (!crit && q && q.col === col && t - q.t < .35 && t - q.t0 < 1.6 && q.p.life < q.p.max * .75) {
+  const climb = !MOV.off && (u.HLD_half === 1 || (u.HLD_use && u.act && u.act.name === 'dazed'));
+  if (!climb && !crit && q && q.col === col && t - q.t < .35 && t - q.t0 < 1.6 && q.p.life < q.p.max * .75) {
     q.sum += amt; q.t = t; q.p.text = fmt(q.sum); q.p.life = Math.min(q.p.life, .1); return;
   }
   const c = numCol && t - numCol.t < .12 && d2(u.x, u.y, numCol.x, numCol.y) < 28 * 28 ? numCol : numCol = { x: u.x, y: u.y, z: (u.z || 0) + (u.head || 20) + 4, n: 0 };
@@ -106,6 +108,11 @@ function damageNumber(u, amt, crit, el) {
   let nx = c.x + (hero ? 0 : (Math.random() - .5) * 6), ny = c.y, z0 = c.z + row * 7 * zk;
   if (hero) { const side = (damageNumber.side = -(damageNumber.side || 1)) * 13; nx += sd[0] / sl * side; ny += sd[1] / sl * side; z0 = (u.z || 0) + (u.head || 20) * .6 + row * 7 * zk; }
   else if (H && H.alive && d2(nx, ny, H.x, H.y) < 18 * 18) { const dx = nx - H.x, dy = ny - H.y, d = Math.hypot(dx, dy); const ux = d > .5 ? dx / d : sd[0] / sl, uy = d > .5 ? dy / d : sd[1] / sl; nx = H.x + ux * 18; ny = H.y + uy * 18; }
+  if (climb) {   // the first thing over its head is the key. The blow that put it there reads off its other shoulder
+    const v = game.view, sx = v.p(u.x, u.y, 0)[0], k = Math.abs(v.p(u.x + sd[0], u.y + sd[1], 0)[0] - sx);
+    const f = (H && v.p(H.x, H.y, 0)[0] < sx ? 1 : -1) * (crit ? 34 : 22) / Math.max(.1, k);
+    nx = u.x + sd[0] * f; ny = u.y + sd[1] * f;
+  }
   const p = P.add({ kind: 'text', x: nx, y: ny, z: z0, vz: (crit ? 70 : 38) * zk, g: (crit ? 260 : 40) * zk, bounce: crit ? .35 : 0, floor: crit ? z0 : undefined, text: crit ? TX('combat.crit', { amount: fmt(amt) }) : fmt(amt), crit: crit ? amt : 0, color: col, max: crit ? 1.1 : .8, scale: crit ? 2 : 1 });   // (crit: its amount, for code that adds to it: never read off the text)
   u.numQ = p && !crit ? { p, col, sum: amt, t, t0: t } : null;
 }
@@ -130,7 +137,9 @@ function dealDamage(tgt, hit) {
   amt *= tgt.team === 'foe' ? DIFF.heroDmg : rival ? TUNE.vsPvp * VS_might(rival) : DIFF.foeDmg;   // (the difficulty is between heroes and monsters)
   if (rival) amt = Math.min(amt, tgt.maxHp * TUNE.vsCap);
   if (tgt.onBeforeHit) { amt = tgt.onBeforeHit(hit, amt); if (amt <= 0) return 0; }
-  amt = Math.max(1, amt); if (hit.leaves) { amt = Math.min(amt, tgt.hp - hit.leaves); if (!(amt > 0)) return 0; }   // (one that may not kill, whatever has made it larger on the way)
+  amt = Math.max(1, amt);
+  const leaves = tgt.kind === 'brute' && !MOV.off ? Math.max(hit.leaves || 0, HLD_half(tgt, hit, amt)) : hit.leaves;
+  if (leaves) { amt = Math.min(amt, tgt.hp - leaves); if (!(amt > 0)) return 0; }   // (one that may not kill, whatever has made it larger on the way)
   tgt.hp -= amt; hit.dmg = amt; hit.crit = crit; tgt.lastHit = game.time; tgt.hitBy = src;
   // statuses: the hit's own, or the element's with a chance
   const stId = hit.status || (el !== 'phys' || hit.statusChance ? EL(el).status : null);
@@ -141,7 +150,7 @@ function dealDamage(tgt, hit) {
   if (crit && tgt.team === 'foe') P.impact(tgt.x, tgt.y, (tgt.z || 0) + (tgt.head || 20) * .55, 9, '#ffd23a');
   BUS.emit('hit', { src, tgt, hit, dmg: amt });
   if (rival) tgt.hp = Math.max(tgt.hp, hp0 - tgt.maxHp * TUNE.vsCap);   // (what a listener adds to the blow, a mastery's share, is in the cap too)
-  if (hit.leaves && tgt.alive) tgt.hp = Math.max(tgt.hp, hit.leaves);   // (nor may that share kill where the blow may not)
+  if (leaves && tgt.alive) tgt.hp = Math.max(tgt.hp, leaves);   // (nor may that share kill where the blow may not)
   // The post counts the whole blow, mastery and all. Restore just this blow: a power may have struck again inside it.
   if (tgt.TRN_post) { tgt.TRN_post(src, hp0 - tgt.hp); tgt.hp = hp0; }
   else if (tgt.hp <= 0 && tgt.alive) killUnit(tgt, hit);
@@ -233,7 +242,8 @@ FX.bolt = o => {
       const tg = p.tg; if (tg) { const a = Math.atan2(tg.y - p.y, tg.x - p.x), cur = Math.atan2(p.vy, p.vx), na = E.approachAng(cur, a, p.home * dt), sp = Math.hypot(p.vx, p.vy); p.vx = Math.cos(na) * sp; p.vy = Math.sin(na) * sp; }
     }
     if (p.grav) { p.vz -= p.grav * TUNE.gravity * dt; p.z += p.vz * dt; if (p.z <= 0) { p.z = 0; end(); return false; } }
-    const nx = p.x + p.vx * dt, ny = p.y + p.vy * dt, map = ED.L && ED.L.map;
+    const x0 = p.x, y0 = p.y, nx = x0 + p.vx * dt, ny = y0 + p.vy * dt, map = ED.L && ED.L.map;
+    if (p.team === 'foe' && ED.L && ED.L.BWD && BWD_stops(ED.L.BWD, p, nx, ny)) { end(); return false; }   // (a shot meets a table on its side or the door before the hero behind it, even if it crossed both in one step)
     if (map && map.heightAt(nx, ny) > p.z) {
       if (p.bounce > 0) { p.bounce--; if (map.heightAt(nx, p.y) > p.z) p.vx = -p.vx; else p.vy = -p.vy; elBurst(p.x, p.y, p.z, p.el, 3); }
       else { elBurst(p.x, p.y, p.z, p.el, 4); if (p.team === 'hero') RST_noise(p.x, p.y, RST.clatter, 0); end(); return false; }   // (a pack at rest looks to where it rang on the stone: 33a-at-rest.js)
@@ -252,7 +262,7 @@ FX.bolt = o => {
       if (p.chain > 0) { p.chain--; const nt = nearestEnemy(p.team, p.x, p.y, 100, p.hitSet); if (nt) { const a = Math.atan2(nt.y - p.y, nt.x - p.x), sp = Math.hypot(p.vx, p.vy); p.vx = Math.cos(a) * sp; p.vy = Math.sin(a) * sp; p.t = Math.min(p.t, p.life * .5); return; } }
       if (p.pierce > 0) p.pierce--; else done = true;
     });
-    if (p.team === 'hero' && !done) eachThing(p.x, p.y, p.r, t => { if (done || p.hitSet.has(t) || p.z > t.top + 6) return; p.hitSet.add(t); if (t.soft) { hitThing(t, { src: p.src, amount: 0, ang: Math.atan2(p.vy, p.vx), tags: [] }); return; } hitThing(t, mkHit(p, { ang: Math.atan2(p.vy, p.vx) })); done = !p.pierce && !t.through; });   // (soft: a pot, a barrel: it bursts, and the shot goes on. through: it breaks, and the bolt flies on: the dead that lie in ice. t.top: how high it stands, where it says so: a shot flies over what lies that much lower, a bridge's planks, as over a body)
+    if (p.team === 'hero' && !done) eachThing(p.x, p.y, p.r, t => { if (done || p.hitSet.has(t) || p.z > t.top + (t.hitStep ? p.r : 6)) return; p.hitSet.add(t); if (t.soft) { hitThing(t, { src: p.src, amount: 0, ang: Math.atan2(p.vy, p.vx), tags: [] }); return; } hitThing(t, mkHit(p, { ang: Math.atan2(p.vy, p.vx) })); done = !p.pierce && !t.through; }, x0, y0);   // (soft: a pot, a barrel: it bursts, and the shot goes on. through: it breaks, and the bolt flies on: the dead that lie in ice. t.top: how high it stands, where it says so: a shot flies over what lies that much lower, a bridge's planks, as over a body)
     if (done) { end(); return false; }
     return true;
   };

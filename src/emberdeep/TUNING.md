@@ -77,17 +77,20 @@ The Difficulty page (0.25× to 4×) is separate, and still the quickest way to m
 | What a spider on its back takes, what a beast that rolls or is thrown does | Combat → Beasts by hand | `33a-beasts-by-hand.js` |
 | Which blows lay a monster flat, how long it lies there, how long the slain stay | Combat → Falls | `30-foe-falls.js` (`foeFelled`, `corpseLife`) |
 | What a rope bridge bears, who catches the lip, how an ore cart, a chain and a cage hit | Physics & world → Bridges, carts and chains | `48b-hands-b.js` |
+| Rocking a pillar, who it crushes and how long to haul the Mother down | Physics & world → Pillars and silk | `48e-heavy.js` |
 | What the hound does, how many wolves and boars, how long a banner's strength lasts | Physics & world → Wolves, the hound and banners | `54c-hound.js`, `34-fangs.js`, `54d-banner.js` |
 | How many blows a cracked wall takes, how far and how hard a Shoulder Charge goes | Physics & world → Cracked walls and the charge | `48-rooms.js`, `28a-arts.js` |
 | How far the hook reaches, its pull and leash, the kick off the wall | Physics & world → Ways over the void | `28e-hook.js`, `48f-ways.js` |
 | How the Ember Guard, the Shield Ride and Batter work, what a Bulwark’s shield does when it is thrown | Physics & world → Arts you find | `28b-guard.js`, `28c-shield-ride.js`, `28d-batter.js`, `31a-taken-shield.js` |
 | How many rooms made by hand a depth has, what they hold, the ring's waves, the boulder, how hard a gate falls | Physics & world → Rooms and gates | `48c-room-book.js`, `48d-gates.js` |
+| How long a table lasts as cover, how hard it hits, the fuse on the barracks doors | Physics & world → Tables and doors | `48e-heavy-doors.js` |
 | Getting out of the ice, tottering at a brink, lightning between the wet, a boss’s roar, a brazier’s warmth, a blade off a shield | Physics & world → What ails them | `24e-hero-ails.js`, `48b-hands-b.js` (`HNB_brinks`), `30-foe-ails.js` (`AIL_leap`), `54c-braziers.js` |
 | How many packs are not waiting for you, how far they hear and see, what a blow on one at rest is worth | Physics & world → Packs at rest | `33a-at-rest.js` |
 | Light, darkness and the camera | Physics & world → Light & camera | `90-scenes.js` |
 | How hard the game is for two to four heroes, how a fallen friend is raised | Physics & world → Together | `30-monsters-core.js`, `86-party.js` |
 | A versus match: its heroes, how hard they hit each other, its lives and clock | Physics & world → Versus | `87-versus.js` |
 | How fast the great gears of the works carry you | Physics & world → Shapes: How fast great gears turn | `52a-shapes.js` (`WLD_carries`) |
+| How much faster a bar turns the gears and how fast it throws foes | Physics & world → Shapes → Wind the gears, Fling foes off a gear | `48e-heavy-gears.js` (`WHL_walk`, `WHL_fling`) |
 | A level's layout, theme or mechanic | *Code:* ask Claude | `50-levels-core.js`, `51-themes.js`, `52-layouts.js`, `52a-shapes.js`, `45`–`47-mechanics-*.js` |
 
 Some things are behavior rather than numbers, such as a new attack, a different way to move, or a new item power. For those, describe what you want and name the part. The table shows the file where each part lives.
@@ -180,6 +183,7 @@ The rules every hit goes through, for both sides: how much damage rolls vary, ho
 | **How fast it runs** (Holds and rides) | Simple | 100 u/s (20 to 260) | How fast a brute runs where you lean, with you on its shoulders (your own run is about 90). |
 | **What its fists do** (Holds and rides) | Simple | 4× (0× to 20×) | How hard its fists strike its own pack while you ride it, in blows of yours; half of it for whoever it runs down, and one and a half for itself into a wall. |
 | **What a stab does** (Holds and rides) | Advanced | 1.5× (0× to 20×) | How hard you stab from its shoulders, in blows of yours. The last one, at the life that would have it on its knees, ends it. |
+| **A back to climb** (Holds and rides) | Advanced | 3 s (0 s to 6 s) | How long one brute in a pack stands dazed at half life. At zero it takes the whole blow as before. |
 
 ### Monsters
 
@@ -304,6 +308,10 @@ The world itself: gravity (falling, lobbed shots, loot bounce), how far knocks p
 | **How hard an ore cart hits** (Bridges, carts and chains) | Simple | 2.2× (0× to 10×) | What a cart at full speed does to whoever stands on its rails, in blows of your weapon. It throws them off to the side, into whoever stands there. |
 | **How hard he hits round a chain** (Bridges, carts and chains) | Simple | 1.6× (0× to 8×) | What your boots do to whoever they meet as you swing round a hanging chain, in blows of your weapon. |
 | **How hard a cage comes down** (Bridges, carts and chains) | Simple | 4× (0× to 15×) | What a hanging cage does to whoever stands under it when you strike its ring, in blows of your weapon. Whoever stands beside it takes a little more than half, and whoever is under it and lives is shut in for three seconds. |
+| **Rocking a pillar** (Pillars and silk) | Simple | 0.9 s (0.5 s to 4 s) | How long you hold Use to rock a cracked pillar past its balance. A charge knocks it over at once. |
+| **What the pillar crushes** (Pillars and silk) | Simple | 4× (0× to 15×) | Damage to monsters under a falling pillar, in blows of your weapon. A giant that charges into one takes the blow too. |
+| **Under a pillar** (Pillars and silk) | Advanced | 12% (0% to 70%) | How much of your full life a pillar can take if it falls on you. Roll clear before the stone hits. |
+| **Hauling the Brood Mother down** (Pillars and silk) | Simple | 1.1 s (0.6 s to 5 s) | How long to hold Use at the dangling thread before the Brood Mother wakes. Let go early and she climbs back up. Finish the pull and she lands spent, open to a ride. |
 | **How many wolves and boars** (Wolves, the hound and banners) | Simple | 1× (0× to 4×) | How many wolves a pack has and how many boars go together, in the depths that have any (from the fourth on). |
 | **Wolves in the mixes** (Wolves, the hound and banners) | Advanced | 0.4× (0× to 1×) | How often a depth past the fifteenth has a pack of wolves, and a little less often boars. |
 | **How long the hound holds one** (Wolves, the hound and banners) | Simple | 1.8 s (0 s to 8 s) | How long your hound has a monster by the leg: it can do nothing meanwhile. A champion gets loose sooner, a knight or a rare kicks it off in less than half of that. |
@@ -326,6 +334,11 @@ The world itself: gravity (falling, lobbed shots, loot bounce), how far knocks p
 | **The ring: how many at a time** (Rooms and gates) | Simple | 6 (1 to 24) | How many monsters the first wave in the ring has. Each wave after it has one more. |
 | **What the boulder does to you** (Rooms and gates) | Simple | 0.35× (0× to 1×) | The share of your life the boulder in the idol’s passage takes if it runs you over. Roll through it, step into a niche, or be faster. |
 | **What it does to them** (Rooms and gates) | Simple | 9× (0× to 40×) | What that boulder does to a monster it rolls over, in blows of your weapon. |
+| **Shots a table stops** (Tables and doors) | Simple | 5 (0 to 20) | How many bones and bolts a table on its side stops before splitting. At zero there are no tables to flip. |
+| **Bowled over by a table** (Tables and doors) | Simple | 2.4× (0× to 20×) | Damage to each foe a sliding table hits, in blows of your weapon. |
+| **Sliding table speed** (Tables and doors) | Advanced | 260 u/s (50 u/s to 600 u/s) | Speed as your blow sends it skidding across the floor. It slows to a stop in half a second. |
+| **Barracks fuse** (Tables and doors) | Advanced | 1.5 s (0.8 s to 5 s) | How long you must hold the doors against the pack. Let go early and they tumble out. |
+| **Powder on the doors** (Tables and doors) | Simple | 4× (0× to 20×) | Damage to the pack behind the doors, in blows of your weapon. At zero the doors are left off the grate. |
 | **Ember Guard: time to parry** (Arts you find) | Simple | 0.17 s (0 s to 0.6 s) | A blow or a shot that lands so soon after you raise the guard is parried: it costs no ember, the striker is thrown open and the shot goes back. 0: the guard only stops them. |
 | **Ember Guard: who kneels to a parry** (Arts you find) | Simple | 0.6× (0× to 1×) | A monster with no more than this share of its life left goes to its knees when you parry it, and can be finished (a champion at half of that). 0: a parry only throws it open. |
 | **Ember Guard: a shot sent back** (Arts you find) | Simple | 2.2× (0× to 15×) | What a parried bolt or bone does to whoever let it go, in blows of your weapon. |

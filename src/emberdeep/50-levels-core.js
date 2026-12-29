@@ -494,6 +494,8 @@ function drawExit(L0, r) {
   if (way > 0) DWN_shaft(r, e, way);
   r.decal(() => { if (open) { r.groundRing(e.x, e.y, 14 + Math.sin(t * 3) * 1.5, '#6fd6cc', .8 * u); r.groundDisc(e.x, e.y, 12, '#2f7f82', .3 * u); } else r.groundDisc(e.x, e.y, 6, '#1a1422', .5); }, { emissive: open ? .8 * u : 0 });
   if (!r.visible(e.x, e.y, 0, 60, 90)) return;
+  // Seen edge on, a beacon beyond the cut can stand across the hands of a hero several rooms away.
+  const gives = !MOV.off && r.cut !== null && e.y > r.cut + 24 && viewHeroes(r).some(q => q && Math.abs(q.x - e.x) < 16);
   r.queue(e.x, e.y, 0, g => {
     const [x, y] = r.w(e.x, e.y, z), s = (r.view.zoom || 1) * sz;
     if (open) {
@@ -512,6 +514,6 @@ function drawExit(L0, r) {
     px.poly(g, [[x, y - 9 * s], [x, y + 7 * s], [x - 4 * s, y]], hi);
     px.poly(g, [[x + 4 * s, y], [x, y + 7 * s], [x + 1 * s, y + 1 * s]], sh);
     if (!open) px.dot(g, x - 1 * s, y - 3 * s, '#8a6ab8');   // one cold spark left in it
-  }, { emissive: open });
+  }, { gives, emissive: open });
   if (open) { L.add(e.x, e.y, 20, 90, (.9 + .2 * Math.sin(t * 4)) * (.3 + .7 * u), { color: '#6fd6cc' }); if (Math.random() < (u < 1 ? .8 : .2)) P.glints(e.x, e.y, z, 1, '#bff6ff', 14); }
 }

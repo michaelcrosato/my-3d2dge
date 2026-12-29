@@ -1,0 +1,18 @@
+{
+  "lines": {
+    "heavy.pillar": "Hold to topple the pillar",
+    "heavy.push": "Push",
+    "heavy.silk": "Hold to haul her down",
+    "heavy.haul": "Haul"
+  },
+  "notes": {
+    "heavy.pillar": "Use prompt beside a cracked pillar. It falls away from the side the player pushes.",
+    "heavy.push": "Short touch button at a cracked pillar.",
+    "heavy.silk": "Use prompt at the lower end of the thread that suspends the Brood Mother.",
+    "heavy.haul": "Short touch button. Pull the spider down by her thread."
+  },
+  "max": {
+    "heavy.push": 10,
+    "heavy.haul": 10
+  }
+}

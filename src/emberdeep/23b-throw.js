@@ -164,7 +164,7 @@ BUS.on('draw', ({ r }) => {
 /** hero h would take foe m now: is there anything to throw it at (looked for five times a second), and is it time to say so in words. Without words the key over its head says it: EXE_key's bar */
 function THR_offer(h, m) {
   if (h.THR_lookT > game.time && h.THR_lookM === m) return; h.THR_lookT = game.time + .2; h.THR_lookM = m; h.THR_goal = THR_may(h, m) && (m.st.freeze || !!THR_best(h, m, h.aim, Math.PI, THR_reach(m)));
-  if (h.THR_goal && !EXE.told.hurl && EXE.done >= 3 && ED.mode === 'level' && ED.depth >= 3) { EXE.told.hurl = true; tip('hurl', CAPS(TXS('tip.hurl.hold', 'tip.hurl.go')), '#ffb04a'); }   // (not in the first two depths, where there is enough to read)
+  if (h.THR_goal && !EXE.told.hurl && EXE.done >= 3 && ED.mode === 'level' && ED.depth >= 3) { EXE.told.hurl = true; tip('hurl', CAPS(TXS('tip.hurl.hold.mouse', 'tip.hurl.hold.pad', ['tip.hurl.hold.touch', { verb: TX('execution.verb.finish') }], 'tip.hurl.go')), '#ffb04a'); }   // (not in the first two depths, where there is enough to read)
 }
 BUS.on('execute', e => { if (e.h && !(e.h.bot && !e.h.bot.manual) && e.kind === 'finish') EXE.done = (EXE.done || 0) + 1; });
 

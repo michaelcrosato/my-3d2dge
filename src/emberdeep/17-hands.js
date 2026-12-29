@@ -14,7 +14,7 @@
  *     dressed   true: once the scenes (53-scenes.js) have laid out their props, to make one of them real (p.hidden = true, and a thing in its
  *               place: a prop is hidden, never taken out of L.props). Without it before them, for what they should keep clear of or dress (a room cut
  *               into the rock: L.rooms.extra): they are then laid out anew, which the print of the levels shows. Each lot in the parts' order
- *     last      true: after all the others of its lot, for what fits in between them, or takes foes that stand there already (33a-at-rest.js)
+ *     last      true: after all the others of its lot, for what fits in between them, or takes foes that stand there already (33a-at-rest.js). The number 2 waits for these too, e.g. a pillar at a bank the crossings left free.
  *     start     each time the depth begins: as it is built (back false), and when he comes back to it through the town portal (back true). Then
  *               'levelStart' is not told again and every 'level' listener is gone: whatever waits for something to happen puts its
  *               BUS.on(..., 'level') here and nowhere else
@@ -42,6 +42,7 @@
  *                  THE RULE for all of them: a tap does it, a hold takes it in hand, letting go throws it. With neither press nor hold it only says its line (a barred
  *                  chest), with no key before it
  *     rank (0)     where several are in reach the higher comes first, then the nearer; fight: true: offered in a fight too (below)
+ *     saysHold     true: the line itself tells him to hold, even on the first approach. His first short tap does not put a second Hold in front.
  *     beforeLoot   true: an item at his feet cannot hide this use (a book in a shower of loot, even with a full bag)
  *     first(h, u)  true: as things stand it is worth more to him than any one foe, and comes before one that could be had (a rune circle with a crowd in it): asked each step he is near
  *     foe: true    it is a foe to be had (a dazed giant to climb, fingers at a lip); by: h: it is in this hero's hands (what he carries offers to be set
@@ -132,8 +133,8 @@ function mayPlace(id) {
 function HND_place(L0, dressed) {
   if (!L0 || !L0.map || (L0.kind !== 'level' && L0.kind !== 'proving')) return;
   const own = HND_of(L0), seed = (L0.rec && L0.rec.seed) || 1;
-  for (const last of [false, true]) for (const id in REG.placers) {
-    const S = REG.placers[id]; if (!!S.last !== last || !!S.dressed !== dressed || own.placed.includes(id) || (L0.kind === 'proving' && (!S.proving || (PTY.vs && !S.vs))) || !mayPlace(id)) continue;
+  for (const last of [0, 1, 2]) for (const id in REG.placers) {
+    const S = REG.placers[id]; if (+(S.last || 0) !== last || !!S.dressed !== dressed || own.placed.includes(id) || (L0.kind === 'proving' && (!S.proving || (PTY.vs && !S.vs))) || !mayPlace(id)) continue;
     const was = Math.random, seen = HND.keep ? HND_look(L0) : null; own.placed.push(id); Math.random = E.rng(hashStr('place:' + id + ':' + seed)); HND.placing++;
     try { if (S.place) rnd.apart('rolls:' + id + ':' + seed, () => S.place(L0, RNG('emberdeep:' + id + ':' + seed))); } catch (e) { game.fail('placer ' + id, e); } finally { HND.placing--; Math.random = was; }
     if (seen) (own.log || (own.log = [])).push(HND_noted(id, L0, seen));
@@ -258,7 +259,7 @@ function HND_pick(h, L0, cur, blow = false) {
 /** use u's line and its word for h; how it is held, for a while after he has let one go at once */
 function HND_line(h, u) {
   const text = typeof u.text === 'function' ? u.text(h, u) : u.text || '', verb = typeof u.verb === 'function' ? u.verb(h, u) : u.verb || null; if (!useDoes(u)) return [text, null];
-  return [u.hold && !u.press && !u.raise && game.time - (h.HND_early === undefined ? -9 : h.HND_early) < HND_K.hint ? TX('use.hold', { what: text }) : text ? '{key:interact} ' + text : '', verb];   // (no line, but a word: a press does it all the same, and the touch button says it)
+  return [u.hold && !u.press && !u.raise && !u.saysHold && game.time - (h.HND_early === undefined ? -9 : h.HND_early) < HND_K.hint ? TX('use.hold', { what: text }) : text ? '{key:interact} ' + text : '', verb];   // (no line, but a word: a press does it all the same, and the touch button says it)
 }
 /** h's prompt, and fn for a press: his player's (90-scenes.js promptUse), or an autopilot's own button, here */
 function HND_say(h, text, verb, fn) {

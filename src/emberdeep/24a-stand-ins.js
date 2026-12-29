@@ -205,12 +205,22 @@ for (const [id, k, j, side] of [['left_hand_on', 'L', 'R', -1], ['right_hand_on'
     return Object.assign({ [k]: [h[0], h[1], h[2] + 4 - rig.hover], look: side * one * clamp(Math.atan2(p[1], Math.max(p[0], 4)) * .5, -.5, .8), add: { nod: .3 * low, tilt: [.16 * low, 0] } }, k === 'L' ? { palm: [.9, .1, .2], gripL: .8 } : { quill: [.1, .75, .6], gripR: 1 }); },
   dan(x, t, s, rig) { const p = STD_told(s, k, rig.o.size), one = 1 - clamp(+s['hand' + j] || 0, 0, 1), far = clamp(E.V3.len(E.V3.sub(p, [3, 4.8, 21.5])) - 10.5, 0, 8) * (.5 + .5 * one), down = p[2] < 21 ? 1 : -.6;
     return { [k]: [...p, 24, 60], look: side * .2 * one, add: { tilt: [.1 * far * down, 0], z: -.5 * far * down, nod: .06 * far * down } }; } });
-// a rope, a chain drawn down hand over hand (haul: 0 to 1: one hand's pull and then the other's)
-def('moves', 'haul', { entry: 'haul', state: { haul: .3 }, gives: 'none', rate: [10, 8], rank: 2, like: { reach: true },
-  codex(x) { const a = x * TAU, k = Math.cos(a), at = c => [5.5 - .5 * c, 1.6, 27 + 10 * c];   // (its weight goes on the hand that pulls)
-    return { z: 19.5 - 1.5 * Math.abs(Math.sin(a)), tilt: [-.12 + .2 * Math.abs(Math.sin(a)), .16 * Math.sin(a)], shut: .3 + .12 * Math.abs(Math.sin(a)), L: at(k), R: at(-k), quill: [.1, .85, .45], palm: [.2, .2, .95], gripL: 1, nod: -.35, look: .15 * Math.sin(a), leaves: [-1, 1.5, 0] }; },
-  dan(x) { const a = x * TAU, k = Math.cos(a), at = c => [7, 1.6, 22.5 + 8.5 * c, 12 + 18 * c, -30];
-    return { z: 11.5 - 1.8 * Math.abs(Math.sin(a)), tilt: [.12 + .2 * Math.abs(Math.sin(a)), .14 * Math.sin(a)], turn: .3 * Math.sin(a), L: at(k), R: at(-k), feet: [1.5, 6, 0], nod: -.35, jaw: .4, tail: [1, -3 * Math.sin(a), 0] }; } });
+// A rope, a chain drawn down hand over hand (section 34, haul: one pull and reach a unit). The low hand holds the weight till its mate has a grip above it.
+// Neither the pages nor the hind claws come straight back up with the hands: they have a body's weight to lift.
+const STD_haul = x => {
+  const i = Math.floor(x), u = x - i, e = k => E.ease.inOut(clamp(k, 0, 1)), pull = e(u * 2), low = pull - e((u - .57) / .43), flip = i % 2, turn = (flip ? -1 : 1) * Math.sin(u * Math.PI);
+  const next = 1 - pull + e((u - .5) * 2), last = 1 - pull + e((u - .71) / .29);
+  return { low, turn, reach: Math.sin(Math.PI * clamp(u * 2 - 1, 0, 1)), flip, L: flip ? last : next, R: flip ? next : last };
+};
+def('moves', 'haul', { entry: 'haul', state: { haul: .3 }, gives: 'none', rate: [14, 9], rank: 2, like: { reach: true },
+  codex(x) {
+    const { low, turn, reach, flip, L, R } = STD_haul(x), at = (c, i) => [5.5, .72 + (i === flip ? 2 * reach : 0), 12 + 20 * c + (i === flip ? 0 : 2.5)];
+    return { z: 23 - 8.5 * low, at: [-2 - low, 0], tilt: [-.23 + .52 * low, .2 * turn], shut: .14 + .58 * low, L: at(L, 0), R: at(R, 1), quill: [.1, .85, .45], palm: [.2, .2, .95], gripL: 1, gripR: 1, nod: -.54 + low, look: .2 * turn, leaves: [-2 + 5 * low, 2.4, 1], halo: [1, 3 + 5 * low, 1] };
+  },
+  dan(x) {
+    const { low, turn, reach, flip, L, R } = STD_haul(x), at = (c, i) => [7, 1.25 + (i === flip ? 3 * reach : 0), 11 + 19 * c + (i === flip ? 0 : 2), 10 + 30 * c, -34];
+    return { z: 13.5 - 6 * low, at: [-2 - low, 0], tilt: [.07 + .44 * low, .16 * turn], turn: .2 * turn, L: at(L, 0), R: at(R, 1), footL: [3.5, 5.5, 0], footR: [-3 - low, 5.5, 0], heel: 34 * low, nod: -.45 + .53 * low, jaw: .33 + .56 * low, tail: [1 - 3 * low, -4 * turn, 1.5], heave: low };
+  } });
 
 /* ---------- the feet: a step, a wall gone over or kicked off, a slide ---------- */
 // a step aside (stepAside: 0 to 1, its sign the side) and in (stepIn), from what it faces: Codex goes edge on, leaning; Dan long and low. (A step back, over a low wall, off a tall one, a slide: 24c-step-bodies.js)

@@ -274,11 +274,16 @@ class DanRig {
     // lifts as a counterweight over an impaling blow, and it trails wide behind a turn or the whirl
     const sway = (1 + run) * live, root = V.add(J.hipC, [-3, 0, -.5]), drag = clamp(this.turn * .07 + this.spinV * .05, -1.1, 1.1) * live;
     J.tail0 = root; const lash = more('tail', 2);   // (read as 'tail' + (i - 1), in the drawing)
+    let curl = 0, fx = root[0], fy = root[1]; for (const m of O) if (m.P.tail?.[3]) curl += m.P.tail[3] * m.w;
     for (let i = 1; i <= 5; i++) {
       const lat = Math.sin(t * 1.9 - i * .7 + ph * .5) * .38 * i * sway + drag * i * i * .2 - tw * i * .5 + Math.sin(t * 9 - i * .8) * i * .6 * lash + .42 * i * i * sit + Math.sin(kick * .8 - i * .9) * i * .95 * swim, drop = i * (1.9 - .9 * low - .2 * rear - 1.5 * W.impale * live - .5 * roar - .7 * air * (1 - down));   // (seated, curled round to one side; at a drop, lashing; afloat, sculling)
       const p = [root[0] - i * (3.1 + .5 * low) * (1 - .3 * sit), root[1] + lat, lerp(Math.max(1, root[2] - drop), root[2] - .3 - i * .7, swim)];
       if (dangle > 0) { const dn = [-.8 * i + .5 * Math.sin(t * 2.4 - i * .6) * i * .5, 0, -3 * i], sn = rs * swing, cs = 1 - (1 - rc) * swing, q = [root[0] + dn[0] * cs - dn[2] * sn * .8, root[1] + lat * .5, root[2] + dn[2] * cs + dn[0] * sn]; if (this.z >= 0) q[2] = Math.max(q[2], .6); for (let k = 0; k < 3; k++) p[k] = lerp(p[k], q[k], dangle); }   // (hanging: the tail straight down under it)
       for (const m of U.concat(O)) { const over = m.M.rank > 0, w = over ? m.w : m.w * live, A = m.P.add && m.P.add.tail; for (const T of [m.P.tail, A]) if (T) { if (T[0]) p[2] = Math.max(1 - this.z, p[2] + T[0] * Math.pow(i / 5, 1.3) * w); p[1] += (T[1] * i * i / 25 + (over || T !== A ? Math.sin(t * 9 - i * .8) * i * .6 * T[2] : 0)) * w; } }   // (what the idle's add of a lash is in the sway above)
+      if (curl) {   // (e.g. its back to a door: turn each link from the last, a little further round each time, keeping its length and the sway)
+        const a = curl * (1 + .12 * (i - 1)), c = Math.cos(a), s = Math.sin(a), q = J['tail' + (i - 1)], dx = p[0] - fx, dy = p[1] - fy;
+        fx = p[0]; fy = p[1]; p[0] = q[0] + dx * c + dy * s; p[1] = q[1] + dy * c - dx * s;
+      }
       J['tail' + i] = p;
     }
     if (roll || heels) {   // the whole of it turned about its hips: over ahead, then to its right about the way it faces. Where a limb would go into the floor all of it rests on that limb, its bones as long as they are; the tail and the blades' tips lie along it

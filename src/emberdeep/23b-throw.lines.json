@@ -2,7 +2,9 @@
   "lines": {
     "hurl.prompt": "Let go of {key:interact} to hurl the {monster}",
     "hurl.verb": "Hurl",
-    "tip.hurl.hold": "Hold {key:interact} on a foe on its knees to lift it",
+    "tip.hurl.hold.mouse": "Hold {key:interact} on a foe on its knees to lift it",
+    "tip.hurl.hold.pad": "Hold {key:interact} on a foe on its knees to lift it",
+    "tip.hurl.hold.touch": "Hold {verb} on a foe on its knees to lift it",
     "tip.hurl.go": "Let go to hurl it: at its pack, a wall, a keg, an edge",
     "hurl.friend": "Hold to lift {name}",
     "hurl.friend.go": "Let go of {key:interact} to throw {name}",
@@ -11,7 +13,9 @@
   "notes": {
     "hurl.prompt": "What the use button does while the hero holds a monster up over his head: he throws it as the player lets the button go. {key:interact} is the key or button; {monster} is the monster's name as its kind (Skeleton, Hasted Skeleton). Not drawn on most screens.",
     "hurl.verb": "The touch screen's Use button while the hero holds a monster over his head: lifting the finger throws it. A short order, on a small round button.",
-    "tip.hurl.hold": "A one-time tip, in capitals in the notice feed: a badly wounded monster has gone to its knees; holding the use key down ({key:interact}) instead of tapping it lifts the monster over the hero's head.",
+    "tip.hurl.hold.mouse": "A one-time tip, in capitals in the notice feed: a badly wounded monster has gone to its knees; holding the use key down ({key:interact}) instead of tapping it lifts the monster over the hero's head.",
+    "tip.hurl.hold.pad": "The same, on a controller: {key:interact} is the button.",
+    "tip.hurl.hold.touch": "The same, on a touch screen: {verb} is the word on the round Use button just then (execution.verb.finish), in capitals; holding a finger on it lifts the monster.",
     "tip.hurl.go": "The same tip's second sentence: letting the key go throws the monster, at other monsters, at a wall, at a powder keg or over an edge.",
     "hurl.friend": "A prompt at the foot of a player's own part of the screen, after the key or button that does it ([E] Hold to lift P2): with two to four players on one screen, he can lift a friend who stands beside him over his head, and throw him. {name} is that friend's short name (P2: player 2). An order.",
     "hurl.friend.go": "What the use button does while the hero holds a friend up over his head: he throws him as the player lets the button go. {key:interact} is the key or button; {name} is the friend's short name (P2: player 2). Not drawn on most screens.",

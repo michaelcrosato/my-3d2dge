@@ -29,6 +29,15 @@ const hug = (name, about, o) => Object.assign({ name, about, at: 'depth-1', size
 const PACK = [[44, 26], [52, 14], [58, 30], [70, 0], [76, 12], [80, -12], [92, 4], [96, -8]];
 const ride = (name, about, o = {}) => Object.assign({ name, about, at: 'depth-10', size: '180x150', secs: 5, frames: 20, set(F) { if (o.before) { F.clear(); F.before(...o.before); } else if (o.tag) shore(F, ...o.tag); else lane(F, 150); m = brute(F, 26); m.ai.hugCd = 99; m.facing = F.a; m.hp = m.maxHp = o.hp || 900; for (const [a, s] of o.pack || PACK) F.foe('husk', a, s, { hp: 60 }); if (o.keg) { F.keg(o.keg); F.keg(o.keg + 8, 9); F.keg(o.keg + 7, -10); } if (o.knees) { m.maxHp = 900; m.hp = 60; m.reelT = F.X.game.time + 20; } else window.__edHold.dazed(m, 9); F.tick(20); if (o.from) { const does = (t, what, a) => F.at(t, () => (F[what] ? F[what](...F.way(...a)) : F.press(what))); F.zero(); for (const [t, what, ...a] of o.press) if (t <= o.from) does(t, what, a); F.tick(Math.round(o.from * 60)); if (o.grip) for (const p of window.__edHold.HLD.pairs) p.E0.grip = o.grip; F.zero(); for (const [t, what, ...a] of o.press) if (t > o.from) does(t - o.from, what, a); } }, look: F => [m.x, m.y, 20], numbers: F => ({ v: Math.hypot(m.vx, m.vy), z: F.h.z }) }, o, o.from ? { press: [] } : null);
 export default [
+  { name: 'second-back', about: 'A blow through half life. The key again, half a second later, keeps him up', at: 'depth-6', size: '200x196', secs: 1.92, frames: 10,
+    set(F) {
+      lane(F, 118); m = brute(F, 26); m.ai.hugCd = 99; m.facing = F.a; m.armor = 0;
+      for (const [a, b] of PACK) F.foe('husk', a, b, { hp: 60 });
+      F.tick(8);
+    },
+    each(F, t) { if (t >= .14 && !F.hitBrute) { F.hitBrute = true; F.X.dealDamage(m, { src: F.h, amount: 820, el: 'phys', crit: false, var: 0, kb: 0 }); }
+      if (t > 1.3 && t < 1.4 && F.h.act?.name !== 'HLD_rides') throw Error('He did not keep his seat'); },
+    press: [[.51, 'interact'], [1.01, 'interact']], look: F => mid(F, 30), numbers: F => ({ hp: m.hp, z: F.h.z }) },
   ride('ride', 'up on a dazed Brute, through its own pack', { press: [[.1, 'interact'], [.6, 'go', 1, 0]] }),
   ride('thrown', 'he does nothing, and its third lurch throws him', { press: [[.1, 'interact']], pack: [[60, 20], [66, -16]], secs: 7, frames: 28 }),
   ride('pit', 'he runs it to the brink, it teeters, he leaps', { at: 'depth-3', before: ['pit', 92], pack: [], press: [[.1, 'interact'], [.6, 'go', 1, 0], [1.75, 'go', 0, 1], [1.78, 'dodge'], [2, 'go']], secs: 3.4 }),
