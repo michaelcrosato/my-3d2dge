@@ -18,9 +18,9 @@ const TVN_ok = () => !MOV.off && !ED.round && !ED.net && !ED.staged && !ED.demo 
 const TVN_can = h => TVN_ok() && h.alive && !h.dead && !(h.dodgeT > 0) && HND_hand(h) && !h.act && !ED.L.leaving;
 const TVN_price = n => Math.max(0, Math.round(n));
 const TVN_food = {
-  pot: { name: TX('tavern.pot'), color: '#ff7540', glyph: 'heart', stat: 'lifeRegen', amount: () => TUNE.mealRegen, offer: () => TX('tavern.pot_offer', { n: NUM(TUNE.mealRegen) }) },
-  moon: { name: TX('tavern.moon'), color: '#9adfff', glyph: 'bolt', stat: 'emberRegen', amount: () => TUNE.mealEmber, offer: () => TX('tavern.moon_offer', { n: NUM(TUNE.mealEmber) }) },
-  cake: { name: TX('tavern.cake'), color: '#ffce60', glyph: 'drop', stat: 'potionCharges', amount: () => TUNE.mealFlask, offer: () => TX('tavern.cake_offer', { n: NUM(TUNE.mealFlask) }) }
+  pot: { name: TX('tavern.pot'), color: '#ff7540', glyph: 'heart', stat: 'lifeRegen', amount: () => TUNE.mealRegen, offer: () => TX('tavern.pot_offer', { n: '+' + NUM(TUNE.mealRegen) }) },
+  moon: { name: TX('tavern.moon'), color: '#9adfff', glyph: 'bolt', stat: 'emberRegen', amount: () => TUNE.mealEmber, offer: () => TX('tavern.moon_offer', { n: '+' + NUM(TUNE.mealEmber) }) },
+  cake: { name: TX('tavern.cake'), color: '#ffce60', glyph: 'drop', stat: 'potionCharges', amount: () => TUNE.mealFlask, offer: () => TX('tavern.cake_offer', { n: '+' + NUM(TUNE.mealFlask) }) }
 };
 /** A saved order can only be the name of a meal this house makes. */
 const TVN_order = h => typeof h.supper === 'string' && Object.hasOwn(TVN_food, h.supper) && TVN_food[h.supper];
