@@ -33,6 +33,13 @@ const learn = id => { W.__edArts.learn(h, id); h.ART_new = null; h.slots[2] = id
   await G.step(5); W.__edFoe.flingFoe(thrown, { by: h, ang: 0, speed: 240, up: 42 }); await G.step(96);
   check(heard('crashed').some(q => q.e.into === 'wall') && powers().some(t => t.e.tgt === m), 'a ground wave from a crash at the wall comes back into the room', [heard('crashed').map(q => q.e.into), m.hp]); wall(3, 0);
 }
+{
+  reset('wanderer', 'gloves', 'slingfire'); wear('ring', 'cx.hurled.ground.void.2'); G.put(h, x - 34, y, 0);
+  const eye = foe(-20, 0, 'eye'), m = foe(36, 23); await G.step(4);
+  W.__edThrow.fling(h, eye, { to: [x + 34, y] }); const down = await G.until(() => eye.act?.name === 'bowled', 100);
+  const releases = ED.fx.filter(f => f.hit?.cx && f.el === 'void'), bursts = powers().filter(q => q.e.tgt === m && q.e.hit.el === 'fire');
+  check(down > 0 && eye.alive && releases.length === 1 && bursts.length === 1, 'the eye rolls on from the fire without counting a second throw', [down, releases.length, bursts.length]);
+}
 for (const id of heroes) {
   reset(id, 'legs', 'stonebound'); h.bot = null; wall(-3, 1);
   const m = weak(-24); m.facing = 0; h.facing = h.aim = Math.PI; h.dodges = 0; h.dodgeRe = X.TUNE.dodgeRecharge;
