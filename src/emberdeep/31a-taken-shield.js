@@ -8,6 +8,7 @@
  *     Whoever keeps his attack down all through a fight, and that is most, would have thrown it as he took it up: so it is the button that throws all else he picks up, 23b-throw.js, 48a-hands-a.js; and a press that is one of
  *     a run of them that has done something already, a finisher, the taking up of the shield itself, does not throw it: HNA_presses.) What else that button has for him comes before it.
  *   One thing in that hand: with a light in it he takes no shield, and as he takes up a light the shield falls beside him; one who takes up a keg or a foe has it on his arm still, behind whatever he does.
+ *     Homeward (41b-return.js) turns the same shield back at the wall or at its reach. The hand must be free. The marks of its blows stay on it and each target counts once for the whole flight.
  * THE THING SHD_shield: st says where it is: 0 off somebody's arm and in the air, 1 lying, 2 on the arm of `by`, 3 thrown, 4 spent. h.SHD_on: the one he has. It is made in play, so it is born on every copy of a shared world
  * (netFile: born, make). He takes it with him down the stairs; in the town he has none, and back through the portal it is on his arm again.
  * BODIES. The Wanderer: up from the floor in his hand (SHD_brings), then the engine's kite on his arm in its own colours (SHD_kite), a claim on the left arm of rank 40, and as a blow lands the shield comes up and he goes into his knees (pose 'shield', guardHit). Codex holds
@@ -71,17 +72,17 @@ function SHD_step(t, dt, L0) {
     t.vz -= 420 * dt; const nx = t.x + t.vx * dt, ny = t.y + t.vy * dt; if (M && M.heightAt(nx, ny) > t.z) { t.vx *= -.4; t.vy *= -.4; } else { t.x = nx; t.y = ny; } t.z += t.vz * dt; t.roll += dt * 9; t.lay = approach(t.lay, 1, dt * 1.7); t.yaw += dt * 5;
     if (t.z <= .6) { t.z = .6; if (M && M.floorAt(t.x, t.y) === 'pit') { if (ED.net !== 'client') t.dead = true; return; } if (t.vz < -60) { t.vz *= -.32; t.vx *= .5; t.vy *= .5; sfxAt('clang', t, { vol: .5, pitch: 1.2 }); P.sparks(t.x, t.y, 2, 5, null, { color: '#ffe0a0', hot: '#ffffff' }); } else { t.st = 1; t.lay = 1; t.t = 0; t.vx = t.vy = t.vz = 0; sfxAt('clang', t, { vol: .3, pitch: 1.5 }); if (M && !botWalkable(L0, t.x, t.y)) { const p = MOV_ashore(L0, t.x, t.y, 5); if (p) { t.x = p.x; t.y = p.y; } } } } return;
   }
-  if (t.st === 3) { SHD_flies(t, dt, L0); return; }
+  if (t.st === 3) { if (!t.RTN || !RTN_step(t.RTN, dt)) SHD_flies(t, dt, L0); return; }
   if (t.st === 4) { if (t.t < .5) { t.roll += dt * 14 * (1 - t.t / .5); t.z = Math.max(.6, t.z - 60 * dt); } if (t.t > 7 && ED.net !== 'client') t.dead = true; return; }
   if (t.t > SHD.lies && ED.net !== 'client') t.dead = true;
 }
 /** it falls beside him who had it: his other hand's business, his death, or his leaving the party */
 function SHD_drops(t) { const h = t.by; if (h && h.SHD_on === t) h.SHD_on = null; t.by = null; t.st = 0; t.t = 0; t.z = 10; t.vz = 40; t.vx = (Math.random() - .5) * 50; t.vy = (Math.random() - .5) * 50; t.lay = .2; t.mapColor = SHD_TRIM; }
 function SHD_drawThing(t, r) {
-  if (t.st === 2) { const h = t.by; if (!h || !h.rig || h.dead) return; if (!(h.rig instanceof E.Humanoid)) SHD_carried(r, h, t.hue, t.n); else if (SHD_brings(t)) { const u = E.ease.inOut(t.t / SHD.brings), p = h.rig.hand('L'); SHD_draws(r, p[0], p[1], p[2] * MOV_tall(r.view), E.lerpAng(t.yaw, h.facing, u), 1 - u, E.lerpAng(t.roll, 0, u), t.hue, t.n, 1, -99); } return; }
+  if (t.st === 2) { const h = t.by; if (!h || !h.rig || h.dead) return; if (h.act?.RTN?.obj === t && SHD_brings(t)) { const p = h.rig.hand('L'), k = 1 - E.ease.inOut(t.t / SHD.brings); SHD_draws(r, p[0], p[1], p[2] * MOV_tall(r.view), h.facing - .78 * k, .2 * k, 0, t.hue, t.n, 1, -99); } else if (!(h.rig instanceof E.Humanoid)) SHD_carried(r, h, t.hue, t.n); else if (SHD_brings(t)) { const u = E.ease.inOut(t.t / SHD.brings), p = h.rig.hand('L'); SHD_draws(r, p[0], p[1], p[2] * MOV_tall(r.view), E.lerpAng(t.yaw, h.facing, u), 1 - u, E.lerpAng(t.roll, 0, u), t.hue, t.n, 1, -99); } return; }
   const fade = t.st === 4 ? clamp((7 - t.t) / 1.5, 0, 1) : t.st === 1 ? clamp((SHD.lies - t.t) / 2, 0, 1) : 1;
   if (t.st === 1) { const b = .5 + .5 * Math.sin(game.time * 3 + t.x), near = nearestHero(t.x, t.y), on = near && !near.SHD_on && Math.hypot(near.x - t.x, near.y - t.y) < 90; if (on) r.decal(() => { r.groundRing(t.x, t.y, 9 + b, ART_LIGHT, .35 + .3 * b); }, { emissive: .5 }); }
-  SHD_draws(r, t.x, t.y, t.z, t.yaw, t.lay, t.roll, t.hue, t.st === 4 ? 0 : t.n, fade, t.st === 1 || t.st === 4 ? -99 : undefined);
+  SHD_draws(r, t.x, t.y, t.RTN?.back ? t.z * lerp(1, MOV_tall(r.view), t.RTN.u) : t.z, t.yaw, t.lay, t.roll, t.hue, t.st === 4 ? 0 : t.n, fade, t.st === 1 || t.st === 4 ? -99 : undefined);
 }
 /** in the hand of Codex or on the scythe of Dan: before the body, the way it faces, as high as the body is drawn there (E.charView: a steep view shows a figure taller than the world) */
 function SHD_carried(r, h, hue, n) {
@@ -126,14 +127,23 @@ function SHD_aim(h) {
 }
 /** who stands in its line from hero h along a */
 const SHD_line = (h, a) => ED.foes.filter(m => { if (!aimable(m)) return false; const dx = m.x - h.x, dy = m.y - h.y, k = dx * Math.cos(a) + dy * Math.sin(a), s = Math.abs(-dx * Math.sin(a) + dy * Math.cos(a)); return k > 0 && k < SHD.far && s < SHD.wide + m.r; });
-function SHD_lets(h, t, a) { if (t.st !== 2 || t.by !== h) return; h.SHD_on = null; t.by = null; t.st = 3; t.t = 0; t.x = h.x + Math.cos(a) * 9; t.y = h.y + Math.sin(a) * 9; t.z = 11; t.yaw = a; t.lay = 1; t.roll = 0; t.vx = Math.cos(a) * SHD.speed; t.vy = Math.sin(a) * SHD.speed; t.went = 0; t.met = new Set(); t.thrower = h; }
+function SHD_lets(h, t, a) { if (t.st !== 2 || t.by !== h) return; h.SHD_on = null; t.by = null; t.st = 3; t.t = 0; t.x = h.x + Math.cos(a) * 9; t.y = h.y + Math.sin(a) * 9; t.z = 11; t.yaw = a; t.lay = 1; t.roll = 0; t.vx = Math.cos(a) * SHD.speed; t.vy = Math.sin(a) * SHD.speed; t.went = 0; t.met = new Set(); t.thrower = h; RTN_away(h, t, t); }
 function SHD_flies(t, dt, L0) {
-  const M = L0.map, h = t.thrower, a = Math.atan2(t.vy, t.vx), d = SHD.speed * dt, x = t.x + Math.cos(a) * d, y = t.y + Math.sin(a) * d, wall = M && M.heightAt(x + Math.cos(a) * 5, y + Math.sin(a) * 5) > t.z; t.roll += dt * 26; t.went = (t.went || 0) + d; t.z = 10; if (Math.random() < dt * 60) P.add({ kind: 'spark', x: t.x, y: t.y, z: t.z, vx: -t.vx * .2, vy: -t.vy * .2, vz: 10, g: 120, drag: 3, max: .2, color: '#ffe0a0', hot: '#ffffff' });
-  if (!wall) { t.x = x; t.y = y; if (ED.net !== 'client' && h) { if (!t.met) t.met = new Set();
-    asHero(h, () => eachEnemy('hero', t.x, t.y, SHD.wide, u => { if (t.met.has(u) || (u.z || 0) > 24) return; t.met.add(u); const q = heroHit(h, TUNE.shieldThrow, { el: 'phys', tags: ['proj', 'body'], kb: 210, extra: { ang: a, up: 72, stun: .5 } }); q.fells = true; q.heavy = true; dealDamage(u, q); P.impact(u.x, u.y, 12, 11, '#fff2c4'); sfxAt('hnd_blade_shield', u, { vol: .9, pitch: 1.1 }); shake(2.4); game.freeze(.04); }));   // (his doing, asHero: in versus it went straight through his rivals)
-    eachThing(t.x, t.y, SHD.wide - 2, o => { if (t.met.has(o)) return; t.met.add(o); if (o.soft) softHit(o, t.x, t.y); else hitThing(o, heroHit(h, TUNE.shieldThrow, { el: 'phys', tags: ['proj'], extra: { ang: a } })); }); } }
+  const M = L0.map, a = Math.atan2(t.vy, t.vx), d = SHD.speed * dt, x = t.x + Math.cos(a) * d, y = t.y + Math.sin(a) * d, wall = M && M.heightAt(x + Math.cos(a) * 5, y + Math.sin(a) * 5) > t.z; t.roll += dt * 26; t.went = (t.went || 0) + d; t.z = 10; if (Math.random() < dt * 60) P.add({ kind: 'spark', x: t.x, y: t.y, z: t.z, vx: -t.vx * .2, vy: -t.vy * .2, vz: 10, g: 120, drag: 3, max: .2, color: '#ffe0a0', hot: '#ffffff' });
+  if (!wall) { t.x = x; t.y = y; SHD_hits(t, a); }
   const stop = L0.things.some(o => o.solid && !o.dead && o.kind !== 'keg' && Math.hypot(o.x - t.x, o.y - t.y) < (o.r || 5) + 5); if (!wall && !stop && t.went < SHD.far) return;
-  if (wall || stop) { sfxAt('clang', t, { pitch: .8 }); P.sparks(t.x, t.y, 9, 16, a + Math.PI, { color: '#ffe0a0', hot: '#ffffff' }); P.bits(t.x, t.y, 9, 8, ['#6a4a30', '#8a6a48', SHD_IRON]); shake(2.5); const b = a + Math.PI + (Math.random() - .5); t.x += Math.cos(b) * 7; t.y += Math.sin(b) * 7; } t.st = 4; t.t = 0; t.n = 0; t.vx = t.vy = 0; t.mapColor = null; if (M && M.floorAt(t.x, t.y) === 'pit' && ED.net !== 'client') t.dead = true;
+  if (wall || stop) { sfxAt('clang', t, { pitch: .8 }); P.sparks(t.x, t.y, 9, 16, a + Math.PI, { color: '#ffe0a0', hot: '#ffffff' }); P.bits(t.x, t.y, 9, 8, ['#6a4a30', '#8a6a48', SHD_IRON]); shake(2.5); const b = a + Math.PI + (Math.random() - .5); t.x += Math.cos(b) * 7; t.y += Math.sin(b) * 7; }
+  if (t.RTN && RTN_turn(t.RTN)) return;
+  SHD_spent(t, M);
+}
+/** Everybody it meets, once, on either leg of the flight. */
+function SHD_hits(t, a) {
+  const h = t.thrower; if (ED.net !== 'client' && h) { if (!t.met) t.met = new Set();
+    asHero(h, () => eachEnemy('hero', t.x, t.y, SHD.wide, u => { if (t.met.has(u) || (u.z || 0) > 24) return; t.met.add(u); const q = heroHit(h, TUNE.shieldThrow, { el: 'phys', tags: ['proj', 'body'], kb: 210, extra: { ang: a, up: 72, stun: .5 } }); q.fells = true; q.heavy = true; dealDamage(u, q); P.impact(u.x, u.y, 12, 11, '#fff2c4'); sfxAt('hnd_blade_shield', u, { vol: .9, pitch: 1.1 }); shake(2.4); game.freeze(.04); }));   // (his doing, asHero: in versus it went straight through his rivals)
+    eachThing(t.x, t.y, SHD.wide - 2, o => { if (t.met.has(o)) return; t.met.add(o); if (o.soft) softHit(o, t.x, t.y); else hitThing(o, heroHit(h, TUNE.shieldThrow, { el: 'phys', tags: ['proj'], extra: { ang: a } })); }); }
+}
+function SHD_spent(t, M) {
+  if (t.RTN) t.RTN = null; t.st = 4; t.t = 0; t.n = 0; t.vx = t.vy = 0; t.mapColor = null; if (M && M.floorAt(t.x, t.y) === 'pit' && ED.net !== 'client') t.dead = true;
 }
 // down the stairs it goes with him
 BUS.on('levelEnd', () => { for (const h of ED.heroes) { h.SHD_kept = h.SHD_on && !h.dead && !ED.net ? [h.SHD_on.n, h.SHD_on.hue] : null; h.SHD_on = null; h.SHD_upT = 0; } }, 'global');

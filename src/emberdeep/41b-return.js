@@ -1,6 +1,11 @@
 /* =============================================================================
  * TWO UNIQUES, powers worn in the hands. Their stats follow the other uniques (41-loot.js); only the wearer can set one going (hasPower, 40-loot-core.js).
  *
+ * HOMEWARD. Heave a foe (23b-throw.js): it kicks up once off open ground and comes back, for one more throw. Hold use to aim, or let the catch run straight into that throw.
+ *   A shield taken from a Bulwark (31a-taken-shield.js) comes back in a curve, its marks still on it. RTN_away remembers the hand at release; RTN_step follows its own flight
+ *   clock, using the outward throw's set of things it met. A wall catches it; a roll or another use of the hands forfeits the catch. Only a heave: ice still shatters, a keg
+ *   goes off, an eye that bowls rolls on, a friend comes down where he asked. A thing in the air never sets out a second copy of itself.
+ *
  * BLOODKNOT. Stab a boss from its back to start a bleed (knotBleed of the blow's status power). A wound already there, even one a friend gave it, keeps its time and its owner.
  *   While it bleeds, your grip on this boss holds exactly where it was. The engine wears it in a buck (E.Ride, section 31), the game in a lash, a collision, a bolt or the ice
  *   (34a-holds.js). Leave that movement, the damage and what actually ends the ride alone. A knot winds over the wrist and through the grip marks while it holds.
@@ -60,3 +65,246 @@ function RTN_stitch(g, X, Y, p) {
   px.rect(g, X - 10, Y, 20, 3, '#290f1e'); px.rect(g, X - n, Y + 1, 2 * n, 1, '#ff4963');
   for (let i = -1; i <= 1; i += 2) { const x = X + i * 3; px.line(g, x - 1, Y - 4, x, Y + 1, '#ae1c44'); px.line(g, x + 1, Y - 5, x, Y, '#ffede0'); }
 }
+
+/* ---------- what comes back ---------- */
+def('powers', 'homeward', { hands: true, name: TX('item.power.homeward.name'), noun: true, slots: [], desc: TX('item.power.homeward.desc') });
+def('uniques', 'homeward', { hands: true, name: TX('item.unique.homeward.name'), base: 'gauntlets', power: 'homeward', minIlvl: 3,
+  stats: [['incPhys', 25], ['moveSpeed', 6], ['lifeOnHit', 2]], look: { colors: { glove: '#51dbd1' } }, flavor: TX('item.unique.homeward.flavor') });
+
+/** The flight belongs to the thing, even after its thrower's action is through. Keep the thrower's hands free for a skill, a roll or another use. */
+function RTN_away(h, obj, a) {
+  if (!hasPower(h, 'homeward') || h.net || (obj !== a && (a.ice || !(TUNE.foeGrip > 0)))) return;
+  a.RTN = { h, obj, a, shield: obj === a, launch: h.act, back: false, trail: [] };
+}
+function RTN_free(f) {
+  const { h } = f;
+  return hasPower(h, 'homeward') && isHero(h) && !h.dead && !h.net && !h.st.freeze && !h.st.stun && !heroDodges(h, 0) && !(h.potionT > 0 || h.hurtT > 0) &&
+    !DLV_carry(h) && (f.shield ? !h.SHD_on && !h.HNA_l : TUNE.foeGrip > 0) && (f.catcher ? h.act === f.catcher : !h.act || h.act === f.launch);
+}
+/** The first crash still bowls the pack over. The same set follows the body out and home, including anyone struck by THAT impact. */
+function RTN_floor(m, a) {
+  if (m.st.freeze || !RTN_turn(a.RTN)) return false;
+  const h = a.thrower, n = a.hits.floor;
+  a.down = a.placed = a.noPush = a.noFall = true; m.air = true; m.vz = 0;
+  sfxBody(m, { hard: .9 });
+  foeCrash(m, { into: 'floor', by: h, shown: h, round: [n.round, u => {
+    if (a.met.has(u)) return null;
+    a.met.add(u); return { src: h, amount: flungHit(h, n.hit), el: 'phys', kb: n.kb, up: n.up, ang: angTo(m, u), tags: ['aoe', 'body'] };
+  }] });
+  return true;
+}
+/** The shield comes round in a low crescent. A heavier body pitches up off the ground and turns over once on its way to the hands. */
+function RTN_turn(f) {
+  if (!RTN_free(f)) return false;
+  const { obj: m, h, shield } = f, d = Math.hypot(m.x - h.x, m.y - h.y), dir = angTo(h, m);
+  Object.assign(f, { back: true, dir, x: m.x, y: m.y, z: m.z, roll: m.roll, face: m.facing, t: 0, u: 0, T: Math.max(.34, d / TUNE.homewardPace),
+    sweep: 0, rise: shield ? 4 : 14 });
+  const side = Math.min(d * .19, 26) * (shield ? 1 : -.55);
+  for (const l of [side, -side, side / 2, -side / 2]) if (RTN_lane(f, d, l)) { f.sweep = l; break; }
+  MOV.applied = true; sfxAt('hnd_whoosh', m, { pitch: 1.6, vol: .8 }); P.ring(m.x, m.y, 2, 16, '#61fff0', .24);
+  return true;
+}
+// Prefer a crescent to the open side of a doorway. A lane chosen now is no promise: test every step of it again.
+function RTN_lane(f, d, l) {
+  const n = Math.ceil(d / 5), c = Math.cos(f.dir), s = Math.sin(f.dir);
+  for (let i = 1; i < n; i++) {
+    const u = i / n, k = u * u * (2 - u), bend = 4 * u * (1 - u), x = f.x - c * d * k - s * bend * l, y = f.y - s * d * k + c * bend * l;
+    if (foeWall(x, y, lerp(f.z, f.h.head * (f.shield ? .68 : 1), u) + bend * f.rise)) return false;
+  }
+  return true;
+}
+/** At contact the middle of the load sits on the middle of THESE two hands. Keep the carrier's own offsets (the people's shoulders and hips lie across them).
+ * During the settle, ease into E.aloft's ordinary mark as his hands straighten under it. */
+function RTN_over(m, h, k = 1) {
+  const q = THR_aloft(m, h, EXE_lump(m)), s = q.his, R = h.rig.hand('R'), L0 = h.rig.hand('L');
+  const p = [q.x, q.y, q.z, q.facing];
+  for (const [i, c] of ['X', 'Y', 'Z'].entries()) p[i] += k * ((L0[i] + R[i]) * .5 - (s['handL' + c] + s['handR' + c]) * .5);
+  return p;
+}
+function RTN_at(m, h) { return RTN_over(m, h, 1 - E.ease.inOut(clamp((h.act.yielded - .6) * 2.5, 0, 1))); }
+/** The returning arc has a moving end. It can follow his run and his turn, but never cut a corner of a wall or cross a closed gate. */
+function RTN_step(f, dt) {
+  const { obj: m, h, a, shield } = f;
+  if (!f.back) { if (!RTN_free(f)) a.RTN = null; return false; }
+  if (!RTN_free(f)) return RTN_miss(f); if (!(dt > 0)) return true;
+  const u = f.u = Math.min(1, (f.t += dt) / f.T), reach = clamp(1 - (f.T - f.t) / .31, 0, 1), bend = 4 * u * (1 - u);
+  if (reach <= .6) f.dir = Math.atan2(f.y - h.y, f.x - h.x);
+  if (reach > 0 && !f.catcher) RTN_offer(f);
+  f.reach = reach;
+  const goal = shield ? h.rig.hand('L') : RTN_over(m, h), c = Math.cos(f.dir), s = Math.sin(f.dir);
+  const k = E.ease.inOut(clamp((reach - .28) / .6, 0, 1)), e = u * u * (2 - u);
+  const x = lerp(f.x, lerp(h.x, goal[0], k), e) - s * f.sweep * bend, y = lerp(f.y, lerp(h.y, goal[1], k), e) + c * f.sweep * bend;
+  const z = lerp(f.z, lerp(shield ? h.head * .68 : h.head + 2, goal[2], k), u) + f.rise * bend;
+  if (shield) {
+    const spin = f.roll + f.t * 23, turn = E.ease.inOut(clamp((u - .64) / .36, 0, 1));
+    m.roll = E.lerpAng(spin, 0, turn); m.lay = 1 - .8 * turn - .32 * bend * (1 - turn); m.yaw = E.lerpAng(f.dir, h.facing - .78, turn);
+  } else {
+    m.facing = E.lerpAng(f.face, f.dir + Math.PI / 2, E.ease.inOut(clamp(u * 1.25, 0, 1)));
+    a.rig = u < .75 ? { down: 1, hurt: true, tumble: clamp(u * 1.34, .001, 1) } : { down: 1, hurt: true, borne: 'over' };
+  }
+  if (!RTN_path(f, x, y, z, dt)) return true;
+  f.trail.push([x, y, z, u]); if (f.trail.length > 13) f.trail.shift();
+  if (u >= 1) RTN_catch(f);
+  return true;
+}
+/** Sample the line as the shield and the heave do on their way out. The body's own flight handles a hard stop, including a keg struck on the way back. */
+function RTN_path(f, x, y, z, dt) {
+  const { obj: m, a, shield } = f, M = ED.L.map, dx = x - m.x, dy = y - m.y, dz = z - m.z, d = Math.hypot(dx, dy), n = Math.max(1, Math.ceil(d / 3)), ang = Math.atan2(dy, dx);
+  if (d > Math.max(12, TUNE.homewardPace * dt * 3)) { RTN_miss(f); return false; }
+  for (let i = 0; i < n; i++) {
+    m.vx = dx / dt; m.vy = dy / dt; m.vz = dz / dt;
+    const nx = m.x + dx / n, ny = m.y + dy / n, nz = m.z + dz / n;
+    if (!shield) {
+      THR_meeting(a, () => foeFlight(m, a, dt / n));
+      if (!m.alive || m.act !== a) { RTN_done(f); return false; }
+      if (m.vx * dx + m.vy * dy < 0) { RTN_miss(f); return false; }
+    }
+    if (foeWall(nx, ny, nz) || (shield && ED.L.things.some(t => t.solid && !t.dead && t.kind !== 'keg' && Math.hypot(nx - t.x, ny - t.y) < (t.r || 5) + 4))) {
+      sfxAt('clang', m, { pitch: .9 }); P.sparks(m.x, m.y, m.z, 7, ang + Math.PI, { color: '#61fff0' }); RTN_miss(f); return false;
+    }
+    m.x = nx; m.y = ny; m.z = nz;
+    if (shield) SHD_hits(m, ang);
+  }
+  return true;
+}
+/** A missed catch leaves the shield spent and sends the body down from where it was. No second shock wave. Never take a fresh action out of his hands. */
+function RTN_done(f) { f.a.RTN = null; if (f.catcher && f.h.act === f.catcher) endAction(f.h); }
+function RTN_miss(f) {
+  const { obj: m, a } = f; RTN_done(f);
+  if (f.shield) SHD_spent(m, ED.L.map);
+  else if (m.act === a) {
+    a.down = a.placed = a.noPush = a.noFall = false; a.hits.floor.round = 0;
+    m.vx = m.vy = m.vz = 0; m.air = true; a.f0 = a.f1 = m.facing;
+  }
+  return true;
+}
+
+/* ---------- meet it with a hand ---------- */
+function RTN_offer(f) {
+  const { h, shield, obj: m } = f;
+  f.catcher = startAction(h, { name: 'RTN_catch' /* not words */, RTN: f, cancel: 'skill' /* not words */, moveK: 1, moveCancel: false, face: f.dir, rig: {}, yielded: 0,
+    use() { return shield ? null : f.caught ? [TX('hurl.prompt', { monster: m.name }), TX('hurl.verb'), null] : [TX('return.hold'), TX('return.verb'), null]; },
+    update(dt) {
+      this.t += dt;
+      if (!f.caught) {
+        if (f.a.RTN !== f || !RTN_free(f) || (shield ? m.dead || m.st !== 3 : !m.alive || m.act !== f.a)) return false;
+        this.face = f.dir; this.rig = RTN_pose(f, .56 * f.reach); return true;
+      }
+      if (shield ? h.SHD_on !== m : !m.alive || m.act?.by !== h || h.potionT > 0) return false;
+      const u = this.yielded = Math.min(1, this.yielded + dt / (shield ? .18 : .22));
+      this.rig = RTN_pose(f, .56 + .44 * u);
+      if (u < 1) return true;
+      if (shield) return false;
+      this.holds = null; m.act.at = null; THR_lift(h, m, true); return true;
+    },
+    end() { if (this.holds && m.act?.by === h) letGoFoe(m, { stun: .35 }); }
+  });
+}
+function RTN_catch(f) {
+  const { obj: m, h, catcher: a, shield } = f;
+  if (!a || h.act !== a || !RTN_free(f)) return RTN_miss(f);
+  if (shield) {
+    m.vx = m.vy = m.vz = 0; SHD_wears(h, m); a.free = true; a.cancel = true;
+  } else {
+    if (!holdFoe(m, h, { act: 'aloft', at: RTN_at, noHit: true, u: 1 })) return RTN_miss(f);
+    a.holds = m; a.slots = a.cancel = true; a.moveK = TUNE.foeCarry;
+  }
+  f.caught = true; f.a.RTN = null; a.face = h.facing; a.rig = RTN_pose(f, .56);
+  for (const hand of shield ? ['L'] : ['L', 'R']) {
+    const [x, y, z] = h.rig.hand(hand), up = z * MOV_tall(game.view);
+    P.impact(x, y, up, 5, '#aafff2'); P.sparks(x, y, up, 6, f.dir, { color: '#1fe6df', hot: '#f6fff0' });
+  }
+  h.rig.kick(shield ? 2 : -4); P.dust(h.x, h.y, 0, 6, { speed: 36 }); sfxAt(shield ? 'hnd_blade_shield' : 'hnd_grip', h, { pitch: .88 }); game.freeze(.025); shake(shield ? 1 : 2);
+}
+/* ---------- three ways of taking the weight ---------- */
+function RTN_pose(f, x) {
+  const v = clamp(x, .001, .999), expr = x < .56 ? 'angry' : 'shout';
+  return f.shield ? { returnShield: v, expr } : { returnGrip: v, expr, stow: true };
+}
+// Both soles down. Reach up into the descending body and let its weight come through the bent knees before straightening.
+E.gesture('returnGrip', { rank: 'move', word: v => v, legs: true, fade: .04, out: .06,
+  beats: [['bend', .19], ['spread', .16], ['take', .21], ['dip', .15], ['up', .29]],
+  poses: {
+    bend: { hips: [-.09, .04, -.23], bend: [.24, .1, .19], head: [-.27, -.18], handL: [-.33, .8, -.38], handR: [-.25, .68, -.44] },
+    spread: { hips: [-.03, 0, -.14], bend: [.03, .02, .06], head: [-.56, 0], handL: [.5, .66, .4], handR: [.47, .61, .23] },
+    take: { hips: [.04, 0, -.045], bend: [.05, .02, -.06], head: [-.44, .1], handL: [.49, .02, .86], handR: [.52, -.04, .8] },
+    dip: { hips: [-.13, 0, -.24], bend: [-.15, -.03, -.06], head: [.18, .11], handL: [.12, .05, .98], handR: [.18, .07, .97], face: 'shout' },
+    up: { hips: [0, 0, -.02], bend: [-.04, 0, 0], head: [-.14, 0], handL: [.04, .01, .98], handR: [.05, -.01, .94] }
+  } });
+// A folio claps shut under the weight and opens again. Dan catches between the crossed scythes. The tail whips up as the hocks sink.
+def('moves', 'homeward_lift', { word: 'returnGrip', entry: 'returnGrip', state: { returnGrip: .56, stow: true }, secs: .25, rank: 4, rate: [24, 17], gives: 'all', like: { reach: true },
+  codex: [
+    [0, { quick: 5, z: 18, tilt: [.2, .12], shut: .36, hands: [1, 11, 15], gripL: .7, nod: -.12, halo: [0, 2, .1], leaves: [1, 3, 0] }],
+    [.27, { quick: 5, z: 19, tilt: [-.15, .08], shut: -.5, hands: [5, 18, 22], gripL: 0, nod: -.35, halo: [4, 4, .4], leaves: [4, 8, 1] }],
+    [.56, { quick: 5, z: 23, tilt: [-.42, -.08], shut: -.28, hands: [6, 4, 41], gripL: 0, nod: -.48, halo: [1, 7, .1], leaves: [1, 8, -1] }],
+    [.73, { quick: 5, z: 14, tilt: [-.51, -.12], shut: .83, hands: [-2, 4.6, 35], gripL: 1, nod: .16, halo: [4, 13, -.8], leaves: [8, 15, 3] }, E.ease.outQuad],
+    [1, { quick: 5, z: 20, tilt: [-.1, 0], shut: .14, hands: [1.1, 4.8, 43], gripL: .85, nod: -.13, halo: [1, 2, 0], leaves: [1, 4, .1] }]],
+  dan: [
+    [0, { z: 10, at: [-2, 0], tilt: [.58, .16], arms: [-2, 7, -4, -45, 65], nod: -.18, jaw: .3, tail: [3, 5, .6] }],
+    [.27, { z: 10, at: [-1, 0], tilt: [.32, .04], arms: [5, 7, 3, 25, 22], nod: -.56, jaw: .7, tail: [0, 6, .4] }],
+    [.56, { z: 15, at: [1, 0], tilt: [.07, -.06], arms: [4, -2, 11, 12, -34], nod: -.47, jaw: .9, tail: [-3, 3, .4] }],
+    [.73, { z: 10, at: [-2, 0], tilt: [-.25, -.1], arms: [2, -2.6, 10, 4, -36], nod: .1, jaw: 1, tail: [10, -6, 1] }, E.ease.outQuad],
+    [1, { z: 15, at: [-1, 0], tilt: [-.07, 0], hands: [.86, 2.3, 37.2, 4, -74], nod: -.24, jaw: .35, tail: [2, 0, .4] }]] });
+
+// The shield meets one open hand. Its pull turns the shoulder. The other arm and the blade swing wide for balance.
+E.gesture('returnShield', { rank: 'move', word: v => v, legs: true, fade: .035, out: .11,
+  beats: [['load', .22], ['reach', .34], ['give', .17], ['guard', .27]],
+  poses: {
+    load: { hips: [-.1, .03, -.17], bend: [-.15, .19, -.68], head: [-.04, .45], handL: [-.43, .67, .21], handR: [.62, .38, -.38], blade: [.4, .8, .2] },
+    reach: { hips: [.08, -.04, -.12], bend: [.33, -.13, .52], head: [.09, -.41], handL: [.97, .18, .15], handR: [-.52, .75, -.16], blade: [-.62, .74, .34] },
+    give: { hips: [-.13, .05, -.28], bend: [-.23, .15, -.57], head: [-.31, .4], handL: [.29, .76, .32], handR: [.42, .56, -.35], blade: [.21, .9, -.2] },
+    guard: { hips: [-.03, 0, -.09], bend: [.15, -.08, .21], head: [.04, -.17], handL: [.72, .03, -.28], handR: [-.22, .64, -.43], blade: [.14, .8, .44] }
+  } });
+def('moves', 'homeward_shield', { word: 'returnShield', entry: 'returnShield', state: { returnShield: .56 }, secs: .25, rank: 4, rate: [22, 13], gives: 'all', like: { pose: 'block' },
+  codex: [
+    [0, { quick: 5, z: 19, turn: -.54, tilt: [.14, -.2], shut: .7, L: [3, 9, 15], gripL: .55, R: [9, 6, 22], palm: [.8, .2, .1] }],
+    [.56, { quick: 5, z: 22, turn: .47, tilt: [.3, -.51], shut: -.47, L: [16, 5, 25], gripL: 0, R: [-7, 14, 14], palm: [.9, .1, .4] }],
+    [.73, { quick: 5, z: 17, turn: -.56, tilt: [-.33, .2], shut: .51, L: [3, 14, 25], gripL: 1, R: [9, 6, 25], palm: [.9, -.2, .4] }, E.ease.outQuad],
+    [1, { quick: 5, z: 20, turn: .06, tilt: [.03, 0], shut: .06, L: [9, 3.5, 20], gripL: 1, R: [5, 8, 17], palm: [.7, .5, .4] }]],
+  dan: [
+    [0, { z: 10, tilt: [.72, .13], turn: -.41, armL: [-3, 3, -2, 56, 39], armR: [6, 7, -3, -23, 43], jaw: .28, tail: [1, 5, 1] }],
+    [.56, { z: 13, tilt: [.85, -.21], turn: .42, armL: [10, 2, 1, 41, -14], armR: [-5, 7, -5, 4, 60], jaw: .81, tail: [7, 9, .54] }],
+    [.73, { z: 9.8, tilt: [.06, .4], turn: -.65, armL: [2, 5, 3, 61, 28], armR: [7, 7, -3, -12, 31], jaw: 1, tail: [1, -10, 1] }, E.ease.outQuad],
+    [1, { z: 13, tilt: [.48, .01], turn: .06, armL: [6.5, 1.5, -.5, 34, -30], armR: [3, 4, -5, -27, 41], jaw: .25, tail: [2, 0, .4] }]] });
+
+/** A fork of green light follows the actual path. The tip in a steep view goes up with a body, with the shield only as it rises to the hand. */
+function RTN_swift(r, f) {
+  if (!f?.back || !f.trail.length || !r.visible(f.obj.x, f.obj.y, f.obj.z, 55, 55, 70)) return;
+  const v = r.view, t = MOV_tall(v), z = v.zoom || 1, pts = f.trail, n = pts.length, tip = pts[n - 1], c = Math.cos(f.dir), s = Math.sin(f.dir);
+  r.queue(...tip.slice(0, 3), g => {
+    for (const d of [-1, 1]) {
+      let prev;
+      for (let i = 0; i < n; i++) {
+        const [x, y, h, u] = pts[i], w = (i + 1) / n, a = d * (game.reduceMotion ? .5 : Math.cos(11 * u)), k = f.shield ? lerp(1, t, u) : t;
+        const p = r.w(x - s * a * 4, y + c * a * 4, (h + (f.shield ? 0 : 3) + a * 2.5) * k);
+        if (prev) px.line(g, ...prev, ...p, w > .82 ? '#fffaea' : d > 0 ? '#63ffef' : '#0bb8c8', z * (1 + w)); prev = p;
+      }
+    }
+  }, { emissive: .83, bias: -.1 });
+}
+BUS.on('draw', ({ r }) => {
+  if (MOV.off || !ED.L || !ED.heroes.some(h => hasPower(h, 'homeward'))) return;
+  for (const h of ED.heroes) if (h.act?.RTN) RTN_cuffs(r, h, h.act);
+  for (const m of ED.foes) if (m.act?.RTN) RTN_swift(r, m.act.RTN);
+  for (const t of ED.L.things || []) if (t.RTN) RTN_swift(r, t.RTN);
+}, 'global');
+
+/** The two forks close round the wrists and break as the elbows give. Keep the last length of the arc until then too. */
+function RTN_cuffs(r, h, a) {
+  const f = a.RTN, w = clamp(f.reach * 3, 0, 1) * (1 - a.yielded), v = r.view, z = v.zoom || 1;
+  if (!(w > 0)) return;
+  const side = f.shield ? ['L'] : ['L', 'R'];
+  for (const hand of side) {
+    const [x, y, raw] = h.rig.hand(hand), up = raw * MOV_tall(v), c = hand === 'L' ? '#67fff2' : '#fff09a';
+    r.queue(x, y, up, g => {
+      const [u, l] = r.w(x, y, up), span = (f.caught ? 4 + 4 * a.yielded : 3) * z * w;
+      for (const j of [-1, 1]) {
+        px.line(g, u + j * span, l, u, l + span * .74, '#136571', 2 * z);
+        px.line(g, u + j * span, l, u, l - span * .74, c, z);
+      }
+      px.disc(g, u, l, w * z * 1.5, '#f5fff4');
+    }, { emissive: .86, bias: 4 });
+  }
+}
+// A depth left waiting behind a portal has no returning shield that can claim the hand the next time he arrives.
+BUS.on('levelEnd', () => { for (const t of ED.L?.things || []) if (t.RTN && t.st === 3) SHD_spent(t, ED.L.map); }, 'global');

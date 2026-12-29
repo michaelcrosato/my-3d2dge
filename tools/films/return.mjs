@@ -10,9 +10,54 @@ function ride(F) {
   boss.ai.aware = true; F.tick(4);
   F.X.dealDamage(boss, { src: F.h, amount: 500, el: 'phys', kb: 0, crit: false, var: 0 });
   F.until(() => F.h.HND_u?.id === 'ride', .8); F.press('interact');
-  F.until(() => F.h.act?.pair?.E0.phase === 'on', 3);
+  F.until(() => F.h.act?.pair?.E0.phase === 'on', 4);
+  F.press('s0'); F.until(() => F.h.rigState.stabs > .25, 2);
 }
+
+
+// At the catch, measure the hands against the actual torso, not against where the throw intended to put it.
+// The shield's last sample is its middle on the frame it reached the palm.
+let cargo, shield;
+function take(F, heavy, pack) {
+  F.clear(); F.open(8); const [sx, sy] = F.way(-32); F.put(F.h.x + sx, F.h.y + sy); F.ED.L.things.length = 0; wear(F, 'homeward'); shield = !heavy;
+  if (shield) {
+    const S = window.__edShield, [dx, dy] = F.way(90);
+    cargo = S.make(F.ED.L, { x: F.h.x, y: F.h.y, n: 2 }); S.wears(F.h, cargo);
+    F.map.set(Math.floor((F.h.x + dx) / 16), Math.floor((F.h.y + dy) / 16), 1);
+    F.tick(26); F.go(...F.way()); F.press('interact');
+    F.until(() => cargo.st === 3, 1); F.go();
+  } else {
+    cargo = F.foe('husk', 22); cargo.hp *= .1; cargo.reelT = F.game.time + 15;
+    F.tick(15); F.hold('interact'); F.until(() => F.h.act?.part === 'up', 1.3);
+    if (pack) for (const [dx, dy] of [[69, 0], [80, 10], [78, -8], [94, 1], [76, 21], [80, -21], [-72, 4], [-57, 0]]) F.foe('husk', dx, dy);
+    F.go(...F.way()); F.tick(6); F.hold('interact', false); F.until(() => cargo.act?.name === 'hurled', .8); F.go();
+    F.until(() => cargo.act?.u > .84, .6);
+  }
+}
+const hand = (F, side) => {
+  const a = F.h.act, f = a?.RTN;
+  if (!f?.caught) return null;
+  if (shield) return side === 'L' && !a.yielded ? f.trail.at(-1).slice(0, 3) : null;
+  const p = F.hand(side), q = F.joint('hipC', cargo), e = F.joint('shC', cargo), d = e.map((v, i) => v - q[i]);
+  const t = Math.max(0, Math.min(1, p.reduce((k, v, i) => k + (v - q[i]) * d[i], 0) / d.reduce((k, v) => k + v * v, 0)));
+  return q.map((v, i) => v + d[i] * t);
+};
+const rebound = (name, heavy = true, pack = false) => ({
+  name, about: heavy ? 'A heaved husk bounces back. Take the weight and let it fly the other way.' : 'A shield with a crack in it, struck off a wall and caught by the strap.',
+  at: 'depth-5', size: '202x152', secs: pack ? 2.1 : heavy ? 1.16 : .88, frames: 16,
+  set(F) { take(F, heavy, pack); },
+  each(F) {
+    const a = F.h.act;
+    if (heavy && a?.RTN && !a.RTN.caught) F.hold('interact');
+    if (heavy && a?.part === 'up' && !a.steered) { a.steered = true; F.go(...F.way(-1)); F.at(F.t + .19, () => F.hold('interact', false)); F.at(F.t + .37, () => F.go()); }
+  },
+  touch: { L: F => hand(F, 'L'), R: F => hand(F, 'R') },
+  look(F) { const [x, y] = F.way(cargo?.act?.RTN || cargo.RTN || (shield && !F.h.SHD_on) ? 19 : 0); return [F.h.x + x, F.h.y + y, 22 * F.E.charView(F.game.view).bz / F.game.view.bz]; },
+  numbers(F) { return { back: +(!!(cargo.act?.RTN || cargo.RTN)?.back), caught: +!!F.h.act?.RTN?.caught, up: cargo.z, gap: Math.hypot(F.h.x - cargo.x, F.h.y - cargo.y), sent: +(F.h.act?.part === 'hurl') }; }
+});
+
 export default [
-  { name: 'bloodknot', about: 'An amulet keeps the rider on a bleeding Cinder King', at: 'depth-5', size: '188x170', secs: 1.85, frames: 16, set: ride, press: [[.03, 's0'], [.03, 'go', 1, 0]],
-    look: () => [boss.x, boss.y, 34], numbers: F => ({ blood: boss.st.bleed?.t || 0, left: F.h.act?.pair?.E0.grip ?? -1, locked: F.h.act?.pair?.RTN ? 1 : 0 }) }
+  { name: 'bloodknot', about: 'An amulet keeps the rider on a bleeding Cinder King', at: 'depth-5', size: '174x150', secs: 2.4, frames: 16, set: ride, press: [[.03, 'go', 1, 0]],
+    look: F => [F.h.x, F.h.y, (F.h.z + 10) * F.E.charView(F.game.view).bz / F.game.view.bz], numbers: F => ({ blood: boss.st.bleed?.t || 0, left: F.h.act?.pair?.E0.grip ?? -1, locked: F.h.act?.pair?.RTN ? 1 : 0 }) },
+  rebound('homeward'), rebound('turn', false), rebound('twice', true, true)
 ];

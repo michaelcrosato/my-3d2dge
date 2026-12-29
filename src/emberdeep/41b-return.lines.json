@@ -3,12 +3,27 @@
     "item.power.bloodknot.name": "Bloodknot",
     "item.power.bloodknot.desc": "Stab a boss from its back to draw blood. You lose no grip while it bleeds.",
     "item.unique.bloodknot.name": "The Last Tether",
-    "item.unique.bloodknot.flavor": "They cut the rope. The knot held."
+    "item.unique.bloodknot.flavor": "They cut the rope. The knot held.",
+    "item.power.homeward.name": "Homeward",
+    "item.power.homeward.desc": "Heaved foes bounce back off open ground for a second throw. Hold Use to aim. Thrown shields return too. Keep your hands free.",
+    "item.unique.homeward.name": "The Ferryman’s Gloves",
+    "item.unique.homeward.flavor": "The river kept the dead. Everything else came back.",
+    "return.hold": "Hold {key:interact} to aim the next throw",
+    "return.verb": "Aim"
   },
   "notes": {
     "item.power.bloodknot.name": "Power of the Last Tether. A knot bound by a wound, holding a rider on the back of a giant.",
     "item.power.bloodknot.desc": "Item card. The rider's hold on a boss stays as strong as it was until bleeding stops. A mounted stab can start the bleeding.",
     "item.unique.bloodknot.name": "Name of an amulet with a crimson stone. A tether is a rope tying one thing to another.",
-    "item.unique.bloodknot.flavor": "A fragment of a story on the amulet's item card. The knot is magical."
+    "item.unique.bloodknot.flavor": "A fragment of a story on the amulet's item card. The knot is magical.",
+    "item.power.homeward.name": "Power of the Ferryman’s Gloves. A word for travelling back to the place where one belongs.",
+    "item.power.homeward.desc": "Item card. A foe lifted overhead and hurled can bounce back into the thrower’s hands. By default the player throws it again immediately. Use is the existing interaction button. A shield taken from a Bulwark flies back to the same hand.",
+    "item.unique.homeward.name": "Name of a pair of gauntlets. The ferryman carries people across a river in a boat.",
+    "item.unique.homeward.flavor": "A proverb about the ferryman on these gauntlets’ item card.",
+    "return.hold": "Prompt during a rebound. Hold the interaction key or button {key:interact} to keep the caught monster overhead until release.",
+    "return.verb": "Short imperative on the touch button during a rebound. Hold it to aim the next throw."
+  },
+  "max": {
+    "return.verb": 10
   }
 }
