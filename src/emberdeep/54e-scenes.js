@@ -359,6 +359,25 @@ function RSC_step(s, dt) {
 window.__edRescue = { stand: RSC_stand, at: RSC_at, beam: RSC_beam, lip: RSC_lip, knot: RSC_knot, load: RSC_load, pick: RSC_pick };
 
 /* ---------- what tells you there is somebody there ---------- */
+/** A call from the cage can rise behind the little map or right out of the picture. Give it the tavern's
+ *  edges, in sight of the speaker only. Leave room below a tip, even on the first frame before it has a box. */
+function RSC_speech(r, x, top, w, h) {
+  let y = top;
+  if (NT.top.length && !NT_card()) {
+    const b = NT.rect, F = UI.frame, split = SPL.on && SPL_feed(game.W - F.l - F.r);
+    const first = F.t + (split ? split.y : 28 + UI_up() + HUD_under());
+    y = Math.max(top, first + UI_lh(10) + 2, b ? b[1] + b[3] - 6 : 0);   // the swipe box includes eight pixels below the lines
+  }
+  const box = TVN_speech(r, x, y, w, h);
+  if (box[1] > top + 8) {   // a line pushed down over the face: speak from the side
+    const gap = w / 2 + 6 + 10 * (r.view.zoom || 1);
+    for (const side of [1, -1]) {
+      const [a, b] = TVN_speech(r, x - side * gap, y, w, h);
+      if (side * (x - a - w / 2) >= gap - .5) return [a, b, side];
+    }
+  }
+  return box;
+}
 E.addAssets({ set: 'rsc', format: 1, shapes: {
   beam: { mats: { d: '#532a20 planks', w: '#92512b planks', g: '#df9651', i: '#47475b metal', b: '#c89a50 metal' }, parts: [
     ['box', 'w', [0, 0, .3], [47, 6.8, 5.6]], ['box', 'd', [0, 2.9, 0], [48, 1.2, 1.8]], ['box', 'g', [0, 2.95, 5.1], [47, .9, .9]],
