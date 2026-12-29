@@ -116,7 +116,10 @@ function WYS_can(h, v) {
 function WYS_strike(h, v, hit, last) {
   if (!WYS_on() || TUNE.wayKick <= 0) return;
   for (const m of ED.foes) {
-    if (!aimable(m) || hit.has(m) || HK_far(h, m) > (last ? 21 : 15) + m.r || !HNA_clear(h, m)) continue;
+    if (!aimable(m) || HK_far(h, m) > (last ? 21 : 15) + m.r || !HNA_clear(h, m)) continue;
+    // A foe waiting on the far lip may have met his foot one step earlier on the run. The sweep still reaches
+    // it as he kicks off, without charging it for a second kick. An empty kick leaves the blow to his blade.
+    if (last) HPW_sweep(h); if (hit.has(m) || !m.alive) continue;
     hit.add(m); const a = angTo(h, m), damage = heroHit(h, TUNE.wayKick, { tags: ['melee', 'attack'], kb: 170, extra: { ang: a, up: 70 } });
     dealDamage(m, damage); sfxAt('hnd_body_body', m, { vol: .78 }); P.impact(m.x, m.y, 12, 9, WYS.brass); game.freeze(.038); shake(2.5);
   }
@@ -169,7 +172,7 @@ function WYS_go(h, v) {
         if (bars && /^bar/.test(beat)) {
           const i = +beat.slice(3) - 1, b = v.bars[i]; this.bar = i;
           h.rig.kick(-2); sfxAt('hnd_grip', h, { pitch: .93 + .18 * i }); P.glints(b[0], b[1], b[2], 4, WYS.light, 8);
-        } else if (beat === 'over' || beat === 'off' || /^fly/.test(beat)) { if (!bars && beat === 'off') { handsEvent('vaulted', { h, how: 'kick', ang: v.a }); HPW_sweep(h); } off = 0; sfxAt('hnd_whoosh', h, { vol: .72, pitch: 1.25 }); }
+        } else if (beat === 'over' || beat === 'off' || /^fly/.test(beat)) { if (!bars && beat === 'off') handsEvent('vaulted', { h, how: 'kick', ang: v.a }); off = 0; sfxAt('hnd_whoosh', h, { vol: .72, pitch: 1.25 }); }
       }
       if (bars) {
         if (useDown(h)) { if (this.t >= WYS.hold) held = true; } else if (held) this.plunge = true;
