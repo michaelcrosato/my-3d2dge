@@ -92,7 +92,8 @@ let numCol = null;
 function damageNumber(u, amt, crit, el) {
   if (!OPT.numbers) return;
   const t = game.time, hero = u.team === 'hero', col = hero ? '#ff6a5a' : crit ? '#ffd23a' : el && el !== 'phys' ? EL(el).light : '#fff2c4', q = u.numQ;
-  if (!crit && q && q.col === col && t - q.t < .35 && t - q.t0 < 1.6 && q.p.life < q.p.max * .75) {
+  const climb = !MOV.off && (u.HLD_half === 1 || (u.HLD_use && u.act && u.act.name === 'dazed'));
+  if (!climb && !crit && q && q.col === col && t - q.t < .35 && t - q.t0 < 1.6 && q.p.life < q.p.max * .75) {
     q.sum += amt; q.t = t; q.p.text = fmt(q.sum); q.p.life = Math.min(q.p.life, .1); return;
   }
   const c = numCol && t - numCol.t < .12 && d2(u.x, u.y, numCol.x, numCol.y) < 28 * 28 ? numCol : numCol = { x: u.x, y: u.y, z: (u.z || 0) + (u.head || 20) + 4, n: 0 };
@@ -106,6 +107,11 @@ function damageNumber(u, amt, crit, el) {
   let nx = c.x + (hero ? 0 : (Math.random() - .5) * 6), ny = c.y, z0 = c.z + row * 7 * zk;
   if (hero) { const side = (damageNumber.side = -(damageNumber.side || 1)) * 13; nx += sd[0] / sl * side; ny += sd[1] / sl * side; z0 = (u.z || 0) + (u.head || 20) * .6 + row * 7 * zk; }
   else if (H && H.alive && d2(nx, ny, H.x, H.y) < 18 * 18) { const dx = nx - H.x, dy = ny - H.y, d = Math.hypot(dx, dy); const ux = d > .5 ? dx / d : sd[0] / sl, uy = d > .5 ? dy / d : sd[1] / sl; nx = H.x + ux * 18; ny = H.y + uy * 18; }
+  if (climb) {   // the first thing over its head is the key. The blow that put it there reads off its other shoulder
+    const v = game.view, sx = v.p(u.x, u.y, 0)[0], k = Math.abs(v.p(u.x + sd[0], u.y + sd[1], 0)[0] - sx);
+    const f = (H && v.p(H.x, H.y, 0)[0] < sx ? 1 : -1) * (crit ? 34 : 22) / Math.max(.1, k);
+    nx = u.x + sd[0] * f; ny = u.y + sd[1] * f;
+  }
   const p = P.add({ kind: 'text', x: nx, y: ny, z: z0, vz: (crit ? 70 : 38) * zk, g: (crit ? 260 : 40) * zk, bounce: crit ? .35 : 0, floor: crit ? z0 : undefined, text: crit ? TX('combat.crit', { amount: fmt(amt) }) : fmt(amt), crit: crit ? amt : 0, color: col, max: crit ? 1.1 : .8, scale: crit ? 2 : 1 });   // (crit: its amount, for code that adds to it: never read off the text)
   u.numQ = p && !crit ? { p, col, sum: amt, t, t0: t } : null;
 }
@@ -130,7 +136,9 @@ function dealDamage(tgt, hit) {
   amt *= tgt.team === 'foe' ? DIFF.heroDmg : rival ? TUNE.vsPvp * VS_might(rival) : DIFF.foeDmg;   // (the difficulty is between heroes and monsters)
   if (rival) amt = Math.min(amt, tgt.maxHp * TUNE.vsCap);
   if (tgt.onBeforeHit) { amt = tgt.onBeforeHit(hit, amt); if (amt <= 0) return 0; }
-  amt = Math.max(1, amt); if (hit.leaves) { amt = Math.min(amt, tgt.hp - hit.leaves); if (!(amt > 0)) return 0; }   // (one that may not kill, whatever has made it larger on the way)
+  amt = Math.max(1, amt);
+  const leaves = tgt.kind === 'brute' && !MOV.off ? Math.max(hit.leaves || 0, HLD_half(tgt, hit, amt)) : hit.leaves;
+  if (leaves) { amt = Math.min(amt, tgt.hp - leaves); if (!(amt > 0)) return 0; }   // (one that may not kill, whatever has made it larger on the way)
   tgt.hp -= amt; hit.dmg = amt; hit.crit = crit; tgt.lastHit = game.time; tgt.hitBy = src;
   // statuses: the hit's own, or the element's with a chance
   const stId = hit.status || (el !== 'phys' || hit.statusChance ? EL(el).status : null);
@@ -141,7 +149,7 @@ function dealDamage(tgt, hit) {
   if (crit && tgt.team === 'foe') P.impact(tgt.x, tgt.y, (tgt.z || 0) + (tgt.head || 20) * .55, 9, '#ffd23a');
   BUS.emit('hit', { src, tgt, hit, dmg: amt });
   if (rival) tgt.hp = Math.max(tgt.hp, hp0 - tgt.maxHp * TUNE.vsCap);   // (what a listener adds to the blow, a mastery's share, is in the cap too)
-  if (hit.leaves && tgt.alive) tgt.hp = Math.max(tgt.hp, hit.leaves);   // (nor may that share kill where the blow may not)
+  if (leaves && tgt.alive) tgt.hp = Math.max(tgt.hp, leaves);   // (nor may that share kill where the blow may not)
   // The post counts the whole blow, mastery and all. Restore just this blow: a power may have struck again inside it.
   if (tgt.TRN_post) { tgt.TRN_post(src, hp0 - tgt.hp); tgt.hp = hp0; }
   else if (tgt.hp <= 0 && tgt.alive) killUnit(tgt, hit);

@@ -181,6 +181,7 @@ The rules every hit goes through, for both sides: how much damage rolls vary, ho
 | **How fast it runs** (Holds and rides) | Simple | 100 u/s (20 to 260) | How fast a brute runs where you lean, with you on its shoulders (your own run is about 90). |
 | **What its fists do** (Holds and rides) | Simple | 4× (0× to 20×) | How hard its fists strike its own pack while you ride it, in blows of yours; half of it for whoever it runs down, and one and a half for itself into a wall. |
 | **What a stab does** (Holds and rides) | Advanced | 1.5× (0× to 20×) | How hard you stab from its shoulders, in blows of yours. The last one, at the life that would have it on its knees, ends it. |
+| **A back to climb** (Holds and rides) | Advanced | 3 s (0 s to 6 s) | How long one brute in a pack stands dazed at half life. At zero it takes the whole blow as before. |
 
 ### Monsters
 

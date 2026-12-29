@@ -100,6 +100,7 @@ knob('combat', 'Holds and rides', 1, 'rideGrip', 'Grip on its back', 1, 0, 6, .0
 knob('combat', 'Holds and rides', 1, 'ridePace', 'How fast it runs', 100, 20, 260, 5, 'u/s', 'How fast a brute runs where you lean, with you on its shoulders (your own run is about 90).', '34a-holds.js (HLD_goes)');
 knob('combat', 'Holds and rides', 1, 'rideHit', 'What its fists do', 4, 0, 20, .1, 'x', 'How hard its fists strike its own pack while you ride it, in blows of yours; half of it for whoever it runs down, and one and a half for itself into a wall.', '34a-holds.js (HLD_lashes)');
 knob('combat', 'Holds and rides', 2, 'rideStab', 'What a stab does', 1.5, 0, 20, .1, 'x', 'How hard you stab from its shoulders, in blows of yours. The last one, at the life that would have it on its knees, ends it.', '34a-holds.js (HLD_stabs)');
+knob('combat', 'Holds and rides', 2, 'bruteReel', 'A back to climb', 3, 0, 6, .1, 's', 'How long one brute in a pack stands dazed at half life. At zero it takes the whole blow as before.', '34a-holds.js');
 
 /* ---------- Monsters ---------- */
 knob('monsters', 'Strength', 1, 'foeHpGrowth', 'Life growth per depth', 1.1, 1, 1.4, .005, 'x', 'Monster life multiplies by this every depth down (1.10 = +10% a depth, compounding). The biggest lever on how fast the deep gets tanky.', '00-core.js (SCALE.foeHp)');

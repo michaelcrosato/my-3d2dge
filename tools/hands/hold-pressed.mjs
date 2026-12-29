@@ -1,6 +1,6 @@
 // A hold and a ride pressed the way people press (src/emberdeep/34a-holds.js), by the page's own keys, for each of the three heroes: in a Brute's arms with the attack held down from before (one press: he is slammed down), clicked eight
 // times a second and with the way keys from side to side (out in a second), and by touch, whose assists do nothing for him; up on its shoulders with the attack held down (he stabs, and it throws him the sooner), clicked, or with the
-// stick alone, by touch too, whose assists never stab for him. Whatever he presses, both are free after it and he is on his feet; and torn free, each of the three is offered the climb for as long as it stands there dazed, from where he has come down.
+// stick alone, by touch too, whose assists never stab for him; and with the use key pressed on and on to be sure, which leaves him up there. Whatever he presses, both are free after it and he is on his feet; and torn free, each of the three is offered the climb for as long as it stands there dazed, from where he has come down.
 import { game, check, note, done } from './lib.mjs';
 
 for (const hero of ['wanderer', 'codex', 'dan']) {
@@ -23,5 +23,12 @@ for (const hero of ['wanderer', 'codex', 'dan']) {
     await G.step(1500, t => { press(t); const s = p.E0.stabbed; if (s && !was) stabs++; was = s; return h.act && act(h) === 'HLD_rides'; }); for (const k of KEYS) key(k, false); const T = now() - a; await G.step(300, () => !!h.act); touch(false); up[what] = { stabs, lost: Math.round(hp1 - m.hp), time: +T.toFixed(1), by: p.off, act: act(h), z: h.z, ok: X.botWalkable(G.L, h.x, h.y) }; void hp;
   }
   const A = up['the attack held down'] || {}, C = up['eight clicks a second'] || {}, W = up['the way keys, up and down by turns'] || {}, T = up['by touch, and nothing'] || {}; check(A.stabs >= 2 && C.stabs >= 2 && A.lost > 0 && C.lost > 0, 'the attack held down or clicked: he stabs, more than once', up); check(W.stabs === 0 && T.stabs === 0, 'the way keys and touch assists stab for nobody', [W.stabs, T.stabs]); check([A, C, W, T].every(q => q.by === 'thrown' && q.time > 2.4 && q.time < 14), 'each ends thrown, in its time', up); check([A, C, W, T].every(q => q.act === null && q.z === 0 && q.ok) && H.HLD.pairs.size === 0, 'and is on his feet on open floor, nobody has anybody', up); note(`${hero}: ` + Object.entries(up).map(([k, q]) => `${k.split(',')[0]} ${q.time} s, ${q.stabs} stabs`).join('; ')); ED.foes.length = 0;
+
+  console.log(hero + ': the use key again, to be sure'); const sure = {};
+  for (const gap of [.3, .5, .8]) {
+    const m = fresh(24); m.facing = 0; H.dazed(m, 9); await G.step(24); key('KeyE'); await G.step(8); key('KeyE', false); const p = pair(); if (!p) { check(false, 'his key takes him up', act(h)); continue; } const n = Math.round(gap * 120); let off = -1; await G.step(Math.round(1.1 * 120) - 8, t => { if ((t + 8) % n === 0) key('KeyE'); if ((t + 8) % n === 7) key('KeyE', false); if (off < 0 && act(h) !== 'HLD_rides') off = t; }); key('KeyE', false);
+    await G.step(70); const on = act(h) === 'HLD_rides'; key('KeyE'); await G.step(8); key('KeyE', false); await G.step(200, () => !!h.act); sure[gap] = [off, on, act(h), p.off]; for (const k of KEYS) key(k, false);
+  }
+  check(Object.values(sure).every(q => q[0] < 0 && q[1]), 'presses .3, .5 or .8 s apart that go on past the climb leave him up there', sure); check(Object.values(sure).every(q => q[2] === null && q[3] === 'off'), 'and one once he sits is a leap off', sure); ED.foes.length = 0;
 }
 done();
