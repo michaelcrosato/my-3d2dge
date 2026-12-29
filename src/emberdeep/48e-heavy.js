@@ -92,7 +92,7 @@ function HVY_pillar(L0, x, y, dir = 0, tall = HVY.tall) {
   const t = addThing(L0, { kind: 'HVY_pillar' /* not words */, x, y, r: HVY.r, top: tall, tall, dir, st: 0, fall: 0, lean: 0, length: tall, span: 0, solid: true, hittable: false, keep: true, mapColor: HVY.ring,
     update(dt) { HVY_step(t, dt); }, draw(r) { HVY_draw(t, r); } });
   (L0.HVY || (L0.HVY = [])).push(t);
-  addUse(L0, { thing: t, fight: true, r: 10, text: () => TX('heavy.pillar'), verb: () => TX('heavy.push'),
+  addUse(L0, { thing: t, fight: true, r: 10, saysHold: true, text: () => TX('heavy.pillar'), verb: () => TX('heavy.push'),
     can(h) { if (t.st || MOV.off || PTY.vs) return false; const p = HVY_point(t, HVY_dir(t, h), -HVY.stand); return HVY_body(t, h) || (HVY_firm(L0, ...p) && ED.L.map.los(h.x, h.y, ...p)); }, hold: h => HVY_shove(t, h) });
   return t;
 }
@@ -214,7 +214,7 @@ function HVY_nest(L0, m) {
         if (!m.dormant && !m.HVY_from && !(t.st === 2 && m.act && m.act.name === 'spent') || !m.alive) t.st = 1;
         if (t.st) t.mapColor = null;
       }, draw(r) { HVY_drawSilk(t, r); } });
-    addUse(L0, { thing: t, r: 12, text: () => TX('heavy.silk'), verb: () => TX('heavy.haul'),
+    addUse(L0, { thing: t, r: 12, saysHold: true, text: () => TX('heavy.silk'), verb: () => TX('heavy.haul'),
       can: () => !t.st && m.alive && m.dormant && TUNE.rideGrip > 0 && BRD_on(), hold: h => HVY_pull(t, h, m) });
     return t;
   }
@@ -243,7 +243,7 @@ function HVY_pull(t, h, m) {
       if (ED.net === 'client') { t.NET_own = 0; return; } if (!m.dormant || !m.alive) return;
       m.x = t.landing.x; m.y = t.landing.y; m.z = m.bstLift = 0; m.vx = m.vy = 0; m.HVY_from = null;
       m.facing = angTo(m, h); m.bst.introDone = m.bst.landed = true; m.bosWoke = true; m.untargetable = false; t.st = 2;
-      wakeBoss(m, true); m.introT = 0; BOS_showCard(m); BRD_spends(m); BRD_thread(t.x, t.y, 24);
+      wakeBoss(m, true); HVY_landed(m); BRD_spends(m); BRD_thread(t.x, t.y, 24);
       handsEvent('pulled', { h, what: 'thread', done: true, thing: t }); game.freeze(.06);
     },
     stop() {
@@ -266,9 +266,15 @@ function HVY_mother(m, pose) {
   return fold > 0 ? { ...pose, splay: 0, flip: fold, kick: fold, hurt: fold, fang: .85 } : pose;
 }
 
+// This landing is already the opening to climb. The bar names her. Her usual entrance band would hide the hands
+// just as the view comes down with her. Let the depth card run out as it would at the start of her roar.
+function HVY_landed(m) {
+  m.introT = 0; m.bosWoke = true;
+  if (UI.card && UI.cardT > .35) UI.cardT = .35;
+}
 // The landing replaced her own entrance. A viewer who receives the wake before the thing's record must not play a second roar over the rider.
 BUS.on('bossWake', ({ m }) => {
-  if (ED.net === 'client' && m.kind === 'broodmother' && m.act && m.act.name === 'spent' && ED.L.HVY_silk) { m.introT = 0; m.bosWoke = true; BOS_showCard(m); }
+  if (ED.net === 'client' && m.kind === 'broodmother' && m.act && m.act.name === 'spent' && ED.L.HVY_silk) HVY_landed(m);
 }, 'global');
 
 /* ---------- what can be read from the other bank ---------- */

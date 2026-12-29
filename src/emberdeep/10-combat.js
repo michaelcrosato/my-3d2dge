@@ -41,10 +41,11 @@ function nearestEnemy(team, x, y, rad, skip) {
   eachAimed(team, x, y, rad, u => { if (skip && skip.has(u)) return; const d = d2(u.x, u.y, x, y); if (d < bd) { bd = d; best = u; } });
   return best;
 }
-/** the level's hittable things (kegs, pylons, nests...) near a point: the hero side can strike them */
-function eachThing(x, y, rad, fn) {
+/** the level's hittable things (kegs, pylons, nests...) near a point: the hero side can strike them.
+ * A long thin thing can ask about the whole step from (x0, y0) instead. For a blow where he stands, both ends are the same point. */
+function eachThing(x, y, rad, fn, x0 = x, y0 = y) {
   const L0 = ED.L; if (!L0 || !L0.things) return;
-  for (const t of L0.things) if (t.hittable && !t.dead) { const R = rad + (t.r || 6); if (d2(t.x, t.y, x, y) <= R * R) fn(t); }
+  for (const t of L0.things) if (t.hittable && !t.dead) { const R = rad + (t.r || 6); if (t.hitStep ? t.hitStep(x0, y0, x, y, rad) : d2(t.x, t.y, x, y) <= R * R) fn(t); }
   for (const t of FAL.ice) if (!t.dead) { const R = rad + t.r; if (d2(t.x, t.y, x, y) <= R * R) fn(t); }   // (the dead that lie in ice: 30-foe-falls.js)
 }
 /** a pot, a barrel (t.soft: 54-treasure.js) in the way of a blow from (x, y): it bursts, and the blow knows nothing of it, no spark, no sound, no stop of its own: so it moves no number of the game's */
@@ -241,7 +242,7 @@ FX.bolt = o => {
       const tg = p.tg; if (tg) { const a = Math.atan2(tg.y - p.y, tg.x - p.x), cur = Math.atan2(p.vy, p.vx), na = E.approachAng(cur, a, p.home * dt), sp = Math.hypot(p.vx, p.vy); p.vx = Math.cos(na) * sp; p.vy = Math.sin(na) * sp; }
     }
     if (p.grav) { p.vz -= p.grav * TUNE.gravity * dt; p.z += p.vz * dt; if (p.z <= 0) { p.z = 0; end(); return false; } }
-    const nx = p.x + p.vx * dt, ny = p.y + p.vy * dt, map = ED.L && ED.L.map;
+    const x0 = p.x, y0 = p.y, nx = x0 + p.vx * dt, ny = y0 + p.vy * dt, map = ED.L && ED.L.map;
     if (p.team === 'foe' && ED.L && ED.L.BWD && BWD_stops(ED.L.BWD, p, nx, ny)) { end(); return false; }   // (a shot meets a table on its side or the door before the hero behind it, even if it crossed both in one step)
     if (map && map.heightAt(nx, ny) > p.z) {
       if (p.bounce > 0) { p.bounce--; if (map.heightAt(nx, p.y) > p.z) p.vx = -p.vx; else p.vy = -p.vy; elBurst(p.x, p.y, p.z, p.el, 3); }
@@ -261,7 +262,7 @@ FX.bolt = o => {
       if (p.chain > 0) { p.chain--; const nt = nearestEnemy(p.team, p.x, p.y, 100, p.hitSet); if (nt) { const a = Math.atan2(nt.y - p.y, nt.x - p.x), sp = Math.hypot(p.vx, p.vy); p.vx = Math.cos(a) * sp; p.vy = Math.sin(a) * sp; p.t = Math.min(p.t, p.life * .5); return; } }
       if (p.pierce > 0) p.pierce--; else done = true;
     });
-    if (p.team === 'hero' && !done) eachThing(p.x, p.y, p.r, t => { if (done || p.hitSet.has(t) || p.z > t.top + 6) return; p.hitSet.add(t); if (t.soft) { hitThing(t, { src: p.src, amount: 0, ang: Math.atan2(p.vy, p.vx), tags: [] }); return; } hitThing(t, mkHit(p, { ang: Math.atan2(p.vy, p.vx) })); done = !p.pierce && !t.through; });   // (soft: a pot, a barrel: it bursts, and the shot goes on. through: it breaks, and the bolt flies on: the dead that lie in ice. t.top: how high it stands, where it says so: a shot flies over what lies that much lower, a bridge's planks, as over a body)
+    if (p.team === 'hero' && !done) eachThing(p.x, p.y, p.r, t => { if (done || p.hitSet.has(t) || p.z > t.top + (t.hitStep ? p.r : 6)) return; p.hitSet.add(t); if (t.soft) { hitThing(t, { src: p.src, amount: 0, ang: Math.atan2(p.vy, p.vx), tags: [] }); return; } hitThing(t, mkHit(p, { ang: Math.atan2(p.vy, p.vx) })); done = !p.pierce && !t.through; }, x0, y0);   // (soft: a pot, a barrel: it bursts, and the shot goes on. through: it breaks, and the bolt flies on: the dead that lie in ice. t.top: how high it stands, where it says so: a shot flies over what lies that much lower, a bridge's planks, as over a body)
     if (done) { end(); return false; }
     return true;
   };

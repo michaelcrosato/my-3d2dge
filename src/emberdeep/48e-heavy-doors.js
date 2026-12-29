@@ -12,16 +12,21 @@ const BWD_add = (L0, t) => { (L0.BWD || (L0.BWD = [])).push(t); return addThing(
 /** distance in front, and to the right, in the frame of a table or a door */
 const BWD_along = (t, x, y) => (x - t.x) * t.c + (y - t.y) * t.s, BWD_across = (t, x, y) => (y - t.y) * t.c - (x - t.x) * t.s;
 const BWD_at = (t, a, b = 0) => [t.x + t.c * a - t.s * b, t.y + t.s * a + t.c * b];
-/** Meet the shot on its way, before the hero behind it. Clip the step to the thickness of the planks then to their ends. A strike of the hero's is handled by the usual hit on a thing. */
+/* Where a shot first reaches a standing plank, in fractions of this step. Clip to the thickness of the boards then to their ends.
+ * Use the same two edges for both sides. A hero's own shots set the table sliding from anywhere on the face (eachThing in 10-combat). */
+function BWD_clip(t, x, y, nx, ny, rad) {
+  const d = BWD_along(t, x, y), e = BWD_along(t, nx, ny) - d, w = BWD_across(t, x, y), f = BWD_across(t, nx, ny) - w, R = rad + 1.3, W = t.half + rad;
+  let a = 0, b = 1;
+  if (Math.abs(e) > .0001) { const r = Math.sign(e) * R; a = Math.max(a, (-r - d) / e); b = Math.min(b, (r - d) / e); } else if (Math.abs(d) > R) return Infinity;
+  if (Math.abs(f) > .0001) { const r = Math.sign(f) * W; a = Math.max(a, (-r - w) / f); b = Math.min(b, (r - w) / f); } else if (Math.abs(w) > W) return Infinity;
+  return a <= b ? a : Infinity;
+}
+/** Meet the shot on its way, before the hero behind it. */
 function BWD_stops(list, p, nx, ny) {
   const k = p.look.kind || 'bolt'; let best = null, near = 2;
   for (const t of list) {
     if (t.dead || !t.cover || p.z > t.top + p.r || (!t.gate && k !== 'bone' && k !== 'bolt')) continue;
-    const d = BWD_along(t, p.x, p.y), e = BWD_along(t, nx, ny) - d, w = BWD_across(t, p.x, p.y), f = BWD_across(t, nx, ny) - w, R = p.r + 1.3, W = t.half + p.r;
-    let a = 0, b = 1;
-    if (Math.abs(e) > .0001) { const r = Math.sign(e) * R; a = Math.max(a, (-r - d) / e); b = Math.min(b, (r - d) / e); } else if (Math.abs(d) > R) continue;
-    if (Math.abs(f) > .0001) { const r = Math.sign(f) * W; a = Math.max(a, (-r - w) / f); b = Math.min(b, (r - w) / f); } else if (Math.abs(w) > W) continue;
-    if (a <= b && a < near) { near = a; best = t; }
+    const a = BWD_clip(t, p.x, p.y, nx, ny, p.r); if (a < near) { near = a; best = t; }
   }
   if (!best) return false;
   const t = best; p.x = lerp(p.x, nx, near); p.y = lerp(p.y, ny, near); p.hitSet.add(t);
@@ -37,6 +42,7 @@ function BWD_stops(list, p, nx, ny) {
 /* ---------- a table thrown over ---------- */
 function BWD_table(L0, x, y, a) {
   const t = BWD_add(L0, { kind: 'BWD_table' /* not words */, x, y, a, c: Math.cos(a), s: Math.sin(a), r: 8, half: BWD_HALF, solid: false, hittable: false, keep: true, top: 15, st: 0, tilt: 0, wob: 0, hits: 0, v: 0, t: 0,
+    hitStep(x0, y0, x1, y1, r) { return BWD_clip(this, x0, y0, x1, y1, r) <= 1; },
     onHit(hit) { BWD_shove(this, hit); }, update(dt) { BWD_tick(this, dt); }, draw(r) { BWD_drawTable(r, this); } });
   addUse(L0, { thing: t, fight: true, text: () => TX('timber.tip'), verb: () => TX('timber.flip'),
     near(h, more) { const d = Math.abs(BWD_along(t, h.x, h.y)), b = Math.abs(BWD_across(t, h.x, h.y)); return d < 25 + more && b < t.half + more ? Math.max(0, d - 10, b - 7) : null; },
@@ -135,7 +141,7 @@ function BWD_door(L0, q) {
     st: 0, t: 0, k: 0, ajar: 0, hits: 0, ready: true, update(dt) { BWD_doorTick(this, dt); }, draw(r) { BWD_drawDoor(r, this); } });
   // The lever can still turn either way. Nobody can duck under the iron through a braced door, or shut the oak on whoever is already under it.
   g.barsBy = () => t.st === 1; g.dim = () => !!t.st && (t.st === 1 || t.t < .75);
-  addUse(L0, { thing: t, fight: true, text: () => TX('timber.shut'), verb: () => TX('timber.hold'),
+  addUse(L0, { thing: t, fight: true, saysHold: true, text: () => TX('timber.shut'), verb: () => TX('timber.hold'),
     near(h, more) { const d = BWD_along(t, h.x, h.y), b = Math.abs(BWD_across(t, h.x, h.y)); return d > -1 - more && d < 19 + more && b < 12 + more ? Math.hypot(d - 8, b) : null; },
     can: h => t.st === 1 ? t.holder === h : t.st === 0 && g.to && !g.shut && !g.use?.who && g.z >= 22 && HNA_clear(h, t) && t.ready,
     hold: () => BWD_brace(L0, t) }); return t;

@@ -42,6 +42,7 @@
  *                  THE RULE for all of them: a tap does it, a hold takes it in hand, letting go throws it. With neither press nor hold it only says its line (a barred
  *                  chest), with no key before it
  *     rank (0)     where several are in reach the higher comes first, then the nearer; fight: true: offered in a fight too (below)
+ *     saysHold     true: the line itself tells him to hold, even on the first approach. His first short tap does not put a second Hold in front.
  *     beforeLoot   true: an item at his feet cannot hide this use (a book in a shower of loot, even with a full bag)
  *     first(h, u)  true: as things stand it is worth more to him than any one foe, and comes before one that could be had (a rune circle with a crowd in it): asked each step he is near
  *     foe: true    it is a foe to be had (a dazed giant to climb, fingers at a lip); by: h: it is in this hero's hands (what he carries offers to be set
@@ -258,7 +259,7 @@ function HND_pick(h, L0, cur, blow = false) {
 /** use u's line and its word for h; how it is held, for a while after he has let one go at once */
 function HND_line(h, u) {
   const text = typeof u.text === 'function' ? u.text(h, u) : u.text || '', verb = typeof u.verb === 'function' ? u.verb(h, u) : u.verb || null; if (!useDoes(u)) return [text, null];
-  return [u.hold && !u.press && !u.raise && game.time - (h.HND_early === undefined ? -9 : h.HND_early) < HND_K.hint ? TX('use.hold', { what: text }) : text ? '{key:interact} ' + text : '', verb];   // (no line, but a word: a press does it all the same, and the touch button says it)
+  return [u.hold && !u.press && !u.raise && !u.saysHold && game.time - (h.HND_early === undefined ? -9 : h.HND_early) < HND_K.hint ? TX('use.hold', { what: text }) : text ? '{key:interact} ' + text : '', verb];   // (no line, but a word: a press does it all the same, and the touch button says it)
 }
 /** h's prompt, and fn for a press: his player's (90-scenes.js promptUse), or an autopilot's own button, here */
 function HND_say(h, text, verb, fn) {
