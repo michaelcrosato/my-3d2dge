@@ -108,12 +108,12 @@ function TVN_speech(r, x, top, w, h) {
 const TVN_bite = x => FEL_up(Math.min(x, 3 - x)), TVN_swallow = x => Math.sin(Math.PI * 2 * clamp(x - 2, 0, 1));
 // The bite is a gesture in its own right. The stool is a separate move that keeps one hand at rest during a slash.
 // Try the spoon by itself in the rig contract, then the two together in the room (tools/hands/tavern.mjs).
-def('moves', 'act_eat', { when: s => FEL_at(s, 'eat'), state: { act: 'eat', actN: 1.5, actSide: -1, actThing: 'ladle' }, like: { pose: 'kneel' }, rank: 2, rate: [15, 9],
+def('moves', 'act_eat', { needsProp: true, when: s => FEL_at(s, 'eat'), state: { act: 'eat', actN: 1.5, actSide: -1, actThing: 'ladle' }, like: { pose: 'kneel' }, rank: 2, rate: [15, 9],
   codex(x) { const u = TVN_bite(x), k = TVN_swallow(x); return { L: [9 - 3.65 * u, 4 - 2.6 * u, 12 + 8.5 * u], palm: [.7, .3, .4], gripL: .9, R: [3, 12, 15], quill: [-.5, .35, .8], tilt: [.38 * u, .08], quick: 2, shut: .24 * u + .2 * k, nod: .65 * u + .18 * k, mask: [2.4 * u, 0, -2.8 * u], leaves: [1, 1.5 + 5 * u, 1.3 * k] }; },
   dan(x) { const u = TVN_bite(x), k = TVN_swallow(x); return { at: [-1 + u, 0], z: 8 + .5 * k, tilt: [.26 + .74 * u, -.1], L: [9 + 2.75 * u, 4 - 1.7 * u, 12 + .3 * u, -44, 130], R: [7, 7, 10, -64, 98], feet: [7, 5, 0], knees: [1, .3, .6], jaw: clamp(.9 * Math.sin(u * Math.PI) + .3 * Math.abs(k), .06, 1), nod: .72 * u + .24 * k, tail: [3, 5 * Math.sin(x * 5), .5] }; }
 });
 const TVN_cup = x => FEL_up(Math.min(x, 5 - x)), TVN_tip = x => FEL_up(Math.min(x - 2, 5 - x));
-FEL('toast', 1.4, { like: { pose: 'cheer' }, rank: 2,
+FEL('toast', 1.4, { needsProp: true, like: { pose: 'cheer' }, rank: 2,
   codex(x) { const u = TVN_cup(x), v = TVN_tip(x); return { L: [5 + 4 * u - 5.1 * v, 8 - 6 * v, 13 + 25 * u - 7.8 * v], palm: [.6, .1, .6], gripL: 1, R: [4, 13, 14], quill: [-.3, .4, .8], add: { z: 2 * Math.sin(u * Math.PI), turn: -.2 * u }, tilt: [-.22 * u, -.13], nod: -.6 * u, shut: .35 * v, halo: [5, 3, 0] }; },
   dan(x) { const u = TVN_cup(x), v = TVN_tip(x); return { L: [8, 6 - 4.4 * v, 12 + 19 * u - 2.6 * v, 106 - 52 * v, 142], R: [1, 8, 13.5, -38, 90], tilt: [.45 - .55 * u, .11], nod: -.65 * u, jaw: .28 + .65 * v, tail: [5 - 5 * u, 6 * Math.sin(x * 4), .6], add: { z: -1 + 2 * u } }; }
 });

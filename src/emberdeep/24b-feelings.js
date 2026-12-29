@@ -6,7 +6,8 @@
  *           sinks and lets its leaves hang in grief, whirls with its pages out
  *   Dan     a beast: it bounds and throws its scythes up, stamps for applause, roars small, bows as a dog does that wants to play, goes round after its own tail
  * The last row is the dance for two (round): what the rest of them does while a person has them by both hands.
- * FEL_can(id, rig): does a body have anything to show for a gesture? A person has them all. What offers one (a wheel) asks it.
+ * FEL_can(id, rig): what a wheel may offer by itself. A person has them all. A pose on another body that
+ * needs a prop drawn by the place (needsProp) is for that place to ask for, with the prop in hand.
  * A pose's number x is the beats it has gone through (0 to 1 the first, 1 to 2 the second ...), as the engine's table has them, so the two are at the same moment as
  * anybody who makes it beside them, and a dance is on the music's beat. No words, no play, no random number.
  * Private names start with FEL_.
@@ -19,7 +20,7 @@ const FEL = (id, at, M) => {
   def('moves', 'act_' + id.replace(/[A-Z]/g, c => '_' + c.toLowerCase()), Object.assign({ when: s => FEL_at(s, id), not: s => STD_ELSE(s) || !!(s.dash || s.hurt), state: { act: id, actN: at }, gives: 'hands', rate: [13, 8], rank: 1.5 }, M, M.codex ? { codex: of(M.codex), dan: of(M.dan) } : null));
 };
 /** has a body something to show for the gesture id: a person's all of them, another's a row of its own (its pose, or the words it is told in its place) */
-const FEL_can = (id, rig) => rig instanceof E.Humanoid || !!(rig && ROWS.some(M => M.state && M.state.act === id && (rowPose(M, rig) || M.like)));
+const FEL_can = (id, rig) => rig instanceof E.Humanoid || !!(rig && ROWS.some(M => M.state && M.state.act === id && !M.needsProp && (rowPose(M, rig) || M.like)));
 const FEL_up = u => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); };
 /** 0 at the whole beats, 1 between them: a thing done once a beat */
 const FEL_beat = x => Math.abs(Math.sin(Math.PI * x));

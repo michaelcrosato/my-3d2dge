@@ -1430,6 +1430,7 @@ Inside, Finch has taken his evening seat on a table and the cat sleeps by the fi
   The powers in the party, the other rooms and the floor available will still have their say when that vault is laid out.
 - The meal is kept through a trip back down a portal. The next **new** depth spends it at the landing. Stew mends life, dumplings restore ember and the cake adds full flasks (`mealRegen`, `mealEmber`, `mealFlask`). Each is a buff of that depth alone. It waits behind a portal for the hero who bought it. Nobody in a round or a moment goes to the tavern.
   All who walk in on one machine see the same hands, tables and talk, each with his own stool and bill.
+- The tavern puts a real cup in Codex’s gauntlet or Dan’s claw. `needsProp` keeps those gestures off their wheels elsewhere, where there would be no cup.
 - At the bar's end one press buys everybody a drink (`roundGold`). Wilk and Ness put their mugs together. One turn on the low table is for one or two, the button again changes the step, the attack is a stamp and a direction carries him off it. Finch answers the stamps as he does outside. `TOWN.cheer` brings the room round to the arm table.
 - Try `node tools/ed-hands-test.mjs tavern` and `node tools/move-film.mjs tavern`. In the page `window.__edTavern` has the dishes, the road and the table.
 
