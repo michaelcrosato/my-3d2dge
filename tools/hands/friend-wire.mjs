@@ -44,7 +44,16 @@ H.ED.foes.length = 0; await run(380); await place(12); five = true;
 H.BUS.emit('bossDown', { m: { boss: true, bosOwnDeath: true } }); const called = await wait(() => /five/i.test(A.UI.prompt || ''), 1000);
 key(by, true); await run(70); key(by, false); await run(1600);
 check(called && claps.every(n => n > 0) && all.every(X => !pair(X, 0).act && !pair(X, 1).act), 'two guests high five with one press, seen on every copy', [called, claps]);
-await place(12); kill(); await wait(() => /Raise/.test(A.UI.prompt || ''), 720); key(by, true); await run(440);
+await place(12); kill(); await wait(() => /Raise/.test(A.UI.prompt || ''), 720); key(by, true); await run(320);
+// After letting go, the guest may see the two a different distance apart from the host. Press again
+// while they are still beyond the reach of an ordinary first press, then have the other guest leave.
+key(by, false);
+const apart = await wait(() => {
+  const a = pair(A, 0), b = pair(A, 1);
+  return !a.act && !pair(H, 0).act && b.dead && Math.hypot(a.x - b.x, a.y - b.y) > 18;
+}, 550);
+const again = A.UI.prompt; key(by, true); await run(440);
+check(apart && /Raise/.test(again || '') && pair(A, 0).act?.atUse?.raise, 'a guest can offer the same hand again from the interrupted grip', [apart, again, pair(A, 0).act?.name]);
 const began = pair(H, 0).act?.atUse?.raise; R.leave(down); await run(900); key(by, false);
 check(began && [H, A].every(X => !pair(X, 1) && !pair(X, 0).act?.atUse?.raise) && counts[0] === 1, 'a guest leaves during the pull and both copies let go', [began, counts]);
 const large = R.cells.flatMap(c => c.copy.sent.filter(([, bytes, reliable]) => !reliable && bytes > 1100));
