@@ -42,6 +42,11 @@ const shot = (G, t, kind, b = 0, z = 11, speed = 256) => {
     I.aimAt = [t.x, t.y]; G.hold(h, 's0'); await G.step(45); G.hold(h, 's0', false); await G.step(130);
     check(t.st === 4 && m.hp < m.maxHp && f.hp < f.maxHp && side.hp === side.maxHp && crashes.length === 2 && crashes.every(e => e.by === h), h.character + ' sends it sliding through the pack, one hit apiece, to the striker', [t.st, t.v, m.hp, f.hp, side.hp, crashes.length]);
   }
+  // A step-in can carry the attacker just past the plank at contact. Keep the direction of the cut.
+  G.clear(); const dan = hs[2], c = timber(G).table(L, x, y, Math.PI), I = G.hand(dan); at(G, dan, c, -16);
+  await G.step(4); await tap(G, dan); await G.step(135);
+  G.put(dan, ...timber(G).at(c, 1), c.a); I.aimAt = timber(G).at(c, 45); await tap(G, dan, 's0', 12); await G.step(50);
+  check(c.x < x - 26, 'a forward slash just beyond the edge still sends it forward', [c.x - x, c.st]);
 }
 {
   const G = await game({ at: 'proving', draw: 0 }), { X, L, h } = G, [x, y] = G.open(4), t = timber(G).table(L, x, y, Math.PI / 2);

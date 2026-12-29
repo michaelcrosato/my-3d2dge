@@ -14,7 +14,7 @@ const BWD_along = (t, x, y) => (x - t.x) * t.c + (y - t.y) * t.s, BWD_across = (
 const BWD_at = (t, a, b = 0) => [t.x + t.c * a - t.s * b, t.y + t.s * a + t.c * b];
 /** Meet the shot on its way, before the hero behind it. Clip the step to the thickness of the planks then to their ends. A strike of the hero's is handled by the usual hit on a thing. */
 function BWD_stops(list, p, nx, ny) {
-  if (ED.net === 'client') return false; const k = p.look.kind || 'bolt'; let best = null, near = 2;
+  const k = p.look.kind || 'bolt'; let best = null, near = 2;
   for (const t of list) {
     if (t.dead || !t.cover || p.z > t.top + p.r || (!t.gate && k !== 'bone' && k !== 'bolt')) continue;
     const d = BWD_along(t, p.x, p.y), e = BWD_along(t, nx, ny) - d, w = BWD_across(t, p.x, p.y), f = BWD_across(t, nx, ny) - w, R = p.r + 1.3, W = t.half + p.r;
@@ -26,7 +26,7 @@ function BWD_stops(list, p, nx, ny) {
   if (!best) return false;
   const t = best; p.x = lerp(p.x, nx, near); p.y = lerp(p.y, ny, near); p.hitSet.add(t);
   TRS_quiet(() => { P.bits(p.x, p.y, p.z, 5, BWD_WOOD); P.sparks(p.x, p.y, p.z, 4, null, { color: p.look.color }); });
-  sfxAt('hnd_plank', p, { pitch: .84 }); if (!t.gate) {
+  sfxAt('hnd_plank', p, { pitch: .84 }); if (ED.net !== 'client' && !t.gate) {
     // One shaft stays in the last split, on the side it came from. A second shot shakes the first one loose.
     t.pin = k === 'bone' ? [Math.sign(BWD_along(t, p.x, p.y)) || 1, Math.round(clamp(BWD_across(t, p.x, p.y), -15, 15)), Math.round(clamp(p.z, 2, 13))] : null;
     t.wob = 1; if (++t.hits >= TUNE.tableShots) BWD_break(t);
@@ -85,7 +85,8 @@ function BWD_down(t) {
 }
 function BWD_shove(t, hit) {
   if (t.st !== 2 || !hit) return; const h = heroOf(hit.src); if (!h || !GAT_reaches(hit, t)) return;
-  const a = Number.isFinite(hit.ang) ? hit.ang : angTo(h, t); t.by = h; t.st = 3; t.t = 0; t.met = new Set(); t.v = TUNE.tableSpeed * (Math.cos(a - t.a) >= 0 ? 1 : -1); t.hittable = false;
+  // A lunge can be beyond the plank by its contact frame. Take the direction of the slash before the angle back to the wood reverses.
+  const a = CONE && CONE[4] < Math.PI ? CONE[2] : Number.isFinite(hit.ang) ? hit.ang : angTo(h, t); t.by = h; t.st = 3; t.t = 0; t.met = new Set(); t.v = TUNE.tableSpeed * (Math.cos(a - t.a) >= 0 ? 1 : -1); t.hittable = false;
   sfxAt('hnd_slip', t, { pitch: .75 }); sfxAt('hnd_plank', t); shake(2); game.freeze(.035);
 }
 /** Keep its whole width on the floor. At the fastest setting no check is more than three units past the last one. */
@@ -250,7 +251,7 @@ E.addAssets({ set: 'bwd', format: 1, shapes: {
 } });
 function BWD_drawTable(r, t) {
   if (t.st === 4 || !r.visible(t.x, t.y, 0, 54, 42, 36)) return;
-  const down = t.st >= 2, [x, y] = BWD_at(t, down ? -18 : 0), a = Math.round(t.tilt * 36 / Math.PI) * 5, wear = Math.ceil(4 * t.hits / Math.max(1, TUNE.tableShots)), z = MOV_tall(r.view), j = Math.sin(t.wob * 16) * t.wob * 1.4;
+  const down = t.st >= 2, [x, y] = BWD_at(t, down ? -18 : 0), a = Math.round(t.tilt * 36 / Math.PI) * 5, wear = Math.min(4, Math.ceil(4 * t.hits / Math.max(1, TUNE.tableShots))), z = MOV_tall(r.view), j = Math.sin(t.wob * 16) * t.wob * 1.4;
   const [tx, ty] = a === 90 && !down ? BWD_at(t, 18) : [t.x, t.y], alpha = down && viewHeroes(r).some(h => h && r.view.order(h.x, h.y) <= r.view.order(tx, ty) && d2(h.x, h.y, tx, ty) < 22 ** 2) ? .6 : undefined;
   r.shape('bwd:oak', tx + t.c * j, ty + t.s * j, 0, { facing: t.a, params: { a, wear }, hides: false, alpha, bias: down ? -2 : 0 });
   if (t.pin) {
@@ -261,7 +262,7 @@ function BWD_drawTable(r, t) {
     }, { gives: true, bias: 1 });
   }
   if (!t.st) for (const k of [-1, 1]) HNA_spark(r, t.x + t.c * k * 7, t.y + t.s * k * 7, 12.6 * z, game.time + t.x + k, 1.7);
-  if (!down || t.t < .44) for (const k of [-1, 1]) {
+  if (!down || t.st === 2 && t.t < .44) for (const k of [-1, 1]) {   // (the slide has a clock of its own and must never throw the cups a second time)
     const u = t.st ? Math.max(0, t.tilt * .26 - .05) + (down ? t.t : 0) : 0, h = 12.3 + u * (66 - u * 128); if (h < 0) continue;
     const d = 1 + u * 47, b = k * (8 + u * 27); r.shape('bwd:cup', x + t.c * d - t.s * b, y + t.s * d + t.c * b, h * z, { facing: t.a, shadow: false });
   }
@@ -271,7 +272,9 @@ function BWD_drawDoor(r, t) {
   const held = t.st === 1, shut = held ? E.ease.inOut(clamp(t.t / .16, 0, 1)) : t.st > 1 ? 1 - E.ease.outQuad(Math.min(1, t.t / .22)) : 0, a = lerp(2.94, .94 * t.ajar, shut), z = MOV_tall(r.view);
   for (const sign of [-1, 1]) {
     const [x, y] = BWD_at(t, 8 * Math.sin(a), sign * (t.half - 8 * Math.cos(a)));
-    r.shape('bwd:leaf', x, y, 0, { facing: t.a + sign * a, hides: false, alpha: held ? .94 : GAT_thin(t.gate, r), bias: r.view.isSide ? -3 : 0 });
+    // From the side the two leaves, the attackers and the defender all project onto one line. Sort the wood on its hinges and keep the defender in front of it.
+    const v = r.view, bias = v.order(t.x, t.y) - v.order(x, y) - 1;
+    r.shape('bwd:leaf', x, y, 0, { facing: t.a + sign * a, hides: false, bias });
     if (!t.st) HNA_spark(r, x, y, 15 * z, game.time + sign, 1.8);
   }
   if (t.st > 1) { if (t.t < .72) L.add(...BWD_at(t, -6), 12, 80, 1 - t.t, { color: '#ffad78' }); return; }
@@ -287,11 +290,16 @@ function BWD_drawDoor(r, t) {
 /* ---------- the other two bodies ---------- */
 {
   const f = x => Math.sin(Math.PI * clamp((x - .16) / .46, 0, 1)), low = x => E.ease.inOut(clamp((x - .52) / .35, 0, 1));
+  // While it is his, section 34 gives the actual point on the wood. Once it leaves him, both hands fly apart from there, then fold in under his chin.
+  const out = (x, to) => {
+    const w = E.ease.inOut(clamp((x - .52) / .16, 0, 1)), edge = [10.3, 4.6, 16.8, 67, 98];
+    return to.map((v, i) => lerp(edge[i], v, w));
+  };
   def('moves', 'upend', { entry: 'upend', state: { upend: .42, strain: .5 }, rate: [18, 10], rank: 4, gives: 'none', like: { pose: 'crouch' }, instead: ['hold', 'pose', 'push', 'crouch'],
-    codex(x, time, s, rig) { const high = f(x), d = low(x), left = STD_told(s, 'L', rig.o.size), right = STD_told(s, 'R', rig.o.size), throwUp = Math.sin(Math.PI * clamp((x - .4) / .34, 0, 1));
-      return { z: 12 + 6 * high - 3 * d, at: [2 - 4 * high + d, 0], tilt: [.6 - .85 * high + .22 * d, -.08 * high], nod: .28 - .6 * high, shut: .75 - .55 * high + .2 * d, wide: high, L: left, R: right, hands: [7 - 3 * d, 5 + 5 * throwUp, 10 + 10 * throwUp - 2 * d], palm: [.1, 0, 1], gripL: 1 - throwUp, gripR: 1 - throwUp, quill: [0, 1, .5], leaves: [-3 + 7 * high, 4, 2], halo: [high * 2, 8 * high, -.2], quick: 4 }; },
-    dan(x, time, s, rig) { const high = f(x), d = low(x), left = STD_told(s, 'L', rig.o.size), right = STD_told(s, 'R', rig.o.size), arc = Math.sin(Math.PI * clamp((x - .38) / .33, 0, 1));
-      return { z: 7.5 + 3 * high - d, at: [-1.5 + 1.5 * high, 0], tilt: [.88 - .38 * high + .12 * d, .05 * high], nod: .18 - .32 * high, jaw: .25 + .7 * arc, L: left && [...left, 18 + 50 * arc, 98], R: right && [...right, 18 + 50 * arc, 98], hands: [7 - d * 2, 5 + 4 * arc, 10 + 8 * arc - 2 * d, 60 * arc - 18, 15 + 35 * arc], footL: [4 + 3 * high, 5, 0], footR: [-4 + 6 * d, 6, 0], knees: [1, .45, .3], tail: [3 + 7 * high, 1, high], heave: high }; }
+    codex(x, time, s, rig) { const high = f(x), d = low(x), left = STD_told(s, 'L', rig.o.size), right = STD_told(s, 'R', rig.o.size), throwUp = Math.sin(Math.PI * clamp((x - .4) / .34, 0, 1)), hand = out(x, [7 - 3 * d, 5 + 5 * throwUp, 10 + 10 * throwUp - 2 * d]);
+      return { z: 12 + 6 * high - 3 * d, at: [2 - 4 * high + d, 0], tilt: [.6 - .85 * high + .22 * d, -.08 * high], nod: .28 - .6 * high, shut: .75 - .55 * high + .2 * d, wide: high, L: left || hand, R: right || hand, palm: [.1, 0, 1], gripL: 1 - throwUp, gripR: 1 - throwUp, quill: [0, 1, .5], leaves: [-3 + 7 * high, 4, 2], halo: [high * 2, 8 * high, -.2], quick: 4 }; },
+    dan(x, time, s, rig) { const high = f(x), d = low(x), left = STD_told(s, 'L', rig.o.size), right = STD_told(s, 'R', rig.o.size), arc = Math.sin(Math.PI * clamp((x - .38) / .33, 0, 1)), hand = out(x, [7 - d * 2, 5 + 4 * arc, 10 + 8 * arc - 2 * d, 60 * arc - 18, 15 + 35 * arc]);
+      return { z: 7.5 + 3 * high - d, at: [-1.5 + 1.5 * high, 0], tilt: [.88 - .38 * high + .12 * d, .05 * high], nod: .18 - .32 * high, jaw: .25 + .7 * arc, L: left ? [...left, 18 + 50 * arc, 98] : hand, R: right ? [...right, 18 + 50 * arc, 98] : hand, footL: [4 + 3 * high, 5, 0], footR: [-4 + 6 * d, 6, 0], knees: [1, .45, .3], tail: [3 + 7 * high, 1, high], heave: high }; }
   });
   def('moves', 'holdShut', { entry: 'holdShut', state: { holdShut: .46, rammed: .55 }, rate: [16, 12], rank: 4, gives: 'none', like: { pose: 'block' }, instead: ['hold', 'pose', 'push', 'lean'],
     codex(x, t, s) { const j = +s.rammed || 0, d = Math.min(1, j + .65 * x);
@@ -320,7 +328,7 @@ def('placers', 'timber', { dressed: true, last: true, place(L0) {
     if (TUNE.tableShots && q.page === 'throne') BWD_table(L0, ...RMB_at(q, 0, 15), q.side === 'W' ? Math.PI : -Math.PI / 2);
   }
   if (!TUNE.tableShots) return;
-  for (const f of [...(L0.RST?.packs || []).map(p => p.fire).filter(Boolean), ...(L0.TRS?.fires || [])]) if (BWD_camp(L0, f)) break;
+  const fires = new Set([...(L0.RST?.packs || []).map(p => p.fire).filter(Boolean), ...(L0.TRS?.fires || [])]); for (const f of fires) if (BWD_camp(L0, f)) break;
 } });
 
 /* ---------- a shared world ---------- */
