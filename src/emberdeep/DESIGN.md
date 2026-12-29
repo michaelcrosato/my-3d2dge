@@ -66,6 +66,7 @@ The **core** files are:
 52-layouts.js       every other layout, and what a layout may say of itself: its plan (Shapes); 52a-shapes.js what a shape brings with it (rails, turning floors, a nave's organ, the floors that are its own)
 54-treasure.js      a depth's chests, all that breaks, the camp's fire, a great find; 54a-mimic.js the chest that bites; 54b-altars.js the altars' boons (Hands: treasure); 54c-braziers.js the Rime Deep's braziers (Hands: what ails them)
 54c-hound.js        the stray in the deep, and his hound from then on; 54d-banner.js a pack's banner; 56a-animals.js the town's hen and cat in somebody's hands (Hands: beasts)
+54f-delvers.js      a freed traveller, the pursuit and the journey home. 54f-delver-bodies.js for two figures in one another’s hands
 55-town-core.js     heldItem(), NPC framework (makeNPC/updateNPC/drawNPC/say), TOWN.build hook + fallback, the Waykeeper
 56b-town-life.js    what Emberhold does for whoever comes home: a welcome, what is bought handed over, seats, a dance (56-town.js: its people, one by one) (Hands: Emberhold)
 57b-tavern.js       the Last Coal, its suppers, stories and dancing (Hands: Emberhold)
@@ -130,7 +131,7 @@ Converting a core file's words is allowed: the core is closed to new content, no
     `18-characters` character, characters; `20-hero` hero; `21-codex` codex; `22-char-dan` dan; `23-executions` execution; `23b-throw` hurl; `24-moves` move; `25-skills-core` slot; `26-skills-melee` melee;
     `28-progression` tree (passives, P), skills (the skills panel, K); `29-codex-skills` codex_skills; `30-monsters-core` monsters; `31-monsters` bestiary; `32-wardens` warden; `33-beasts` beast; `33a-at-rest` rest; `35-bosses-core` bosses;
     `36-bosses` arena; `40-loot-core` item (rarity, slot, grade, deep, name), loot; `41-loot` pickup; `42-inventory` bag, smith, vendor, mystic, stash; `45-mechanics-core` mechanics; `48a-hands-a` light; `48c-room-book` chamber; `48d-gates` gate; `50-levels-core` depth;
-    `53-scenes` room; `54-treasure` treasure; `54b-altars` altar; `54c-braziers` brazier; `54c-hound` hound; `54d-banner` banner; `55-town-core` npc; `56-town` town; `56a-animals` animals; `56b-town-life` home; `57-quarter` quarter; `57b-tavern` tavern; `57c-arm` arm; `57d-forge` forge; `57e-trophies` prize; `60-ui-core` hud, ui, pause, death, waystone, card; `60a-rows` rows;
+    `53-scenes` room; `54-treasure` treasure; `54b-altars` altar; `54c-braziers` brazier; `54c-hound` hound; `54d-banner` banner; `54f-delvers` escort; `55-town-core` npc; `56-town` town; `56a-animals` animals; `56b-town-life` home; `57-quarter` quarter; `57b-tavern` tavern; `57c-arm` arm; `57d-forge` forge; `57e-trophies` prize; `60-ui-core` hud, ui, pause, death, waystone, card; `60a-rows` rows;
     `61-controls` controls, action (the engine reads `action.<action>` itself for its controls screen and touch buttons); `63-character-menu` chooser; `64-menu` menu;
     `85-join` join (the lobby, a player's card, his pause's way out, his Controls page); `86-party` party; `87-versus` versus; `89-feelings` feel; `90-scenes` title, scene; `91-reel` moment (a moment's goal and progress:
     `moment.<id with _>.goal`); `92-gallery` gallery; `93-autopilot` autopilot; `93-door` door; `93-playground` playground; `95-perf` perf; `96-hero-manners` manners; `97-rumble` rumble; `98-hub-card` lineup; `98-net` net; `98-hub` round;
@@ -241,7 +242,7 @@ Register every part with `def(kind, id, spec)`. The kinds, with each spec docume
 | `skills` | 25-skills-core.js | core: `blade`, `ember` |
 | `archetypes` | 30-monsters-core.js | core: `husk skeleton knight slime wisp` |
 | `ai` | 30-monsters-core.js | core: `melee pouncer orb boss` |
-| `foeActs` (what has hold of a monster's body), `foeWears` (a row of what it wears) | 30-foe-acts.js (Hands: a foe's body) | `finished held thrown launched floored rising`, `bound` (48a-hands-a.js), `fingers totters caged` (48b-hands-b.js), `spent toppled last clings` (35a-boss-rides.js), `reeling collared grabbed aloft hurled` (23-executions.js, 23b-throw.js), `rests startles called` (33a-at-rest.js), `hugs dazed ridden sinks` (34a-holds.js), `abed throned bends smiths guards` (48c-room-book.js), `dogged baits` (54c-hound.js); `stagger launched_up blow own act`, `ails` (30-foe-ails.js) |
+| `foeActs` (what has hold of a monster's body), `foeWears` (a row of what it wears) | 30-foe-acts.js (Hands: a foe's body) | `finished held thrown launched floored rising`, `bound` (48a-hands-a.js), `fingers totters caged` (48b-hands-b.js), `spent toppled last clings` (35a-boss-rides.js), `reeling collared grabbed aloft hurled` (23-executions.js, 23b-throw.js), `rests startles called` (33a-at-rest.js), `hugs dazed ridden sinks` (34a-holds.js), `abed throned bends smiths guards` (48c-room-book.js), `dogged baits` (54c-hound.js), `DLV_snatch` (54f-delvers.js); `stagger launched_up blow own act`, `ails` (30-foe-ails.js) |
 | `holds` (how a foe takes hold of a hero), `mounts` (whose back he can climb) | 34a-holds.js (Hands: holds and rides) | `hug`, `jaws` (35b-giants.js); `brute`, and each boss of `giants` |
 | `giants` (what a boss is in being brought down) | 35a-boss-rides.js (Hands: a boss brought down) | `cinderking broodmother wyrm`, and by its body `boneking colossus fleshtitan reaver` |
 | `finishers` (the ways a foe near its end is felled) | 23-executions.js is the manual, 23a-finishers.js has them (Hands: finishers and the throw) | the number a finisher travels by is its place there: append |
@@ -659,6 +660,20 @@ On four legs, all of them the engine's beasts (section 33): a friend, two foes, 
   The use key is a townsperson's first, then the animal's (`!townUse`, 90-scenes.js); the cat, who lies beside the bard, has it from whoever is nearer to her.
 - **Codex and Dan** do all of it their own way: the rows `coax`, `pet`, `pull_up`, `carry_cradle` of `def('moves', ...)`.
 - **Tests:** `node tools/ed-hands-test.mjs fangs hound hound-fight hound-ways hound-net banner animals`; films: `node tools/move-film.mjs hound`, `fangs`, `banner`, `animals`. The numbers are knobs (Settings, Tuning, Physics & world, Hands: beasts).
+
+### The road home
+
+A release hands the same person and their body to `DLV_free` (54f-delvers.js). They get their name, an open hand and a mark on the map. A party can leave them there, finish a fight or go after a hoard.
+The waystone is enough. Carry them into its light once it works and `HME_home` remembers the journey for the party.
+
+- A tap of Use brings them up by the hand or into an embrace. In the same movement an adult goes over the shoulder. Tovi takes a hand and runs. A second press sets them down where another hero can take their turn.
+- The free arm fights. Every basic attack works, including Quillshot and Reap. Ember Bolt leaves from that arm. A roll, a lunge or a two-handed skill waits for the player to put the passenger down and press again.
+  A light or shield goes on the floor. An adult slows the bearer. The child stays with a sprint. A fall or an unexpected swim leaves the person on dry land.
+- A pack that sees its chance goes after them. The traveller on the shoulder swings at whoever comes up behind. On the ground Penn and Tovi seek cover. Sere, Ketta and Vey can throw a stone. Close up, an adult can fight a little.
+  Put Kitt down at the barracks with a pack inside and the keeper can brace the real doors through the fuse while the hero fights.
+- The red arc buys time. A blow on the captor releases a lost traveller even after the lift. Someone carried off when the pack gets away or the party falls can be found deeper down. A town portal leaves the traveller in the saved depth.
+- Every local seat can do it. Only a show asks an autopilot to do it. Off in rounds, races, versus, ordinary staged scenes and with the moves off. The settings are under Physics & world, The road home.
+  Use `node tools/ed-hands-test.mjs delvers pursuit delver-show` and `node tools/move-film.mjs delvers --measure` to check the journey.
 
 ### Standard floor tags (50-levels-core.js)
 Floor tags are shared by themes, layouts and mechanics: `pit` (void, blocked for walkers; knocked-back, airborne and flying monsters cross it), `water` (slows), `deep` (deep water:
