@@ -1266,7 +1266,8 @@ Wingshear goes with the next attack the hero commits. For a delayed spell that i
 
 **Three roads off the original sky.** The great stars have their own emblems. Red Hand sets up a second grab after a loud execution, Stormwing leaps between foes after a vault, kick or perfect dodge, and Gilt Edge turns a lid or a wall into a weapon.
 Their nine notables reward the smaller choices too. Spurs opens a wound on mounting. With the Last Tether on, the grip holds while the boss bleeds, even when a friend made the wound.
-The boss still bucks, wounds still close and the rider can let go. With no one turning the page the autopilot still spends points on the original roads.
+The boss still bucks, wounds still close and the rider can let go. Only the host can inflict the wound. A rider’s own copy can read the time left on it to protect a grip.
+The seeded rounds have no such amulet. Their remote riders still spend grip as before. With no one turning the page the autopilot still spends points on the original roads.
 The totals can run past the page. While they do, use the same shoulders or page keys as in the bag and keep the camera still.
 The twelve additions cost ordinary points. They count separately, so they neither move the 199-star threshold for the deep nor give a shorter route to it. Hidden stars keep their save IDs.
 
@@ -1278,9 +1279,10 @@ A unique power stays with its item. A composed one is named by the move as well 
 **A trial keeps its kit.** `hands: true` on a power, unique or trigger keeps it out of a fixed kit. Choose among the old candidates from the start, so the very next draw agrees too.
 Versus, rounds, clips, moments and moves off keep the old pool. A loaded item keeps its name even when its power is dormant.
 Use the hero on the event for a power. Credit for the gold from an accident is not evidence of a throw. A consequence of the gear cannot set off another copy of itself.
-Keep that distinction through a rolling Eye, a dying Bloater and a second keg lit by the first. A new throw can take back the credit.
+Keep that distinction through a rolling Eye, a dying Bloater and a second keg lit by the first. When bodies collide on ice, mark every hit from that crash too.
+Otherwise the second body could pay out gold on hitting a wall for a shot fired by the gold itself. A fresh blow can take back the credit.
 See `build-drops`, `essence`, `hand-powers`, `hand-words`, `return`, `bloodknot`, `stars` and `star-moves` in `tools/hands/`.
-The edge cases are in `wing-spells`, `throw-powers`, `fuses`, `rolling-powers`, `king-essence`, `quiet-build`, `lid-labels`, `return-input`, `return-hud` and `star-panel`.
+The edge cases are in `wing-spells`, `throw-powers`, `fuses`, `ice-credit`, `rolling-powers`, `king-essence`, `quiet-build`, `lid-labels`, `return-input`, `return-hud` and `star-panel`.
 
 ### Hands: a foe's body
 
