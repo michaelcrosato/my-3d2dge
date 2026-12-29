@@ -59,6 +59,8 @@ The **core** files are:
 48c-room-book.js    the rooms themselves, each a small story, and where they stand; a plinth to leap from; walls before who shoots (Hands: rooms and gates)
 48d-gates.js        a grate, a lever, a plate, a windlass, a door that asks for what the depth is about: def('deeds') (Hands: rooms and gates)
 48e-arts-lie.js     where the arts lie, who guards each book, and the first chance to use it (Hands: where the arts lie)
+48e-heavy.js        cracked pillars and the Brood Mother’s silk. 48e-heavy-doors.js for tables and the barracks doors, 48e-heavy-gears.js for the three bars in the works
+48f-ways.js         a run along a wall, a bar over the void and a place for the hook
 50-levels-core.js   PLAN (the planned depths), recipe(), levelName(), the 'halls' layout, the 'crypt' theme, buildLevel()
 52-layouts.js       every other layout, and what a layout may say of itself: its plan (Shapes); 52a-shapes.js what a shape brings with it (rails, turning floors, a nave's organ, the floors that are its own)
 54-treasure.js      a depth's chests, all that breaks, the camp's fire, a great find; 54a-mimic.js the chest that bites; 54b-altars.js the altars' boons (Hands: treasure); 54c-braziers.js the Rime Deep's braziers (Hands: what ails them)
