@@ -41,19 +41,58 @@ cxTrigger('mounted', { hands: true, ev: 'mounted', short: TX('item.cx.short.moun
   test: (e, h) => HPW_own(e, h) && e.on ? HPW_at(e, h) : null });
 
 /* ---- What anybody there can see and hear. Only the rule at the listener has the hand to change play. */
-function HPW_shows(how, x, y, z, r, el) {
+function HPW_shows(how, x, y, z, r, el, fromX, fromY) {
   const c = EL(el).light;
   TRS_quiet(() => {
-    if (how === 'fire') { P.fire(x, y, z, 8, { size: 4, speed: 48 }); sfxAt('explode', { x, y }, { vol: .6, pitch: .8 }); shake(2); return; }
+    if (how === 'fire') {
+      P.fire(x, y, z, 8, { size: 4, speed: 48 }); sfxAt('explode', { x, y }, { vol: .6, pitch: .8 }); shake(2);
+      for (let i = 0; i < 9; i++) { const a = i * TAU / 9, v = r * 4;
+        P.add({ kind: 'spark', x, y, z, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: i % 2 ? 70 : 42, g: 360, drag: 2, max: .36, color: '#ff8024', hot: '#fff3b8' });
+      }
+    }
     if (how === 'guard') { elBurst(x, y, z, el, 7); sfxAt('crack', { x, y }, { vol: .5 }); return; }
-    if (how === 'wing') { P.sparks(x, y, z, 7, null, { color: STB_BLUE, hot: '#f0faff' }); sfxAt('hnd_whoosh', { x, y }, { vol: .6, pitch: 1.5 }); }
-    if (how === 'stone') { P.glints(x, y, z, 6, STB_BLUE, 10); sfxAt('chime', { x, y }, { vol: .5, pitch: 1.25 }); }
+    if (how === 'wing') {
+      P.sparks(x, y, z, 7, null, { color: STB_BLUE, hot: '#f0faff' }); sfxAt('hnd_whoosh', { x, y }, { vol: .6, pitch: 1.5 });
+      FX.visual(.3, (v, u) => v.decal(() => {
+        const d = r * E.ease.outQuad(u);
+        for (const a of [TAU * u, TAU * u + Math.PI]) v.groundArc(x, y, Math.max(0, d - 4), d, a, a + 1.95, STB_BLUE, .8 * (1 - u));
+      }, { emissive: .75 }));
+    }
+    if (how === 'stone') {
+      // Both rolls spring back to him, one on either side of the blow.
+      P.glints(x, y, z, 6, STB_BLUE, 10); sfxAt('chime', { x, y }, { vol: .5, pitch: 1.25 });
+      FX.visual(.4, (v, u) => v.queue(x, y, z, g => {
+        const zm = v.view.zoom || 1, [a, b] = v.w(fromX, fromY, 12), [tx, ty] = v.w(x, y, z), w = Math.sin(Math.PI * u);
+        for (const sign of [-1, 1]) {
+          const px0 = lerp(a, tx, u) + sign * w * 14 * zm, py = lerp(b, ty, u) - w * 11 * zm;
+          px.disc(g, px0, py, 3 * zm, '#276eab'); px.disc(g, px0, py, 2 * zm, STB_BLUE); px.dot(g, px0, py, '#ffffff');
+        }
+      }, { emissive: .8, bias: 2 }));
+    }
     if (how === 'ice') { LOT_iceBurst(x, y, z); sfxAt('hnd_ice_take', { x, y }); }
     if (how === 'fear') { elBurst(x, y, z, el); sfxAt('hnd_growl', { x, y }, { pitch: .7 }); }
     P.ring(x, y, 4, r, c, .35); SKM_flare(x, y, z, r, c, .25, .7);
   });
 }
-netFile({ makers: { HPW_shows: [() => HPW_shows, f => { HPW_shows = f; }] } });
+// The crest rides the front of the actual wave. A reflected bolt can race ahead, and the wave stops at a wall.
+function HPW_wave(h, x, y, ang, el, hit) {
+  if (!h) return;
+  const f = FX.wave({ team: 'hero', src: h, x, y, ang, el, hit }), draw = f.draw, c = Math.cos(ang), s = Math.sin(ang), K = EL(el);
+  HPW_shows('guard', x + c * h.r, y + s * h.r, 12, 0, el);
+  f.draw = r => {
+    draw(r); const d = f.t * f.speed; if (d > f.len) return;
+    const X = x + d * c, Y = y + d * s, zm = r.view.zoom || 1;
+    r.queue(X, Y, 8, g => {
+      px.glow(g, 1);
+      const at = (dx, dy, z) => r.w(X + c * dx - s * dy, Y + s * dx + c * dy, z);
+      for (const k of [-1, 1]) {
+        const a = at(-10, 9 * k, 4), b = at(-5, 7 * k, 11), head = at(1, 0, 14);
+        px.poly(g, [a, b, head, at(-5, 0, 5)], K.color); px.line(g, ...b, ...head, K.light, 2 * zm); px.line(g, ...head, ...at(-1, 0, 6), '#fffbe0');
+      }
+    }, { emissive: true, bias: 1 });
+  };
+}
+netFile({ makers: { HPW_shows: [() => HPW_shows, f => { HPW_shows = f; }], HPW_wave: [() => HPW_wave, f => { HPW_wave = f; }] } });
 
 def('powers', 'slingfire', { hands: true, name: TX('item.power.slingfire.name'), slots: ['gloves', 'weapon'], desc: TX('item.power.slingfire.desc'),
   install() {
@@ -61,10 +100,12 @@ def('powers', 'slingfire', { hands: true, name: TX('item.power.slingfire.name'),
     BUS.on('hurled', e => { if (!e.m) return; const h = e.h; if (h && HPW_own(e, h) && hasPower(h, 'slingfire')) lit.set(e.m, h); else lit.delete(e.m); });
     BUS.on('crashed', e => {
       const m = e.m, h = lit.get(m); if (!h || (e.into === 'foe' && m.alive)) return;
-      lit.delete(m); if (!HPW_crash(e, h) || !hasPower(h, 'slingfire') || !(TUNE.slingfireHit > 0)) return;
+      lit.delete(m); const r = TUNE.slingfireReach * cxArea(h);
+      if (!HPW_crash(e, h) || !hasPower(h, 'slingfire') || !(TUNE.slingfireHit > 0 && r > 0)) return;
       asWorld(() => {
-        const el = 'fire'; FX.nova({ team: 'hero', src: h, x: e.x, y: e.y, el, set: new Set([m]), tags: ['aoe', 'proc'], hit: cxHit(h, TUNE.slingfireHit, el) });
-        HPW_shows('fire', e.x, e.y, m.z || 3, 0, el);
+        // Hit at the crash itself. The throw bowls the pack out of even a fast expanding ring.
+        hitCircle('hero', e.x, e.y, r, u => u === m || !HNA_clear(m, u) ? null : cxHit(h, TUNE.slingfireHit, 'fire', { extra: { ang: angTo(m, u) } }));
+        HPW_shows('fire', e.x, e.y, m.z || 3, r, 'fire');
       });
     });
   } });
@@ -72,23 +113,33 @@ def('powers', 'slingfire', { hands: true, name: TX('item.power.slingfire.name'),
 def('powers', 'stonebound', { hands: true, name: TX('item.power.stonebound.name'), slots: ['boots', 'legs'], desc: TX('item.power.stonebound.desc'),
   install() { LOT_on('stonebound', 'finished', (e, h) => {
     if (!HPW_own(e, h) || e.how !== 'wall' || h.dodges >= h.maxDodge) return; h.dodges = h.maxDodge;
-    asWorld(() => HPW_shows('stone', h.x, h.y, 6, 23, 'frost'));
+    asWorld(() => HPW_shows('stone', h.x, h.y, 6, 23, 'frost', e.x, e.y));
   }); } });
 
 def('powers', 'prismguard', { hands: true, name: TX('item.power.prismguard.name'), slots: ['gloves', 'ring', 'amulet'], desc: TX('item.power.prismguard.desc'),
   install() { LOT_on('prismguard', 'parried', (e, h) => {
     if (!HPW_own(e, h) || !(TUNE.prismguardHit > 0)) return;
     const el = e.el || 'phys', ang = e.ang ?? (e.m ? angTo(h, e.m) : h.facing);
-    asWorld(() => {
-      FX.wave({ team: 'hero', src: h, x: h.x, y: h.y, el, ang, hit: cxHit(h, TUNE.prismguardHit, el) });
-      HPW_shows('guard', h.x + Math.cos(ang) * h.r, h.y + Math.sin(ang) * h.r, 12, 0, el);
-    });
+    asWorld(() => HPW_wave(h, h.x, h.y, ang, el, cxHit(h, TUNE.prismguardHit, el)));
   }); } });
 
 /* ---- The wing. The hero's first strike fans all the way round him. The arc does not stop at the first body,
    a raised shield, or the height of one that lies on the floor. A wall still stops it. A cut held up in flight and
    the last step of a wall run say when they strike themselves (STB_cutStep, WYS_go): neither is a cast. */
 const HPW_ready = new WeakMap();
+// The charge is visible before the first attack. Keep the two little wings clear of the figure, even in profile.
+function HPW_wings(h, r) {
+  if (HPW_ready.get(h) !== ED.L) return;
+  const z = ((h.z || 0) + (h.head || 26) * .45) * MOV_tall(r.view), zm = r.view.zoom || 1;
+  r.queue(h.x, h.y, z, g => {
+    const [x, y] = r.w(h.x, h.y, z), up = game.reduceMotion ? 0 : Math.sin(ED.t * 8) * 1.8;
+    for (const sign of [-1, 1]) {
+      const p = (a, b) => [x + sign * (a + 9 + h.r) * zm, y + b * zm];
+      px.poly(g, [p(0, 0), p(9, -5 - up), p(5, .5), p(3, 1)], STB_BLUE);
+      px.line(g, ...p(0, 0), ...p(8, -5 - up), '#ffffff'); px.line(g, ...p(1, 3), ...p(5, 1), STB_BLUE);
+    }
+  }, { emissive: .85, bias: .8 });
+}
 function HPW_sweep(h) {
   const L0 = HPW_ready.get(h); if (!L0) return; HPW_ready.delete(h);
   const r = TUNE.wingshearReach * cxArea(h); if (ED.L !== L0 || !hasPower(h, 'wingshear') || !(r > 0 && TUNE.wingshearHit > 0)) return;
@@ -104,7 +155,8 @@ function HPW_sweep(h) {
 }
 def('powers', 'wingshear', { hands: true, name: TX('item.power.wingshear.name'), slots: ['weapon', 'boots', 'cloak'], desc: TX('item.power.wingshear.desc'),
   install() {
-    LOT_on('wingshear', 'vaulted', (e, h) => { if (HPW_own(e, h)) HPW_ready.set(h, ED.L); });
+    LOT_on('wingshear', 'vaulted', (e, h) => { if (HPW_own(e, h) && TUNE.wingshearHit > 0 && TUNE.wingshearReach > 0) HPW_ready.set(h, ED.L); });
+    LOT_drawFx('wingshear', HPW_wings);
     LOT_strike('wingshear', (h, a) => { if (a.skill) HPW_sweep(h); });
     LOT_on('wingshear', 'skill', (e, h) => {
       if (!HPW_ready.has(h) || !e.ctx) return;
@@ -114,7 +166,7 @@ def('powers', 'wingshear', { hands: true, name: TX('item.power.wingshear.name'),
       e.ctx.hit = (...args) => { const hit = own(...args); if (h.act === a && !isProcHit(hit)) HPW_sweep(h); return hit; };
     });
     const clear = e => HPW_ready.delete(e.h); BUS.on('heroDie', clear); BUS.on('partyLeave', clear);
-    BUS.on('step', () => { for (const h of ED.heroes) if (HPW_ready.has(h) && !hasPower(h, 'wingshear')) HPW_ready.delete(h); });
+    BUS.on('step', () => { for (const h of ED.heroes) if (HPW_ready.has(h) && (HPW_ready.get(h) !== ED.L || !hasPower(h, 'wingshear'))) HPW_ready.delete(h); });
   } });
 
 /* ---- A lock and a saddle. The condition belongs only to the other bodies, never to the mount. */
@@ -128,7 +180,10 @@ def('powers', 'dreadrider', { hands: true, name: TX('item.power.dreadrider.name'
   install() { LOT_on('dreadrider', 'mounted', (e, h) => {
     const r = TUNE.dreadriderReach; if (!HPW_own(e, h) || e.on?.team !== 'foe' || !(r > 0)) return;
     asWorld(() => {
-      eachAimed('hero', e.x, e.y, r, m => { if (m !== e.on && HNA_clear(e, m)) SKS_fear(m, 0, h); });
+      eachAimed('hero', e.x, e.y, r, m => {
+        if (m === e.on || m.boss || m.arch.tags?.includes('object') || !HNA_clear(e, m)) return;
+        applyStatus(m, 'fear', 0, h); if (m.st.fear && !m.act) foeStops(m);
+      });
       HPW_shows('fear', e.x, e.y, 10, r, 'void');
     });
   }); } });
