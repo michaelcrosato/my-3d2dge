@@ -38,7 +38,7 @@ function DLV_free(L0, id, h, p) {
   Object.assign(d, DLV_land(L0, d, p)); d.bank = { x: d.x, y: d.y };
   addUse(L0, { thing: d, r: 17, rank: 1, fight: true, bot: () => false, first: h => d.carrier === h,
     can: h => DLV_able(h) && !d.gone && !L0.leaving && HME_ok() && !h.net && !heroDodges(h, 0) && h.z < 1 && statusSpeed(h) > 0 &&
-      (!h.act || h.act.free || HND_blow(h)) && (d.carrier ? h === d.carrier && d.phase === 'walk' : d.phase === 'free' && !d.door && useHeld(d.use, h) && !DLV_gate(L0, d, h)),
+      (!h.act || h.act.free || HND_blow(h)) && (d.carrier ? h === d.carrier && d.phase === 'walk' : d.phase === 'free' && !d.door && !d.drop && useHeld(d.use, h) && !DLV_gate(L0, d, h)),
     text: () => DLV_text(L0, d), verb: () => d.carrier ? d.child ? TX('escort.verb.wait') : TX('escort.verb.down') : d.child ? TX('escort.verb.lead') : TX('escort.verb.lift'),
     press: h => DLV_take(L0, d, h, !!d.carrier) });
   DLV_pose(d, 0, DLV_wait(d, h)); P.glints(d.x, d.y, d.head * .7, 7, DLV_color(d), 12);
@@ -69,14 +69,42 @@ function DLV_thanks(d, h) {
 /** The bearer may be replaced or moved to another seat without his action's end being called. A person is never left in that hero's hands. */
 function DLV_ground(L0, d, at) {
   const p = DLV_land(L0, d, at);
-  d.x = p.x; d.y = p.y; d.bank = p; d.z = d.vx = d.vy = 0; d.phase = 'free'; d.t = 0; d.grace = TUNE.delverWait; d.carrier = d.use.by = d.blow = d.shelter = d.contact = null;
+  d.drop = null;
+  if (d.phase !== 'free' && d.rig.z > 1) {
+    // Released by a shove, start where the shoulder was. Give the falling body room to land beside the bearer
+    // where there is floor, and leave it on the last safe bank if the shove went over a lip.
+    const safe = DLV_safe(L0, d.x, d.y, d.r) && DLV_far(d, p) < 17 && HOU_clear(d.x, d.y, p.x, p.y);
+    d.drop = { x: safe ? d.x : p.x, y: safe ? d.y : p.y, z: DLV_mass(d.rig), t: 0 };
+    if (safe) {
+      const a = angTo(p, d), x = p.x + Math.cos(a) * 10, y = p.y + Math.sin(a) * 10;
+      if (DLV_safe(L0, x, y, d.r) && HOU_clear(p.x, p.y, x, y)) { p.x = x; p.y = y; }
+    }
+  }
+  d.x = (d.drop || p).x; d.y = (d.drop || p).y; d.bank = p; d.z = d.drop ? d.rig.z : 0; d.vx = d.vy = 0;
+  d.phase = 'free'; d.t = 0; d.grace = TUNE.delverWait; d.carrier = d.use.by = d.blow = d.shelter = d.contact = null;
   d.use.rank = 0; d.use.who = null;
+}
+/** The head is below the waist on the shoulder. Drop the middle of the body under gravity while the legs unfold.
+ * Putting the root at ground height in the first frame would put the whole head under the floor. */
+const DLV_mass = r => (DLV_point(r, 'hipC')[2] + DLV_point(r, 'head')[2]) * .5;
+function DLV_down(L0, d, dt) {
+  const f = d.drop, u = DLV_ease((f.t += dt) / .2), x = lerp(f.x, d.bank.x, u), y = lerp(f.y, d.bank.y, u);
+  if (DLV_safe(L0, x, y, d.r)) { d.x = x; d.y = y; }
+  else if (!DLV_safe(L0, d.x, d.y, d.r)) Object.assign(d, DLV_land(L0, d, d.bank));
+  DLV_pose(d, dt, { pose: 'kneel', hurt: true, expr: 'wince' });
+  const lowest = Math.min(...['handL', 'handR', 'footL', 'footR'].map(k => DLV_point(d.rig, k)[2]));
+  const fall = f.z - 260 * TUNE.gravity * f.t * f.t - DLV_mass(d.rig);
+  d.z = Math.max(0, d.z + Math.max(-lowest, Math.min(0, fall)));
+  if (d.z < .75 && u >= 1) {
+    d.z = 0; d.drop = null; d.fallen = .22; d.rig.kick(-2); P.dust(d.x, d.y, 0, 5); sfxAt('hnd_body_soft', d);
+  }
+  d.rig.z = d.state.z = d.z;
 }
 function DLV_fall(L0, d) {
   const h = d.carrier;
   if (h && h.act?.delver === d) { endAction(h); return; }
   DLV_ground(L0, d, d.child && DLV_safe(L0, d.x, d.y) ? d : d.bank); d.fallen = .42; d.lie = null;
-  P.dust(d.x, d.y, 0, 4, { speed: 24 }); sfxAt('hnd_body_soft', d);
+  if (!d.drop) { P.dust(d.x, d.y, 0, 4, { speed: 24 }); sfxAt('hnd_body_soft', d); }
 }
 /** A single press pays for both the greeting and the lift. Nobody is drawn across a room: if the nearer bank ends, the feet stop there. */
 function DLV_take(L0, d, h, down) {
@@ -333,7 +361,8 @@ def('foeActs', 'DLV_snatch' /* not words */, { rank: 2, noMind: true,
     d.grace = TUNE.delverWait;
     if (d.phase === 'taken') {
       d.pose = null; d.first = false; d.lie = null; d.fallen = .48;
-      DLV_ground(ED.L, d, d.z > 1 ? m : d); P.dust(d.x, d.y, 0, 5); sfxAt('hnd_body_soft', d);
+      DLV_ground(ED.L, d, d.z > 1 ? m : d);
+      if (!d.drop) { P.dust(d.x, d.y, 0, 5); sfxAt('hnd_body_soft', d); }
     }
   }
 });
@@ -361,6 +390,7 @@ function DLV_step(L0, d, dt) {
   if (d.hunter && (!d.hunter.alive || d.hunter.act?.d !== d || !ED.foes.includes(d.hunter))) { d.hunter = null; DLV_ground(L0, d, d); }
   if (!standing().length) DLV_wipe(L0, d);
   if (d.phase === 'walk') DLV_walk(L0, d, d.carrier, dt);
+  else if (d.drop) DLV_down(L0, d, dt);
   else if (d.phase === 'free') DLV_floor(L0, d, dt);
   else if (d.pose) {
     if (d.carrier) DLV_fit(d, d.carrier);

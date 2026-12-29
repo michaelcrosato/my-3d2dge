@@ -36,8 +36,13 @@ const rescue = G => G.page.window.__edDelvers, distance = (a, b) => Math.hypot(a
   m.x = d.x + 10; m.y = d.y; cover.dead = true;
   const grab = await G.until(() => m.act?.mode === 'run', 520);
   check(grab >= 0 && d.hunter === m && d.phase === 'taken' && d.z > 13, 'the pack gets hold and runs off with Penn', [grab, m.act?.mode, d.phase]);
-  X.dealDamage(m, { amount: 5, src: h, el: 'phys', var: 0, crit: false, kb: 0 }); await G.step(3);
-  check(!d.hunter && d.phase === 'free' && !L.HME_taken && d.alive, 'a single blow frees the traveller, even after the lift');
+  X.dealDamage(m, { amount: 5, src: h, el: 'phys', var: 0, crit: false, kb: 0 });
+  const height = () => d.z + d.rig.worldOffset(d.rig.J.head)[2]; let low = height();
+  await G.step(51, () => { low = Math.min(low, height()); });
+  check(!d.hunter && d.phase === 'free' && !d.z && low > 3 && !L.HME_taken && d.alive, 'one blow frees Penn, who unfolds above the ground and lands', [low, d.z, d.phase]);
+  G.put(h, d.x - 15, d.y, 0); await G.step(4); await tap(G, h); await G.step(85);
+  check(d.carrier === h && d.phase === 'walk', 'the rescuer can take over from the captor');
+  await tap(G, h); await G.step(82); G.put(h, x - 25, y);
   m.x = d.x + 10; m.y = d.y; X.tuneSet('delverFlee', 1);
   const spent = await G.until(() => !!L.HME_taken, 680);
   check(spent >= 0 && !L.HME_returned && d.alive && h.deeds.below[1] === 4 && !G.page.window.__edLost.missing(L).includes(1), 'a second escape takes Penn deeper, alive', [spent, m.act?.mode, d.phase]);

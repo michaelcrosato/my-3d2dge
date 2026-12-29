@@ -41,6 +41,19 @@ export default [
     press: [[.03, 'go', 1, 0], [.52, 'go']] },
   { ...grip, name: 'pursuit', about: 'the red arc means there is time for a blow', size: '166x122', secs: 2.3, frames: 16,
     set(F) { floor(F, 1, 'seat'); const f = F.foe('husk', 35, 3); f.ai.aware = true; F.D.grace = 0; }, press: [] },
+  { ...grip, name: 'fall', about: 'one blow, two falls and back to the shoulder', secs: 2.05, frames: 16, press: [],
+    set(F) { ready(F, 0); F.god(false); F.h.inv = 0; F.fell = F.took = false; F.attacker = F.foe('husk', 23, 0); },
+    each(F, t) {
+      if (!F.fell && t > .14) { F.fell = true; F.X.dealDamage(F.h, { src: F.attacker, el: 'phys', var: 0, amount: 1, kb: 0, knockdown: true }); }
+      if (t > .45 && !F.took && !F.D.carrier && F.X.hands.useOf(F.h) === F.D.use) { F.took = true; F.press('interact'); }
+    } },
+  { ...grip, name: 'recover', about: 'a strike frees Penn from the captor, then a hand under the knee', secs: 1.7, frames: 16, press: [[.04, 's0']],
+    set(F) {
+      floor(F, 1, 'seat'); const m = F.foe('husk', 34, 2); m.ai.aware = true; F.D.grace = 0; F.took = false;
+      if (F.until(() => m.act?.mode === 'run', 3) < 0) throw new Error('The captor missed Penn');
+      F.h.aim = F.h.facing = Math.atan2(m.y - F.h.y, m.x - F.h.x);
+    },
+    each(F, t) { if (t > .45 && !F.took && !F.D.hunter && F.X.hands.useOf(F.h) === F.D.use) { F.took = true; F.press('interact'); } } },
   { ...grip, name: 'keeper', about: 'set Kitt down at the oak, the fuse is taken care of', size: '168x120', at: 'depth-8', secs: 2.46,
     set(F) {
       F.quiet().god();
