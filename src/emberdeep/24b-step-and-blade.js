@@ -169,7 +169,9 @@ def('dodges', 'vault', { rank: 30, n: 5, may: (h, [, x, y, top, d]) => STB_far(h
         if (this.t < T) { const u = this.t / T; h.x = x0 + c * d * u; h.y = y0 + s * d * u; return true; }
         if (!A) { h.x = x0 + c * d; h.y = y0 + s * d; A = new E.Action('vault', { body: h, to: { x, y, z: 0 }, top, map: ED.L.map, speed: 1.2 }); STB_show(h, 'grip', h.x + c * 8, h.y + s * 8); }
         const on = A.update(dt), air = on && A.beat !== 'land', st = A.rigState({ frame: true }); delete st.frame; this.z = h.z; this.rig = st; STB_falls(h, this, (A.duration - A.t));
-        if (!air && !over) { over = true; handsEvent('vaulted', { h, how: 'vault', ang: a }); }   // (clear of the wall, before the blade comes down or a queued skill takes over)
+        // At the start of the fall he may still be above the last few inches of wall. The wave must start on clear
+        // floor, before the blade comes down or a queued skill takes over.
+        if (!air && !over && (!on || !ED.L.map.solidAt(h.x, h.y))) { over = true; handsEvent('vaulted', { h, how: 'vault', ang: a }); }
         if (this.cut) { this.face = E.approachAng(this.face, h.aim, dt * 14); if (STB_cutStep(h, this, dt, !on)) { if (!on && !done) { done = true; this.z = h.z = 0; STB_lands(h, .4, 0); } if (done) { this.cancel = true; this.free = this.cut.atk.phase === 'recover' && this.cut.atk.u > .35; } return true; } return false; }
         if (!air && h.z < 2) this.cancel = 'skill' /* not words */;   // (the engine's last beat is the whole of his fall: what waits goes off as he is down, not out of the air)
         if (on) return true;
