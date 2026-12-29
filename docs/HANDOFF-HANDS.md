@@ -280,6 +280,9 @@ Newest last. Pull requests are of `michaelcrosato/my-3d2dge`.
   - The Ferryman’s Gloves let the same body come back into the hands for a second throw. Hold to choose a new direction. The gloves can also catch a shield. A deliberate skill takes priority over the catch, even on a phone. The Last Tether holds a rider’s grip while the boss bleeds.
   - Red Hand, Stormwing and Gilt Edge head three optional roads. Their nine notables can work with gear or with another player. The original 199 stars, the deep rings and the automatic spend keep their places.
   - Harrow can bind the first fitting hands essence on a worn rare where salvage was disabled. Seren offers every choice. Ranks are visible, the long list scrolls, and a finger can preview a power without committing or paying through the note.
+  - The review caught an empty throw trigger on objects, two hands that turned away from a catch in profile, a phone that attacked before the catch, and names over a lid. Count each release once, pose the pair together, leave room for the catch and let the kick read before the words.
+  - Let a returned Eye roll from the second throw. A quiet lift stays quiet, even with a weapon from a lid. A delayed spell earns Wingshear on release. A chain of accidents through kegs or rolling Eyes cannot pay for itself. On a full constellation page, the existing page keys and shoulders can reach the last total.
+  - All 25 previous scenes, the versus kits and a two-seat round kept their starts in independent play. A comparison with #569 also covered the next draw. In a two-seat check all 420 combinations fired for the right wearer.
   - Read the reasons in `src/emberdeep/DESIGN.md`, **Hands: paths and powers**. See `hand-powers`, `stars` and `return` in `tools/films/`. Tests compare the ordinary and fixed pools, the very next draw, which hero has the power, the two shopkeepers and saves.
 
 ## Package specifications

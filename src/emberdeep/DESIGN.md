@@ -1256,9 +1256,18 @@ Wear Slingfire on the weapon and the first impact bursts among the pack before t
 The second throw is a new one, without a third catch. A Bulwark’s shield comes round with its remaining marks. A deliberate attack, a roll or an obstruction forfeits the catch.
 Automatic attacks on a phone leave the hand free to take it. Kegs still explode where thrown. Bringing them back would take away the blast the player aimed.
 
+An Eye has a choice of two landings. Without the gloves it rolls on the first. With the gloves keep it for the second, so the player can aim the roll.
+If it falls out of the catch it has no speed left for bowling. Through the turn keep both figures square to their grip. Turning their shoulders separately towards the camera put the body outside Codex’s palms.
+In a steep view, move the bars clear of the meeting hands. Give the rider on a low back the same space.
+
+**The player chooses when to break cover.** Lifting a lid quietly may give the opener a boon. Hold back attacks on the camp, including Frostlock. A kick may send everything flying.
+During the flash keep just the names that would cover the kick or the lid out of the way. An explicit look at the loot always wins.
+Wingshear goes with the next attack the hero commits. For a delayed spell that is the moment the spell goes out. A cancelled windup, a missile already in the air and the later pulses of a long spell leave a new charge alone.
+
 **Three roads off the original sky.** The great stars have their own emblems. Red Hand sets up a second grab after a loud execution, Stormwing leaps between foes after a vault, kick or perfect dodge, and Gilt Edge turns a lid or a wall into a weapon.
 Their nine notables reward the smaller choices too. Spurs opens a wound on mounting. With the Last Tether on, the grip holds while the boss bleeds, even when a friend made the wound.
 The boss still bucks, wounds still close and the rider can let go. With no one turning the page the autopilot still spends points on the original roads.
+The totals can run past the page. While they do, use the same shoulders or page keys as in the bag and keep the camera still.
 The twelve additions cost ordinary points. They count separately, so they neither move the 199-star threshold for the deep nor give a shorter route to it. Hidden stars keep their save IDs.
 
 **An essence follows the equipment.** Harrow cannot salvage a piece still being worn. On a worn rare that same control can instead accept the first matching hands essence.
@@ -1269,7 +1278,9 @@ A unique power stays with its item. A composed one is named by the move as well 
 **A trial keeps its kit.** `hands: true` on a power, unique or trigger keeps it out of a fixed kit. Choose among the old candidates from the start, so the very next draw agrees too.
 Versus, rounds, clips, moments and moves off keep the old pool. A loaded item keeps its name even when its power is dormant.
 Use the hero on the event for a power. Credit for the gold from an accident is not evidence of a throw. A consequence of the gear cannot set off another copy of itself.
+Keep that distinction through a rolling Eye, a dying Bloater and a second keg lit by the first. A new throw can take back the credit.
 See `build-drops`, `essence`, `hand-powers`, `hand-words`, `return`, `bloodknot`, `stars` and `star-moves` in `tools/hands/`.
+The edge cases are in `wing-spells`, `throw-powers`, `fuses`, `rolling-powers`, `king-essence`, `quiet-build`, `lid-labels`, `return-input`, `return-hud` and `star-panel`.
 
 ### Hands: a foe's body
 
