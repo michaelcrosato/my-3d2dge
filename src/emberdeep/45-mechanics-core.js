@@ -28,7 +28,7 @@ function drawThings(L0, r) { for (const t of L0.things) if (t.draw && !t.hidden)
  *  goes off (asHero: in versus it hurts each hero once, by his own line), by: who lit it, for the credit of a fall */
 function blast(x, y, rad, amount, o = {}) {
   const src = o.src || null, el = o.el || 'fire';
-  asHero(null, () => hitCircle('hero', x, y, rad, u => ({ src, amount, el, kb: o.kb || 200, up: o.up === undefined ? 110 : o.up, ang: Math.atan2(u.y - y, u.x - x), statusChance: .6, tags: ['aoe', 'blast'] })));
+  asHero(null, () => hitCircle('hero', x, y, rad, u => ({ src, indirect: o.indirect, amount, el, kb: o.kb || 200, up: o.up === undefined ? 110 : o.up, ang: Math.atan2(u.y - y, u.x - x), statusChance: .6, tags: ['aoe', 'blast'] })));
   for (const h of ED.heroes) if (h.alive && Math.hypot(h.x - x, h.y - y) < rad + h.r && o.hurtHero !== false) dealDamage(h, { src: null, by: src, amount: amount * (o.heroShare || .12) + 4 * (ED.depth || 1), el, kb: 180, ang: angTo({ x, y }, h) });
   if (el === 'fire') P.explosion(x, y, 6, rad / 30, { flash: rad > 40 }); else { elBurst(x, y, 6, el, 20); sfx('explode'); }
   P.ring(x, y, 4, rad + 6, EL(el).light, .4); FX.scorch(x, y, rad * .6); RST_noise(x, y, 60 + rad * 3);   // (it wakes who rests near by: 33a-at-rest.js)
@@ -72,11 +72,18 @@ function KEG_mark(g, x, y, w, h, lit) {
 const KEG_size = v => { const k = 1.1 * (E.style.propSize || 1) * (v.zoom || 1); return [Math.max(3, Math.round(12 * k)), Math.max(3, Math.round(15 * k))]; };
 function makeKeg(x, y) {
   const k = { kind: 'keg', x, y, r: 5, solid: true, hittable: true, fuse: -1, v: (Math.random() * 3) | 0, src: null,
-    onHit(hit) { if (this.fuse < 0) { this.fuse = hit.tags && hit.tags.includes('blast') ? .12 + Math.random() * .12 : .35; this.src = hit.src && hit.src.team === 'hero' ? hit.src : ED.hero; sfx('charge', { vol: .25, pitch: 2.5 }); } },
+    onHit(hit) {
+      if (this.fuse < 0) {
+        this.fuse = hit.tags && hit.tags.includes('blast') ? .12 + Math.random() * .12 : .35;
+        // Keep the old credit for loot. A fuse first lit by gear or a foe earns no other hands power.
+        this.src = hit.src && hit.src.team === 'hero' ? hit.src : ED.hero;
+        this.indirect = !isHero(hit.src) || HPW_after(hit); sfx('charge', { vol: .25, pitch: 2.5 });
+      }
+    },
     update(dt) {
       if (this.fuse < 0) return;
       this.fuse -= dt; if (Math.random() < .6) P.sparks(this.x, this.y, 16, 1, null, { color: '#ffd36a', hot: '#ffffff' });
-      if (this.fuse <= 0) { this.dead = true; blast(this.x, this.y, 34, heroHitAmount(4.5), { src: this.src, el: 'fire' }); }
+      if (this.fuse <= 0) { this.dead = true; blast(this.x, this.y, 34, heroHitAmount(4.5), { src: this.src, indirect: this.indirect, el: 'fire' }); }
     },
     draw(r) {
       const lit = this.fuse >= 0, fl = lit && Math.sin(game.time * 50) > 0;

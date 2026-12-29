@@ -12,7 +12,9 @@
  * Node types: small (one STATS key), notable (named, 2-3 stats), keystone (a rule change: REG.passives, wired
  * through BUS hooks that check the allocation at run time). Allocation spends h.pts.passive and needs a neighbour
  * that is allocated (or the start); clicking a far star buys the whole shortest road to it.
- * THE DEEP: the descent never ends, so neither does the sky. Once all 199 stars are lit, a ring of DEEP STARS wakes
+ * Three extra roads, in Might, Grace and Fortune, change what he does with his hands (HST_chart, 28g-stars.js).
+ * Their notables give small rules of their own. None lies on an older road or counts towards waking the deep.
+ * THE DEEP: the descent never ends, so neither does the sky. Once the 199 core stars are lit, a ring of DEEP STARS wakes
  * past the rim (generated from a seed per ring, so ids 'dp<ring>_<j>' are stable), and each ring completed wakes the
  * next, a little wider and a little stronger: modest region stats, a named deep notable every sixth star.
  * THE SKILLS PANEL lists every REG.skills entry by kind, ranks them (h.pts.skill, ranks 1-5; the unlock level gates
@@ -173,13 +175,18 @@ const PRG_T = (() => {
   { const a = PRG_REGIONS[0].ang + 30; let prev = 'br0';
     [[P(202, a), ['armor', 15]], [P(228, a), ['dodge', 2]]].forEach(([p, st], i) => { const n = small('bk0_' + i, p, 'might', st); link(prev, n.id); prev = n.id; });
     link(prev, keystone('ironreflexes', P(256, a), 'might').id); }
+  // The extra roads have their own fixed places and no dice. Build the whole graph once, so saves keep
+  // their stars even while they are hidden. Which game it is (MOV.off, a round, a show) is known only later.
+  const coreN = list.length - 1, first = edges.length;
+  HST_chart(node, link);
+  const hands = list.slice(coreN + 1), handEdges = edges.length - first;
   // depth from the start (lit roads flow outward), edges as objects, bounds, draw order (big stars on top)
   const q = ['start']; N.start.depth = 0;
   for (let i = 0; i < q.length; i++) for (const l of N[q[i]].links) if (N[l].depth === undefined) { N[l].depth = N[q[i]].depth + 1; q.push(l); }
   const E0 = edges.map(([a, b], i) => { const A = N[a], B = N[b], near = A.depth <= B.depth ? A : B; return { a: A, b: B, near, far: near === A ? B : A, h: E.hash2(i, 91) }; });
   let span = 0; for (const n of list) span = Math.max(span, Math.abs(n.x), Math.abs(n.y));
   const rank = { small: 0, notable: 1, keystone: 2, start: 3 };
-  return { N, list, E: E0, span: span + 20, rank, coreN: list.length - 1, order: list.slice().sort((a, b) => rank[a.type] - rank[b.type]) };
+  return { N, list, E: E0, span: span + 20, rank, coreN, hands, handEdges, order: list.slice().sort((a, b) => rank[a.type] - rank[b.type]) };
 })();
 
 /* ---------- the deep: seeded rings past the rim. Ring k exists (is generated) once some hero needs it; PRG_open(h)
@@ -226,12 +233,12 @@ function PRG_deepRing(k) {
   const link = (a, b) => { if (a === b || N[a].links.includes(b)) return; N[a].links.push(b); N[b].links.push(a); fresh.push([a, b]); };
   for (let j = 0; j < cnt; j++) link(ids[j], ids[(j + 1) % cnt]);
   // spokes: every outer star of the core (keystones, outer notables), or every notable of the ring before, reaches in
-  const anchors = k === 1 ? T.list.filter(q => !q.ring && q.type !== 'start' && Math.hypot(q.x, q.y) > 215) : PRG_DEEP[k - 1].nts.map(i => N[i]);
+  const anchors = k === 1 ? T.list.filter(q => !q.ring && !q.hands && q.type !== 'start' && Math.hypot(q.x, q.y) > 215) : PRG_DEEP[k - 1].nts.map(i => N[i]);
   for (const A of anchors) { let best = null, bd = 1e12; for (const id of ids) { const q = N[id], d = (q.x - A.x) ** 2 + (q.y - A.y) ** 2; if (d < bd) { bd = d; best = q; } } link(A.id, best.id); }
   // depth outward from the anchors (the lit roads flow away from the Ember), then the edges and the draw order
   const q = anchors.slice().sort((a, b) => a.depth - b.depth).map(n => n.id);
   for (let i = 0; i < q.length; i++) for (const l of N[q[i]].links) if (N[l].depth === undefined) { N[l].depth = N[q[i]].depth + 1; q.push(l); }
-  for (const [a, b] of fresh) { const A = N[a], B = N[b], near = A.depth <= B.depth ? A : B; T.E.push({ a: A, b: B, near, far: near === A ? B : A, h: E.hash2(T.E.length, 91) }); }
+  for (const [a, b] of fresh) { const A = N[a], B = N[b], near = A.depth <= B.depth ? A : B; T.E.push({ a: A, b: B, near, far: near === A ? B : A, h: E.hash2(T.E.length - T.handEdges, 91) }); }
   T.order = T.list.slice().sort((a, b) => T.rank[a.type] - T.rank[b.type]);
   return PRG_DEEP[k] = { k, R: R0, ids, nts, tint, cnt };
 }
@@ -242,6 +249,7 @@ const PRG_span = op => op > 0 ? Math.max(PRG_T.span, PRG_ringR(op) + 36) : PRG_T
 /** the allocated ids as a Set (cached; rebuilt whenever h.tree changes) */
 function PRG_set(h) { const c = h._prgSet, t = h.tree || []; if (c && c.arr === t && c.n === t.length) return c.s; const s = new Set(t); h._prgSet = { arr: t, n: t.length, s }; return s; }
 const PRG_has = (h, id) => !!(h && h.tree && PRG_set(h).has(id));
+const PRG_hands = h => !!h && BLT_here() && (!h.bot || h.bot.manual);
 /** is this keystone allocated on the current hero? (every hook asks at run time) */
 const PRG_on = (h, ks) => !!(h && isHero(h) && h.tree && h.tree.length && PRG_set(h).has('ks_' + ks));
 const PRG_adj = (set, n) => n.links.some(l => l === 'start' || set.has(l));
@@ -250,7 +258,7 @@ const PRG_adj = (set, n) => n.links.some(l => l === 'start' || set.has(l));
 function PRG_open(h) {
   const t = (h && h.tree) || [], c = h && h._prgOpen; if (c && c.arr === t && c.n === t.length) return c.v;
   const N = PRG_T.N, per = []; let core = 0, v = 0;
-  for (const id of t) { const n = N[id]; if (!n) continue; if (!n.ring) core++; else { per[n.ring] = (per[n.ring] || 0) + 1; v = Math.max(v, n.ring); } }
+  for (const id of t) { const n = N[id]; if (!n || n.hands) continue; if (!n.ring) core++; else { per[n.ring] = (per[n.ring] || 0) + 1; v = Math.max(v, n.ring); } }
   if (core >= PRG_T.coreN) { let k = 1; while (k < 400 && (per[k] || 0) >= PRG_deepRing(k).cnt) k++; v = Math.max(v, k); }
   if (v) PRG_deepRing(v);
   if (h) h._prgOpen = { arr: t, n: t.length, v };
@@ -258,10 +266,11 @@ function PRG_open(h) {
 }
 /** the cheapest road of unallocated stars from what is allocated to id (in buying order), [] if owned, null if none */
 function PRG_path(h, id) {
-  const set = PRG_set(h), N = PRG_T.N, op = PRG_open(h); if (!N[id] || id === 'start' || set.has(id)) return N[id] ? [] : null;
-  if (N[id].ring > op) return null;
+  const set = PRG_set(h), N = PRG_T.N, op = PRG_open(h);
+  if (!Object.hasOwn(N, id) || N[id].ring > op || (N[id].hands && !PRG_hands(h))) return null;
+  if (id === 'start' || set.has(id)) return [];
   const prev = new Map([['start', null]]), q = ['start']; for (const s of set) { prev.set(s, null); q.push(s); }
-  for (let i = 0; i < q.length && !prev.has(id); i++) for (const l of N[q[i]].links) if (!prev.has(l) && N[l].ring <= op) { prev.set(l, q[i]); q.push(l); }
+  for (let i = 0; i < q.length && !prev.has(id); i++) for (const l of N[q[i]].links) if (!prev.has(l) && N[l].ring <= op && (!N[l].hands || N[id].hands)) { prev.set(l, q[i]); q.push(l); }
   if (!prev.has(id)) return null;
   const out = []; for (let c = id; c && c !== 'start' && !set.has(c); c = prev.get(c)) out.unshift(c);
   return out;
@@ -384,7 +393,7 @@ function autoAllocatePassives(h) {
   const want = PRG_autoRegion(h), N = PRG_T.N; let spent = 0, guard = 80;
   while (h.pts.passive > 0 && guard-- > 0) {
     const set = PRG_set(h), op = PRG_open(h), dist = new Map([['start', 0]]), q = ['start']; for (const s of set) { dist.set(s, 0); q.push(s); }
-    for (let i = 0; i < q.length; i++) for (const l of N[q[i]].links) if (!dist.has(l) && N[l].ring <= op) { dist.set(l, dist.get(q[i]) + 1); q.push(l); }
+    for (let i = 0; i < q.length; i++) for (const l of N[q[i]].links) if (!dist.has(l) && !N[l].hands && N[l].ring <= op) { dist.set(l, dist.get(q[i]) + 1); q.push(l); }
     // the cheapest notable or keystone (the favoured region's first); when none is left in reach (a deep ring's
     // notables all lit), the nearest star of any kind, so no point ever waits
     let best = null, bc = 1e9;
@@ -452,7 +461,7 @@ function autoAllocateMastery(h) {
 function PRG_frontier(h) {
   const t = h.tree || [], c = h._prgFront; if (c && c.arr === t && c.n === t.length) return c.v;
   PRG_sanitize(h); const set = PRG_set(h), op = PRG_open(h); let v = false;
-  for (const n of PRG_T.list) if (n.type !== 'start' && n.ring <= op && !set.has(n.id) && PRG_adj(set, n)) { v = true; break; }
+  for (const n of PRG_T.list) if (n.type !== 'start' && n.ring <= op && (!n.hands || PRG_hands(h)) && !set.has(n.id) && PRG_adj(set, n)) { v = true; break; }
   h._prgFront = { arr: h.tree, n: h.tree.length, v };
   return v;
 }
@@ -466,9 +475,9 @@ function PRG_canSpend(h) {
  * THE CONSTELLATION PANEL (P): full screen. Dark space, faint stars and regional nebulae; roads glow where they
  * are lit; small stars are dots, notables faceted gems, keystones great rings with an emblem.
  * Drag or WASD pans, the wheel or Q / E zooms (about the cursor), click buys, right click undoes a star bought this
- * visit, Tab shows the totals, R re-centres. With the keys a reticle picks the star in the middle (Enter buys).
+ * visit, Tab shows the totals (Page Up and Page Down when they run long), R re-centres. With the keys a reticle picks the star in the middle (Enter buys).
  * ============================================================================= */
-const PRG_V = { cx: 0, cy: 0, z: 1, zt: 1, anchor: null, go: null, drag: null, hover: null, tlist: null, path: null, pathKey: '', session: new Set(), fx: [], sum: false, sumScroll: 0, sumRows: 1, sumR: null, sumDrag: null, openT: 0, W: 0, H: 0, ox: 0, oy: 0, bar: 18, deny: null, dirty: false, hud: false, banner: null, reveal: null, labels: [] };
+const PRG_V = { cx: 0, cy: 0, z: 1, zt: 1, anchor: null, go: null, drag: null, hover: null, tlist: null, path: null, pathKey: '', session: new Set(), fx: [], sum: false, sumScroll: 0, sumRows: 1, sumMore: false, pageKey: null, sumR: null, sumDrag: null, openT: 0, W: 0, H: 0, ox: 0, oy: 0, bar: 18, deny: null, dirty: false, hud: false, banner: null, reveal: null, labels: [] };
 /** a thumb's target in screen pixels (44 CSS px: UI_finger) where the touch buttons show (a phone, a tablet), else 0:
  *  the buttons of the tree and of the skills grow to it there, and keep their size on a desktop and a TV */
 const PRG_thumb = () => TOUCH.el && ctlDevice() === 'touch' ? UI_finger() : 0;   // (the device in use: a mouse on a touchscreen laptop keeps its layout)
@@ -599,26 +608,29 @@ function PRG_space(g, x0, y0, W, H, V, t, op) {
 }
 
 /* ---- the panel ---- */
+const PRG_rules = n => n.type === 'keystone' ? PRG_KS[n.ks].rules : n.rule ? [n.rule()] : [];
 function PRG_treeTip(h, n) {
   const G = PRG_RG[n.region] || PRG_CORE, set = PRG_set(h);
   if (n.type === 'start') return [{ t: n.name, c: GOLD, big: true }, { t: TX('tree.tip.start'), c: '#c8c0d8' }];
   const kind = n.ring ? (n.type === 'notable' ? TX('tree.kind.deep_notable') : TX('tree.kind.deep_star')) : n.type === 'keystone' ? TX('tree.kind.keystone') : n.type === 'notable' ? TX('tree.kind.notable') : TX('tree.kind.passive');   // (the deep has no keystones)
   const out = [{ t: n.name, c: n.type === 'keystone' ? '#ff9a4a' : n.type === 'notable' ? GOLD : '#f0e8ff', big: true }, { t: [kind, G.name].concat(n.ring ? [TX('tree.tip.ring', { ring: NUM(n.ring) })] : []).join('  •  '), c: G.color }];
-  if (n.type === 'keystone') for (const l of PRG_KS[n.ks].rules) out.push({ t: l, c: '#ffd0a0' });
+  for (const l of PRG_rules(n)) out.push({ t: l, c: '#ffd0a0' });
+  if (n.hands) out.push({ t: TX('stars.optional', { core: NUM(PRG_T.coreN) }), c: '#b8acd8' });
   for (const k in n.stats) out.push({ t: statText(k, n.stats[k]), c: n.stats[k] < 0 ? '#ff8a8a' : '#8ab4ff' });
   out.push({ t: '', sep: true });
   const pts = h.pts.passive || 0;
   // (in the words of the device in use: a controller's key, which the tooltip fills as it draws; on touch the buttons'
   // own names, ALLOCATE and TAKE BACK)
-  const dev = ctlDevice(), on = dev === 'gamepad' ? 'pad' : dev === 'touch' ? 'touch' : 'mouse', btn = { button: CAPS(TX(on === 'touch' && set.has(n.id) ? 'tree.button.take_back' : 'tree.button.allocate')) };
+  const dev = ctlDevice(), on = dev === 'touch' ? 'touch' : dev === 'gamepad' || UI.keyNav ? 'pad' : 'mouse', btn = { button: CAPS(TX(on === 'touch' && set.has(n.id) ? 'tree.button.take_back' : 'tree.button.allocate')) };
   if (set.has(n.id)) { out.push({ t: TX('tree.tip.allocated'), c: '#8affc8' }); if (PRG_V.session.has(n.id)) out.push({ t: PRG_canUndo(h, n.id) ? TX('tree.tip.take.' + on, btn) : TX('tree.tip.beyond'), c: '#9a90b0' }); }
   else { const path = PRG_path(h, n.id) || [], c = path.length;
     if (c <= 1) out.push(pts ? { t: TX('tree.tip.buy.' + on, btn), c: GOLD } : { t: TX('tree.tip.no_points'), c: '#ff8a7a' });
     else out.push(pts >= c ? { t: TX('tree.tip.road.' + on, Object.assign({ count: c }, btn)), c: GOLD } : { t: TX('tree.tip.road_costs', { count: c, have: pts }), c: '#ff8a7a' }); }
   return out;
 }
-/** a star bought this visit can be taken back while the rest stays joined, and no star of a ring further out is lit */
-function PRG_canUndo(h, id) { const r = PRG_T.N[id].ring; return PRG_V.session.has(id) && !h.tree.some(x => PRG_T.N[x] && PRG_T.N[x].ring > r) && PRG_connected(h.tree.filter(x => x !== id)); }
+/** A star bought this visit can be taken back while the rest stays joined and no ring depends on it.
+ *  The extra roads never hold up a ring, even on a hero who lit the whole sky years ago. */
+function PRG_canUndo(h, id) { const n = PRG_T.N[id]; return PRG_V.session.has(id) && (n.hands ? PRG_hands(h) : !h.tree.some(x => PRG_T.N[x] && PRG_T.N[x].ring > n.ring)) && PRG_connected(h.tree.filter(x => x !== id)); }
 function PRG_undo(h, id) {
   if (!PRG_has(h, id)) return false;
   if (!PRG_canUndo(h, id)) { PRG_V.deny = { id, t: 0 }; sfx('cancel', { vol: .5 }); return false; }
@@ -634,7 +646,7 @@ function PRG_buy(h, id) {
   path.forEach((p, i) => { h.tree.push(p); PRG_V.session.add(p); PRG_V.fx.push({ id: p, t: -i * .07, dur: .6 }); });
   h.pts.passive -= path.length; computeStats(h); PRG_V.dirty = true;
   const n = PRG_T.N[id]; sfx(n.type === 'keystone' ? 'secret' : n.type === 'notable' ? 'powerup' : 'chime', { vol: n.type === 'small' ? .35 : .55 });
-  for (const p of path) { const q = PRG_T.N[p]; if (q.type !== 'small') PRG_V.banner = { text: CAPS(q.type === 'keystone' ? TX('tree.banner.keystone', { name: q.name }) : q.name), sub: q.type === 'keystone' ? PRG_KS[q.ks].rules[0] : Object.keys(q.stats).map(k => statText(k, q.stats[k])).join('  •  '), color: (PRG_RG[q.region] || PRG_CORE).color, t: 0 }; }
+  for (const p of path) { const q = PRG_T.N[p]; if (q.type !== 'small') PRG_V.banner = { text: CAPS(q.type === 'keystone' ? TX('tree.banner.keystone', { name: q.name }) : q.name), sub: PRG_rules(q)[0] || Object.keys(q.stats).map(k => statText(k, q.stats[k])).join('  •  '), color: (PRG_RG[q.region] || PRG_CORE).color, t: 0 }; }
   // the last star of the core (or of a deep ring) wakes the next ring: the view pulls back, a comet runs round it
   // and lights its stars
   const op1 = PRG_open(h);
@@ -670,7 +682,8 @@ function PRG_treeDraw(g, x0, y0, W, H) {
   const zv = V.z; V.z = z; PRG_space(g, x0, y0, W, H, V, t, op); V.z = zv;
   // a ring waking: its stars light one after another behind a comet that runs once round it
   const rv = V.reveal && V.reveal.k <= op && V.reveal.t < 1.6 ? V.reveal : null, rvD = rv && PRG_DEEP[rv.k], rvU = rv ? clamp(rv.t / 1.1, 0, 1) : 1;
-  for (const n of T.list) { n.vis = n.ring <= op && !(rv && n.ring === rv.k && n.j / rvD.cnt > rvU); n.sx = Math.round(V.ox + (n.x - V.cx) * z); n.sy = Math.round(V.oy + (n.y - V.cy) * z); }
+  const hands = PRG_hands(h);
+  for (const n of T.list) { n.vis = (!n.hands || hands) && n.ring <= op && !(rv && n.ring === rv.k && n.j / rvD.cnt > rvU); n.sx = Math.round(V.ox + (n.x - V.cx) * z); n.sy = Math.round(V.oy + (n.y - V.cy) * z); }
   // chrome rects (the tree gives way to them for hover and clicks)
   // (the totals are wider on a TV, where they are drawn in the normal font; a finger's star brings its buttons)
   const mini = Math.min(64, Math.round(H * .27)), miniR = [x0 + W - mini - 5, y0 + H - mini - 3 - TF.bh, mini, mini], sumR = V.sumR = [x0 + 4, y0 + BH + 4, UI_tv() ? Math.min(236, Math.round(W * .49)) : Math.min(178, Math.round(W * .45)), H - BH - 9 - TF.bh], pick = PRG_pickRow(x0, y0, W, H, h);
@@ -695,7 +708,7 @@ function PRG_treeDraw(g, x0, y0, W, H) {
       const dx = B.sx - A.sx, dy = B.sy - A.sy, n = Math.max(1, Math.round(Math.hypot(dx, dy)));
       for (let k = 0; k <= n; k++) if (((k + dash) & 3) < 2) px.dot(g, A.sx + dx * k / n, A.sy + dy * k / n, pts >= V.path.length ? '#ffe9a0' : '#ff8a7a');
     } else if (ia || ib) px.line(g, A.sx, A.sy, B.sx, B.sy, E.mix(C.sh, '#1e1a30', .35), wz);
-    else px.line(g, A.sx, A.sy, B.sx, B.sy, A.ring || B.ring ? '#221c3a' : '#241e38', wz);
+    else px.line(g, A.sx, A.sy, B.sx, B.sy, e.far.hands ? E.mix('#241e38', C.base, .3) : A.ring || B.ring ? '#221c3a' : '#241e38', wz);
   }
   // lit roads glow, and a mote of light runs along each, away from the Ember (drawn in three passes, one blend each:
   // a deep sky holds hundreds of them)
@@ -718,6 +731,10 @@ function PRG_treeDraw(g, x0, y0, W, H) {
     else if (n.type === 'keystone') PRG_drawKeystone(g, n, n.sx, n.sy, r, st, C, D, t, onRoad);
     else if (n.type === 'notable') PRG_drawNotable(g, n.sx, n.sy, r, st, C, D, t, onRoad);
     else PRG_drawSmall(g, n.sx, n.sy, r, st, C, D, pulse, onRoad, pts, true);
+    if (n.hands && n.type === 'notable' && z >= .72) {
+      const k = Math.round(r / 3), c = st === 2 ? '#fffce4' : C.lt;
+      px.line(g, n.sx - k, n.sy, n.sx + k, n.sy, c); px.line(g, n.sx, n.sy - k, n.sx, n.sy + k, c);
+    }
     if (hov === n || V.tsel === n.id) { PRG_circle(g, n.sx, n.sy, r + (n.type === 'notable' ? 5 : 4), pulse > .5 ? '#ffffff' : C.hi); }   // (the hovered star, or the one a finger chose)
   }
   if (rv && rvU < 1) {   // the comet: a hot head on the star it is lighting, a ring of light rolling out at the ring's radius
@@ -761,7 +778,12 @@ function PRG_treeDraw(g, x0, y0, W, H) {
   const thumbs = PRG_thumb();
   for (const l of V.labels) hot(l.hr[0], l.hr[1], l.hr[2], l.hr[3], { click: thumbs ? null : () => { V.go = { x: l.go[0], y: l.go[1] }; V.anchor = null; sfx('select', { vol: .35 }); }, drag: thumbs ? (mx, my) => { pan(mx, my); if (V.drag && V.drag.label === undefined) V.drag.label = l; } : undefined, tip: [{ t: CAPS(l.name), c: l.color }, { t: l.about, c: '#c8c0d8' }, { t: TX('tree.tip.fly'), c: '#9a90b0' }] });
   PRG_treeChrome(g, x0, y0, W, H, h, set, pts, miniR, sumR, t, op);
-  if (hov && UI.keyNav) tipBox(g, PRG_treeTip(h, hov), V.ox + 8, V.oy + 8, { border: '#8a7aa8', maxW: V.sum && UI_tv() ? Math.max(120, x0 + W - V.ox - 20) : 0 });   // (a TV's totals take the left half: it keeps to the right of the reticle)
+  if (hov && UI.keyNav) {
+    // The road to Red Hand lies to its right. Keep it in view unless the totals have that half already.
+    const left = hov.hands && hov.x < 0 && !V.sum;
+    tipBox(g, PRG_treeTip(h, hov), left ? x0 - 4 : V.ox + 8, V.oy + 8,
+      { border: '#8a7aa8', maxW: left ? Math.max(120, V.ox - x0 - 28) : V.sum && UI_tv() ? Math.max(120, x0 + W - V.ox - 20) : 0 });
+  }
   PRG_touchPick(g, h, pick, pan);
   PRG_touchList(g, h, x0, y0, W, H, pan);
 }
@@ -783,7 +805,9 @@ function PRG_pickRow(x0, y0, W, H, h) {
  *  (PRG_lift) */
 function PRG_touchPick(g, h, P, pan) {
   const n = PRG_V.tsel && PRG_T.N[PRG_V.tsel]; if (!P || !n || n.sx === undefined) return;
-  tipBox(g, PRG_treeTip(h, n), n.sx + 6, n.sy + 6, { border: n.type === 'keystone' ? '#ff9a4a' : n.type === 'notable' ? GOLD : '#8a7aa8' });
+  // A pan can leave the chosen star just above Allocate. Keep the whole rule and its price clear of the buttons.
+  const y = n.hands ? Math.min(n.sy + 6, P.y - 11 * UI_lh(9) - 10) : n.sy + 6;
+  tipBox(g, PRG_treeTip(h, n), n.sx + 6, y, { border: n.type === 'keystone' ? '#ff9a4a' : n.type === 'notable' ? GOLD : '#8a7aa8' });
   let bx = P.x; for (const [label, fn, color] of P.list) { button(g, bx, P.y, P.w, P.h, label, fn, { color }); hot(bx, P.y, P.w, P.h, { label, drag: PRG_lift(pan, fn) }); bx += P.w + 6; }
 }
 /** a finger's tap on the tree (x, y: where it pressed), the stars within half a finger of it, nearest first: a second tap
@@ -876,7 +900,8 @@ function PRG_treeChrome(g, x0, y0, W, H, h, set, pts, miniR, sumR, t, op) {
   px.blend(g, .85, 'normal', () => px.rect(g, x0, y0, W, BH, '#06040c')); px.rect(g, x0, y0 + BH, W, 1, '#3a3050'); px.rect(g, x0, y0 + BH - 1, W, 1, '#17122a');
   const bb = big ? BH - 4 : UI_bh(11), by = y0 + (big || E.lang.big ? 2 : 3), tw = Math.max(43, bb, E.font.width(CAPS(TX('tree.button.totals'))) + 8), zw = Math.max(12, bb), tbx = x0 + WR - (big ? 3 : 17) - tw, pbx = tbx - 2 - zw, mbx = pbx - 2 - zw, cr = mbx - 10, cf = UI_tf();
   // (the count on the right goes first: the points label takes its short wording when the two would touch)
-  let cnt = ISO(NUM(set.size) + ' / ' + NUM(PRG_T.coreN)), cc = '#9a90b0', cnt2 = cnt;
+  const extra = PRG_T.hands.reduce((a, n) => a + +set.has(n.id), 0);
+  let cnt2 = ISO(NUM(set.size - extra) + ' / ' + NUM(PRG_T.coreN)), cc = '#9a90b0', cnt = extra && PRG_hands(h) ? CAPS(TX('stars.count', { core: cnt2, extra: '+' + NUM(extra) })) : cnt2;
   if (op) { const D = PRG_DEEP[op], lit = D.ids.reduce((a, id) => a + (set.has(id) ? 1 : 0), 0); cnt2 = ISO(NUM(lit) + ' / ' + NUM(D.cnt)); cnt = CAPS(TX('tree.count.deep', { ring: PRG_roman(op), lit: cnt2 })); cc = E.mix(D.tint, '#9a90b0', .4); }
   const blink = pts > 0 && Math.floor(t * 2.5) % 2, cx = x0 + Math.round(W * (W > 400 ? .53 : .45)), short = CAPS(pts ? TX('tree.points.short', { count: pts }) : TX('tree.points.none')), sw = E.font.width(short) + 12;
   const tLong = CAPS(TX('tree.title')), tShort = CAPS(TX('tree.title_short')), stack = big && (x0 + 12 + E.font.width(W > 400 ? tLong : tShort) > cx - sw / 2 || cx + sw / 2 + 6 > cr - E.font.width(cnt2, cf));
@@ -907,15 +932,20 @@ function PRG_treeChrome(g, x0, y0, W, H, h, set, pts, miniR, sumR, t, op) {
   hot(mx, my, ms, ms, { drag: (qx, qy) => { V.cx = clamp((qx - mcx) / k, -span, span); V.cy = clamp((qy - mcy) / k, -span, span); V.anchor = null; V.go = null; }, tip: [{ t: TX('tree.overview.title'), c: GOLD }, { t: TX('tree.overview.about'), c: '#c8c0d8' }] });
   if (V.sum) PRG_drawTotals(g, sumR, h);
 }
-/** the totals (V.sum): every lit keystone and its rules, then what the lit stars add up to, one stat a row. On a TV
- *  (UI_tv) in the normal font, each stat's value in a column of its own, its name beside it and every other stat on a
+/** the totals (V.sum): every lit rule, then what the lit stars add up to, one stat a row. On a TV and where the new
+ *  rules on a phone need it, the normal font, each stat's value in a column of its own, its name beside it and every other stat on a
  *  faint band; elsewhere the tiny font. The wheel, a drag (a finger) and L1 R1 (a page: PRG_treeUpdate) scroll it */
 function PRG_drawTotals(g, [bx, by, bw, bh], h) {
-  const V = PRG_V, tot = PRG_totals(h), lines = [], tv = UI_tv(), f = tv ? {} : { font: 'tiny' }, lh = tv ? 9 : 7, ww = bw - 14;
+  const V = PRG_V, tot = PRG_totals(h), lines = [], tv = UI_tv() || (PRG_thumb() > 22 && PRG_hands(h) && PRG_T.hands.some(n => PRG_has(h, n.id))), f = tv ? {} : { font: 'tiny' }, lh = tv ? 9 : 7, ww = bw - 14;
   px.rect(g, bx, by, bw, bh, '#0a0814'); E.ui.box(g, bx, by, bw, bh, { bg: ['#161028', '#0a0814'], border: '#6a5a88' });
   PRG_txt(g, CAPS(TX('tree.button.totals')), bx + bw / 2, by + 4, GOLD, { align: 'center' }); px.rect(g, bx + 6, by + 13, bw - 12, 1, '#3a3050');
   let band = 0;
-  for (const id of h.tree) { const n = PRG_T.N[id]; if (n && n.type === 'keystone') { band++; lines.push({ t: CAPS(n.name), c: '#ff9a4a', band }); for (const l of PRG_KS[n.ks].rules) for (const w of E.font.wrap(l, ww - (tv ? 6 : 0), f)) lines.push({ t: w, c: '#c8a888', x: tv ? 6 : 0, band }); } }
+  for (const id of h.tree) {
+    const n = PRG_T.N[id]; if (!n || (n.hands && !PRG_hands(h))) continue;
+    const rules = PRG_rules(n); if (!rules.length) continue;
+    band++; lines.push({ t: CAPS(n.name), c: n.type === 'keystone' ? '#ff9a4a' : GOLD, band });
+    for (const l of rules) for (const w of E.font.wrap(l, ww - (tv ? 6 : 0), f)) lines.push({ t: w, c: '#c8a888', x: tv ? 6 : 0, band });
+  }
   const stats = []; for (const k in STATS) if (tot[k]) stats.push([k, +tot[k].toFixed(2), tot[k] < 0]); for (const k in tot) if (!STATS[k] && tot[k]) stats.push([k, tot[k], tot[k] < 0]);
   if (tv) {   // '+16%' | 'Increased Maximum Life': the value right-aligned in its column, the name wrapped beside it (statParts, 15-stats.js)
     const parts = stats.map(([k, v, neg]) => { const q = statParts(k, v); return q && !q.rank ? [q.value, q.name, neg] : ['', statText(k, v), neg]; }), vw = Math.max(0, ...parts.map(p => E.font.width(p[0]))) + 6;
@@ -923,7 +953,7 @@ function PRG_drawTotals(g, [bx, by, bw, bh], h) {
   } else for (const [k, v, neg] of stats) for (const w of E.font.wrap(statText(k, v), ww, f)) lines.push({ t: w, c: neg ? '#ff8a8a' : '#8ab4ff' });
   if (!lines.length) lines.push({ t: CAPS(TX('tree.totals.empty')), c: '#6a6488' });
   // a controller pages with L1 R1: said under the list when there is more than a page
-  const pad = ctlDevice() === 'gamepad', more = lines.length > Math.floor((bh - 20) / lh), rows = V.sumRows = Math.floor((bh - 20 - (pad && more ? lh + 2 : 0)) / lh);
+  const pad = ctlDevice() === 'gamepad', more = V.sumMore = lines.length > Math.floor((bh - 20) / lh), rows = V.sumRows = Math.floor((bh - 20 - (pad && more ? lh + 2 : 0)) / lh);
   V.sumScroll = clamp(V.sumScroll, 0, Math.max(0, lines.length - rows));
   lines.slice(V.sumScroll, V.sumScroll + rows).forEach((l, i) => {
     const y = by + 17 + i * lh;
@@ -951,13 +981,17 @@ function PRG_treeUpdate(dt) {
   if (V.tlist && (V.z !== V.tlist.z || V.cx !== V.tlist.cx || V.cy !== V.tlist.cy)) V.tlist = null;   // (the view moved: the list's stars are elsewhere)
   const mx = (inp.down('menuRight') ? 1 : 0) - (inp.down('menuLeft') ? 1 : 0), my = (inp.down('menuDown') ? 1 : 0) - (inp.down('menuUp') ? 1 : 0);
   if (mx || my) { const sp = 250 * dt / V.z; V.cx += mx * sp; V.cy += my * sp; UI.keyNav = true; V.anchor = null; V.go = null; }
+  // Only the page keys lend their zoom to a long list. A quick tap can be up again in this very step.
+  const zoom = inp.pressed('zoomIn') ? 1 : inp.pressed('zoomOut') ? -1 : 0, key = zoom > 0 ? 'PageUp' : 'PageDown';
+  const page = V.sum && V.sumMore && zoom && (inp.held.has(key) || (V.pageKey === key && inp.released(zoom > 0 ? 'zoomIn' : 'zoomOut')));
+  V.pageKey = null;
   if (inp.pressed('totals')) { V.sum = !V.sum; if (V.sum) V.tlist = null; sfx('select', { vol: .4 }); }   // (△, Tab)
-  else if (V.sum) { const p = pageStep(); if (p) { V.sumScroll += p * Math.max(1, V.sumRows - 1); sfx('select', { vol: .3 }); } }   // (L1 R1 page the totals: Tab is theirs)
+  else if (V.sum) { const p = page ? -zoom : pageStep(); if (p) { V.sumScroll += p * Math.max(1, V.sumRows - 1); sfx('select', { vol: .3 }); } }
   if (!UI.mouse.down) V.sumDrag = null;
   if (UI.keyNav && inp.pressed('confirm') && V.hover) PRG_click(h, V.hover);
   if (inp.pressed('alt') && V.hover) PRG_undo(h, V.hover);   // (□, Backspace: ○ and Esc back out)
   // zoom: + and - (Q E, PageUp PageDown), the right stick, a pinch; the centre: R (R3, Home, 0)
-  if (inp.pressed('zoomIn')) PRG_zoomBy(1.25, V.ox, V.oy); else if (inp.pressed('zoomOut')) PRG_zoomBy(.8, V.ox, V.oy);
+  if (zoom && !page) PRG_zoomBy(zoom > 0 ? 1.25 : .8, V.ox, V.oy);
   if (inp.padAim && Math.abs(inp.padAim[1]) > .2) PRG_zoomBy(1 - inp.padAim[1] * dt * 2.5, V.ox, V.oy);
   const pz = inp.zoom(), zq = pz !== 1 && inp.zoomPoint(); if (pz !== 1) PRG_zoomBy(pz, zq ? zq[0] : V.ox, zq ? zq[1] : V.oy);   // (a pinch about its fingers' middle: zoomPoint is in the HUD's pixels, as UI.mouse is)
   if (inp.pressed('centre')) { V.go = { x: 0, y: 0 }; V.zt = 1; V.anchor = { sx: V.ox, sy: V.oy, tx: 0, ty: 0 }; }
@@ -1393,15 +1427,25 @@ function PRG_skillsUpdate(dt) {
 /** a screen pixel of the HUD / panels as a page point (tests drive the real mouse with it) */
 function PRG_pagePt(x, y) { const sc = game.screen, rc = sc.canvas.getBoundingClientRect(); return [Math.round(rc.left + (x * sc.S + sc.OX - Math.round(sc.fx * sc.S)) / sc.dpr), Math.round(rc.top + (y * sc.S + sc.OY - Math.round(sc.fy * sc.S)) / sc.dpr)]; }
 function PRG_hideHud(on, store) { if (on) { store.hud = !!UI.hideHud; UI.hideHud = true; } else UI.hideHud = store.hud; }
+/** The panel's graph for films and tests, with just the roads this player can take. */
+function PRG_chart(h) {
+  const T = PRG_T; if (PRG_hands(h)) return T.N;
+  const out = {};
+  for (const n of T.list) if (!n.hands) {
+    const links = n.links.filter(id => !T.N[id].hands);
+    out[n.id] = links.length === n.links.length ? n : Object.assign({}, n, { links });
+  }
+  return out;
+}
 function PRG_install() {
   UI.def('tree', { title: null, box: false, dim: false, x: 0, y: 0, w: W => W, h: (W, H) => H,
     back() { const V = PRG_V; if (V.tlist) { V.tlist = null; return true; } if (V.tsel) { V.tsel = null; return true; } if (V.sum) { V.sum = false; sfx('select', { vol: .4 }); return true; } return false; },   // (○: a chosen star, then the totals, then away)
-    open() { const V = PRG_V; PRG_hideHud(true, V); V.tsel = V.tlist = null; V.openT = 0; V.drag = null; V.sumDrag = null; V.fx.length = 0; V.banner = null; V.reveal = null; V.labels = []; V.session.clear(); V.dirty = false; V.pathKey = ''; if (UI_hero()) PRG_sanitize(UI_hero()); },
+    open() { const V = PRG_V; PRG_hideHud(true, V); V.tsel = V.tlist = null; V.openT = 0; V.drag = null; V.sumDrag = V.pageKey = null; V.sumMore = false; V.fx.length = 0; V.banner = null; V.reveal = null; V.labels = []; V.session.clear(); V.dirty = false; V.pathKey = ''; if (UI_hero()) PRG_sanitize(UI_hero()); },
     close() { const V = PRG_V; PRG_hideHud(false, V); V.drag = null; if (V.dirty && typeof saveGame === 'function') saveGame(); V.dirty = false; },
     update: PRG_treeUpdate, draw: PRG_treeDraw,
     wheel(dir) { const V = PRG_V, m = UI.mouse; if (V.sum && V.sumR && PRG_inR(m, V.sumR)) { V.sumScroll += Math.sign(dir) * 2; return; } PRG_zoomBy(dir > 0 ? 1 / 1.2 : 1.2, m.x, m.y); },
     // test helpers: where a star is on screen, in page pixels (tools/ed-play mouse steps)
-    api: { N: PRG_T.N, count: () => PRG_T.list.length, pagePt(id) { const n = PRG_T.N[id]; return n && n.sx !== undefined ? PRG_pagePt(n.sx, n.sy) : null; }, view: PRG_V, path: id => PRG_path(UI_hero(), id), buy: id => PRG_buy(UI_hero(), id), respec: (what, o) => respecHero(UI_hero(), what, o), auto: () => autoAllocatePassives(UI_hero()),
+    api: { get N() { return PRG_chart(UI_hero()); }, count: () => PRG_T.list.length - (PRG_hands(UI_hero()) ? 0 : PRG_T.hands.length), pagePt(id) { const n = PRG_T.N[id]; return n && n.vis && n.sx !== undefined ? PRG_pagePt(n.sx, n.sy) : null; }, view: PRG_V, path: id => PRG_path(UI_hero(), id), buy: id => PRG_buy(UI_hero(), id), respec: (what, o) => respecHero(UI_hero(), what, o), auto: () => autoAllocatePassives(UI_hero()),
       open: () => PRG_open(UI_hero()), ring: PRG_deepRing, canSpend: () => PRG_canSpend(UI_hero()), labels: () => PRG_V.labels } });
   UI.def('skills', { title: CAPS(TX('skills.title')), w: W => Math.min(W - 8, 470), h: (W, H) => Math.min(H - 8, UI_tall() ? Math.max(290, Math.round(H * .78)) : 290),
     back() { const K = PRG_K; if (K.armed !== null || K.slotRow) { K.armed = null; K.slotRow = false; sfx('cancel', { vol: .4 }); return true; } return false; },   // (○: a slot waiting for its skill, then away)

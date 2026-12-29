@@ -388,7 +388,10 @@ const HNA_leaves = (h, t) => { const p = HNA_flameAt(t).slice(), m = ED.L.map; i
 /** h lets go of what he carries: thrown toward at, or set down at his side (null), on its own bare place if he stands by that */
 function HNA_lets(h, t, at) {
   const p = HNA_leaves(h, t), L0 = ED.L; if (t.what === 'lantern') p[2] -= 4; p[2] = Math.max(2, p[2]);
-  if (at) { const [x, y] = HNA_landAt(h, at); HNA_fly(t, p, x, y, { hard: true, arc: HNA_L.arc + Math.hypot(x - h.x, y - h.y) * .12 }); if (!(h.HNA_go > 0)) h.HNA_go = HNA_L.go; sfxAt('hnd_whoosh', h, { pitch: 1.15 }); return; }
+  if (at) {
+    const [x, y] = HNA_landAt(h, at); HNA_fly(t, p, x, y, { hard: true, arc: HNA_L.arc + Math.hypot(x - h.x, y - h.y) * .12 }); if (!(h.HNA_go > 0)) h.HNA_go = HNA_L.go;
+    handsEvent('hurled', { thing: t, by: h, ang: Math.atan2(y - t.y, x - t.x) }); sfxAt('hnd_whoosh', h, { pitch: 1.15 }); return;
+  }
   if (Math.hypot(t.home.x - h.x, t.home.y - h.y) < 24) { HNA_fly(t, p, t.home.x + (t.what === 'lantern' ? Math.cos(t.home.arm) * 6 : 0), t.home.y + (t.what === 'lantern' ? Math.sin(t.home.arm) * 6 : 0), { home: true, arc: 4 }); h.HNA_dn = HNA_L.down; h.HNA_dnAt = [t.fl.x1, t.fl.y1, t.hz + 5]; return; }
   let x = h.x, y = h.y; for (const da of [-.9, -1.6, .9, 0, 1.6, Math.PI]) { const a = h.facing + da, qx = h.x + Math.cos(a) * 9, qy = h.y + Math.sin(a) * 9; if (botWalkable(L0, qx, qy) && !MOV_solidAt(L0, qx, qy, 3)) { x = qx; y = qy; break; } } HNA_fly(t, p, x, y, { T: .16, arc: 0 }); h.HNA_dn = HNA_L.down; h.HNA_dnAt = null;
 }

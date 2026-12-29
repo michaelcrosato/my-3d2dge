@@ -345,6 +345,8 @@ function HK_break(h, q, x, y) {
 }
 function HK_pitch(h, q, at, ctx) {
   const a = Math.atan2(at[1] - h.y, at[0] - h.x), [x, y, z] = MOV_kegAt(h.rig, h.act.rig, h.head);
+  // The crystal's stump, pot and heap of bones still stand where the hook found them. The throw starts in his hands.
+  handsEvent('hurled', { thing: q.p, by: h, x, y, ang: a });
   if (q.kind !== 'pot') { BTR_tell('ball', h, q.kind, x, y, z, a); return; }
   const [x1, y1, d] = MOV_landAt(h, at), t = clamp(d / 258, .22, .62); let p = [x, y, z], done = false;
   FX.visual(t, r => { if (!done) HK_drawObject(r, q.kind, p); }, (v, dt) => {

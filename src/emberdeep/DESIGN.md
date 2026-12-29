@@ -42,6 +42,7 @@ The **core** files are:
 24e-hero-ails.js    what ails a hero and what the place does to him, seen on him; out of the ice, deafened, a blade off a shield (Hands: what ails them)
 25-skills-core.js   skill runtime (useSlot, skillCtx, swingAction), ICON, drawSkillIcon, Blade Dance, Ember Bolt
 28a-arts.js         arts: skills that are found and never bought, the tomes that hold them, the shoulder charge (Hands: rooms and arts)
+28g-stars.js        three optional roads for the hands in the constellation (Hands: paths and powers)
 30-foe-acts.js      a foe's body: what has hold of it (acts), what it wears, held, thrown, the one crash (Hands: a foe's body)
 30-foe-falls.js     how a foe dies by what kills it, lies, is laid flat, launched, gets up, comes out of the floor (Hands: falls)
 30-foe-ails.js      every status on every body, and what is drawn beside it; wet, and the lightning that leaps between the wet; a guard thrown open (Hands: what ails them)
@@ -54,6 +55,9 @@ The **core** files are:
 35a-boss-rides.js   a boss brought down: its balance, spent, climbed, thrown over, its last; and the crawler on his back (Hands: a boss brought down)
 35b-giants.js       each of ours in that, a row apiece: why one stays up there, what comes off it, the blow it dies by; the Wyrm's jaws
 40-loot-core.js     items: RARITY, SLOTS, bases, affixes, makeItem(), equip(), drops, labels, drawItemIcon(), 3 powers
+41a-hand-powers.js  legendary powers that answer the room, a throw, a guard, a leap, a ride or a finish
+41b-return.js       The Ferryman's Gloves, The Last Tether and how to catch a returning weight
+42-inventory.js     the bag, stash and shopkeepers, including the two ways of imprinting a salvaged essence
 45-mechanics-core.js things (addThing), blast(), heroHitAmount(), the Powder Kegs mechanic (the reference)
 48-rooms.js         rooms made by hand, cut into the rock behind a cracked wall: def('rooms', id, { rows, put }), RMS_cut() (Hands: rooms and arts)
 48c-room-book.js    the rooms themselves, each a small story, and where they stand; a plinth to leap from; walls before who shoots (Hands: rooms and gates)
@@ -837,18 +841,19 @@ A part plays and tells these, and makes none of its own while one here says it. 
 - **A new sound** is measured before it is kept: `node tools/ed-sounds.mjs hnd_new --with thud,clang --pairs 8 --out sheet.png` says how loud it is, how much of it is left over the music, how sharp and how like another, and draws what an ear gets of it. Its `--check` holds the set.
 - **The events** go through `handsEvent(name, e)`. `m` is the foe it happens to, or `h` the hero, or `thing`; `by` who or what did it; `k` from 0 to 1. A field with `?` may be left out.
   It fills in `h`, the hero it is about where it was his doing (`by`, or whose `by` is; null where there is none), and `x, y`, where: so where `m` or `thing` is given it happened to that, and where neither is, to `h` himself.
+  A body sent flying by the world may credit a hero with its death. `indirect` marks that throw or crash so his powers can wait for one he makes himself.
   What does not fit this table it tells all the same, and says so in the console, which fails the suites.
 
   | Event | Happens to | Carries | Told by whoever runs it, when |
   |---|---|---|---|
   | `seized` | `m` or `h` | `by`, `how?` (hug pin bound foot back jaws gulp) | a hold is taken: by a hero or another foe of a foe; by a foe, a net or a snare of a hero (`how`) |
   | `freed` | `m`, `h` or `thing` | `by`, `why` (let go, lost, force, friend) | it is over: let go, who held is in no state to, he broke it, a friend's blow did; `thing`: somebody let out of a cell or a cage (`RMB_captive`, 48c-room-book.js), `by` the hero who did |
-  | `hurled` | `m`, `h` or `thing` | `by?`, `how?` (heave boot bat shove), `ang?`, `speed?` | it leaves `by`'s hands, or his boot |
-  | `crashed` | `m`, `h` or `thing` | `into` (wall foe hero thing floor water), `who?`, `by?`, `k?`, `ang?`, `speed?` | what flies, falls or charges meets something (`who`), `k` hard (else by its `speed`): a thrown foe, a gate on its sill, a boss and a wall |
+  | `hurled` | `m`, `h` or `thing` | `by?`, `how?` (heave boot bat shove), `ang?`, `speed?`, `indirect?` | it leaves `by`'s hands, or his boot |
+  | `crashed` | `m`, `h` or `thing` | `into` (wall foe hero thing floor water), `who?`, `by?`, `k?`, `ang?`, `speed?`, `indirect?` | what flies, falls or charges meets something (`who`), `k` hard (else by its `speed`): a thrown foe, a gate on its sill, a boss and a wall |
   | `landed` | `m` or `h` | `k` | on his feet again out of the air: a leap, a line, a back |
   | `felled` | `m` or `h` | `by?`, `lie?` (face left right) | a blow lays him flat, alive (`lie` left out: on his back) |
   | `risen` | `m` or `h` | `how?` (roll swing hand earth) | he stands again; earth: the dead come up out of the floor |
-  | `parried` | `m` or `h` | `by`, `what` (blow bolt) | he met `by`'s blow in time |
+  | `parried` | `m` or `h` | `by`, `what` (blow bolt), `el?`, `ang?` | `by` met a blow in time. Its element and the way back to the striker travel with it. A bolt can outlive its maker |
   | `guardBroken` | `m` or `h` | `by?` | his guard is down, his arms wide |
   | `opened` | | `what` (chest coffer coffin door gate cell wall), `how` (hand split blast key lever windlass plate deed self), `by?`, `thing?` | it stands open; deed: by what the depth is about |
   | `broke` | | `what` (barrel crate pot bottle table door shield pillar bridge wall cart rope net web egg vein crystal), `of` (wood clay glass stone iron bone ice rope silk), `by?`, `thing?` | once, as it gives |
@@ -865,11 +870,22 @@ A part plays and tells these, and makes none of its own while one here says it. 
   | `read` | `h` | `what` (tome page sign map), `id?`, `thing?` | to its end; `id`: the art it taught |
   | `driven` | `h` | `what` (rune nest pylon), `n`, `thing?` | his blade is in it to the hilt and it goes off; `n`: how many it had in it |
   | `found` | `h` | `what` (chest mimic passage room cache captive tome), `thing?` | he notices what was hidden, once for each |
-- **What is told already is not told twice.** A foe finished or taken from behind is `execute` (a finisher adds its id there, as `how`; a last stab from its shoulders says 'ride'), a death `kill`, a boss's `bossDown`; a blow on a thing is `thingHit`, and `broke` is said once, when it gives.
+  | `finished` | `m` | `by`, `kind` (finish silent), `how` | the finishing blow lands, once for each victim. `how` is the finisher's id, `ride` on a Brute or `stamp` at a lip |
+  | `vaulted` | `h` | `how` (vault kick), `ang` | clear of a low wall or kicking off a high one. `ang` points the way out |
+- **One source for each deed.** `execute` keeps its listeners. It tells `finished` at the blow on every named finish, even where the body then flies on. The old takedown with the moves off tells `execute` alone.
+  A death is `kill`, a boss's `bossDown`. A blow on a thing is `thingHit`, and `broke` is said once, when it gives.
   A Warden's own bell is `alarm`, an item taken `pickup`, a roll through a blow `perfectDodge`; a hero down in a party and raised is `heroFall` and `heroRaise`.
 - **A listener** that is about a hero reads `e.h` (or `eventHeroes(ev, e)`: a power), as for any event about one (Several heroes).
 - **In a shared world** an event is told where its rule runs: by the host, and by every copy for what a hero does himself. What a client knows from a record alone (a gate that has come down) it tells as it shows it, in the `put` of its `NET_THING`; its listeners there only show and shake.
 - **In the hands** (97-rumble.js, `RMB_HANDS`): the hero's own pad feels these events, everyone near feels what comes down heavily, and `rumbleGrip(h, left)`, called each step, is a grip that wears out.
+
+- **What a power hears** (41a-hand-powers.js). The seven triggers have the event's own id. Each checks the hero who did it, even in a game of one. An opening made by a power and an incidental crash cannot start a second one.
+  - `finished` comes from the blow. `wall` alone restores every roll with Stonebound. The old reward of one roll for any finish stands.
+  - `hurled` is at release. Batter carries its name with the flight so it tells just one throw. `crashed` is where the body strikes. Slingfire goes off on landing or on what stopped it, even when the impact killed it. The fire hits on the same step or the pack flies clear of the blast.
+  - `parried` starts at the defender. Prism Guard sends a wave along the way back, in the element of the blow itself. A bolt still goes back once under the rules of Ember Guard or Batter.
+  - `vaulted` is clear of a low wall or off the foot on a high one. Wingshear arms one sweep. The cut down out of a vault and the kick off the last step have their own moment of contact. An empty kick leaves the blow to the next attack. A shot or spell made before the vault cannot spend it.
+  - `opened` starts at the lid or passage. Frostlock leaves a pack round a chest or gate in ice. `mounted` comes as the rider gets his grip. On the back of a monster, Dread Rider sends the rest of the pack running.
+  - The actions, the powers and their owners are checked in `tools/hands/hand-powers.mjs` and `tools/hands/hand-words.mjs`. Film the same six in `tools/films/hand-powers.mjs`.
 
 ## Core features added after the first build wave
 - `92-gallery.js`: the Gallery scene (`#gallery`, and on the title menu).
@@ -993,7 +1009,7 @@ A part plays and tells these, and makes none of its own while one here says it. 
   Buffs may carry `icon(g, x, y, s)`, a `glyph` ('sword', 'shield', 'flame', 'bolt', 'up', 'right', 'heart', 'drop', 'stars'...) or `mech` for their HUD icon.
 - **Stash and crafting** (42-inventory.js): `UI.open('stash')` (the chest in Emberhold).
   `h.stash = { tabs: [4 x 40], mats: { scrap, dust, core }, ess: { powerId: n } }`.
-  Crafting costs gold plus materials (salvage gives materials, not gold), and Seren imprints essences.
+  Crafting costs gold plus materials. Salvaging returns materials. Seren can imprint any fitting essence. Harrow can set a hands power in a worn rare.
 - **Endless loot** (40-loot-core.js): affix tiers keep coming past the hand-written ones, with `affixInfo` / `affixText` (roll quality, tier, range) and `rescaleItem(it, ilvl)` (temper).
   Item grades rise with depth. Legendary powers can be composed from their id (`powerSpec(id)`, `powerFits(id, slot)`, open word registries `cxTrigger` / `cxEffect`),
   so deep legendaries keep inventing new powers.
@@ -1232,6 +1248,41 @@ A part plays and tells these, and makes none of its own while one here says it. 
   What comes next, and in what order: `docs/HANDOFF-MOVES.md`.
 - **The gallery's CLIPS reel** (92-gallery.js): every captured clip the page carries (`MOCAP.YARD`), played by name on the Wanderer (a stand-in where the hero's body has no person's skeleton),
   with the line that plays it (`rig.clips.play('Victory')`, `docs/CLIPS.md`).
+
+### Hands: paths and powers
+
+**A fight can start with what you wear.** The clasp matters more than the button. Heave a foe with the Ferryman’s Gloves and the same body can come back for another throw.
+Wear Slingfire on the weapon and the first impact bursts among the pack before they fly apart. The gloves keep track of whom that body already struck on the way out.
+The second throw is a new one, without a third catch. A Bulwark’s shield comes round with its remaining marks. A deliberate attack, a roll or an obstruction forfeits the catch.
+Automatic attacks on a phone leave the hand free to take it. Kegs still explode where thrown. Bringing them back would take away the blast the player aimed.
+
+An Eye has a choice of two landings. Without the gloves it rolls on the first. With the gloves keep it for the second, so the player can aim the roll.
+If it falls out of the catch it has no speed left for bowling. Through the turn keep both figures square to their grip. Turning their shoulders separately towards the camera put the body outside Codex’s palms.
+In a steep view, move the bars clear of the meeting hands. Give the rider on a low back the same space.
+
+**The player chooses when to break cover.** Lifting a lid quietly may give the opener a boon. Hold back attacks on the camp, including Frostlock. A kick may send everything flying.
+During the flash keep just the names that would cover the kick or the lid out of the way. An explicit look at the loot always wins.
+Wingshear goes with the next attack the hero commits. For a delayed spell that is the moment the spell goes out. A cancelled windup, a missile already in the air and the later pulses of a long spell leave a new charge alone.
+
+**Three roads off the original sky.** The great stars have their own emblems. Red Hand sets up a second grab after a loud execution, Stormwing leaps between foes after a vault, kick or perfect dodge, and Gilt Edge turns a lid or a wall into a weapon.
+Their nine notables reward the smaller choices too. Spurs opens a wound on mounting. With the Last Tether on, the grip holds while the boss bleeds, even when a friend made the wound.
+The boss still bucks, wounds still close and the rider can let go. Only the host can inflict the wound. A rider’s own copy can read the time left on it to protect a grip.
+The seeded rounds have no such amulet. Their remote riders still spend grip as before. With no one turning the page the autopilot still spends points on the original roads.
+The totals can run past the page. While they do, use the same shoulders or page keys as in the bag and keep the camera still.
+The twelve additions cost ordinary points. They count separately, so they neither move the 199-star threshold for the deep nor give a shorter route to it. Hidden stars keep their save IDs.
+
+**An essence follows the equipment.** Harrow cannot salvage a piece still being worn. On a worn rare that same control can instead accept the first matching hands essence.
+A second press confirms the price. Seren lets the player pick from all that fit or replace an old power. Both leave the other lines alone and charge the same gold and cores.
+The essence list shows rank and scrolls by the same rules as the bag. Keep a power’s words clear of its price. A finger can read them before buying, and a tap on the note cannot reach a service underneath it.
+A unique power stays with its item. A composed one is named by the move as well as by element and effect. Its saved ID still carries the trigger, effect, element and rank.
+
+**A trial keeps its kit.** `hands: true` on a power, unique or trigger keeps it out of a fixed kit. Choose among the old candidates from the start, so the very next draw agrees too.
+Versus, rounds, clips, moments and moves off keep the old pool. A loaded item keeps its name even when its power is dormant.
+Use the hero on the event for a power. Credit for the gold from an accident is not evidence of a throw. A consequence of the gear cannot set off another copy of itself.
+Keep that distinction through a rolling Eye, a dying Bloater and a second keg lit by the first. When bodies collide on ice, mark every hit from that crash too.
+Otherwise the second body could pay out gold on hitting a wall for a shot fired by the gold itself. A fresh blow can take back the credit.
+See `build-drops`, `essence`, `hand-powers`, `hand-words`, `return`, `bloodknot`, `stars` and `star-moves` in `tools/hands/`.
+The edge cases are in `wing-spells`, `throw-powers`, `fuses`, `ice-credit`, `rolling-powers`, `king-essence`, `quiet-build`, `lid-labels`, `return-input`, `return-hud` and `star-panel`.
 
 ### Hands: a foe's body
 

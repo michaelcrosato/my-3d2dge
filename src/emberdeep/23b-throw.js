@@ -13,6 +13,7 @@
  *              down, on the wall, or in the keg it breaks (a skeleton comes apart into its bones: m.lies { bones }; a slime is a splat). A hero's throw no blow reaches till then (THR_meeting:
  *              he goes on fighting, and his own next swing would be the end of it). o: to [x, y] or ang and far (how far); up; pair ('hurl', 'boot': the engine's picture of its flight); from: how far into that picture it is
  *              let go of; hits: rows of numbers over THR_HITS;  spare: true: it does not come to harm by it. For the kick of a finisher too (23a-finishers.js), and a Brute's throw
+ *   Homeward   a first heave can skip off open ground (41b-return.js). It catches in these same hands, entering THR_lift at 'up' (caught). That second throw is ordinary.
  *   the sign   where there is something to throw it at, a bar under the key over its head fills and the key jumps: held, it goes up. Words once: a tip, from the third depth on, when he has finished three
  *   a friend   of this device's, standing beside him and doing nothing, may be had too (THR_friend): the button held down lifts him, let go he flies there and comes down as off a launch pad, on whoever stands there. Any
  *              press of his own lets him down. Not in versus, nor in a shared world on 52in1 (another device's hero is that device's to move)
@@ -52,14 +53,19 @@ function THR_grab(h, m, dir = EXE_aside(h, m)) {
   if (!holdFoe(m, h, { act: 'collared', lies, rig: {}, noHit: true })) { endAction(h); exeStart(h, m, 'finish'); return null; }
   m.reelT = Math.max(m.reelT || 0, game.time + 1); THR_told(m, A); return act;   // (it reels on for as long as he has it)
 }
+/** On a phone this button changes its name as the catch closes. Say the one under the finger now. */
+function THR_prompt(h, m) {
+  const verb = TX('hurl.verb');
+  const line = heroInput(h).lastDevice === 'touch' ? TX('hurl.prompt.touch', { verb: CAPS(verb), monster: m.name }) : TX('hurl.prompt', { monster: m.name });
+  return [line, verb, null];
+}
 /** foe m, whom he has by the collar, goes up over his head; he walks with it, and lets fly */
-function THR_lift(h, m) {
-  const heavy = (m.mass || 1) > THR.light, lump = EXE_lump(m); let A = EXE_measured(m, () => new E.Action('heave', Object.assign({ body: h, other: m, speed: heavy ? 1.1 : 1.35 }, lump)), h), T = EXE_tied(h, [m]), go = false, out = false, tug = .35, grip = TUNE.foeGrip, up = 0;
-  sfxAt('hnd_heave', h, { pitch: h.character === 'codex' ? 1.5 : h.character === 'dan' ? .65 : 1, vol: .8 });
-  const line = TX('hurl.prompt', { monster: m.name }), verb = TX('hurl.verb');
-  return startAction(h, { name: 'THR_carry' /* not words */, holds: m, part: 'heave' /* not words */, slots: true, placed: true, clear: true, cancel: true, moveK: 0, face: A.facing, z: h.z, unsaid: true, grip: 1, to: null, rig: A.rigState(), leash(dx, dy) { if (this.part !== 'up' && !out) T.leash(dx, dy); },
-    aims() { return this.to || THR_aim(h, m); }, use(q) { return this.part === 'hurl' || out ? null : [line, verb, null]; },
-    takes(hit, amt) { if (this.part === 'hurl' || !m.alive || !m.act || !(hit.tags || []).includes('proj')) return amt; THR_meeting(m.act, () => dealDamage(m, Object.assign({}, hit, { kb: 0, up: 0 }))); P.impact(m.x, m.y, m.z + 2, 6, '#fff2c4'); sfxAt('hnd_body_body', m, { vol: .7, pitch: 1.3 }); return 0; },   // (the one he holds up has it in his stead)
+function THR_lift(h, m, caught = false) {
+  const heavy = (m.mass || 1) > THR.light, lump = EXE_lump(m); let A = caught ? null : EXE_measured(m, () => new E.Action('heave', Object.assign({ body: h, other: m, speed: heavy ? 1.1 : 1.35 }, lump)), h), T = EXE_tied(h, [m]), go = false, out = false, tug = .35, grip = TUNE.foeGrip, up = 0;
+  if (!caught) sfxAt('hnd_heave', h, { pitch: h.character === 'codex' ? 1.5 : h.character === 'dan' ? .65 : 1, vol: .8 });
+  return startAction(h, { name: 'THR_carry' /* not words */, holds: m, part: caught ? 'up' : 'heave' /* not words */, slots: true, placed: !caught, clear: !caught, cancel: true, moveK: caught ? TUNE.foeCarry * (heavy ? .7 : 1) : 0, face: caught ? null : A.facing, z: h.z, unsaid: true, grip: 1, to: null, rig: caught ? THR_hands(h, m) : A.rigState(), leash(dx, dy) { if (this.part !== 'up' && !out) T.leash(dx, dy); },
+    aims() { return this.to || THR_aim(h, m); }, use() { return this.part === 'hurl' || out || (caught && !useDown(h)) ? null : THR_prompt(h, m); },
+    takes(hit, amt) { return this.part === 'hurl' ? amt : THR_screens(m, hit, amt); },
     update(dt) {
       this.t += dt; if (!out && (!m.alive || !m.act || m.act.by !== h)) return false;
       if (this.part === 'heave' && A.beat === 'seize' && !useDown(h) && !THR_far(h)) { exeStart(h, m, 'finish'); return h.act !== this; }   // (let go of as late as this, with its collar in his hand still, it was a tap: some people press so long)
@@ -78,17 +84,24 @@ function THR_lift(h, m) {
         sfxAt('hnd_heave', h, { pitch: (h.character === 'codex' ? 1.5 : h.character === 'dan' ? .65 : 1) * 1.15, vol: .9 });
       }
       T.go(A, dt); this.rig = A.rigState(); this.z = h.z; this.face = h.facing;
-      if (!out) { THR_told(m, A); h.inv = Math.max(h.inv, .05); if (A.left) { out = true; const from = A.otherState().pairedU; this.holds = null; THR_fling(h, m, { to: this.to, pair: 'hurl' /* not words */, from }); this.free = true; } }
+      if (!out && (caught || hasPower(h, 'homeward'))) RTN_swing(h, m, this.rig);
+      if (!out) { THR_told(m, A); h.inv = Math.max(h.inv, .05); if (A.left) { out = true; const from = A.otherState().pairedU; this.holds = null; const flight = THR_fling(h, m, { to: this.to, pair: 'hurl' /* not words */, from }); this.free = true; if (flight && !caught) RTN_away(h, m, flight); } }
       return !A.done;
     },
     end() { if (!out && m.alive && m.exeBy !== h) letGoFoe(m, { stun: .35 }); } });   // (exeBy: he finishes it out of his hands)
+}
+/** The one he holds up takes the shot in his stead, from the step he catches it. */
+function THR_screens(m, hit, amt) {
+  if (!m.alive || !m.act || !(hit.tags || []).includes('proj')) return amt;
+  THR_meeting(m.act, () => dealDamage(m, Object.assign({}, hit, { kb: 0, up: 0 })));
+  P.impact(m.x, m.y, m.z + 2, 6, '#fff2c4'); sfxAt('hnd_body_body', m, { vol: .7, pitch: 1.3 }); return 0;
 }
 /** where in the engine's pictures a body thrown so lies (its pair's own beats) */
 const THR_LAID = { hurl: .723, boot: .747 };
 function THR_fling(by, m, o) {
   const far = o.far || THR_reach(m), to = o.to || [m.x + Math.cos(o.ang) * far, m.y + Math.sin(o.ang) * far], hits = {}; for (const k in THR_HITS) hits[k] = Object.assign({}, THR_HITS[k], o.spare ? { life: 0, own: 0 } : null, o.hits && o.hits[k]);
   if (by.team === 'hero' && o.ang === undefined && Math.hypot(m.x - by.x, m.y - by.y) < 16) { const a0 = Math.atan2(to[1] - by.y, to[0] - by.x), s = (m.y - by.y) * Math.cos(a0) - (m.x - by.x) * Math.sin(a0); m.x += Math.sin(a0) * s * .6; m.y -= Math.cos(a0) * s * .6; }   // (it lay across him: out over his head, not along the wall beside him)
-  m.lies = m.build !== 'rig' ? null : m.rig.o.skeleton ? { dieBy: 'blown' /* not words */, bones: true } : { paired: o.pair || 'hurl' }; const f0 = m.facing, a = flingFoe(m, { by, to, up: o.up || THR.up, act: 'hurled', noHit: !!heroOf(by), spin: 0, hits, pair: o.pair || 'hurl', from: o.from || .3 }); if (!a) return null;
+  m.lies = m.build !== 'rig' ? null : m.rig.o.skeleton ? { dieBy: 'blown' /* not words */, bones: true } : { paired: o.pair || 'hurl' }; const f0 = m.facing, a = flingFoe(m, { by, to, up: o.up || THR.up, how: o.how, act: 'hurled', noHit: !!heroOf(by), spin: 0, hits, pair: o.pair || 'hurl', from: o.from || .3 }); if (!a) return null;
   a.ice = !!m.st.freeze; a.f0 = f0; a.f1 = Math.atan2(to[1] - m.y, to[0] - m.x) + Math.PI; sfxAt('hnd_whoosh', m, { vol: .9 }); return a;
 }
 /** the ground's own flight, which this one is but for its picture: what it meets, what stops it, how it comes down (30-foe-acts.js) */
@@ -99,13 +112,20 @@ function THR_meeting(a, fn) { const was = a.noHit; a.noHit = false; try { return
 def('foeActs', 'hurled', { rank: 4, noMind: true, noTarget: true,
   end(why, m, a) { THR_flies().end(why, m, a); if (why === 'fell' && a.noHit) m.untargetable = true; if (why !== 'fell' && why !== 'dead') m.lies = null; else if (a.ice && !m.gone) shatterFoe(ED.L, m); else if (why === 'dead') EXE_bursts(m); },   // (what has gone over the edge is the dark's: his next swing has it no more. One that was solid ice flies apart where it strikes, and a slime is a splat there)
   update(dt, m, a) {
+    if (a.RTN && RTN_step(a.RTN, dt)) return true;
     if (!a.down) { if (m.build === 'rig') { m.facing = E.lerpAng(a.f0, a.f1, Math.min(1, a.u * 1.4)); a.rig = { paired: a.pair, pairedU: lerp(a.from, THR_LAID[a.pair] || .74, a.u) }; } else m.facing += dt * 15; }
     return THR_meeting(a, () => THR_flies().update(dt, m, a));
   },
   land(m, a) {
     if (!a.down) {
-      const L0 = ED.L, pad = ((L0 && L0.MKB_pads) || []).find(p => Math.hypot(p.x - m.x, p.y - m.y) < p.r + 3); if (pad) { const by = a.thrower; endFoeAct(m, 'pad' /* not words */); m.air = false; m.z = 0; MKB_launchFoe(m, pad, L0); m.flungBy = by; return; }   // (on a launch pad: away it goes again, and its crash is the pad's)
-      const tag = ED.L && ED.L.map ? ED.L.map.floorAt(m.x, m.y) : null; if (tag === 'deep' || tag === 'lava') { THR_sinks(m, a, tag); return; } if (beastRolls(m, a)) return; a.rig = { paired: a.pair, pairedU: 1 }; sfxBody(m, { hard: .9 }); }
+      const L0 = ED.L, pad = !a.RTN_missed && ((L0 && L0.MKB_pads) || []).find(p => Math.hypot(p.x - m.x, p.y - m.y) < p.r + 3); if (pad) { const by = a.thrower; endFoeAct(m, 'pad' /* not words */); m.air = false; m.z = 0; MKB_launchFoe(m, pad, L0); m.flungBy = by; return; }   // (on a launch pad: away it goes again, and its crash is the pad's)
+      const tag = ED.L && ED.L.map ? ED.L.map.floorAt(m.x, m.y) : null; if (tag === 'deep' || tag === 'lava') { THR_sinks(m, a, tag); return; }
+      // Homeward gets the first bounce. A thrown Eye can still bowl on the second flight. A missed
+      // catch drops straight down, with no horizontal speed to start a roll or launch again.
+      if (a.RTN && RTN_floor(m, a)) return;
+      if (!a.RTN_missed && beastRolls(m, a)) return;
+      a.rig = { paired: a.pair, pairedU: 1 }; sfxBody(m, { hard: .9 });
+    }
     THR_meeting(a, () => THR_flies().land(m, a));
   },
   struck(hit, m, a) {   // (thrown at him by a foe, his blade meets it: back it goes, and it is his throw now)

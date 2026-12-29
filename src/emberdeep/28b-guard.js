@@ -109,9 +109,14 @@ function GRD_bursts(h, a, w) {
   FX.visual(.32, (r, u) => { const k = E.ease.outQuad(u); r.decal(() => { r.groundArc(x, y, Math.max(4, R * k - 16), R * k, a - GRD_BURST.half, a + GRD_BURST.half, '#ff9a3a', .55 * (1 - u)); r.groundArc(x, y, Math.max(4, R * k - 5), R * k, a - GRD_BURST.half, a + GRD_BURST.half, '#fff0b0', .7 * (1 - u)); }, { emissive: .8 }); });
 }
 const GRD_BURST = { r: 74, half: .85 };
+/** The shot may outlive its maker. Its own hit has the first word on its element (mkHit, 10-combat.js). */
+function GRD_parried(h, p, ang) {
+  const m = p.src && p.src.alive && p.src.team === 'foe' ? p.src : null;
+  handsEvent('parried', { h, m, by: h, what: 'bolt', el: p.hit?.el || p.el || 'phys', ang });
+}
 /** foe m struck, and hero h met it in time: its blow is over, its arms fly wide, it reels, and with little enough life in it it goes to its knees */
-function GRD_opens(h, m, a) {
-  handsEvent('parried', { m, by: h, what: 'blow' /* not words */ }); if (!m.alive || m.boss || !m.arch || m.arch.bossBody) return; if (!(m.act && m.act.rank >= 4)) { if (m.act) endFoeAct(m, 'force' /* not words */); foeStops(m); }
+function GRD_opens(h, m, a, el) {
+  handsEvent('parried', { m, by: h, what: 'blow' /* not words */, el: el || 'phys', ang: a }); if (!m.alive || m.boss || !m.arch || m.arch.bossBody) return; if (!(m.act && m.act.rank >= 4)) { if (m.act) endFoeAct(m, 'force' /* not words */); foeStops(m); }
   foeOpens(m); m.stunT = Math.max(m.stunT || 0, 1.15); m.cool = Math.max(m.cool || 0, .8); knock(m, a, 125); if (m.rig) m.rig.kick(-4); SHD_offArm(m, h, a);
   if (TUNE.exeLife > 0 && exeBody(m) && m.hp <= m.maxHp * TUNE.parryReel * (m.elite ? .5 : 1)) { m.reelT = game.time + TUNE.exeWindow; P.ring(m.x, m.y, 3, 18, '#ffb04a', .35); }
 }
@@ -156,7 +161,7 @@ function GRD_cast(h, ctx) {
     covers: a => (st === 'up' || st === 'bash' || st === 'parry' || (st === 'down' && q < .06)) && (round || (a !== null && Math.abs(E.angDiff(h.facing, a)) <= GRD.half)),
     takes(hit, amt) {
       const a = GRD_from(h, hit); if (!this.covers(a)) return amt; if (GRD_through(hit)) { if (!MON_tag(hit, 'dot')) GRD_tell(h, 'through' /* not words */, a === null ? h.facing : a, 1); return amt; }
-      const w = GRD_weight(h, amt, hit), m = hit.src; if (this.live()) { GRD_tell(h, 'parry' /* not words */, a, w); h.inv = Math.max(h.inv, GRD.mercy); GRD_opens(h, m, a); return 0; } this.stops(a, w); return 0;
+      const w = GRD_weight(h, amt, hit), m = hit.src; if (this.live()) { GRD_tell(h, 'parry' /* not words */, a, w); h.inv = Math.max(h.inv, GRD.mercy); GRD_opens(h, m, a, hit.el); return 0; } this.stops(a, w); return 0;
     },
     /** a blow that fell on another device's player so long after he had pressed, before this copy had heard of his press (98-net.js netGraces): the guard has it as if it had been up by then. True: it has */
     graced(x, amt, ago) { const t = this.t; this.t = ago; try { return !(this.takes(x, amt) > 0); } finally { this.t = t; } },
@@ -164,7 +169,7 @@ function GRD_cast(h, ctx) {
     meets(p) {
       const a = Math.atan2(-p.vy, -p.vx); if (!this.covers(a)) return false; if (!host) return true;
       if (!this.live()) { this.stops(a, GRD_weight(h, ((p.hit && p.hit.amount) || 0) * DIFF.foeDmg, p.hit || {})); return true; }
-      const from = p.src && p.src.alive && p.src.team === 'foe' ? p.src : null, back = from ? Math.atan2(from.y - h.y, from.x - h.x) : a, [x, y, z] = GRD_at(h); GRD_tell(h, 'back' /* not words */, a, .5); h.inv = Math.max(h.inv, GRD.mercy); handsEvent('parried', from ? { m: from, by: h, what: 'bolt' } : { h, by: h, what: 'bolt' });
+      const from = p.src && p.src.alive && p.src.team === 'foe' ? p.src : null, back = from ? Math.atan2(from.y - h.y, from.x - h.x) : a, [x, y, z] = GRD_at(h); GRD_tell(h, 'back' /* not words */, a, .5); h.inv = Math.max(h.inv, GRD.mercy); GRD_parried(h, p, back);
       GRD_return(h, x, y, clamp(z, 8, 16), Math.abs(E.angDiff(h.facing, back)) < 1.9 ? back : a, p.el, p.look, p.r, TUNE.parryBack); return true;
     },
     /** a blow that is stopped: his ember pays for it, and what he has not the ember for beats it down */

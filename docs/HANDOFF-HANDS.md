@@ -1,6 +1,6 @@
 # Handoff: hands
 
-> **Status (2026-12-29, UTC)** — Step 6 of 9, the lost delvers and friends, is in #569. After its merge and the built files, **refresh the existing 52in1 wall and Lab listing**, then continue with **step 7, B8, powers and the constellation**. The plan is open.
+> **Status (2026-12-29, UTC)** — Step 7 of 9, powers and the constellation, is in #570. After the green merge and the built files, continue with **step 8, B10, the show**. The second 52in1 milestone is live through michaelcrosato/52in1#54. The plan is open.
 > Read `CLAUDE.md`, this handoff and [the builder notes](hands/builder.md) in full before working. Check the newest Tests run on main. A failure there comes first.
 
 ## The goal, in the owner's words
@@ -30,21 +30,21 @@ into a depth grew most in depth 8 (86 to 157 ms) and 12 (93 to 126): the placers
 
 ### Next, in this order
 
-7. **B8, powers and the constellation.**
 8. **B10, the show.**
 9. **The six critics and the remaining finds.**
 
 An open find goes best with whatever of these touches the same part. Two packages that share no file can be built side by side: one at a time on a foe's body, one on the hero's, a few on the levels, the yard and the town. When all of it is done, `docs/hands/` goes, this file says so in its status, and the second half is done. The owner requested updates to the existing 52in1 wall and Lab entry at milestones and completion. There is no release or version bump.
 
-### Continuing after #569
+### Continuing after #570
 
-- Fetch all branches. The first 52in1 milestone is live through michaelcrosato/52in1#53. Make the second update from the built files of #569, then start `claude/hands-builds` from the latest green main. Keep the eleven remaining original finds and the later close-up check in [the critics' list](hands/open-finds.md) until each has been verified.
+- Fetch all branches. Use the latest green main for `claude/hands-show`. Keep the eleven remaining original finds and the later close-up check in [the critics' list](hands/open-finds.md) until each has been verified.
+- The wall and Lab have had both interim updates. Check the latest live catalogue against the pins before the final hand-in. On 29 December, during the second hand-in, 52in1 added its optional Saves v1 notice. Its updated checker accepted this package. Leave account sync to the owner.
 - An older branch, `claude/beautiful-heisenberg-i2lsbg`, preserved useful work that was missing from the earlier main. The first reviews and books have already been reconciled. For step 9 inspect `b14eb2df`, `51afe72e`, `f41f91df` and `40835416` on that history.
   They contain earlier attempts at the remaining finds. Reproduce each on current main, port only what still holds and keep newer work. Leave the old branch alone. Never merge its older handoff or generated files.
 - Each numbered step has one pull request. The owner requires a builder, a separate reviewer who looks at the pictures before the code and plays, and a separate mender. The coordinator also inspects the three heroes in iso, top-down and side.
   After the final push check the Codex bot's issue comments, reviews and inline threads. Request `@codex review` if the final head has no review. Resolve findings with tests, wait for the exact head's green `tests` job, squash and refresh main. Keep this file true on every merge.
 - The bot's **Built files** commit follows the squash. Fetch again before making the next branch or a package. For the final proof, if that latest main commit has no Tests run, dispatch `gh workflow run tests.yml --ref main` and wait for all shares and `tests` on that SHA.
-- The owner explicitly asked for the **existing 52in1 wall and Lab entry** to be refreshed at the pause, after step 6 and when finished. These are same-version updates. At resume, check both `data/games.json` and `data/lab.json` on 52in1 for `my-3d2dge`. The first milestone is #566.
+- The owner explicitly asked for the **existing 52in1 wall and Lab entry** to be refreshed at the pause, after step 6 and when finished. These are same-version updates. At resume, check both `data/games.json` and `data/lab.json` on 52in1 for `my-3d2dge`. The first milestone followed #566 in michaelcrosato/52in1#53. The second followed #569 in #54 there.
   Build a clean checkout at the matching main tip, run `node tools/package.mjs --check --out check-output/hand-in`, then follow Part M of `git show c90d6af:docs/HANDOFF-52IN1.md` and the current hosting repository's replacement procedure.
   Use a separate branch and pull request in `michaelcrosato/52in1`. Preserve the listing, first date and existing language tables. Update its caption and patch note, scan the wall and Lab, check the site and verify the deployed bytes and three covers. No release or version bump.
   No generated files belong in an engine pull request. Never push to main in either repository. If a merge is refused, keep the pull request green, note why and work on from that branch.
@@ -273,6 +273,18 @@ Newest last. Pull requests are of `michaelcrosato/my-3d2dge`.
   - The browser check still expected a pull to take a second and a half. Check the original time on the original raise and nine tenths on the new one, both with the same life restored.
   - 52in1 published a new round client on 28 December. For this hand-in take its 1.6.0 file whole. If the host never answers, full screen works again. A premature finish or a second result now warns in the harness. The protocol stays at 1 and the build stays at 0.186.0.
   - See `rescue`, `delvers`, `friends` and `keepsakes` in `tools/films/` and the checks beside them in `tools/hands/`. The first two depths, the competitive games, the old settings and the distant routes through each depth stay as they were.
+
+  - **Second hand-in.** From the built files `518814e8` after #569. The same wall and Lab entry and all three covers were verified on the deployed `ee52279d` (michaelcrosato/52in1#54). The original date, the nine existing language tables and 0.186.0 stayed. The separate large-image archive still needs the owner’s Cloudflare access.
+
+- **B8, powers and the constellation** (#570). Build around a throw, a guard, a leap, a finish, a ride or a piece of the room. The seven new triggers can pair with every effect on a deep legendary. Six named powers and two uniques give familiar moves another use.
+  - The Ferryman’s Gloves let the same body come back into the hands for a second throw. Hold to choose a new direction. The gloves can also catch a shield. A deliberate skill takes priority over the catch, even on a phone. The Last Tether holds a rider’s grip while the boss bleeds.
+  - Red Hand, Stormwing and Gilt Edge head three optional roads. Their nine notables can work with gear or with another player. The original 199 stars, the deep rings and the automatic spend keep their places.
+  - Harrow can bind the first fitting hands essence on a worn rare where salvage was disabled. Seren offers every choice. Ranks are visible, the long list scrolls, and a finger can preview a power without committing or paying through the note.
+  - The review caught an empty throw trigger on objects, two hands that turned away from a catch in profile, a phone that attacked before the catch, and names over a lid. Count each release once, pose the pair together, leave room for the catch and let the kick read before the words.
+  - Let a returned Eye roll from the second throw. A quiet lift stays quiet, even with a weapon from a lid. A delayed spell earns Wingshear on release. A chain of accidents through kegs or rolling Eyes cannot pay for itself. On a full constellation page, the existing page keys and shoulders can reach the last total.
+  - Codex caught a second skater paying out when the first was moved by gear. Carry the cause through every collision. It also caught the rider’s local grip consulting the host’s check for damage. The rider can use the time left on the wound. The host still owns the damage. No amulet enters a round.
+  - All 25 previous scenes, the versus kits and a two-seat round kept their starts in independent play. A comparison with #569 also covered the next draw. In a two-seat check all 420 combinations fired for the right wearer.
+  - Read the reasons in `src/emberdeep/DESIGN.md`, **Hands: paths and powers**. See `hand-powers`, `stars` and `return` in `tools/films/`. Tests compare the ordinary and fixed pools, the very next draw, which hero has the power, the two shopkeepers and saves.
 
 ## Package specifications
 

@@ -143,7 +143,7 @@ function STB_cuts(h) {
 function STB_cutStep(h, act, dt, down) {
   const C = act.cut; if (!C) return false; const A = C.atk;
   if (down && !C.struck) {
-    C.struck = true; A.hold(); A.follow(); const ctx = STB_ctx(h), f = h.facing = act.face = h.aim; STB_jolt(h, 3.5, .05); STB_show(h, 'cut', h.x, h.y, f);
+    C.struck = true; A.hold(); A.follow(); const ctx = STB_ctx(h), f = h.facing = act.face = h.aim; STB_jolt(h, 3.5, .05); STB_show(h, 'cut', h.x, h.y, f); HPW_sweep(h);
     hitCone('hero', h.x, h.y, f, C.reach, C.half, u => { const ang = angTo(h, u); SKM_impact(u, ang, 1.7, ctx.el, 'hit'); return SKM_hit(ctx, u, 1.6, { kb: 170, up: 60, stun: .4, ang }); }, C.set);
   }
   A.update(dt); act.rig = Object.assign({}, act.rig, { attack: A.state }); return A.busy;
@@ -162,13 +162,16 @@ const STB_far = (h, x, y, n) => Math.hypot(x - h.x, y - h.y) < n;   // (what ano
 def('dodges', 'vault', { rank: 30, n: 5, may: (h, [, x, y, top, d]) => STB_far(h, x, y, 130) && top > 0 && top <= STB.low && d >= 0 && d <= 130 && STB_floor(h, x, y),
   plan(h, a, push) { const w = push && STB_plays() ? STB_over(h, a) : null; return w && [STB_r(a), STB_r(w.x), STB_r(w.y), w.top, STB_r(Math.max(0, w.d - (h.r || 4.5) - 6))]; },
   go(h, [a, x, y, top, d]) {   // (d: how far he runs at it first)
-    const c = Math.cos(a), s = Math.sin(a), x0 = h.x, y0 = h.y, T = d / STB.run, run = profileRun(h); let A = null, done = false;
+    const c = Math.cos(a), s = Math.sin(a), x0 = h.x, y0 = h.y, T = d / STB.run, run = profileRun(h); let A = null, done = false, over = false;
     STB_act(h, { name: 'STB_vault' /* not words */, collide: false, falls: true, face: a, rig: { sprint: true, vx: c * STB.run, vy: s * STB.run },
       update(dt) {
         this.t += dt; MOV_hold(h); STB_dodging(h, this, this.t, T + .42);
         if (this.t < T) { const u = this.t / T; h.x = x0 + c * d * u; h.y = y0 + s * d * u; return true; }
         if (!A) { h.x = x0 + c * d; h.y = y0 + s * d; A = new E.Action('vault', { body: h, to: { x, y, z: 0 }, top, map: ED.L.map, speed: 1.2 }); STB_show(h, 'grip', h.x + c * 8, h.y + s * 8); }
         const on = A.update(dt), air = on && A.beat !== 'land', st = A.rigState({ frame: true }); delete st.frame; this.z = h.z; this.rig = st; STB_falls(h, this, (A.duration - A.t));
+        // At the start of the fall he may still be above the last few inches of wall. The wave must start on clear
+        // floor, before the blade comes down or a queued skill takes over.
+        if (!air && !over && (!on || !ED.L.map.solidAt(h.x, h.y))) { over = true; handsEvent('vaulted', { h, how: 'vault', ang: a }); }
         if (this.cut) { this.face = E.approachAng(this.face, h.aim, dt * 14); if (STB_cutStep(h, this, dt, !on)) { if (!on && !done) { done = true; this.z = h.z = 0; STB_lands(h, .4, 0); } if (done) { this.cancel = true; this.free = this.cut.atk.phase === 'recover' && this.cut.atk.u > .35; } return true; } return false; }
         if (!air && h.z < 2) this.cancel = 'skill' /* not words */;   // (the engine's last beat is the whole of his fall: what waits goes off as he is down, not out of the air)
         if (on) return true;
@@ -199,7 +202,7 @@ def('dodges', 'wall_flip', { rank: 40, n: 7, may: (h, [, x, y, nx, ny, top, d]) 
         if (b !== was) {
           was = b;
           if (b === 'plant') { STB_show(h, 'plant', x, y, Math.atan2(ny, nx)); STB_jolt(h, 1.5, .025); }
-          else if (b === 'over') { sfx('whoosh', { vol: .8, pitch: 1.2 }); h.rig.kick(4); }
+          else if (b === 'over') { sfx('whoosh', { vol: .8, pitch: 1.2 }); h.rig.kick(4); handsEvent('vaulted', { h, how: 'kick', ang: Math.atan2(ny, nx) }); }
           else if (b === 'land') { this.ghost = null; done = true; this.z = h.z = 0; STB_lands(h, .7, this.cut ? 0 : 16); }
         }
         STB_falls(h, this, done ? 0 : A.duration * .83 - A.t);

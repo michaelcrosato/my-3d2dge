@@ -283,6 +283,7 @@ function heroAim(h, dt = 1 / 60) {
  *  takedown or an execution would take (one unaware of him, one reeling within USE's reach: those stay the player's). A controller, the
  *  keyboard and the mouse play as before */
 function heroAutoBasic(h, md, mlen) {
+  if (RTN_pending(h)) return;   // (41b-return.js: leave the catch to the player, whose own attack button can still take it away)
   const i = h.slots.findIndex(id => id && REG.skills[id] && REG.skills[id].kind === 'basic' && !REG.skills[id].cost); if (i < 0) return;
   const id = h.slots[i], S = REG.skills[id], reach = (S.tags || []).includes('proj') ? (S.range || 140) : 22;
   const m = nearestEnemy('hero', h.x, h.y, reach + 30); if (!m || (m.team !== 'foe' && !PTY.vs) || Math.hypot(m.x - h.x, m.y - h.y) - (m.r || 0) > reach) return;

@@ -814,7 +814,14 @@ function BOS_chestDrop(x, y, o = {}) {
   const ex = L0.exit; if (ex) { const d = Math.hypot(x - ex.x, y - ex.y); if (d < 30) { const a = d > .1 ? Math.atan2(y - ex.y, x - ex.x) : Math.PI / 2; x = ex.x + Math.cos(a) * 30; y = ex.y + Math.sin(a) * 30; } }   // (a chest is solid: never on the waystone)
   [x, y] = BOS_openNear(x, y, L0);
   return addThing(L0, { kind: 'bosschest', x, y, z: 170, vz: 0, r: o.big ? 9 : 7.5, solid: false, hittable: false, keep: true, mapColor: '#ffd36a', lid: 0, openT: 0, opened: false, landed: false, t: 0, depth: o.depth || ED.depth || 1, big: !!o.big,
-    onHit(hit) { if (!this.landed || this.opened) return; this.opened = true; this.hittable = false; BOS_chestOpen(this, hit && hit.src); },
+    onHit(hit) {
+      if (!this.landed || this.opened) return;
+      this.opened = true; this.hittable = false;
+      const by = hit && hit.src, h = heroOf(by);
+      BOS_chestOpen(this, by);
+      // The nearest hero can collect an unclaimed prize. Only the one who struck the lid earns its power.
+      if (h && !MOV.off && ED.net !== 'client' && !isProcHit(hit) && !hit.indirect) handsEvent('opened', { what: 'chest', how: 'split', by: h, thing: this });
+    },
     update(dt) {
       this.t += dt;
       if (!this.landed) {

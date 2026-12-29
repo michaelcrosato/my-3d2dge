@@ -96,6 +96,7 @@ function BTR_ices(h, x, y) { P.bits(x, y, 8, 18, ['#ffffff', '#dff8ff', '#9fdfff
 /** keg k struck off hero h's blade to (x, y): flat and fast, and it bursts there or on whoever it meets, as one that he throws (24-moves.js MOV_flights). One of NET_MAKERS */
 let BTR_keg = (h, k, x, y) => {
   if (!h || !k || k.dead || k.MOV_fly) return; const a = Math.atan2(y - h.y, x - h.x), d = Math.max(MOV_KEG.near + h.r + 6, Math.hypot(x - h.x, y - h.y)), x1 = h.x + Math.cos(a) * d, y1 = h.y + Math.sin(a) * d; k.heldBy = null; k.MOV_fly = k.MOV_thrown = k.hidden = true; k.solid = k.hittable = false;
+  if (k.fuse >= 0) { k.indirect = false; k.src = h; }
   MOV.flying.push({ k, h, x0: k.x, y0: k.y, z0: 9, x1, y1, t: 0, T: clamp(Math.hypot(x1 - k.x, y1 - k.y) / 290, .18, .62), x: k.x, y: k.y, z: 9, lx: k.x, ly: k.y, spin: a });
 };
 /** what is seen and heard as the blade meets something at (x, y), k hard (0 to 1), a the way it goes. One of NET_MAKERS; his own copy's too, as late as the host says it */
@@ -135,16 +136,18 @@ function BTR_cast(h, ctx) {
     strikes(at, full) {
       const T = BTR_at(h, h.facing, full), a = at[2], fan = [0, -.17, .17, -.32, .32, -.46, .46]; let n = 0, hard = 0; if (ED.net === 'client') { for (const p of T.shots) { p.ended = true; p.t = 99; } return; }   // (the host says what goes)
       const had = new Set(T.foes), way = (x, y) => { const w = a + fan[n++ % fan.length], f = BTR_finds(x, y, w, had); return f || [w, Math.hypot(at[0] - x, at[1] - y)]; }, crack = (x, y, k) => { hard = Math.max(hard, k); BTR_tell('cracks', h, x, y, a, k); };
-      for (const p of T.shots) { p.ended = true; p.t = 99; const [w] = way(p.x, p.y); GRD_return(h, p.x, p.y, clamp(p.z, 8, 16), w, p.el, p.look, p.r, TUNE.batBack); crack(p.x, p.y, .8); if (p.src && p.src.alive) handsEvent('parried', { m: p.src, by: h, what: 'bolt' }); }
+      for (const p of T.shots) { p.ended = true; p.t = 99; const [w] = way(p.x, p.y); GRD_return(h, p.x, p.y, clamp(p.z, 8, 16), w, p.el, p.look, p.r, TUNE.batBack); crack(p.x, p.y, .8); GRD_parried(h, p, p.src?.alive ? angTo(h, p.src) : w); }
       for (const k of T.kegs) { const [w, d] = way(k.x, k.y); BTR_tell('keg', h, k, k.x + Math.cos(w) * d, k.y + Math.sin(w) * d); crack(k.x, k.y, 1); handsEvent('hurled', { thing: k, by: h, how: 'bat', ang: w }); }
-      for (const c of T.rimes) { c.grow = 0; c.hittable = c.solid = false; P.bits(c.x, c.y, 10, 12, ['#ffffff', '#dff8ff', '#9fdfff']); const [w] = way(c.x, c.y); BTR_tell('ball', h, 'shard', c.x, c.y, 14, w); crack(c.x, c.y, .9); handsEvent('hurled', { thing: c, by: h, how: 'bat', ang: w }); }
-      for (const c of T.coals) { c.LIE_coals.delete(TRS_who(h)); const [w] = way(c.x, c.y); BTR_tell('ball', h, 'coal', c.x, c.y, 18, w); crack(c.x, c.y, .8); }   // (the King's last ember, 48e-arts-lie.js)
-      for (const [, p] of T.skulls) { const x = p.x, y = p.y, [w] = way(x, y); BTR_tell('ball', h, 'skull', x, y, 11, w); crack(x, y, .7); }
+      // One throw at the blade. BTR_ball also flies on the other copies, and a skull can bounce twice.
+      const bat = (thing, kind, z, k) => { const { x, y } = thing, [w] = way(x, y); BTR_tell('ball', h, kind, x, y, z, w); crack(x, y, k); handsEvent('hurled', { thing, by: h, how: 'bat', ang: w }); };
+      for (const c of T.rimes) { c.grow = 0; c.hittable = c.solid = false; P.bits(c.x, c.y, 10, 12, ['#ffffff', '#dff8ff', '#9fdfff']); bat(c, 'shard', 14, .9); }
+      for (const c of T.coals) { c.LIE_coals.delete(TRS_who(h)); bat({ kind: 'coal', x: c.x, y: c.y }, 'coal', 18, .8); }   // (the King's last ember, 48e-arts-lie.js)
+      for (const [, p] of T.skulls) bat(p, 'skull', 11, .7);
       let men = 0; for (const m of T.foes) {
-        const big = m.boss || m.arch.bossBody || (m.mass || 1) >= 3; if (BTR_goes(h, m, full)) { if (n > 8) continue; const [w, d] = way(m.x, m.y), x = m.x + Math.cos(w) * d, y = m.y + Math.sin(w) * d, burst = (m.arch.tags || []).includes('volatile'), own = burst ? 9 : 0; dealDamage(m, Object.assign(SKM_hit(ctx, m, TUNE.batHit * .4, { kb: 0, ang: w, nojug: true, lift: false }), { leaves: 1 })); crack(m.x, m.y, 1); if (!m.alive) continue; if (THR_fling(h, m, { to: [x, y], up: 58, hits: burst ? { wall: { own }, foe: { own }, floor: { own }, thing: { own } } : null })) handsEvent('hurled', { m, by: h, how: 'bat', ang: w }); continue; }   // (leaves: it is dead there and not here: a bloater near its end burst in his face)
+        const big = m.boss || m.arch.bossBody || (m.mass || 1) >= 3; if (BTR_goes(h, m, full)) { if (n > 8) continue; const [w, d] = way(m.x, m.y), x = m.x + Math.cos(w) * d, y = m.y + Math.sin(w) * d, burst = (m.arch.tags || []).includes('volatile'), own = burst ? 9 : 0; dealDamage(m, Object.assign(SKM_hit(ctx, m, TUNE.batHit * .4, { kb: 0, ang: w, nojug: true, lift: false }), { leaves: 1 })); crack(m.x, m.y, 1); if (!m.alive) continue; THR_fling(h, m, { to: [x, y], up: 58, how: 'bat', hits: burst ? { wall: { own }, foe: { own }, floor: { own }, thing: { own } } : null }); continue; }   // (leaves: it is dead there and not here: a bloater near its end burst in his face)
         if (men++ > 5) continue; const w = Math.atan2(m.y - h.y, m.x - h.x); dealDamage(m, SKM_hit(ctx, m, .35, { kb: big ? 20 : 60, ang: w, nojug: true, lift: false })); SKM_impact(m, w, 1.1, 'phys', 'hit'); if (m.alive && !big && m.build === 'rig' && !(m.act && m.act.rank >= 2)) foeAct(m, { name: 'spun' /* not words */, dur: .62, way: men & 1 ? 1 : -1 }); if (hard < .5) crack(lerp(h.x, m.x, .7), lerp(h.y, m.y, .7), .35);
       }
-      if (!n && !men && fungo) { const x = h.x + Math.cos(a) * 12, y = h.y + Math.sin(a) * 12, [w] = way(x, y); BTR_tell('ball', h, 'coal', x, y, 14, w); crack(x, y, .8); }
+      if (!n && !men && fungo) bat({ kind: 'coal', x: h.x + Math.cos(a) * 12, y: h.y + Math.sin(a) * 12 }, 'coal', 14, .8);
     } });
   sfxAt('hnd_grip', h, { vol: .7 }); return act;
 }

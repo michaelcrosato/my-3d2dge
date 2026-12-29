@@ -72,6 +72,7 @@ The Difficulty page (0.25× to 4×) is separate, and still the quickest way to m
 | Crawlers that end on your back | Monsters → Crawlers | `35a-boss-rides.js` (`BRD_CLING`) |
 | A skill's damage, cost or cooldown | Skills → Skill inspector | `25`–`29-*.js` |
 | How fast you level | Progression | `00-core.js` (`SCALE.xpNeed`), `20-hero.js` (`gainXp`) |
+| The optional roads through Might, Grace and Fortune | Progression → Might stars, Grace stars and Fortune stars | `28g-stars.js` |
 | How hits feel (freeze, shake, knockback) | Physics & world → Feel, Combat → Knockback | `10-combat.js` |
 | What a blade driven into a rune, a nest or a pylon does, how a lantern and a brand burn and are thrown, a sluice, a ride on the wind | Physics & world → Lanterns, water and runes | `48a-hands-a.js` |
 | What a spider on its back takes, what a beast that rolls or is thrown does | Combat → Beasts by hand | `33a-beasts-by-hand.js` |
@@ -176,6 +177,7 @@ The rules every hit goes through, for both sides: how much damage rolls vary, ho
 | **Foe throw range** (Throws) | Simple | 120 (40 to 260) | How far you can throw a monster you hold over your head (world units; 16 = one tile). A heavy one goes half as far. |
 | **Speed with a foe held up** (Throws) | Advanced | 0.7× (0.2× to 1×) | How fast you walk with it, as a share of your run (a heavy one: 70% of that). |
 | **Grip on a foe** (Throws) | Advanced | 5 s (0 s to 30 s) | How long you can hold it before it tears itself free. 0 turns lifting off: holding the use button finishes it. |
+| **Homeward return** (Throws) | Advanced | 300 u/s (80 to 600) | How fast a shield or a monster you throw comes back to your hands with Homeward. Even the shortest toss gives you time to reach for it. |
 | **A spider on its back** (Beasts by hand) | Simple | 1.5× (0× to 6×) | Struck as it crouches to spring or rears up to spit, a spider goes over on its back and lies there kicking, open: your blows do so many times as much to it meanwhile. 0: nothing turns one over. |
 | **A body that rolls** (Beasts by hand) | Simple | 0.9× (0× to 6×) | An eye that is down on the floor goes off like a ball when you strike it, and a swelling bloater when you shove it (any bloater by a kick). This is what the eye does to each monster in its way, in blows of your weapon; the bloater bursts on the first. 0: neither rolls. |
 | **What a thrown beast leaves** (Beasts by hand) | Simple | 0.8× (0× to 6×) | A beast you hurl does where it comes down what is in it: a wisp and an imp go off, a spider’s silk holds fast, a slime sticks to whoever it struck. This is how hard, in blows of your weapon. 0: a body is a body. |
@@ -224,6 +226,7 @@ The boss at the end of every fifth depth: life, damage and how fast its attack p
 | **Time on its knee** (Brought down) | Simple | 3.4 s (0 s to 12 s) | How long a boss kneels, spent, before it gets up again: it can be struck, and climbed (the use button). It is spent as each of its phases ends, when it has run into a wall, and when heavy blows, blasts, vents and bodies thrown at it have worn its balance down (the thin bar under its life). 0: bosses are never spent, and nobody gets up on one. |
 | **How easily it loses its balance** (Brought down) | Simple | 1× (0× to 10×) | How fast blows wear a boss’s balance down. 0: only the end of a phase and a wall bring it to its knee. |
 | **A stab from its back** (Brought down) | Simple | 4× (0× to 40×) | How hard you stab a boss you are riding, in blows of yours. |
+| **Bloodknot wound** (Brought down) | Advanced | 0.35× (0× to 3×) | How much bleeding a stab from a boss’s back starts with Bloodknot, as a share of that blow’s status power. At zero you need another source of bleeding to hold your grip. |
 | **Stabs that bring it down** (Brought down) | Advanced | 3 (1 to 9) | How many stabs from its back bring a boss down, all its length. A wall you ride it into and a vent you ride it over count as one. |
 | **What the fall costs it** (Brought down) | Simple | 0.1× (0× to 0.5×) | The share of its whole life a boss loses as it comes down with all of its weight. 0: nothing. |
 | **How long it lies** (Brought down) | Simple | 3.6 s (0.2 s to 15 s) | How long a boss that has been brought down lies there with you on top of it, before it gets up and shakes you off. |
@@ -245,6 +248,13 @@ What drops and how good it is: drop chances, how often items roll magic, rare or
 | **Elite & boss items** (Drops) | Advanced | 1× (0× to 10×) | Items from champions (60% chance of 1), rares (2 to 3) and bosses (5 to 8). |
 | **Rarity luck** (Rarity) | Simple | 0% (-100% to 1000%) | Extra Increased Item Rarity on every drop, as if your gear had it. Higher turns more drops magic, rare and legendary. |
 | **Item power growth** (Item power) | Advanced | 1.08× (1× to 1.3×) | Weapon damage, flat life and armor on items multiply by this every item level (the twin of monster growth). |
+| **Slingfire damage** (Powers of the deep) | Advanced | 1.5× (0× to 10×) | Weapon damage in the burst when a thrown foe lands. |
+| **Slingfire reach** (Powers of the deep) | Advanced | 50 u (0 u to 150 u) | How far the fire reaches at the instant the foe lands. |
+| **Prism Guard damage** (Powers of the deep) | Advanced | 1.2× (0× to 10×) | Weapon damage in the wave sent back by a parry. The wave takes the element of the incoming blow. |
+| **Wingshear damage** (Powers of the deep) | Advanced | 1× (0× to 10×) | Weapon damage in the sweep that follows a vault or a wall kick. |
+| **Wingshear reach** (Powers of the deep) | Advanced | 38 u (0 u to 120 u) | How far the sweep reaches on all sides, even behind you. |
+| **Frostlock reach** (Powers of the deep) | Advanced | 62 u (0 u to 180 u) | How far the ice spreads when you open a chest or a gate. |
+| **Dread Rider reach** (Powers of the deep) | Advanced | 88 u (0 u to 240 u) | How far the pack feels the fear when you leap onto a monster. |
 | **Shop prices** (Economy) | Advanced | 1× (0.05× to 20×) | What the vendor, smith and mystic charge. |
 | **Arm-wrestling stake** (Economy) | Advanced | 6 (0 to 100) | Gold you put up against Varr in the tavern. Win it twice over or lose it. Below the stake you may practise for free. |
 | **Time to push** (Economy) | Advanced | 0.38 s (0.15 to 0.6) | How long Varr gives you to push as he draws breath, or when he signals in a friendly bout. |
@@ -288,6 +298,20 @@ How fast you level and what each level gives: the experience curve, skill and pa
 | **Skill points per level** (Points) | Simple | 1 (0 to 10) | Skill points (ranks for actives) gained each level up. |
 | **Passive points per level** (Points) | Simple | 1 (0 to 10) | Passive tree points gained each level up. |
 | **Damage per skill rank** (Skills) | Advanced | 0.12× (0× to 2×) | Each rank of a skill past the first adds this share of damage (0.12 = +12% a rank). |
+| **Ember Grip** (Might stars) | Advanced | 12 (0 to 100) | Ember restored for each foe you finish, even in silence. |
+| **Bone Breaker** (Might stars) | Advanced | 0.25× (0× to 3×) | Bleeding each second in blows of your weapon when another foe bowls into this one. Movement makes the cut bleed faster. |
+| **Red Hand** (Might stars) | Simple | 0.6× (0× to 1×) | The most life a nearby common foe can have and still fall to its knees when you perform an execution. 0.6 means 60% of its maximum life. |
+| **Spring Heel** (Grace stars) | Advanced | 1 (0 to 4) | Spent dodge charges restored by a vault or wall kick. |
+| **Spurs** (Grace stars) | Advanced | 0.4× (0× to 3×) | Bleeding each second in blows of your weapon when you climb onto a foe. Movement makes the cut bleed faster. |
+| **Stormwing damage** (Grace stars) | Simple | 0.8× (0× to 6×) | Lightning damage to each foe in blows of your weapon after a vault, wall kick or perfect dodge. |
+| **Stormwing targets** (Grace stars) | Advanced | 3 (1 to 8) | How many foes the lightning can strike in one leap. |
+| **Stormwing reach** (Grace stars) | Advanced | 60 (8 to 160) | How far lightning can travel to each foe, in world units. One tile is 16 units. |
+| **Hidden Flask** (Fortune stars) | Advanced | 1 (0 to 4) | Missing potions restored when you open a chest. |
+| **Deep Spark** (Fortune stars) | Advanced | 20 (0 to 100) | Ember restored by driving a blade into a rune, nest or pylon. |
+| **Wall Toll** (Fortune stars) | Advanced | 5 (0 to 100) | Gold shaken loose the first time you slam a foe into a wall, before depth and gold bonuses. |
+| **Gilt Edge damage** (Fortune stars) | Simple | 0.9× (0× to 6×) | Damage of a gold shard in blows of your weapon. Open a chest, break a cracked wall or slam a foe into a wall to fire them. |
+| **Gilt Edge shards** (Fortune stars) | Advanced | 4 (1 to 8) | How many shards can fly at once, one per nearby enemy. |
+| **Gilt Edge reach** (Fortune stars) | Advanced | 80 (8 to 160) | How far the shards can fly, in world units. One tile is 16 units. |
 
 ### Physics & world
 

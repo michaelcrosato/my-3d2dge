@@ -16,7 +16,8 @@
  *   third: true (a basic attack whose last blow of three goes where the stick says: 24b-step-and-blade.js, STB_third, STB_count)
  * })
  * ctx: { id, S, slot, h (the caster), rank, rune, aim, tx, ty (the cursor on the ground), hit(scale, o) (a hero hit with this
- *        skill's element and tags), area (radius multiplier), proj (extra projectiles), pierce, chains, held (no press of his own: the
+ *        skill's element and tags), commitHit?.() (for a delayed direct strike only, call once when its cast commits
+ *        and the hero can no longer take it back, before making the first hit), area (radius multiplier), proj (extra projectiles), pierce, chains, held (no press of his own: the
  *        key is kept down, or the touch assist strikes for him. What carries him off, or goes for somebody else, waits for a press) }
  * ============================================================================= */
 function skillCtx(h, id, slot) {

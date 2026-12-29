@@ -75,7 +75,8 @@
  *                       own: the hit it takes, and hit: what who takes (a foe or a hero is struck before it hurts itself); round: [r, u => hit], who stands about (foes and things);
  *                       heroes: [r, h => hit]; look: a word of foeCrashFx or a function (x, y, z) (left out: into); keep: the share of its speed it has left (under 0: thrown back)
  *                       A hit may be a function, called as it lands. shown: the hero whose own copy of a shared world runs this too, and has shown it (a throw's)
- *                       BUS 'crashed' { m, by, h, into, who, x, y, ang, speed }
+ *                       indirect: the blow came from the world or a power. Every hit from it keeps that fact, even when the next body goes sliding.
+ *                       BUS 'crashed' { m, by, h, into, who, x, y, ang, speed, indirect }
  *    A thing answers with its own onHit (hitThing): a keg lights, a nest is struck, a rime crystal bursts, a pylon charges, a vent goes off, a lantern swings, an altar drinks, an egg and
  *    a cocoon break, a chest opens. Its hit has the tag 'body'. foeThing(m, ux, uy) finds the solid one in its way; t.top is how high it stands (thingTop: FOE_TOPS for the old ones, else 16): what
  *    flies over that misses it.
@@ -229,12 +230,12 @@ def('foeActs', 'held', { rank: 6, noMind: true, noPush: true, noFall: true, noFl
 const FOE_FLING = { wall: { own: 1.4, life: .12, stun: .9, keep: -.25 }, thing: { own: .6, stun: .5, hit: .9, kb: 60, keep: -.2 }, foe: { own: .3, hit: .9, kb: 215, up: 85, daze: .5, most: 3, keep: .72, heavy: -.25 },
   floor: { own: 1.4, life: .12, stun: .6, round: 20, hit: .8, kb: 150, up: 60, keep: .25 }, hero: { hit: 1.2, kb: 220, keep: .4 } };
 function flingFoe(m, o = {}) {
-  const by = o.by || (m.act && m.act.by) || foeCredit(m), had = !!m.act && !!m.act.by && m.act.by === by; if (had) endFoeAct(m, 'flung');
+  const giver = o.by || (m.act && m.act.by), by = giver || foeCredit(m), indirect = !giver && HPW_incidental(m), had = !!m.act && !!m.act.by && m.act.by === by; if (had) endFoeAct(m, 'flung');
   if (had && ED.L && ED.L.map && foeWall(m.x, m.y, m.z || 0)) { m.x = by.x; m.y = by.y; }   // (held low into the wall he stands before: it starts from where he is)
   const up = o.up === undefined ? 60 : o.up, g = 520 * TUNE.gravity, z = Math.max(m.z || 0, .5), T = (up + Math.sqrt(up * up + 2 * g * z)) / g;
   const ang = o.to ? Math.atan2(o.to[1] - m.y, o.to[0] - m.x) : o.ang || 0, speed = o.to ? Math.hypot(o.to[0] - m.x, o.to[1] - m.y) / T : o.speed === undefined ? 240 : o.speed;
-  const a = foeAct(m, Object.assign({}, o, { name: o.act || 'thrown', by: undefined, act: undefined, to: undefined, up: undefined, dur: T, thrower: by, hits: Object.assign({}, FOE_FLING, o.hits), met: new Set([m, by]), left: 0 })); if (!a) return null;
-  m.vx = Math.cos(ang) * speed; m.vy = Math.sin(ang) * speed; m.vz = up; m.z = z; m.air = true; m.kbT = T; m.flungBy = by; foeTold('hurled', { m, by, ang, speed }); return a;
+  const a = foeAct(m, Object.assign({}, o, { name: o.act || 'thrown', by: undefined, act: undefined, to: undefined, up: undefined, dur: T, thrower: by, indirect, hits: Object.assign({}, FOE_FLING, o.hits), met: new Set([m, by]), left: 0 })); if (!a) return null;
+  m.vx = Math.cos(ang) * speed; m.vy = Math.sin(ang) * speed; m.vz = up; m.z = z; m.air = true; m.kbT = T; m.flungBy = by; foeTold('hurled', { m, by, ang, speed, how: o.how, indirect }); return a;
 }
 /** k of a thrower's own hits: his weapon's, or a foe's blow */
 const flungHit = (by, k) => { const h = heroOf(by); return h ? heroHit(h, k, { el: 'phys', tags: ['aoe'] }).amount : ((by && by.dmg) || 20) * k; };
@@ -306,15 +307,19 @@ function foeThing(m, ux, uy, ahead = 3) {
 /** a hit that a body is, for the thing it meets: its tags with 'body' among them */
 const bodyHit = q => { q.tags = (q.tags || []).concat('body' /* not words */); return q; };
 function foeCrash(m, o) {
+  const indirect = !!(o.indirect || (m.act && m.act.indirect));
   const a = o.ang === undefined ? Math.atan2(m.vy, m.vx) : o.ang, speed = o.speed === undefined ? Math.hypot(m.vx, m.vy) : o.speed, low = o.into === 'floor', x = low ? m.x : m.x + Math.cos(a) * m.r, y = low ? m.y : m.y + Math.sin(a) * m.r, face = o.into === 'wall' && ED.L ? ED.L.map.heightAt(m.x + Math.cos(a) * (m.r + 3), m.y + Math.sin(a) * (m.r + 3)) : 0;
   const z = low ? 0 : Math.min((m.z || 0) + (m.head || 20) * .4 * (m.scale || 1), face > 6 ? face - 3 : Infinity);   // (on the wall's face, not over it)
-  const get = q => typeof q === 'function' ? q() : q, own = () => { const q = m.alive && get(o.own); if (q) dealDamage(m, q); };
+  // The next skater can meet a wall or light a keg. Mark the hit itself, without marking a hit its maker can use again.
+  const mark = q => indirect && q ? { ...q, indirect: true } : q;
+  const get = q => mark(typeof q === 'function' ? q() : q);
+  const own = () => { const q = m.alive && get(o.own); if (q) dealDamage(m, q); };
   if (o.into === 'foe' || o.into === 'hero') { const q = get(o.hit); if (q) dealDamage(o.who, q); own(); } else { own(); const q = o.who && o.who.hittable && get(o.hit); if (q) hitThing(o.who, bodyHit(q)); }   // (a foe it bowls over is struck first)
-  if (o.round) hitCircle('hero', m.x, m.y, o.round[0], u => u === m ? null : o.round[1](u));
-  if (o.heroes) for (const h of ED.heroes) if (h.alive && Math.hypot(h.x - m.x, h.y - m.y) < o.heroes[0]) dealDamage(h, o.heroes[1](h));
+  if (o.round) hitCircle('hero', m.x, m.y, o.round[0], u => u === m ? null : mark(o.round[1](u)));
+  if (o.heroes) for (const h of ED.heroes) if (h.alive && Math.hypot(h.x - m.x, h.y - m.y) < o.heroes[0]) dealDamage(h, mark(o.heroes[1](h)));
   if (typeof o.look === 'function') o.look(x, y, z); else foeCrashFx(o.look || (low && m.blob && BHD_is(m) ? 'flop' /* not words */ : o.into), x, y, z, o.shown || null);
   if (o.keep !== undefined) { m.vx *= o.keep; m.vy *= o.keep; }
-  foeTold('crashed', { m, by: o.by || null, into: o.into, who: o.who || null, x, y, ang: a, speed });
+  foeTold('crashed', { m, by: o.by || null, into: o.into, who: o.who || null, x, y, ang: a, speed, indirect });
 }
 /** is there water at (x, y): a pool, a canal (what comes down there splashes) */
 const foeInWater = (x, y) => { const M = ED.L && ED.L.map, f = M && M.floorTags ? M.floorAt(x, y) : null; return f === 'water' || f === 'deep'; };

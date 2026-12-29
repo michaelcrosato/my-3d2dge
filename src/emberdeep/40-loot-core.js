@@ -36,7 +36,13 @@ const SLOT_NAMES = { weapon: TX('item.slot.weapon'), helm: TX('item.slot.helm'),
   cloak: TX('item.slot.cloak'), amulet: TX('item.slot.amulet'), ring: TX('item.slot.ring'), ring2: TX('item.slot.ring') };
 const ARMOR_SLOTS = ['helm', 'chest', 'gloves', 'legs', 'boots', 'cloak'], JEWEL_SLOTS = ['amulet', 'ring'];
 let itemUid = 1;
-const hasPower = (h, id) => !!h && h.powers.includes(id);
+/** A saved item keeps its name and all its lines. In a trial or with moves off the extra words never
+ *  roll or fire. Filter before choosing, so the old pool (including its order) costs exactly the old draws. */
+function BLT_here() { return !MOV.off && !PTY.vs && !ED.round && !ED.staged && !ED.demo && !HUB.active; }
+/** The rider keeps his grip on his own copy (41b-return.js). Powers that change the world also need the host's authority. */
+function BLT_wearer(h) { return !!h && h.alive && BLT_here() && (!h.bot || h.bot.manual); }
+function BLT_live(h) { return ED.net !== 'client' && BLT_wearer(h); }
+const hasPower = (h, id) => !!h && h.powers.includes(id) && (!REG.powers[id]?.hands || BLT_live(h));
 /** a hit that came from a proc, a chain, thorns or a dot: procs never trigger procs (no feedback loops) */
 const isProcHit = hit => !!hit && (hit.proc || hit.cx || (hit.tags && (hit.tags.includes('proc') || hit.tags.includes('chain') || hit.tags.includes('thorns') || hit.tags.includes('dot'))));
 
@@ -348,12 +354,13 @@ const RARE_B = { weapon: ['bite', 'edge', 'song', 'fang', 'razor', 'thirst', 'cl
   amulet: ['heart', 'eye', 'charm', 'talisman', 'star', 'tear'], ring: ['loop', 'band', 'coil', 'circle', 'knot', 'spiral'] };
 /**
  * make an item. o: { ilvl, slot, base, rarity, R, power, unique, grade, el (what dropped it: deep loot leans to that
- * element), hue (recolor its cloth; by default the depth's own hue past the planned depths) }
+ * element), hue (recolor its cloth; by default the depth's own hue past the planned depths), kit (fixed trial gear) }
  */
 function makeItem(o = {}) {
   const R = o.R || rnd, ilvl = Math.max(1, Math.floor(o.ilvl || ED.depth || 1));
   if (o.unique || o.rarity === 4) {
-    const pool = Object.values(REG.uniques).filter(u => (u.minIlvl || 1) <= ilvl + 2), id = o.unique || (pool.length ? R.pick(pool).id : null);
+    const words = !o.kit && BLT_here();
+    const pool = Object.values(REG.uniques).filter(u => (words || !u.hands) && (u.minIlvl || 1) <= ilvl + 2), id = o.unique || (pool.length ? R.pick(pool).id : null);
     const u = id && makeUnique(id, ilvl, R); if (u) return u;
     return makeItem(Object.assign({}, o, { rarity: 3, unique: null }));
   }
@@ -400,8 +407,9 @@ function makeItem(o = {}) {
   if (rarity === 3) {
     let pid = o.power && powerSpec(o.power) ? o.power : null;
     if (!pid) {
-      const hand = Object.values(REG.powers).filter(p => !p.composed && (p.minIlvl || 1) <= ilvl && (!p.slots || p.slots.includes(it.slot)));
-      pid = ilvl > 15 && (!hand.length || R() < cxShare(ilvl)) ? cxRoll(it.slot, ilvl, R, eh || (it.el !== 'phys' ? it.el : null)) : hand.length ? R.pick(hand).id : null;
+      const words = !o.kit && BLT_here();
+      const hand = Object.values(REG.powers).filter(p => !p.composed && (words || !p.hands) && (p.minIlvl || 1) <= ilvl && (!p.slots || p.slots.includes(it.slot)));
+      pid = ilvl > 15 && (!hand.length || R() < cxShare(ilvl)) ? cxRoll(it.slot, ilvl, R, eh || (it.el !== 'phys' ? it.el : null), words) : hand.length ? R.pick(hand).id : null;
     }
     if (pid && powerSpec(pid)) it.power = pid; else it.rarity = 2;
   }
@@ -536,7 +544,7 @@ statSource((h, add) => {
     for (const a of it.implicit) if (a.stat !== 'armor') add(a.stat, a.v);
     if (it.armor) add('armor', it.armor);
     for (const a of it.affixes) { add(a.stat, a.v); if (a.also) for (const b of a.also) add(b.stat, b.v); }
-    const pw = powerSpec(it.power); if (pw && pw.stats) for (const k in pw.stats) add(k, pw.stats[k]);
+    const pw = powerSpec(it.power); if (pw && pw.stats && (!pw.hands || BLT_here())) for (const k in pw.stats) add(k, pw.stats[k]);
   }
 });
 /** the powers he wears (a composed one is built the first time it is seen, e.g. from a save) and the composed ones' state */
@@ -651,8 +659,9 @@ function drawDrops(r) {
       let [x, y] = r.w(d.x, d.y, d.z + 16); const it = d.item, gs = !!(it.affixes && it.affixes.some(a => a.g)), w = E.font.width(it.name, nf) + 6 + (gs ? 6 : 0);   // a star marks greater lines (worth a look deep down)
       x = Math.round(x - w / 2); y = Math.round(y);
       for (let k = 0; k < 8; k++) { const p = placed.find(p => x < p[0] + p[2] && x + w > p[0] && y + lh > p[1] && y < p[1] + (p[3] || lh)); if (!p) break; y = p[3] ? p[1] - lh - 1 : y - lh; }
-      placed.push([x, y, w]); d.lab = [x, y, w, lh];
       const hov = over && UI.mouse.x >= x && UI.mouse.x < x + w && UI.mouse.y >= y && UI.mouse.y < y + lh;
+      if (!d.rest && !hov && HPW_across(r, I, x, y, w, lh)) continue;
+      placed.push([x, y, w]); d.lab = [x, y, w, lh];
       // under the depth's card a name is faint, so the card's words read (it can still be picked up, and shows whole under the mouse)
       const k = card && !hov && x < card.x1 && x + w > card.x0 && y < card.y1 && y + lh > card.y0 ? 1 - .85 * card.a : 1;
       px.blend(g, .8 * k, 'normal', () => px.rect(g, x, y, w, lh, hov ? '#2a2440' : '#0c0818'));
@@ -733,19 +742,22 @@ function cxParse(id) {
 function powerSpec(id) {
   if (!id) return null; if (REG.powers[id]) return REG.powers[id];
   const c = cxParse(id); if (!c) return null;
-  const T = CX_T[c.t], X = CX_E[c.e], when = typeof T.when === 'function' ? T.when(c.el) : T.when, share = Math.round(X.k * T.k * c.k * 100);
+  const T = CX_T[c.t], X = CX_E[c.e], when = typeof T.when === 'function' ? T.when(c.el, c) : T.when, share = Math.round(X.k * T.k * c.k * 100);
   const desc = TX('item.cx.desc', { when, effect: X.say(T, c) }) + (X.k ? ' ' + TX(X.dmg || 'item.cx.damage', { pct: pct(share) }) : '');
-  return def('powers', id, { name: TX('item.cx.name', { root: TX('item.cx.root.' + c.el), word: X.word }), desc, slots: [], composed: true, rank: c.rank, el: c.el });
+  const word = TX('item.cx.name', { root: TX('item.cx.root.' + c.el), word: X.word });
+  const name = T.hands ? TX('item.cx.by_hand', { move: T.short, power: word }) : word;
+  return def('powers', id, { name, desc, slots: [], composed: true, hands: !!T.hands, rank: c.rank, el: c.el });
 }
 /** may power id sit on an item of this slot? (a composed one where its trigger may roll; a unique's own power nowhere else) */
 function powerFits(id, slot) {
-  const p = powerSpec(id), s = slot === 'ring2' ? 'ring' : slot; if (!p) return false;
+  const p = powerSpec(id), s = slot === 'ring2' ? 'ring' : slot; if (!p || (p.hands && !BLT_here())) return false;
   if (p.composed) { const c = cxParse(id); return !!c && CX_T[c.t].slots.includes(s); }
   return !p.slots || p.slots.includes(s);
 }
 /** a composed power for an item slot: a trigger that suits the slot, any effect, an element (often the hint's) */
-function cxRoll(slot, il, R, el) {
-  const s = slot === 'ring2' ? 'ring' : slot, ts = Object.values(CX_T).filter(T => T.slots.includes(s)), T = ts.length ? R.pick(ts) : R.pick(Object.values(CX_T));
+function cxRoll(slot, il, R, el, words) {
+  const s = slot === 'ring2' ? 'ring' : slot, pool = Object.values(CX_T).filter(T => words || !T.hands);
+  const ts = pool.filter(T => T.slots.includes(s)), T = R.pick(ts.length ? ts : pool);
   const X = R.weighted(Object.values(CX_E), x => x.w || 1), e = el && R() < .5 ? el : R.pick(ELEMENT_IDS);
   return ['cx', T.id, X.id, e, cxRankFor(il)].join('.');
 }
@@ -753,10 +765,12 @@ function cxRun(ev, e) { for (const h of eventHeroes(ev, e)) asHero(h, () => cxRu
 function cxRunFor(ev, e, h) {
   if (!h || !h.alive || !h._cx || !h._cx.length || (ED.L && ED.L.kind === 'town' && !TRN_practice(h, e))) return;
   for (const c of h._cx) {
-    const T = CX_T[c.t]; if (T.ev !== ev) continue;
+    const T = CX_T[c.t]; if (T.ev !== ev || (T.hands && (!BLT_live(h) || e.h !== h))) continue;
     const S = T.test(e, h, c); if (!S) continue;
     if (T.cd) { if ((c.ready || 0) > game.time) continue; c.ready = game.time + T.cd; }
-    try { CX_E[c.e].fire(h, S, c.el, T.k * c.k, c); } catch (err) { game.fail('power ' + c.id, err); }
+    // The host alone makes a second blow from a grip. A copy can predict the hand, never the proc.
+    const fire = () => CX_E[c.e].fire(h, S, c.el, T.k * c.k, c);
+    try { if (T.hands) asWorld(fire); else fire(); } catch (err) { game.fail('power ' + c.id, err); }
     P.glints(h.x, h.y, 18, 2, EL(c.el).light, 8);   // a spark on him: his gear did that
   }
 }

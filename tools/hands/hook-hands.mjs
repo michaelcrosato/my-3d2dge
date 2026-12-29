@@ -39,7 +39,9 @@ for (const cut of ['throw', 'wait', 'roll']) {
   X.dealDamage(m, { src: h, el: 'phys', amount: 500, kb: 0, var: 0 }); await G.step(150);
   const p = m.lies?.parts?.find(p => p.kind === 'skull'); if (p) h.bot.input.aimAt = [p.x, p.y];
   await cast(h); check(p?.gone && act(h) === 'HK_carry' && h.act.piece.kind === 'skull' && /skull/.test(X.party.promptOf(h)), 'one skull out of a fallen skeleton, with its heap left behind', [!!p, p?.gone, act(h)]);
+  const releases = []; G.hear('hurled', e => releases.push(e));
   const target = G.foe('husk', x + 80, y); h.bot.input.aimAt = [target.x, target.y]; await tap(G, h, 's0'); await G.step(157);
+  check(releases.length === 1 && releases[0].thing === p && releases[0].h === h && Math.abs(releases[0].x - x) < 20, 'one throw from the hands, clear of the heap');
   check(!h.act && target.hp < target.maxHp && !K.marks(h).some(q => q.kind === 'skull'), 'the skull flies as a skull and cannot be taken twice', [target.hp, act(h)]);
 }
 {
@@ -49,7 +51,9 @@ for (const cut of ['throw', 'wait', 'roll']) {
   if (!c) throw new Error('no rime on the ice'); c.x = a + 53; c.y = b; L.things.push(c); Q.put(h, a, b, 0);
   h.bot.input.aimAt = [c.x, c.y]; await Q.step(3); await tap(Q, h, 's2'); await Q.step(110);
   check(act(h) === 'HK_carry' && h.act.piece.kind === 'shard' && /crystal/.test(X.party.promptOf(h)) && c.grow < 1 && !c.solid, 'he catches the crystal’s head and leaves the stump to grow back', [c.grow, act(h)]);
+  const releases = []; Q.hear('hurled', e => releases.push(e));
   const target = Q.foe('husk', a + 47, b); await tap(Q, h, 's0'); await Q.step(100);
+  check(releases.length === 1 && releases[0].thing === c && releases[0].h === h && Math.abs(releases[0].x - a) < 20, 'one throw from the hands, clear of the stump');
   check(!h.act && target.hp < target.maxHp && (target.st.chill || target.st.freeze), 'the thrown head bursts in frost', [target.hp, Object.keys(target.st)]);
 }
 const P = await game({ depth: 5, heroes: 2, draw: 0 }), [h, f] = P.hs, [a, b] = P.open(8), H = P.page.window.__edHook;
