@@ -203,7 +203,11 @@ function RTN_offer(f) {
   f.catcher = startAction(h, { name: 'RTN_catch' /* not words */, RTN: f, cancel: 'skill' /* not words */, moveK: 1, moveCancel: false, face: f.dir, rig: {}, yielded: 0,
     takes(hit, amt) { return this.holds && m.act?.by === h ? THR_screens(m, hit, amt) : amt; },
     // The catch alone has the button up. There is still time to hold it through the dip and aim the next throw.
-    use() { return shield ? null : f.caught && useDown(h) ? [TX('hurl.prompt', { monster: m.name }), TX('hurl.verb'), null] : [TX('return.hold'), TX('return.verb'), null]; },
+    use() {
+      if (shield) return null; if (f.caught && useDown(h)) return THR_prompt(h, m);
+      const verb = TX('return.verb');
+      return [heroInput(h).lastDevice === 'touch' ? TX('return.hold.touch', { verb: CAPS(verb) }) : TX('return.hold'), verb, null];
+    },
     update(dt) {
       this.t += dt;
       if (!f.caught) {

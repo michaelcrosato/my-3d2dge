@@ -9,6 +9,7 @@
     "item.unique.homeward.name": "The Ferryman’s Gloves",
     "item.unique.homeward.flavor": "The river kept the dead. Everything else came back.",
     "return.hold": "Hold {key:interact} to aim the next throw",
+    "return.hold.touch": "Hold {verb} to pick a new target",
     "return.verb": "Aim"
   },
   "notes": {
@@ -21,6 +22,7 @@
     "item.unique.homeward.name": "Name of a pair of gauntlets. The ferryman carries people across a river in a boat.",
     "item.unique.homeward.flavor": "A proverb about the ferryman on these gauntlets’ item card.",
     "return.hold": "Prompt during a rebound. Hold the interaction key or button {key:interact} to keep the caught monster overhead until release.",
+    "return.hold.touch": "The chance to aim a second throw on a touch screen. {verb} is the current label of the button, AIM.",
     "return.verb": "Short imperative on the touch button during a rebound. Hold it to aim the next throw."
   },
   "max": {

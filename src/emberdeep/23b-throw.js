@@ -53,13 +53,18 @@ function THR_grab(h, m, dir = EXE_aside(h, m)) {
   if (!holdFoe(m, h, { act: 'collared', lies, rig: {}, noHit: true })) { endAction(h); exeStart(h, m, 'finish'); return null; }
   m.reelT = Math.max(m.reelT || 0, game.time + 1); THR_told(m, A); return act;   // (it reels on for as long as he has it)
 }
+/** On a phone this button changes its name as the catch closes. Say the one under the finger now. */
+function THR_prompt(h, m) {
+  const verb = TX('hurl.verb');
+  const line = heroInput(h).lastDevice === 'touch' ? TX('hurl.prompt.touch', { verb: CAPS(verb), monster: m.name }) : TX('hurl.prompt', { monster: m.name });
+  return [line, verb, null];
+}
 /** foe m, whom he has by the collar, goes up over his head; he walks with it, and lets fly */
 function THR_lift(h, m, caught = false) {
   const heavy = (m.mass || 1) > THR.light, lump = EXE_lump(m); let A = caught ? null : EXE_measured(m, () => new E.Action('heave', Object.assign({ body: h, other: m, speed: heavy ? 1.1 : 1.35 }, lump)), h), T = EXE_tied(h, [m]), go = false, out = false, tug = .35, grip = TUNE.foeGrip, up = 0;
   if (!caught) sfxAt('hnd_heave', h, { pitch: h.character === 'codex' ? 1.5 : h.character === 'dan' ? .65 : 1, vol: .8 });
-  const line = TX('hurl.prompt', { monster: m.name }), verb = TX('hurl.verb');
   return startAction(h, { name: 'THR_carry' /* not words */, holds: m, part: caught ? 'up' : 'heave' /* not words */, slots: true, placed: !caught, clear: !caught, cancel: true, moveK: caught ? TUNE.foeCarry * (heavy ? .7 : 1) : 0, face: caught ? null : A.facing, z: h.z, unsaid: true, grip: 1, to: null, rig: caught ? THR_hands(h, m) : A.rigState(), leash(dx, dy) { if (this.part !== 'up' && !out) T.leash(dx, dy); },
-    aims() { return this.to || THR_aim(h, m); }, use(q) { return this.part === 'hurl' || out || (caught && !useDown(h)) ? null : [line, verb, null]; },
+    aims() { return this.to || THR_aim(h, m); }, use() { return this.part === 'hurl' || out || (caught && !useDown(h)) ? null : THR_prompt(h, m); },
     takes(hit, amt) { return this.part === 'hurl' ? amt : THR_screens(m, hit, amt); },
     update(dt) {
       this.t += dt; if (!out && (!m.alive || !m.act || m.act.by !== h)) return false;
