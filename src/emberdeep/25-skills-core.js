@@ -38,6 +38,8 @@ const skillCd = (h, S) => DEV.cooldowns && h === ED.hero ? 0 : (S.cd || 0) * (1 
 function useSlot(h, i, held) {
   const id = h.slots[i]; if (!id || h.dead) return false;
   const S = REG.skills[id]; if (!skillAvailable(h, S) || skillRank(h, id) <= 0) return false;
+  const escort = DLV_carry(h);
+  if (escort && !DLV_one(S)) { if (!held) DLV_busy(h, escort); return !held; }
   if (held && (h.act ? h.act.fresh || !(h.act.skill === id && S.again) && !(h.act.free || h.act.cancel === 'skill') : h.cds[id] > 0 || h.ember < skillCost(h, S))) return false;   // cheap early out: nothing a held key could start
   const ctx = skillCtx(h, id, i); ctx.held = !!held;
   if (h.act && h.act.skill === id && S.again) { const on = S.again(h, h.act, ctx); if (on !== 'anew' /* not words */) return on; endAction(h); }
@@ -48,7 +50,7 @@ function useSlot(h, i, held) {
   const act = S.cast(h, ctx);
   if (!act) return false;
   h.ember -= cost; if (S.cd) h.cds[id] = skillCd(h, S);
-  act.skill = id; act.slot = i; act.gained = 0;
+  act.skill = id; act.slot = i; act.gained = 0; if (escort) act.clear = true;
   if (act !== h.act) startAction(h, act);
   BUS.emit('skill', { id, slot: i, h, ctx });
   return true;
@@ -191,12 +193,12 @@ def('skills', 'ember', {
   desc: (rank, rune) => TX('skill.ember.desc') + (rune === 'split' ? ' ' + TX('skill.ember.rune.split.desc_short') : rune === 'blast' ? ' ' + TX('skill.ember.rune.blast.desc_short') : ''),
   icon: (g, x, y, s) => ICON.orb(g, x, y, s, '#ffb347'),
   cast(h, ctx) {
-    const atk = new E.Attack(Object.assign({ name: 'emberthrow' }, EMBER_THROW)); atk.start(); h.facing = h.aim;
+    const hand = DLV_carry(h) ? 'R' : 'L', atk = new E.Attack(Object.assign({ name: 'emberthrow' }, EMBER_THROW, { hand })); atk.start(); h.facing = h.aim;
     const act = { name: 'ember', atk, moveK: .55, face: h.aim, cancel: true, speed: h.castMul, rig: { attack: null }, free: false,
       update(dt) {
         const began = atk.update(dt); this.rig.attack = atk.state;
         if (began === 'active') {
-          const [hx, hy] = h.rig.hand('L'), n = 1 + ctx.proj + (ctx.rune === 'split' ? 2 : 0), spread = n > 1 ? .22 * (n - 1) : 0;
+          const [hx, hy] = h.rig.hand(hand), n = 1 + ctx.proj + (ctx.rune === 'split' ? 2 : 0), spread = n > 1 ? .22 * (n - 1) : 0;
           for (let i = 0; i < n; i++) {
             const a = h.aim + (n > 1 ? (i / (n - 1) - .5) * spread : 0);
             FX.bolt({ team: 'hero', src: h, x: hx, y: hy, z: 11, ang: a, speed: 270, life: 1.1, r: 3, el: 'fire', pierce: ctx.pierce, chain: ctx.chains, hit: ctx.hit(1, { kb: 70, extra: { statusChance: .45 } }), look: { kind: 'bolt', color: '#ffb347', core: '#fff3c4', size: 2 },

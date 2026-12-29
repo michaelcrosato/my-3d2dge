@@ -176,6 +176,7 @@ const AI = {
   target(m) {
     const H = ED.heroes; if (H.length < 2) return H[0] || null;
     PTY.stats.branches++;
+    const hunted = ED.L?.DLV && DLV_mark(m, ED.L.DLV); if (hunted) return (m.tgt = hunted);
     let best = null, bd = Infinity; for (const h of H) { if (!h.alive || h.dead) continue; const d = d2(h.x, h.y, m.x, m.y); if (d < bd) { bd = d; best = h; } }
     if (!best) return H[0];
     const t = m.tgt;

@@ -1,0 +1,33 @@
+{
+  "lines": {
+    "escort.lift": "Carry {name} to the stone",
+    "escort.lead": "Take {name} by the hand",
+    "escort.down": "Set {name} down",
+    "escort.wait": "Ask {name} to wait",
+    "escort.door": "Let {name} hold the doors",
+    "escort.verb.lift": "Carry",
+    "escort.verb.lead": "Lead",
+    "escort.verb.down": "Set down",
+    "escort.verb.wait": "Wait",
+    "escort.full": "Set {name} down first",
+    "escort.stop": "Hit the captor!",
+    "escort.saved": "{name} is safe in Emberhold",
+    "escort.lost": "They took {name} deeper"
+  },
+  "notes": {
+    "escort.lift": "Use prompt at a wounded adventurer. The stone is the working waystone at the end of the level. All names here are a person's first name.",
+    "escort.lead": "Use prompt at the runaway child. A request to the hero.",
+    "escort.down": "Use prompt while carrying a wounded adventurer on one shoulder.",
+    "escort.wait": "Use prompt while leading a child by the hand. They will stay beside this spot.",
+    "escort.door": "Use prompt by the barracks with the doorkeeper over one shoulder. Put them down to help here.",
+    "escort.verb.lift": "One short command on the touch button.",
+    "escort.verb.lead": "The touch command to lead a child.",
+    "escort.verb.down": "The touch command to set down a person, gently.",
+    "escort.verb.wait": "The touch command asking a child to stay here.",
+    "escort.full": "The hero tried to roll or fight with both hands while carrying someone.",
+    "escort.stop": "A monster just picked somebody up. Striking that monster frees them.",
+    "escort.saved": "A freed traveller has escaped to town through the waystone.",
+    "escort.lost": "The monsters have got away with a traveller who can be found again later in the game."
+  },
+  "max": { "escort.verb.lift": 10, "escort.verb.lead": 10, "escort.verb.down": 10, "escort.verb.wait": 10 }
+}

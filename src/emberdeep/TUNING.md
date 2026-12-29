@@ -78,6 +78,7 @@ The Difficulty page (0.25× to 4×) is separate, and still the quickest way to m
 | Which blows lay a monster flat, how long it lies there, how long the slain stay | Combat → Falls | `30-foe-falls.js` (`foeFelled`, `corpseLife`) |
 | What a rope bridge bears, who catches the lip, how an ore cart, a chain and a cage hit | Physics & world → Bridges, carts and chains | `48b-hands-b.js` |
 | Rocking a pillar, who it crushes and how long to haul the Mother down | Physics & world → Pillars and silk | `48e-heavy.js` |
+| Carrying a wounded traveller, how they defend you and how long you have to recover them | Physics & world → The road home | `54f-delvers.js` |
 | What the hound does, how many wolves and boars, how long a banner's strength lasts | Physics & world → Wolves, the hound and banners | `54c-hound.js`, `34-fangs.js`, `54d-banner.js` |
 | How many blows a cracked wall takes, how far and how hard a Shoulder Charge goes | Physics & world → Cracked walls and the charge | `48-rooms.js`, `28a-arts.js` |
 | How far the hook reaches, its pull and leash, the kick off the wall | Physics & world → Ways over the void | `28e-hook.js`, `48f-ways.js` |
@@ -324,6 +325,12 @@ The world itself: gravity (falling, lobbed shots, loot bounce), how far knocks p
 | **What the pillar crushes** (Pillars and silk) | Simple | 4× (0× to 15×) | Damage to monsters under a falling pillar, in blows of your weapon. A giant that charges into one takes the blow too. |
 | **Under a pillar** (Pillars and silk) | Advanced | 12% (0% to 70%) | How much of your full life a pillar can take if it falls on you. Roll clear before the stone hits. |
 | **Hauling the Brood Mother down** (Pillars and silk) | Simple | 1.1 s (0.6 s to 5 s) | How long to hold Use at the dangling thread before the Brood Mother wakes. Let go early and she climbs back up. Finish the pull and she lands spent, open to a ride. |
+| **Speed with a passenger** (The road home) | Simple | 0.82× (0.4× to 1×) | How fast you run with a wounded delver over your shoulder. A child can keep up at a sprint. |
+| **A helping hand** (The road home) | Advanced | 0.35× (0× to 4×) | What a delver’s fist or thrown stone does in blows of your weapon. It always leaves the last hit to you. |
+| **Between blows** (The road home) | Advanced | 1.5 s (0.5 s to 8 s) | How long a wounded delver rests before fighting again. |
+| **The scent of a captive** (The road home) | Advanced | 96 (0 to 200) | How close an awake pack must be to come after a delver. Zero turns off pursuit. One tile is 16 units. |
+| **Before a pursuit** (The road home) | Advanced | 2 s (0 s to 12 s) | How long you have to get between a pack and a delver you just set down. |
+| **Time to catch a captor** (The road home) | Simple | 4 s (1 s to 15 s) | How long you have to land a blow once a monster carries someone off. A lost delver can be found again deeper down. |
 | **How many wolves and boars** (Wolves, the hound and banners) | Simple | 1× (0× to 4×) | How many wolves a pack has and how many boars go together, in the depths that have any (from the fourth on). |
 | **Wolves in the mixes** (Wolves, the hound and banners) | Advanced | 0.4× (0× to 1×) | How often a depth past the fifteenth has a pack of wolves, and a little less often boars. |
 | **How long the hound holds one** (Wolves, the hound and banners) | Simple | 1.8 s (0 s to 8 s) | How long your hound has a monster by the leg: it can do nothing meanwhile. A champion gets loose sooner, a knight or a rare kicks it off in less than half of that. |
