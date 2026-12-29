@@ -787,7 +787,7 @@ function stashThing() {
 }
 /* ---------- small set pieces: barrels, crates, sacks, tables, stools, the well, benches, hay, the coop, stones ---------- */
 /** one static piece: kind, position, a collision radius, a painter (r, g, x, y), and o.light(r) for any glow it gives */
-const piece = (kind, x, y, rr, paint, o = {}) => ({ kind, x, y, r: rr, solid: rr > 0, keep: true, draw(r) { if (!r.visible(x, y, 0, 60, 80, 50)) return; r.queue(x, y, 0, g => paint(r, g, x, y)); if (o.light) o.light(r); } });
+const piece = (kind, x, y, rr, paint, o = {}) => ({ kind, x, y, r: rr, solid: rr > 0, keep: true, draw(r) { if (!r.visible(x, y, 0, 60, 80, 50)) return; r.queue(x, y, 0, g => paint(r, g, x, y), r.view.isSide && ED.L?.inside === 'tavern' ? { gives: true } : undefined); if (o.light) o.light(r); } });
 /** a still piece drawn as a shape (docs/ASSETS.md: a core id or an entry): r.shape's placement in o; the piece's circle
  *  is still its collision, so the town plays as it did */
 const shapePiece = (kind, id, x, y, rr, o = {}) => ({ kind, x, y, r: rr, solid: rr > 0, keep: true, draw(r) { r.shape(id, x, y, o.z || 0, o); } });

@@ -71,7 +71,7 @@ function drawNPC(n, r) {
     n.rig.draw(g, ox, oy, r.view);
     if (held && !behind) heldItem(g, n.rig, ox, oy, r.view, held);
     if (S.drawExtra) S.drawExtra(g, ox, oy, r.view, n);
-  }, { outline: true });
+  }, { outline: true, alpha: r.view.isSide && ED.L?.TRO_pegs ? TRO_clear(n, r) : 1 });
   if (S.after) S.after(n, r);
   // name tag when the hero is near (not over an open panel); a speech bubble if there is one
   if (!UI_bare() && ((n.near && !UI.modal && !n.TWL_crowd) || n.bubble) && (!r.viewport || r.visible(n.x, n.y, n.z || 0))) r.overlay(g => {

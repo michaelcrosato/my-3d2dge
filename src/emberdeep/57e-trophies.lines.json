@@ -1,0 +1,23 @@
+{
+  "lines": {
+    "prize.crown": "Cinder Crown",
+    "prize.silk": "Mother’s Egg",
+    "prize.fang": "Wyrm Tooth",
+    "prize.horn": "Deep Horn",
+    "prize.hang": "Hang the {what}",
+    "prize.verb": "Hang",
+    "prize.where": "{what}  ·  Depth {depth}",
+    "prize.home": "{what}  ·  To the tavern"
+  },
+  "notes": {
+    "prize.crown": "Tavern wall trophy won from the Cinder King.",
+    "prize.silk": "The Brood Mother’s egg sac, woven in silk.",
+    "prize.fang": "A trophy from the Wyrm.",
+    "prize.horn": "The first trophy won beyond the three named Wardens.",
+    "prize.hang": "Use prompt at a trophy’s peg. {what} is its name.",
+    "prize.verb": "Touch button to mount a trophy on the tavern wall.",
+    "prize.where": "An empty peg. {what} is the trophy, {depth} the first depth to win it.",
+    "prize.home": "As the hero lifts {what}, a trophy just brought home, this hints at its destination."
+  },
+  "max": { "prize.verb": 10 }
+}

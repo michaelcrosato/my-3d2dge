@@ -385,8 +385,9 @@ function updateHero(h, dt, o = {}) {
   h.rig.o.hunch = low * .3; h.rig.o.lean = low * .12;
   if (!act && !town && h.idleT > 5 && h.idleT % 9 < 1.4 && !rs.pose) { rs.pose = 'block'; rs.expr = null; }
   RST_creeps(h, rs);   // (near a pack at rest that has not heard him he goes low: 33a-at-rest.js)
-  heroManner(h, rs, dt, !!act || h.dodgeT > 0);   // (a nod, a fist for a level, loot put away: 96-hero-manners.js)
-  MOV_lively(h, rs, dt, town, mlen, !!act || h.dodgeT > 0 || !!h.MAN);   // idles, an edge, a beam, out of breath: keys for his body only (24-moves.js; none while an action or a roll has him)
+  if (town && !MOV.off && (ED.L.emberhold || ED.L.inside === 'tavern')) TRO_carry(h, rs, dt);   // (a Warden’s token goes up as he comes out of the stone, 57e)
+  heroManner(h, rs, dt, !!act || h.dodgeT > 0 || !!rs.carryTrophy);   // (a nod, a fist for a level, loot put away: 96-hero-manners.js)
+  MOV_lively(h, rs, dt, town, mlen, !!act || h.dodgeT > 0 || !!h.MAN || !!rs.carryTrophy);   // idles, an edge, a beam, out of breath: keys for his body only (24-moves.js; none while an action or a roll has him)
   heroAils(h, rs, dt, md, mlen);   // (what ails him, and what the place does to him: 24e-hero-ails.js)
   // the dodge is the rig's forward roll (state flip: a somersault about the hips, the cape and hair turned with it)
   if (h.dodgeT > 0 && !profile.ownLayers) rs.flip = 1 - h.dodgeT / dodgeTime;
