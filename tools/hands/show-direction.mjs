@@ -24,6 +24,7 @@ for (const off of [true, false]) {
   X.sceneStart(takes[0], { fade: 0 }); await G.step(12);
   check(log.length && log.every(([manual, show, pressed]) => manual && show && !pressed), 'the plan has the very first press', log[0]);
   check(!X.DEV.god && ED.demo && G.h.alive, 'a bite may actually land in the show');
+  check(!(X.UI.card && X.UI.cardT > 0), 'the full depth card stays out of a directed shot');
   check(adjusted > 0, 'the camera can follow the meeting point in a clip', adjusted);
   const c = ED.staged; c.goal = [G.h.x + 80, G.h.y]; await G.step(510);
   check(!c.hops, 'the runner never hops the hands out of a hold');

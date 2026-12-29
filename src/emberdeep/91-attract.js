@@ -199,6 +199,8 @@ const sceneScene = {
       const h = ED.hero;
       if (!c.moment) {
         const plan = S.clip.plan || 'fight';
+        // The name stays in its corner. The full card hid a lit lantern, a chest and its first kick.
+        if (plan === 'hands') { UI.card = null; UI.cardT = 0; }
         botOn(h, true); h.bot.show = true; if (plan === 'exit') h.bot.leave = true; if (plan === 'path') h.bot.manual = true;
         if (S.botStep) BUS.on('step', e => { if (ED.staged === c && !c.done && h.bot) S.botStep(c, h, h.bot.input, e.dt); }, 'level');   // (after the autopilot's own thinking: its presses win)
         SCN_cap(c);
