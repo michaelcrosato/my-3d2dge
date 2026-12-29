@@ -340,6 +340,7 @@ Halls are the first two depths' (and one draw in nine of the rest). What a shape
 - **Turning floors** (`WLD_wheel`): `u.drift` round the middle, feet on the ground alone; idle foes, the slain and what lies there go round with it. `TUNE.gearSpeed`.
   - **A bar in each hub** (`48e-heavy-gears.js`, placer `gears`). The middle drum takes four clear cells in the time well. The three wheels mesh, so one player at any hub winds the whole train. Come at a bar from one side or the other, or push along its turn when taking hold.
     Gold arrows promise more speed, blue arrows a reversal. Tap for a shove or hold to walk the ratchet round. Let go to coast. Run the last steps by pushing in any direction and the gear flings the pack along the tangent. Only the gear under his hands can do it, so the empty first one leaves him a fight to try it in.
+  - In profile the bars cross on one line. Draw the teeth below them from the wheel’s own count and phase so he can still see which way it turns.
   - Feet on a quick wheel take the chord, even in stilled time. Friends keep their own footing and dodge. Foes fly by `flingFoe` and whatever they hit is the driver's doing. The host owns that flight. The train sends one record with its advance and speed, three shaft angles and a kick count.
     No bars for a race or versus, the bots leave them alone, and the old floor stands with the moves or placers off. Knobs in Shapes are `gearWind` and `gearThrow`. Checks live in `tools/hands/gears.mjs` and `gears-wire.mjs`, with pictures in the `gears` film.
 - `halls` never draws one number more or less: its levels are known to players, and newcomers are staged on two of them.
@@ -361,6 +362,7 @@ What a part puts into a depth for hands to find (a chest, a crank, a lantern, a 
   A prop it makes real is hidden (`p.hidden`) and a thing put in its place, never taken out of `L.props`.
   Whatever waits for something to happen puts its `'level'` listeners on in `start`, which is told again when he comes back through the town portal; `levelStart` is not.
 - **A use** is something the use button works: `addUse(L, { thing, text, verb, can(h), press(h), hold: { secs, tick, done }, rank, fight })`; `u.dead = true` takes it away.
+  Set `saysHold` on an order that already says to hold. The reminder after a short tap will leave it alone.
   One is offered to a hero at a time, in one order with everything else that wants the button (a foe to be had, a fallen friend, what he holds, an item, a keg, a rope); in a fight those come as ever, and of a depth's own uses only one with `fight: true`, which is offered in the midst of his own swings and casts too.
   One whose `first(h)` says that it is worth more to him than any one foe (a rune circle with a crowd in it) comes before all of these. A use may have a word and no line: the press does it, and a touch screen's button says it.
   It is his from the press on, and `can` is asked again then and while he holds, so what opens once opens once, whoever presses with him.
@@ -466,9 +468,10 @@ It stays out of the opening, races and versus, and respects `?moves=off` and `?p
   The Brute can take his own pillar on his head, as can whoever lured him there. At a gap, both banks have to be within the pillar’s reach before `changeFloor` opens even one cell. Nobody needs that crossing.
 - **The loose end.** Two pulls at her silk from outside the Brood Mother’s wake distance. If he lets go early or a friend enters her nest, she climbs back up and drops as before. Finish both and she lands spent and on her back.
   While the nest is quiet a press can take the silk in the middle of a swing. A stroke already waiting gives way to the press. A fresh blow or a roll lets go.
+  After a successful pull the life bar alone gives her name. A second title would hide the first climb as the view comes down with her. Letting go early leaves the old entrance and its title.
   Her name, her opening, her ride and her life are the boss’s own. She cannot be shot down. The thread is there only where a ride is possible. The Hook art still lies with her chest after the fight.
 - **From behind.** See his shoulder over the edge or, end on, through the lower drums. In profile the whole fall and its warning stay on the near hero’s line. Each half of a split screen has its own line.
-- **Tests and films.** `node tools/ed-hands-test.mjs weights weights-fight weights-keys weights-view weights-wire` and `node tools/move-film.mjs weights --measure`. The four knobs are under Physics & world → Pillars and silk.
+- **Tests and films.** `node tools/ed-hands-test.mjs weights weights-fight weights-keys weights-hud weights-view weights-wire` and `node tools/move-film.mjs weights --measure`. The four knobs are under Physics & world → Pillars and silk.
 
 ### Hands: packs at rest
 
@@ -602,12 +605,13 @@ Half of a depth's rooms lie off the way. From the third depth on one or two of w
 The `timber` placer runs after the campfires and the packs at rest. It takes no floor and moves no bed or guard. Like the rooms, it starts at depth 3. It stays out of the Proving Grounds, versus, a race, clips that do not ask for it, and games with the moves or the placers off.
 
 - **A table for cover.** Try the carpet before the throne in depth 12, the barracks or a camp with room beside the fire. Use from a long edge. The figure and the oak share the path of section 34’s `upend`. Two cups fly off as the feet come up. The hero ducks behind the tabletop.
+  A long thin thing can give `eachThing` a `hitStep(x0, y0, x1, y1, r)`. The tabletop clips the whole step of a shot to the thickness of the boards and to their ends. A Quillshot near an end sends the table sliding. A shot parallel to the face can skim past without touching it.
   It stops a low bone or bolt from either side, up to `tableShots`. A shot above the rim or past the ends still reaches the hero. The shot’s whole step counts, even on the fastest setting. Strike the upturned table to send it skidding into the pack (`tableSpeed`, `tableHit`). Each foe takes one blow. The table breaks against rock, at a drop or at the end of its run.
 - **The barracks doors.** The grate has two wooden leaves on the hall side. While the iron hangs open, hold Use to draw the doors shut, put your back against them and light the powder inside. That wakes the pack. Four come at the doors in two ranks. Each impact drives the hero forward, then the weight goes back on the door (`holdShut`, `E.ram`).
   Hold through `doorFuse` and the charge hits the pack (`doorBlast`). Let go or roll away and they fall through the doorway. Either way spends the charge. The lever and the quiet route to the chest still work.
 - **A party.** One hero at the wood at a time. The iron can move from the lever while he holds the door. Nobody can duck under it until he lets go, or bring the doors to while someone is lifting the grate.
   On other devices, each copy sees the hero and the moving wood. The host owns the shots, the pack, the blocked cells and the blow. The ordinary autopilot needs neither trick.
-- **Checks.** Run `node tools/ed-hands-test.mjs timber timber-pair timber-wire` and `node tools/move-film.mjs timber`. The five knobs are under Physics & world → Tables and doors.
+- **Checks.** Run `node tools/ed-hands-test.mjs timber timber-bolts timber-pair timber-wire` and `node tools/move-film.mjs timber`. The five knobs are under Physics & world → Tables and doors.
 
 ### Hands: the opening
 

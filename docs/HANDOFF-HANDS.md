@@ -258,6 +258,8 @@ Newest last. Pull requests are of `michaelcrosato/my-3d2dge`.
   - Work a bar on any of the three gears in depth 9. Gold turns the train faster, blue takes it back the other way. Run the last steps to throw off the foes on that wheel. A friend stays on. Only one player drives the train at a time.
   - Turn a table onto its edge. A bone or bolt that actually meets the boards stops there. Before the last hit breaks it, strike it to send it through the pack. At the barracks, brace the doors against the rush for as long as the fuse burns, or let the pack fall over itself.
   - One Brute in a pack now staggers at half life, even if the hit caught it on the floor. Give it time to recover and it reaches for you. The number falls clear of the climb key. An extra press no longer ends the ride at once. On a phone the lifting tip names Execute and the climb tip leaves out the key.
+  - The review found that a third player could duck under the iron while the oak was held. Leave the lever free, but keep the two holds apart. Count a shot anywhere on the upturned boards, including the ends.
+  - A queued attack gives way to a press at the silk. When he pulls her down, the bar alone gives her name on every screen. A second title covered the climb. In profile, the floor shows teeth moving with the wheel. Give each side of a split its own clear sight of the grips.
   - The films and checks are `weights`, `gears`, `timber` and `holds`. The opening keeps its own giant. No crossing, gear, door or ride is needed for the way to the stone. The old settings stand. Turn off the moves for the old doors and gears.
 
 ## Package specifications
