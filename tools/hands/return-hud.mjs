@@ -9,7 +9,6 @@ const m = G.foe('husk', x + 22, y, { hp: 100 }); m.hp = 10; m.reelT = X.game.tim
 await G.step(10); G.hold(h, 'interact'); await G.step(1); I._p = {}; await G.until(() => h.act?.part === 'up', 130);
 const named = () => X.UI.promptVerb && X.UI.prompt?.includes(X.UI.promptVerb.toUpperCase()) && !X.UI.prompt.includes('{key:interact}');
 await G.step(2); check(named(), 'the first lift names the button under the finger', X.UI.prompt);
-G.hold(h, 'interact', false); await G.until(() => h.act?.RTN?.caught, 180); await G.step(6);
 const px = E.px, r = X.game.r, was = px.rect, owner = [], other = [];
 px.rect = (g, a, b, w, k, col, ...args) => {
   if (col === '#3a1a26' && w === 16 && k === 2 && r.viewport) {
@@ -21,6 +20,9 @@ px.rect = (g, a, b, w, k, col, ...args) => {
   return was(g, a, b, w, k, col, ...args);
 };
 try {
+  X.game.advance(0, { draw: true });
+  check(owner.length && owner[0] > 6, 'the first lift keeps the bar clear too', owner);
+  G.hold(h, 'interact', false); await G.until(() => h.act?.RTN?.caught, 180); await G.step(6);
   for (let i = 0; i < 6; i++) {
     X.game.advance(0, { draw: true });
     if (i === 1) G.hold(h, 'interact');

@@ -351,8 +351,10 @@ function RTN_frame(a, rig, draw) {
 }
 /** A steep view puts the monster's bar across the palms. Lift that one bar, in its thrower's view, just while the two meet. */
 function RTN_bar(m, r, x, y, width) {
-  const a = m.act, h = a.RTN?.back ? a.RTN.h : a.at === RTN_over || a.at === RTN_send ? a.by : null;
-  if (!h || !viewHeroes(r).includes(h) || MOV_tall(r.view) <= 1.01) return y;
+  const a = m.act, h = a.RTN?.back ? a.RTN.h : a.by;
+  if (!h || MOV_tall(r.view) <= 1.01) return y;
+  if (!a.RTN?.back && a.at !== RTN_over && a.at !== RTN_send && !(h.act?.name === 'THR_carry' /* not words */ && h.act.holds === m && hasPower(h, 'homeward'))) return y;
+  if (!viewHeroes(r).includes(h)) return y;
   const [ox, oy] = r.w(h.x, h.y, MOV_drawZ(h, r.view)), v = E.charView(r.view), gap = 10 * (r.view.zoom || 1);
   let top = y, near = false;
   for (const side of ['L', 'R']) {
