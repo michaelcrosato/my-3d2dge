@@ -15,18 +15,23 @@ for (const mode of ['touch', 'a hit', 'held', 'eight presses']) {
   const launched = await G.until(() => m.act?.RTN, 90);
   if (!check(launched >= 0, mode + ' starts with a heave by the use key', [m.act?.name, h.act?.name])) continue;
   const auto = mode === 'touch' || mode === 'a hit'; if (auto) I.lastDevice = 'touch';
-  let caught = -1, shot = -1, damaged = false;
+  let caught = -1, shot = -1, damaged = false, aim = false, bad = false;
   await G.step(340, i => {
     if (mode === 'a hit' && i === 12) { h.inv = 0; damaged = X.dealDamage(h, { src: foe, amount: 4, crit: false, var: 0, kb: 0, tags: ['proj'] }) > 0; }
     if (mode === 'held' && !i) key('KeyJ', true);
     if (mode === 'eight presses' && (i % 15 === 0 || i % 15 === 7)) key('KeyJ', i % 15 === 0);
     if (h.act?.RTN?.caught && caught < 0) { caught = i; G.foe('husk', h.x - 40, h.y + 24); }
+    if (mode === 'touch' && caught >= 0 && !I.down('interact')) {
+      if (h.act?.RTN?.caught && X.UI.promptVerb === 'Aim') aim = true;
+      if (X.UI.promptVerb === 'Hurl' || /Let go/.test(X.UI.prompt)) bad = true;
+    }
     if (h.act?.skill && shot < 0) shot = i;
     if (shot >= 0 && !m.alive) return false;
   });
   if (mode === 'touch') check(I.assist && caught >= 0 && shot > caught, 'touch assists wait for the catch and shoot again after the second throw', [I.assist, caught, shot, h.act?.name, h.act?.part, m.act?.name, m.alive, Math.hypot(foe.x - h.x, foe.y - h.y)]);
   else if (mode === 'a hit') check(damaged && caught < 0 && shot > 12 && !m.act?.RTN, 'an outbound hit frees the hand for automatic shots', [damaged, caught, shot]);
   else check(caught < 0 && shot >= 0 && !m.act?.RTN, mode + ' put the player’s own attack first', [caught, shot]);
+  if (mode === 'touch') check(aim && !bad, 'a lifted finger gets Aim through the dip and no order to release', [aim, bad]);
   key('KeyJ', false);
 }
 // A standard pad through the engine's own polling. Push a stick while holding the rebound and let go on the run.
@@ -47,8 +52,12 @@ for (const id of ['wanderer', 'codex', 'dan']) {
   X.equip(h, X.makeItem({ unique: 'homeward', ilvl: 6 })); h.bot = null;
   const m = G.foe('husk', x + 21, y); m.hp = m.maxHp * .1; m.reelT = X.game.time + 9; G.foe('husk', x + 77, y);
   await G.step(12); press(true); await G.until(() => h.act?.part === 'up', 120); press(false);
-  await G.until(() => m.act?.RTN?.back, 190); press(true);
+  await G.until(() => m.act?.RTN?.back, 190);
   const catchAt = await G.until(() => h.act?.RTN?.caught, 115);
+  await G.step(6);
+  check(!I.down('interact') && X.UI.promptVerb === 'Aim' && /Hold/.test(X.UI.prompt), 'with L3 up, the catch still offers a chance to aim', X.UI.prompt);
+  press(true); await G.step(3);
+  check(I.down('interact') && X.UI.promptVerb === 'Hurl' && /Let go/.test(X.UI.prompt), 'only a held L3 asks for the release', X.UI.prompt);
   pad.axes[0] = -1; await G.step(100); pad.axes[0] = 0;
   check(I.lastDevice === 'gamepad' && catchAt > 0 && h.act?.part === 'up' && m.act?.by === h && Math.hypot(h.x - x, h.y - y) > 20,
     id + ' catches and runs under the same load with the button held', [catchAt, h.act?.name, I.lastDevice]);

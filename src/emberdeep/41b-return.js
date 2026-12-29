@@ -202,7 +202,8 @@ function RTN_offer(f) {
   const { h, shield, obj: m } = f;
   f.catcher = startAction(h, { name: 'RTN_catch' /* not words */, RTN: f, cancel: 'skill' /* not words */, moveK: 1, moveCancel: false, face: f.dir, rig: {}, yielded: 0,
     takes(hit, amt) { return this.holds && m.act?.by === h ? THR_screens(m, hit, amt) : amt; },
-    use() { return shield ? null : f.caught ? [TX('hurl.prompt', { monster: m.name }), TX('hurl.verb'), null] : [TX('return.hold'), TX('return.verb'), null]; },
+    // The catch alone has the button up. There is still time to hold it through the dip and aim the next throw.
+    use() { return shield ? null : f.caught && useDown(h) ? [TX('hurl.prompt', { monster: m.name }), TX('hurl.verb'), null] : [TX('return.hold'), TX('return.verb'), null]; },
     update(dt) {
       this.t += dt;
       if (!f.caught) {
@@ -343,6 +344,19 @@ function RTN_frame(a, rig, draw) {
     o.cheat = 0;
     try { return draw(...args); } finally { if (had) o.cheat = old; else delete o.cheat; }
   };
+}
+/** A steep view puts the monster's bar across the palms. Lift that one bar, in its thrower's view, just while the two meet. */
+function RTN_bar(m, r, x, y, width) {
+  const a = m.act, h = a.RTN?.back ? a.RTN.h : a.at === RTN_over || a.at === RTN_send ? a.by : null;
+  if (!h || !viewHeroes(r).includes(h) || MOV_tall(r.view) <= 1.01) return y;
+  const [ox, oy] = r.w(h.x, h.y, MOV_drawZ(h, r.view)), v = E.charView(r.view), gap = 10 * (r.view.zoom || 1);
+  let top = y, near = false;
+  for (const side of ['L', 'R']) {
+    const [u, w] = v.p(...h.rig.worldOffset(h.rig.J['hand' + side]));
+    if (Math.abs(x - ox - u) <= width / 2 + gap && Math.abs(y - oy - w) <= gap) near = true;
+    top = Math.min(top, oy + w - gap);
+  }
+  return near ? top : y;
 }
 /** A fork of green light follows the actual path. The tip in a steep view goes up with a body, with the shield only as it rises to the hand. */
 function RTN_swift(r, f) {

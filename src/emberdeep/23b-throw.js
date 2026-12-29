@@ -59,7 +59,7 @@ function THR_lift(h, m, caught = false) {
   if (!caught) sfxAt('hnd_heave', h, { pitch: h.character === 'codex' ? 1.5 : h.character === 'dan' ? .65 : 1, vol: .8 });
   const line = TX('hurl.prompt', { monster: m.name }), verb = TX('hurl.verb');
   return startAction(h, { name: 'THR_carry' /* not words */, holds: m, part: caught ? 'up' : 'heave' /* not words */, slots: true, placed: !caught, clear: !caught, cancel: true, moveK: caught ? TUNE.foeCarry * (heavy ? .7 : 1) : 0, face: caught ? null : A.facing, z: h.z, unsaid: true, grip: 1, to: null, rig: caught ? THR_hands(h, m) : A.rigState(), leash(dx, dy) { if (this.part !== 'up' && !out) T.leash(dx, dy); },
-    aims() { return this.to || THR_aim(h, m); }, use(q) { return this.part === 'hurl' || out ? null : [line, verb, null]; },
+    aims() { return this.to || THR_aim(h, m); }, use(q) { return this.part === 'hurl' || out || (caught && !useDown(h)) ? null : [line, verb, null]; },
     takes(hit, amt) { return this.part === 'hurl' ? amt : THR_screens(m, hit, amt); },
     update(dt) {
       this.t += dt; if (!out && (!m.alive || !m.act || m.act.by !== h)) return false;
