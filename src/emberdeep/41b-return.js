@@ -81,6 +81,12 @@ function RTN_free(f) {
   return hasPower(h, 'homeward') && isHero(h) && !h.dead && !h.net && !h.st.freeze && !h.st.stun && !heroDodges(h, 0) && !(h.potionT > 0 || h.hurtT > 0) &&
     !DLV_carry(h) && (f.shield ? !h.SHD_on && !h.HNA_l : TUNE.foeGrip > 0) && (f.catcher ? h.act === f.catcher : !h.act || h.act === f.launch);
 }
+// Ask the flights themselves. A hand freed by a blow, a change of equipment or the loss of its target is free even before the next step of that flight.
+function RTN_pending(h) {
+  if (!hasPower(h, 'homeward')) return false;
+  const seeks = f => f?.h === h && RTN_free(f);
+  return ED.foes.some(m => m.alive && seeks(m.act?.RTN)) || ED.L?.things?.some(t => !t.dead && seeks(t.RTN));
+}
 /** The first crash still bowls the pack over. The same set follows the body out and home, including anyone struck by THAT impact. */
 function RTN_floor(m, a) {
   if (m.st.freeze || !RTN_turn(a.RTN)) return false;
