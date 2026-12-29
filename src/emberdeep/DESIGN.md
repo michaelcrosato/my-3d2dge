@@ -251,7 +251,7 @@ Register every part with `def(kind, id, spec)`. The kinds, with each spec docume
 | `itemBases`, `itemAffixes`, `powers`, `uniques` | 40-loot-core.js | |
 | `mechanics` | 45-mechanics-core.js | see the PLAN below |
 | `rooms` (a room made by hand: its rows of letters, and its page of the book), `deeds` (what a sealed door asks for, by the depth's element) | 48-rooms.js, 48c-room-book.js; 48d-gates.js (Hands: rooms and gates) | `ring cell gibbet vault barracks throne idol cellar library gap smithy`; `wards chasm gale magma ice brood pylons timewell webs dark bloodrush launch flood quake` |
-| `placers` (what stands in a depth for hands), `shows` (what a show's autopilot does with it) | 17-hands.js (Hands: what a depth holds) | `runes nests pylons lanterns brands sluices`, `light` (48a-hands-a.js); `rest`, the last of its lot (33a-at-rest.js) |
+| `placers` (what stands in a depth for hands), `shows` (what a show's autopilot does with it) | 17-hands.js (Hands: what a depth holds) | `runes nests pylons lanterns brands sluices`, `light` (48a-hands-a.js); `rest` (33a-at-rest.js), `crossings` (48f-ways.js), `weights timber gears` (48e-heavy and its companions) |
 | `rests` (how one of a pack rests), `camps` (how a pack of them does) | 33a-at-rest.js (Hands: packs at rest) | `tells hears drinks plays bets gnaws sleeps dozes slumps warms looks prays watch puddles hangs`; `fire beds cards wall heap vigil roost` |
 | `scents` (what his hound has the wind of) | 54c-hound.js (Hands: beasts) | `chests cracks biters diggers packs` |
 | `themes` | 50-levels-core.js | see the PLAN below |
@@ -357,6 +357,7 @@ What a part puts into a depth for hands to find (a chest, a crank, a lantern, a 
 
 - **Placing:** `def('placers', id, { place(L, R), start(L, back), dressed, last, proving, vs })`.
   `place` runs once as the depth is built, from a random stream of its own, and only where `mayPlace(id)` lets it: not with the moves off, in a race's round, nor in a clip or a moment whose spec does not ask for it (`hands: ['chests']`).
+  The packs at rest and the crossings go after the first pass with `last: true`. A second pass after both (`last: 2`) leaves a choice of banks for a pillar without moving the wall or rings that were there already.
   A prop it makes real is hidden (`p.hidden`) and a thing put in its place, never taken out of `L.props`.
   Whatever waits for something to happen puts its `'level'` listeners on in `start`, which is told again when he comes back through the town portal; `levelStart` is not.
 - **A use** is something the use button works: `addUse(L, { thing, text, verb, can(h), press(h), hold: { secs, tick, done }, rank, fight })`; `u.dead = true` takes it away.
@@ -458,7 +459,7 @@ What hands find in a chasm, a mine, and wherever chains hang: `48b-hands-b.js`, 
 
 ### Hands: pillars and silk
 
-The placer `weights` in `48e-heavy.js` runs after the packs have settled and the books have their places. A press under the sign takes the load. Holding the button works it. A roll, a blow or letting go costs the hold.
+The placer `weights` in `48e-heavy.js` runs after the packs have settled and the books and crossings have their places. A press under the sign takes the load. Holding the button works it. A roll, a blow or letting go costs the hold.
 It stays out of the opening, races and versus, and respects `?moves=off` and `?place=off`. A staged scene asks for `weights` by name and for `giants` as well if it wants the ride.
 
 - **A road on end.** The cracks of a pillar shine and its shadow points the way it will fall. Take two heaves at it or draw a charge through it. The first heave wakes the pack. The charge still gives a chance to ride and carries the stone on along its line.

@@ -14,6 +14,8 @@ async function place(G, depth, visit = 1) {
 for (const who of ['wanderer', 'codex', 'dan']) {
   const G = await ready(await game({ depth: 3, keep: true, draw: 0, search: '?character=' + who })), { h, X, ED } = G, H = G.page.window.__edHeavy;
   const t = G.L.HVY[0], a = t.dir, n = H.span(t);
+  const banks = [...G.L.WYS.flatMap(q => q.ends.map(e => e.from)), ...G.L.HK_rings];
+  check(banks.length === 4 && banks.every(q => Math.hypot(t.x - q.x, t.y - q.y) >= 33), 'neither a landing nor the run-up belongs to the pillar', [t.x, t.y]);
   check(h.character === who && n > 0 && G.floor(...spot(t, a, 16)) === 'pit', who + ' finds an upright road on the bank of a real chasm', [h.character, t.x, t.y, n]);
   G.put(h, ...spot(t, a, -17), a); await G.until(() => h.HND_u === t.use, 10);
   await tap(G, h, 'interact', 42); const lean = t.lean; await G.step(30);

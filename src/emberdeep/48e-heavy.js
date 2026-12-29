@@ -25,6 +25,8 @@ const HVY_warn = t => { makeNoise({ x: t.x, y: t.y, z: 7, loud: EXE.noise.finish
 const HVY_pitch = h => h.character === 'codex' ? 1.5 : h.character === 'dan' ? .65 : 1;
 
 /* ---------- the places ---------- */
+/** A full step between a solid pillar and the old takeoffs. The far bank of a fallen one may be beside a ring, never on it. */
+const HVY_clear = (L0, p, r = 33) => !(L0.WYS || []).some(q => q.ends.some(e => HVY_near(e.from, p, r))) && !(L0.HK_rings || []).some(q => HVY_near(q, p, r));
 /** A place by the lip with a firm cell on the far bank. The wider the gap and the further round on foot the better. No old bridge, chain, line, art or captive under it. */
 function HVY_bank(L0, R, from) {
   const m = L0.map, w = m.w, tags = m.floorTags, ways = MOV_plan(L0), lines = [...ways.ropes, ...ways.cables].flatMap(q => [q.a, q.b]), list = [];
@@ -32,13 +34,13 @@ function HVY_bank(L0, R, from) {
     && lines.every(([x, y]) => !HVY_near(p, { x, y }, 20)) && !L0.runes.some(q => HVY_near(p, q, q.r + 10));
   for (const [x, y, i] of MOV_rims(L0, from)) {
     const p = { x: (x + .5) * T16, y: (y + .5) * T16 };
-    if (!safe(i, p) || L0.props.some(q => !q.hidden && !q.z && HVY_near(p, q, 10)) || ED.foes.some(q => HVY_near(p, q, q.r + 12))) continue;
+    if (!safe(i, p) || !HVY_clear(L0, p) || L0.props.some(q => !q.hidden && !q.z && HVY_near(p, q, 10)) || ED.foes.some(q => HVY_near(p, q, q.r + 12))) continue;
     for (const [dx, dy] of HVY_axes) {
       const s = dx + dy * w, back = { x: p.x - dx * T16, y: p.y - dy * T16 };
-      if (!safe(i - s, back) || tags[i + s] !== 'pit' || !HVY_firm(L0, back.x, back.y)) continue;
+      if (!safe(i - s, back) || !HVY_clear(L0, back, 20) || tags[i + s] !== 'pit' || !HVY_firm(L0, back.x, back.y)) continue;
       let n = 1; while (n <= 6 && tags[i + s * n] === 'pit' && !m.cells[i + s * n]) n++;
       const j = i + n * s, to = { x: p.x + dx * T16 * n, y: p.y + dy * T16 * n };
-      if (n < 2 || n > 6 || !safe(j, to) || !HVY_firm(L0, to.x, to.y)) continue;
+      if (n < 2 || n > 6 || !safe(j, to) || !HVY_clear(L0, to, 15) || !HVY_firm(L0, to.x, to.y)) continue;
       const open = [1, -1].every(k => m.walkable(x + k * dy, y - k * dx) && m.walkable(x + k * dy - dx, y - k * dx - dy));
       if (!open) continue;
       const crowded = (L0.mkaLeaps || []).some(q => HVY_near(p, { x: q.mx, y: q.my }, 35)) || [i - dx * w + dy, i + dx * w - dy].some(k => ['bridge', 'span'].includes(tags[k]));
@@ -55,6 +57,7 @@ function HVY_lane(L0, R, m, from, side, close = false) {
   for (let x = x0 - 5; x <= x0 + 5; x++) for (let y = y0 - 5; y <= y0 + 5; y++) {
     const p = { x: (x + .5) * T16, y: (y + .5) * T16 }, d = Math.hypot(m.x - p.x, m.y - p.y);
     if (x < 1 || y < 1 || x >= L0.w - 1 || y >= L0.h - 1 || from[y * L0.w + x] < 0 || d < (ring ? 68 : 32) || d > (ring ? 192 : 104) || !L0.map.los(m.x, m.y, p.x, p.y)) continue;
+    if (!HVY_clear(L0, p)) continue;
     if (!TRS_free(L0, p.x, p.y, 8)) {
       if (!close || ![null, 'slabs'].includes(L0.map.floorTags[y * L0.w + x]) || HVY_near(p, L0.start, 48) || HVY_near(p, L0.exit, 48) || L0.torches.some(q => HVY_near(p, q, 15)) || L0.props.some(q => !q.hidden && !q.z && HVY_near(p, q, 11))) continue;
     }
@@ -67,7 +70,7 @@ function HVY_lane(L0, R, m, from, side, close = false) {
   }
   return best;
 }
-def('placers', 'weights', { last: true, dressed: true, place(L0, R) {
+def('placers', 'weights', { last: 2, dressed: true, place(L0, R) {
   if (PTY.vs || L0.depth < 3 || !L0.exit) return;
   const b = ED.boss, mother = b && b.kind === 'broodmother', charge = b && (mother || (b.bossDef.phases || []).some(p => (p.patterns || []).some(id => ['charge', 'scuttle', 'inferno'].includes(id))));
   if (mother) HVY_nest(L0, b);
@@ -312,6 +315,12 @@ function HVY_road(g, r, t) {
   for (let i = 0; i < n; i++) {
     const w = held ? 8 : 4 + 3 * E.hash2(i, 7), k = held ? 0 : (E.hash2(i, 8) - .5) * 9;
     const p = (d, s, z = 0) => r.w(...HVY_point(t, t.dir, i * 8 + d, k + s), z);
+    if (held && r.view.isSide) {   // (the top is a single pixel edge on. Keep the full depth of each drum and its light trim visible above the cut)
+      const a = p(0, 0, 1), b = p(8, 0, 1), c = p(8, 0, -8), d = p(0, 0, -8);
+      px.poly(g, [a, b, c, d], i % 2 ? '#85778b' : '#a29499'); px.line(g, ...a, ...d, '#453450'); px.line(g, ...d, ...c, '#2b2036');
+      px.line(g, ...a, ...b, '#e5c792', 2); px.line(g, ...p(1, 0, -1), ...p(1, 0, -5), '#c4b3ac'); px.dot(g, ...p(5, 0, -4), '#68566a');
+      continue;
+    }
     const q = [p(0, -w), p(8, -w), p(8, w), p(0, w)];
     if (held) for (const j of [-1, 1]) {
       const a = p(0, j * w), b = p(8, j * w), c = p(8, j * w, -8), d = p(0, j * w, -8);
@@ -329,7 +338,7 @@ function HVY_draw(t, r) {
   if (!r.visible(x, y, 0, t.tall + 14, (t.tall + 14) * MOV_tall(r.view), t.tall + 14)) return;
   if (t.st === 2) {
     const road = g => HVY_road(g, r, t);
-    if (r.view.isSide && t.span) r.queue(x, y, 0, road, { gives: true, top: 3, bias: -1 }); else r.decal(road);
+    if (r.view.isSide && t.span) r.queue(x, y, 0, road, { gives: true, top: 4, bias: -1, emissive: .24 }); else r.decal(road);
     return;
   }
   const v = r.view, behind = viewHeroes(r).some(q => q && HVY_near(t, q, 32) && v.order(q.x, q.y) < v.order(x, y) && Math.abs(v.p(q.x - x, q.y - y, 0)[0]) < 13), h = viewHeroes(r).find(q => q && (useOf(q) === t.use || HVY_body(t, q)));

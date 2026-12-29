@@ -14,7 +14,7 @@
  *     dressed   true: once the scenes (53-scenes.js) have laid out their props, to make one of them real (p.hidden = true, and a thing in its
  *               place: a prop is hidden, never taken out of L.props). Without it before them, for what they should keep clear of or dress (a room cut
  *               into the rock: L.rooms.extra): they are then laid out anew, which the print of the levels shows. Each lot in the parts' order
- *     last      true: after all the others of its lot, for what fits in between them, or takes foes that stand there already (33a-at-rest.js)
+ *     last      true: after all the others of its lot, for what fits in between them, or takes foes that stand there already (33a-at-rest.js). The number 2 waits for these too, e.g. a pillar at a bank the crossings left free.
  *     start     each time the depth begins: as it is built (back false), and when he comes back to it through the town portal (back true). Then
  *               'levelStart' is not told again and every 'level' listener is gone: whatever waits for something to happen puts its
  *               BUS.on(..., 'level') here and nowhere else
@@ -132,8 +132,8 @@ function mayPlace(id) {
 function HND_place(L0, dressed) {
   if (!L0 || !L0.map || (L0.kind !== 'level' && L0.kind !== 'proving')) return;
   const own = HND_of(L0), seed = (L0.rec && L0.rec.seed) || 1;
-  for (const last of [false, true]) for (const id in REG.placers) {
-    const S = REG.placers[id]; if (!!S.last !== last || !!S.dressed !== dressed || own.placed.includes(id) || (L0.kind === 'proving' && (!S.proving || (PTY.vs && !S.vs))) || !mayPlace(id)) continue;
+  for (const last of [0, 1, 2]) for (const id in REG.placers) {
+    const S = REG.placers[id]; if (+(S.last || 0) !== last || !!S.dressed !== dressed || own.placed.includes(id) || (L0.kind === 'proving' && (!S.proving || (PTY.vs && !S.vs))) || !mayPlace(id)) continue;
     const was = Math.random, seen = HND.keep ? HND_look(L0) : null; own.placed.push(id); Math.random = E.rng(hashStr('place:' + id + ':' + seed)); HND.placing++;
     try { if (S.place) rnd.apart('rolls:' + id + ':' + seed, () => S.place(L0, RNG('emberdeep:' + id + ':' + seed))); } catch (e) { game.fail('placer ' + id, e); } finally { HND.placing--; Math.random = was; }
     if (seen) (own.log || (own.log = [])).push(HND_noted(id, L0, seen));
