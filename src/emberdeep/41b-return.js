@@ -107,6 +107,7 @@ function RTN_turn(f) {
     sweep: 0, rise: shield ? 4 : 14 });
   const side = Math.min(d * .19, 26) * (shield ? 1 : -.55);
   for (const l of [side, -side, side / 2, -side / 2]) if (RTN_lane(f, d, l)) { f.sweep = l; break; }
+  if (shield) { f.lay = m.lay; f.until = Math.round((m.roll + f.T * 20) / TAU) * TAU; }
   MOV.applied = true; sfxAt('hnd_whoosh', m, { pitch: 1.6, vol: .8 }); P.ring(m.x, m.y, 2, 16, '#61fff0', .24);
   return true;
 }
@@ -131,12 +132,18 @@ function RTN_over(m, h) {
 /** Take the weight on the wrists until the last beat, when the arc of the throw takes over. */
 function RTN_send(m, h, a) {
   const [x, y, z, angle] = RTN_over(m, h), k = clamp((.3 - a.u) * 10, 0, 1);
-  return [lerp(m.x, x, k), lerp(m.y, y, k), lerp(m.z, z, k), E.lerpAng(m.facing, angle, k)];
+  const face = E.lerpAng(m.facing, angle, k);
+  if (a.rig) a.rig.facing = face;   // the paired action says a facing of its own over the foe's
+  return [lerp(m.x, x, k), lerp(m.y, y, k), lerp(m.z, z, k), face];
 }
 /** The returning arc has a moving end. It can follow his run and his turn, but never cut a corner of a wall or cross a closed gate. */
 function RTN_step(f, dt) {
   const { obj: m, h, a, shield } = f;
-  if (!f.back) { if (!RTN_free(f)) a.RTN = null; return false; }
+  if (!f.back) {
+    if (!RTN_free(f)) a.RTN = null;
+    else if (shield) m.lay = .76 + .12 * Math.cos(m.t * 13);   // flat, it disappeared edge-on in profile
+    return false;
+  }
   if (!RTN_free(f)) return RTN_miss(f); if (!(dt > 0)) return true;
   const u = f.u = Math.min(1, (f.t += dt) / f.T), reach = clamp(1 - (f.T - f.t) / .31, 0, 1), bend = 4 * u * (1 - u);
   if (reach <= .6) f.dir = Math.atan2(f.y - h.y, f.x - h.x);
@@ -147,8 +154,8 @@ function RTN_step(f, dt) {
   const x = lerp(f.x, lerp(h.x, goal[0], k), e) - s * f.sweep * bend, y = lerp(f.y, lerp(h.y, goal[1], k), e) + c * f.sweep * bend;
   const z = lerp(f.z, lerp(shield ? h.head * .68 : h.head + 2, goal[2], k), u) + f.rise * bend;
   if (shield) {
-    const spin = f.roll + f.t * 23, turn = E.ease.inOut(clamp((u - .64) / .36, 0, 1));
-    m.roll = E.lerpAng(spin, 0, turn); m.lay = 1 - .8 * turn - .32 * bend * (1 - turn); m.yaw = E.lerpAng(f.dir, h.facing - .78, turn);
+    const turn = E.ease.inOut(clamp((u - .64) / .36, 0, 1));
+    m.roll = lerp(f.roll, f.until, u + u * u * (1 - u)); m.lay = lerp(f.lay, .2, turn) - .18 * bend * (1 - turn); m.yaw = E.lerpAng(f.dir, h.facing - .78, turn);
   } else {
     m.facing = E.lerpAng(f.face, E.lerpAng(f.dir + Math.PI / 2, goal[3], k), E.ease.inOut(clamp(u * 1.25, 0, 1)));
     a.rig = u < .75 ? { down: 1, hurt: true, tumble: clamp(u * 1.34, .001, 1) } : { down: 1, hurt: true, borne: 'over' };
@@ -326,6 +333,17 @@ def('moves', 'homeward_shield', { word: 'returnShield', entry: 'returnShield', s
     [.73, { z: 9.8, tilt: [.06, .4], turn: -.65, armL: [2, 5, 3, 61, 28], armR: [7, 7, -3, -12, 31], jaw: 1, tail: [1, -10, 1] }, E.ease.outQuad],
     [1, { z: 13, tilt: [.48, .01], turn: .06, armL: [6.5, 1.5, -.5, 34, -30], armR: [3, 4, -5, -27, 41], jaw: .25, tail: [2, 0, .4] }]] });
 
+/** The side view normally tips each figure independently towards the eye. A body laid across the arms turned half a radian farther than the palms.
+ * As with a passenger on a shoulder, show both figures exactly as posed, just for this hold. Restore even if the renderer bails out. */
+function RTN_frame(a, rig, draw) {
+  const at = a.at || a.holds?.act?.at;
+  if ((!a.RTN?.back && at !== RTN_over && at !== RTN_send) || !(rig instanceof E.Humanoid)) return draw;
+  return (...args) => {
+    const o = rig.o, had = Object.hasOwn(o, 'cheat'), old = o.cheat;
+    o.cheat = 0;
+    try { return draw(...args); } finally { if (had) o.cheat = old; else delete o.cheat; }
+  };
+}
 /** A fork of green light follows the actual path. The tip in a steep view goes up with a body, with the shield only as it rises to the hand. */
 function RTN_swift(r, f) {
   if (!f?.back || !f.trail.length || !r.visible(f.obj.x, f.obj.y, f.obj.z, 55, 55, 70)) return;

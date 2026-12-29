@@ -26,7 +26,7 @@ function take(F, heavy, pack) {
     F.tick(26); F.go(...F.way()); F.press('interact');
     F.until(() => cargo.st === 3, 1); F.go();
   } else {
-    cargo = F.foe('husk', 22); cargo.hp *= .1; cargo.reelT = F.game.time + 15;
+    cargo = F.foe('husk', 22, 0, { hp: 90 }); cargo.hp *= .1; cargo.reelT = F.game.time + 15;
     F.tick(15); F.hold('interact'); F.until(() => F.h.act?.part === 'up', 1.3);
     if (pack) for (const [dx, dy] of [[69, 0], [80, 10], [78, -8], [94, 1], [76, 21], [80, -21], [-72, 4], [-57, 0]]) F.foe('husk', dx, dy);
     F.go(...F.way()); F.tick(6); F.hold('interact', false); F.until(() => cargo.act?.name === 'hurled', .8); F.go();
@@ -43,7 +43,7 @@ const hand = (F, side) => {
 };
 const rebound = (name, heavy = true, pack = false) => ({
   name, about: heavy ? 'A heaved husk bounces back. Take the weight and let it fly the other way.' : 'A shield with a crack in it, struck off a wall and caught by the strap.',
-  at: 'depth-5', size: '202x152', secs: pack ? 2.1 : heavy ? 1.16 : .88, frames: 16,
+  at: 'depth-5', size: '202x152', secs: pack ? 1.68 : heavy ? 1.16 : .88, frames: 16,
   set(F) { take(F, heavy, pack); },
   each(F) {
     const a = F.h.act;

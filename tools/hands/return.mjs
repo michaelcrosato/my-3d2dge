@@ -48,10 +48,24 @@ for (const id of ['wanderer', 'codex', 'dan']) {
     X.dealDamage(h, { src: target, amount: 10, kb: 0, el: 'phys', crit: false, var: 0, tags: ['proj'] });
     check(m.hp < old && h.hp === hp, 'the caught foe screens the first shot, even as the elbows give');
     let gap = hands(m), n = 0;
-    const measure = () => { if (h.act?.holds === m && m.act?.by === h) { gap = Math.max(gap, hands(m)); n++; } };
+    const side = id === 'codex', rig = m.rig, draw = rig.draw, cheat = rig.o.cheat, view = X.game.view.id;
+    let seen = 0, skewed = false, leaked = false;
+    if (side) {
+      X.chooseView('side'); X.game.cam.snap = true;
+      rig.draw = function (...args) { seen++; if (this.o.cheat !== 0) skewed = true; return draw.apply(this, args); };
+    }
+    const measure = () => {
+      if (h.act?.holds !== m || m.act?.by !== h) return;
+      if (side && n % 2 === 0) { X.game.advance(0, { draw: true }); if (rig.o.cheat !== cheat) leaked = true; }
+      gap = Math.max(gap, hands(m)); n++;
+    };
     await G.step(100, () => { measure(); if (h.act?.part === 'up') return false; });
     check(h.act?.holds === m && m.act?.name === 'aloft' && G.hs.length === 1 && ED.foes.filter(o => o === m).length === 1, 'holding Use keeps it overhead without making another');
     I.aimAt = [x - 82, y + 14]; await G.step(35, measure); G.hold(h, 'interact', false); await G.step(210, measure);
+    if (side) {
+      rig.draw = draw; X.chooseView(view);
+      check(seen > 15 && !skewed && !leaked, 'in profile neither body turns away from the grip, and each draw restores the figure', [seen, skewed, leaked]);
+    }
     check(n > 65 && gap < 3.4, 'through the catch, the turn and the whole windup, the weight stays on the hands', [n, gap]);
     check(hurled.length === 2 && hurled.every(e => e.by === h && e.m === m) && !m.alive && m.x < x - 55 && h.slots.join() === before && !h.act, 'let go the other way, one last throw, six skills untouched', [hurled.length, m.x - x, h.act?.name]);
   }

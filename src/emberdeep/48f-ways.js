@@ -235,6 +235,7 @@ function WYS_box(r, C, x = 0, y = 0, b = { l: Infinity, r: -Infinity, t: Infinit
  *  Shift the anchor just enough to fit the body (both bodies on a giant), undo the shift inside its picture in whole pixels and keep the original depth. */
 function WYS_actor(r, u, z, draw, o) {
   const a = u.act, v = r.view;
+  if (a && !MOV.off && (a.RTN || a.at || a.holds)) draw = RTN_frame(a, u.rig, draw);   // (41b-return.js: a load and the hands under it turn together)
   if (!a || v.zoom < 1.5 || !u.rig.J || !u.rig.worldOffset || MOV.off) return r.actor(u.x, u.y, z, draw, o);
   const pair = a.pair, h = pair && pair.his && pair.kind === 'ride' && (pair.hooked || pair.m.kind === 'brute') && pair.h;
   if (!h && !a.WYS_plunge && !a.WYS_land && !['WYS_bars', 'WYS_wall', 'HK_cast', 'HK_saved'].includes(a.name)) return r.actor(u.x, u.y, z, draw, o);   // (not words: names of actions)
