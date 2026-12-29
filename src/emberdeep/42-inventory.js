@@ -258,7 +258,7 @@ function LOT_gridBar(g, G, x) {
  *  moved (6 px) is a tap and does click when it lifts (LOT_release), one that moved never acts (as PRG_listPress) */
 const LOT_scrollPress = (G, key, click) => (mx, my) => {
   const P = LOT_UI.press; if (!P || P.key !== key) { LOT_UI.press = { key, x0: mx, y0: my, moved: false, click, r0: G.r0, far: 0, finger: UI.mouse.finger, pid: UI.mouse.id }; return; }
-  P.far = Math.max(P.far, Math.abs(mx - P.x0) + Math.abs(my - P.y0)); if (P.far > 6) { P.moved = true; LOT_UI.sc[G.name] = clamp(Math.round(P.r0 - (my - P.y0) / G.S), 0, G.max); }
+  P.far = Math.max(P.far, Math.abs(mx - P.x0) + Math.abs(my - P.y0)); if (P.far > 6) { P.moved = true; if (G.name === 'ess') LOT_unpledge(); LOT_UI.sc[G.name] = clamp(Math.round(P.r0 - (my - P.y0) / G.S), 0, G.max); }
 };
 /** under a finger a tab, a button, a parcel and the pop-up act when the finger lifts where it pressed, not as it lands,
  *  so a flick that begins on one, in any direction, turns the page or closes the panel and presses nothing: no flick pays
@@ -272,7 +272,7 @@ const LOT_tapPress = (key, act) => (mx, my) => {
 };
 const LOT_act = (key, fn) => LOT_lifts() ? { drag: LOT_tapPress(key, fn) } : { click: fn };
 /** the wheel over a scrolling grid moves it a row (true: it took the wheel) */
-function LOT_gridWheel(d) { const m = UI.mouse, G = (LOT_UI.gridsLast || []).find(q => q.at && LOT_in(m, ...q.at)); if (!G || !d) return false; LOT_UI.sc[G.name] = clamp(G.r0 + Math.sign(d), 0, G.max); return true; }
+function LOT_gridWheel(d) { const m = UI.mouse, G = (LOT_UI.gridsLast || []).find(q => q.at && LOT_in(m, ...q.at)); if (!G || !d) return false; if (G.name === 'ess') LOT_unpledge(); LOT_UI.sc[G.name] = clamp(G.r0 + Math.sign(d), 0, G.max); return true; }
 /** what each shop's stack takes held upright: the title, the shopkeeper, the counter, the bag, the foot */
 const LOT_NEED = {
   vendor: (T, w) => 19 + LOT_hdH('vendor', w) + T + 4 + LOT_vendA(T, w) + 6 + LOT_bagH(T, w, false) + LOT_footR(),   // (LOT_hdH: the keeper's header, 42 in English)
@@ -284,7 +284,7 @@ const LOT_NEED = {
 const LOT_vendA = (T, w) => Math.max(3 * (clamp(Math.floor((w - 8) / 6), 16, T + 2) + 12) + 6, 2 * (T + 3) + 72);
 function LOT_begin(P, x, y, w, h) {
   LOT_UI.active = UI.top() === P; if (!LOT_UI.active) return;
-  LOT_UI.P = P; LOT_UI.footTop = null;
+  LOT_UI.P = P; LOT_UI.footTop = null; LOT_UI.offer = null;
   LOT_UI.targets = []; LOT_UI.nav = []; LOT_UI.tip = null; LOT_UI.panelRect = [x, y, w, h]; LOT_UI.pickSeen = false; LOT_UI.grids = []; LOT_UI.pg = false;   // (the core keeps the HUD and the panels below display only)
 }
 /** after a panel draws: the dragged item under the mouse, sparkles and coins, and the tooltip (drawn last, over everything) */
@@ -301,6 +301,12 @@ function LOT_end(g) {
   }
   // a finger's chosen item: its actions as buttons along the panel's foot, drawn over everything; the tooltip keeps above them
   if (!LOT_UI.pickSeen || ctlDevice() !== 'touch') { LOT_UI.pick = null; LOT_UI.pickAt = null; }
+  const q = LOT_UI.offer;
+  if (q && !LOT_UI.pick && !(P && P.moved)) {
+    q.box = tipBox(g, q.lines, q.at[0], q.at[1], { avoid: q.at, border: '#ffb070' });
+    // Dismiss the note on a tap. Do not buy the power or reforge the boots underneath it.
+    if (q.box && LOT_lifts()) hot(...q.box, LOT_act('seal', LOT_unpledge));
+  }
   const K = LOT_UI.pickAt, row = LOT_popRow();   // (at the panel's foot, in the hints' place)
   const T = LOT_UI.tip;
   if (T && T.it && !(P && P.moved)) game.r.overlay(g2 => LOT_drawTip(g2, T.it, m.x, m.y, Object.assign({ anchor: T.anchor, floor: row ? row.y - 2 : 0 }, T.o)));
@@ -1081,7 +1087,10 @@ function LOT_payAll(h, gold, need, svc) { if (!LOT_afford(h, gold, need, svc)) r
  *  label: a wording, or several from the longest: the first that keeps clear of the price (a narrow column: a phone on its
  *  side, a tablet). o.tail: text kept whole after the label, which then gives way to the price (a name, shortened) */
 function LOT_costBtn(g, x, y, w, BH, label, gold, need, h, fn, o = {}) {
-  LOT_btn(g, x, y, w, BH, '', fn, o);
+  const hover = LOT_btn(g, x, y, w, BH, '', fn, o.offer ? { ...o, tip: null } : o);
+  if (o.offer && LOT_UI.active && (LOT_lifts() ? o.active : UI.keyNav ? LOT_UI.focus === 'btn:' + o.key : hover)) {
+    LOT_UI.offer = { lines: o.tip, at: [x, y, w, BH] };
+  }
   const S = LOT_stash(h), dis = o.disabled, ty = UI_ty(y, BH), cost = !dis || o.showCost, io = UI_px();   // (io: where the pixel font's letters start in a taller row: the icons beside them)
   let xx = x + w - 5; const f = UI_tv() || UI_tall() ? { outline: false } : { font: 'tiny', outline: false }, fy = ty + (f.font && !E.lang.big ? 1 : 0);   // (the price in the normal font on a TV and held upright)
   // where the price begins (as it is drawn below, from the right), and the wording that ends 3 px short of it
@@ -1094,6 +1103,16 @@ function LOT_costBtn(g, x, y, w, BH, label, gold, need, h, fn, o = {}) {
   for (const k of LOT_MAT_IDS.slice().reverse()) if (need && need[k]) { const s = ISO((o.gain ? '+' : '') + NUM(need[k])), sw = E.font.width(s, f); xx -= sw; E.font.text(g, s, xx, fy, o.gain ? '#a8f0b0' : (S.mats[k] || 0) >= need[k] ? '#e8e0f8' : '#ff7a6a', f); xx -= 9; LOT_matIcon(g, k, xx, ty + io); xx -= 4; }   // (a gain's sign in its run, right to left: ISO)
   if (gold) { const s = fmt(gold), sw = E.font.width(s, f); xx -= sw; E.font.text(g, s, xx, fy, h.gold >= gold ? GOLD : '#ff7a6a', f); xx -= 6; LOT_coin(g, xx, ty + 1 + io, true); }
 }
+// Essences of the same element and effect can have different triggers and ranks.
+const LOT_essName = p => p.rank ? TX('smith.ess_rank', { rank: NUM(p.rank), power: p.name }) : p.name;
+const LOT_pledged = (id, it, h, gold) => {
+  const q = LOT_UI.confirm;
+  return q?.seal === id && q.it === it && q.h === h && q.gold === gold ? q : null;
+};
+function LOT_pledge(id, it, h, gold) {
+  LOT_UI.confirm = { seal: id, it, h, gold }; LOT_UI.confirmT = 0;   // no reading against the clock
+}
+function LOT_unpledge() { if (LOT_UI.confirm?.seal) LOT_UI.confirm = null; }
 /** salvage at the forge: materials (and a legendary's essence), never gold; rares and better ask twice */
 function LOT_salvage(h, it, at) {
   if (!it || LOT_worn(h, it)) return false;
@@ -1296,7 +1315,7 @@ function LOT_gambleArea(g, x, y, w, h, hero, T = 0) {   // (T: a finger, the par
 const LOT_SMITH = { sel: null, flash: 0, select: null, page: 0 };   // (page: in pages, 1 while the bag is up)
 const LOT_owned = (h, it) => !!it && (h.bag.includes(it) || !!LOT_worn(h, it));
 /** after changing an item: if he wears it, his stats, powers and look follow */
-function LOT_refit(h, it) { if (LOT_worn(h, it)) { refreshPowers(h); computeStats(h); dressHero(h); } LOT_CMP.clear(); }
+function LOT_refit(h, it) { LOT_unpledge(); if (LOT_worn(h, it)) { refreshPowers(h); computeStats(h); dressHero(h); } LOT_CMP.clear(); }
 function LOT_reforge(h, it) {
   const fresh = makeItem({ base: it.base, rarity: it.rarity, ilvl: it.ilvl, power: it.power, grade: it.grade, R: rnd });
   it.affixes = fresh.affixes; if (it.rarity === 1) { it.nm = fresh.nm; delete it.nameId; delete it.nmo; } delete it.enchIdx; it.enchants = 0;   // (a magic item takes the fresh one's name: nm, its naming, and loses a name of its own)
@@ -1313,8 +1332,8 @@ function LOT_temper(h, it, to) {
   LOT_refit(h, it); TRN_paid(h, it);   // (the price and the temper are his already, even if he passes the hammer by)
 }
 LOT_PANELS.smith = { get title() { return CAPS(TX('smith.title', { name: LOT_npcName('smith') })); }, hotkeyPanel: true, w: (W, H) => LOT_wide('smith', W, H) ? LOT_wideW(W) : Math.min(W - 8, 480), h: (W, H) => { const f = LOT_tallOf(LOT_NEED.smith, W, H); return f ? f.h : Math.min(H - 8, LOT_wide('smith', W, H) ? H : 262); },
-  open() { LOT_SMITH.sel = null; LOT_SMITH.page = 0; LOT_UI.focus = null; LOT_UI.press = null; LOT_UI.sc = {}; LOT_SMITH.select = it => { if (!it) return; if (LOT_UI.confirm?.seal) LOT_UI.confirm = null; LOT_SMITH.sel = it; LOT_SMITH.flash = .15; sfx('select', { vol: .5 }); }; LOT_say('smith', 'greet'); },
-  close() { LOT_UI.press = null; if (LOT_UI.confirm?.seal) LOT_UI.confirm = null; const r = LOT_npcRig('smith'); if (r) r._talk = false; },
+  open() { LOT_SMITH.sel = null; LOT_SMITH.page = 0; LOT_UI.focus = null; LOT_UI.press = null; LOT_UI.sc = {}; LOT_SMITH.select = it => { if (!it) return; LOT_unpledge(); LOT_SMITH.sel = it; LOT_SMITH.flash = .15; sfx('select', { vol: .5 }); }; LOT_say('smith', 'greet'); },
+  close() { LOT_UI.press = null; LOT_unpledge(); const r = LOT_npcRig('smith'); if (r) r._talk = false; },
   back() { if (LOT_back()) return true; if (LOT_SMITH.sel) { LOT_SMITH.sel = null; sfx('cancel', { vol: .4 }); return true; } return false; },   // (○: the item off the anvil, then away)
   flicks(dir) { return LOT_paged('smith') && LOT_flicks(LOT_smithTurn, dir); },
   update() {
@@ -1412,26 +1431,25 @@ function LOT_forge(g, bx, ay, lw, ah, h, T, nc, sv) {
   // Worn gear never breaks down. Here the same salvage control works the other way, setting a power in
   // an empty rare. Harrow offers the first fitting hands essence. Seren lets you choose or replace one.
   const id = worn && it.rarity === 2 && BLT_here() && LOT_essFor(h, it).find(([key]) => powerSpec(key).hands)?.[0];
-  const power = id && powerSpec(id), gold = id ? LOT_COST.imprint(it) : 0, mark = LOT_UI.confirm;
-  const again = id && mark?.seal === id && mark.it === it && mark.h === h && mark.gold === gold;
+  const power = id && powerSpec(id), gold = id ? LOT_COST.imprint(it) : 0, again = id && LOT_pledged(id, it, h, gold);
   const SV = k => CAPS(TX(k));
-  const label = id ? CAPS(TX(again ? 'smith.seal' : 'smith.bind', { power: power.name })) : worn ? SV('smith.salvage.worn') :
+  const label = id ? CAPS(TX(again ? 'smith.seal' : 'smith.bind', { power: LOT_essName(power) })) : worn ? SV('smith.salvage.worn') :
     yl?.ess ? [SV('smith.salvage.essence'), SV('smith.salvage.ess'), SV('smith.salvage')] : SV('smith.salvage');
-  const tip = id ? [{ t: power.name, c: GOLD }, { t: power.desc, c: '#ff9a4a' }, { t: TX('smith.bind.desc'), c: '#c8c0d8' }] :
+  const tip = id ? [{ t: LOT_essName(power), c: GOLD }, { t: power.desc, c: '#ff9a4a' }, { t: TX('smith.bind.desc'), c: '#c8c0d8' }] :
     [{ t: TX('smith.salvage'), c: GOLD }, { t: TX('smith.salvage.desc'), c: '#c8c0d8' }];
   LOT_costBtn(g, sx, by, bw, BH, label, gold, id ? LOT_MATCOST.imprint(it) : yl, h, () => {
     if (!it) return LOT_say('smith', 'pick');
     if (id) {
       if (it !== LOT_SMITH.sel || it.rarity !== 2 || !LOT_worn(h, it) || !LOT_afford(h, gold, LOT_MATCOST.imprint(it), 'smith')) return;
-      if (!again || mark !== LOT_UI.confirm) {
-        LOT_UI.confirm = { seal: id, it, h, gold }; LOT_UI.confirmT = 2.5; LOT_say('smith', 'bind'); return;
+      if (!again || again !== LOT_UI.confirm) {
+        LOT_pledge(id, it, h, gold); LOT_say('smith', 'bind'); return;
       }
       LOT_UI.confirm = null;
       if (!LOT_imprint(h, it, id, 'smith', gold)) return;
       LOT_forgeFx(icx, icy, it); LOT_say('smith', 'set'); LOT_served(h, 'smith', it); return;
     }
     if (!worn && LOT_salvage(h, it, [icx - 8, icy])) { LOT_SMITH.sel = null; LOT_forgeFx(icx, icy, it); }
-  }, { key: 'salvage', disabled: !it || !!worn && !id, color: id ? '#573619' : '#4a2a2a', active: !!again, gain: !id, tail: '', tip });
+  }, { key: 'salvage', disabled: !it || !!worn && !id, color: id ? '#573619' : '#4a2a2a', offer: !!id, active: !!again, gain: !id, tail: '', tip });
   return by;
 }
 /** an anvil in pixel art (k = size): a stepped foot, a waist, a horned body with a lit top */
@@ -1510,8 +1528,8 @@ function LOT_respec(h) {
   computeStats(h); notify(CAPS(TX('mystic.respec.done')), '#c890ff', 2.5);
 }
 LOT_PANELS.mystic = { get title() { return CAPS(TX('mystic.title', { name: LOT_npcName('mystic') })); }, hotkeyPanel: true, w: (W, H) => LOT_wide('mystic', W, H) ? LOT_wideW(W) : Math.min(W - 8, 480), h: (W, H) => { const f = LOT_tallOf(LOT_NEED.mystic, W, H); return f ? f.h : Math.min(H - 8, LOT_wide('mystic', W, H) ? H : 262); },
-  open() { LOT_MYST.sel = null; LOT_MYST.ench = null; LOT_MYST.imp = false; LOT_MYST.page = 0; LOT_UI.focus = null; LOT_UI.press = null; LOT_UI.sc = {}; LOT_MYST.select = it => { if (!it || LOT_MYST.ench) return; LOT_MYST.sel = it; LOT_MYST.imp = false; LOT_UI.sc.ess = 0; sfx('select', { vol: .5 }); }; LOT_say('mystic', 'greet'); },
-  close() { LOT_UI.press = null; const r = LOT_npcRig('mystic'); if (r) r._talk = false; },
+  open() { LOT_MYST.sel = null; LOT_MYST.ench = null; LOT_MYST.imp = false; LOT_MYST.page = 0; LOT_UI.focus = null; LOT_UI.press = null; LOT_UI.sc = {}; LOT_MYST.select = it => { if (!it || LOT_MYST.ench) return; LOT_unpledge(); LOT_MYST.sel = it; LOT_MYST.imp = false; LOT_UI.sc.ess = 0; sfx('select', { vol: .5 }); }; LOT_say('mystic', 'greet'); },
+  close() { LOT_UI.press = null; LOT_unpledge(); const r = LOT_npcRig('mystic'); if (r) r._talk = false; },
   back() { if (LOT_back()) return true; if (LOT_MYST.ench) { LOT_MYST.ench = null; sfx('cancel', { vol: .4 }); return true; } if (LOT_MYST.sel) { LOT_MYST.sel = null; LOT_MYST.imp = false; sfx('cancel', { vol: .4 }); return true; } return false; },
   flicks(dir) { return LOT_paged('mystic') && LOT_flicks(LOT_mystTurn, dir); },
   update() {
@@ -1599,7 +1617,7 @@ function LOT_altar(g, ax, ay, lw, ah, h, T, by, onImp, bx = ax, bw = lw, beside 
   const canImp = it && it.rarity >= 2 && it.rarity < 4 && !LOT_MYST.ench, nEss = it ? LOT_essFor(h, it).length : 0;
   LOT_btn(g, bx, by + BH + 3, bw, BH, CAPS(it && it.rarity === 4 ? TX('mystic.imprint.unique') : it && it.rarity < 2 ? TX('mystic.imprint.rare') : LOT_MYST.imp ? TX(beside ? 'mystic.imprint.choose' : 'mystic.imprint.choose_above') : it ? TX('mystic.imprint.fits', { count: nEss }) : TX('mystic.imprint')), () => {
     if (!it) return LOT_say('mystic', 'pick'); if (it.rarity === 4) return LOT_say('mystic', 'unique'); if (it.rarity < 2) return LOT_say('mystic', 'rare'); if (LOT_MYST.ench) return;
-    if (!nEss) return LOT_say('mystic', 'noess'); LOT_MYST.imp = !LOT_MYST.imp; sfx('warp', { vol: .35 }); if (onImp) onImp();
+    if (!nEss) return LOT_say('mystic', 'noess'); LOT_unpledge(); LOT_MYST.imp = !LOT_MYST.imp; sfx('warp', { vol: .35 }); if (onImp) onImp();
   }, { key: 'imprint', disabled: !canImp, color: '#3a2430', active: LOT_MYST.imp, tip: [{ t: TX('mystic.imprint.tip'), c: '#ffb070' }, { t: TX('mystic.imprint.desc'), c: '#c8c0d8' }] });
   const pts = Object.entries(h.skills).reduce((a, [id, k]) => a + Math.max(0, (k.rank || 0) - PRG_FREE(h, id)), 0) + (Array.isArray(h.tree) ? h.tree.length : 0);   // what a respec would give back (nothing: no charge)
   LOT_btn(g, bx, by + 2 * (BH + 3), bw, BH, CAPS(TX(LOT_MYST.respecT > 0 ? 'mystic.respec.confirm' : 'mystic.respec.all', { gold: fmt(rcost) })), () => {
@@ -1621,24 +1639,29 @@ function LOT_altarLines(g, ax, ly, lw, bottom, it, h, ox, oy, T = 0, wide = fals
   // a line's width, mc: the letters a finger's row of it holds
   const rows = (n, y, rh) => {
     const gap = T ? 2 : 1, two = wide && n * (rh + gap) - gap > lastY - y, cw = two ? Math.floor((lw - 4) / 2) : lw, per = two ? Math.ceil(n / 2) : n;
-    return { cw, mc: T ? Math.floor((cw - 16) / 6) : 0, at: i => [ax + (i >= per ? cw + 4 : 0), y + (i % per) * (rh + gap)] };
+    return { cw, bottom: y + per * (rh + gap) - gap, mc: T ? Math.floor((cw - 16) / 6) : 0, at: i => [ax + (i >= per ? cw + 4 : 0), y + (i % per) * (rh + gap)] };
   };
   if (LOT_MYST.imp) {
     const list = LOT_essFor(h, it), ic = LOT_COST.imprint(it), im = LOT_MATCOST.imprint(it), rh = T || UI_bh(12), up = head(CAPS(TX('mystic.imprint')), '#ffb070');
-    if (!T) { const cn = CAPS(TX('mystic.cancel')), cw = LOT_btnW(cn, 44); LOT_btn(g, ax + lw - cw, ly - 2, cw, UI_bh(10), cn, () => { LOT_MYST.imp = false; }, { key: 'impx', color: '#2a2040' }); }
+    if (!T) { const cn = CAPS(TX('mystic.cancel')), cw = LOT_btnW(cn, 44); LOT_btn(g, ax + lw - cw, ly - 2, cw, UI_bh(10), cn, () => { LOT_unpledge(); LOT_MYST.imp = false; }, { key: 'impx', color: '#2a2040' }); }
     ly += (T ? 12 : 9) + up;
     if (!list.length) { const s = CAPS(TX('mystic.no_essence', { slot: SLOT_NAMES[it.slot] })), o = tf('', {}); const [lx, lo] = UI_rtl(ax + 2, lw - 4, o); E.font.wrap(s, lw - 4, o).forEach((l, i) => E.font.text(g, l, lx, ly + 2 + i * UI_lh(o.font ? 8 : 9, o), '#8a80a8', lo)); }
     // Every rank of every trigger can be in the stash at once. Once full, use the bag's scrolling
     // and focus rules for one broad column. A flick through the list can never buy a power.
     const L = rows(list.length, ly, rh), gap = T ? 2 : 1;
-    const G = list.length && L.at(list.length - 1)[1] + rh > lastY ? LOT_grid('ess', 'btn:ess', list.length, lw, rh + gap, ly, lastY + gap, 1) : null;
+    const G = L.bottom > lastY && list.length ? LOT_grid('ess', 'btn:ess', list.length, lw, rh + gap, ly, lastY + gap, 1) : null;
     if (G?.max) { G.at = [ax, ly, lw, G.vis * G.S]; LOT_gridBar(g, G, ax + lw - 5); }
     list.forEach(([id, n], i) => {
       if (G && (i < G.r0 || i >= G.r0 + G.vis)) return;
       const p = powerSpec(id), [bx, by] = G ? [ax, ly + (i - G.r0) * G.S] : L.at(i);
-      LOT_costBtn(g, bx, by, G ? lw - 6 : L.cw, rh, p.name, ic, im, h, () => {
-        if (it !== LOT_MYST.sel || !LOT_MYST.imp || !LOT_imprint(h, it, id, 'mystic', ic)) return; LOT_MYST.imp = false; LOT_burst(ox, oy, '#ff9a3a', 20); LOT_burst(ox, oy, '#fff0a0', 10); sfx('powerup', { vol: .55 }); LOT_say('mystic', 'imprint'); LOT_served(h, 'mystic', it);
-      }, { key: 'ess' + i, scroll: G, color: '#3a2430', tail: n > 1 ? ' x' + NUM(n) : '', tip: [{ t: p.name, c: '#ffb070' }, { t: p.desc, c: '#ff9a4a' }, { t: TX('mystic.imprint.this'), c: '#c8c0d8' }] });   // (tail: kept whole after a name that gives way)
+      const name = LOT_essName(p), touch = p.hands && LOT_lifts(), again = touch && LOT_pledged(id, it, h, ic);
+      LOT_costBtn(g, bx, by, G ? lw - 6 : L.cw, rh, again ? TX('smith.seal', { power: name }) : name, ic, im, h, () => {
+        if (it !== LOT_MYST.sel || !LOT_MYST.imp) return;
+        // A finger cannot hover to read a new power before spending its essence.
+        if (p.hands && LOT_lifts() && (!again || again !== LOT_UI.confirm)) { LOT_pledge(id, it, h, ic); return; }
+        LOT_unpledge(); if (!LOT_imprint(h, it, id, 'mystic', ic)) return;
+        LOT_MYST.imp = false; LOT_burst(ox, oy, '#ff9a3a', 20); LOT_burst(ox, oy, '#fff0a0', 10); sfx('powerup', { vol: .55 }); LOT_say('mystic', 'imprint'); LOT_served(h, 'mystic', it);
+      }, { key: 'ess' + i, scroll: G, offer: true, active: !!again, color: '#3a2430', tail: n > 1 ? ' x' + NUM(n) : '', tip: [{ t: name, c: '#ffb070' }, { t: p.desc, c: '#ff9a4a' }, { t: TX(again ? 'mystic.imprint.again' : 'mystic.imprint.this'), c: '#c8c0d8' }] });   // (tail: kept whole after a name that gives way)
     });
   } else if (LOT_MYST.ench) {
     const E0 = LOT_MYST.ench, rh = T || UI_bh(11), opts = [E0.cur].concat(E0.opts); ly += (T ? 12 : 8) + head(CAPS(TX('mystic.choose')), '#c890ff');
@@ -1666,7 +1689,7 @@ function LOT_altarLines(g, ax, ly, lw, bottom, it, h, ox, oy, T = 0, wide = fals
     });
   }
   // a finger's way back: the essences give way to the lines, the lines to the bag (none while a choice is open: it is paid)
-  if (T && !LOT_MYST.ench) LOT_btn(g, ax, bottom - T, lw, T, UI_BACK + CAPS(TX(LOT_MYST.imp ? 'mystic.cancel' : 'bag.your_bag')), () => { if (LOT_MYST.imp) LOT_MYST.imp = false; else LOT_MYST.sel = null; }, { key: LOT_MYST.imp ? 'impx' : 'mbag', color: '#2a2040' });
+  if (T && !LOT_MYST.ench) LOT_btn(g, ax, bottom - T, lw, T, UI_BACK + CAPS(TX(LOT_MYST.imp ? 'mystic.cancel' : 'bag.your_bag')), () => { if (LOT_MYST.imp) { LOT_unpledge(); LOT_MYST.imp = false; } else LOT_MYST.sel = null; }, { key: LOT_MYST.imp ? 'impx' : 'mbag', color: '#2a2040' });
 }
 
 /* =============================================================================

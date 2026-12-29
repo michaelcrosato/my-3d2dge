@@ -301,9 +301,20 @@ function tipBox(g, lines, x, y, o = {}) {
   const wrapped = []; for (const l of lines) { if (l.sep) { wrapped.push(l); continue; } for (const t of E.font.wrap(l.t || '', W0 - 10)) wrapped.push({ t, c: l.c, big: l.big }); }
   const H0 = wrapped.reduce((a, l) => a + (l.sep ? 5 : UI_lh(9)), 0) + 8, W = game.W, H = game.H;
   let bx = Math.round(x + 10), by = Math.round(y + 8); if (bx + W0 > W - 2) bx = Math.round(x - W0 - 6); if (by + H0 > H - 2) by = H - H0 - 2; if (by < 2) by = 2; if (bx < 2) bx = 2;
+  // A quote must leave the price and the control for accepting it visible, including with no pointer.
+  if (o.avoid) {
+    const [l, t, w, h] = o.avoid;
+    if (l + w + 5 + W0 <= W) bx = l + w + 3;
+    else if (l >= W0 + 5) bx = l - W0 - 3;
+    else {
+      bx = clamp(Math.round(l + (w - W0) / 2), 2, W - W0 - 2);
+      by = t >= H0 + 5 ? t - H0 - 3 : Math.min(t + h + 3, H - H0 - 2);
+    }
+  }
   E.ui.box(g, bx, by, W0, H0, { bg: ['#1a1428', '#0c0818'], border: o.border || '#6a5a88', shadow: '#000000' });
   let yy = by + 4;
   for (const l of wrapped) { if (l.sep) { px.rect(g, bx + 6, yy + 2, W0 - 12, 1, '#3a3050'); yy += 5; continue; } const [rx, ro] = UI_rtl(bx + 5, W0 - 10, { outline: false, shadow: '#05040a' }); E.font.text(g, l.t, rx, yy, l.c || '#e8e0f8', ro); yy += UI_lh(9); }
+  if (o.avoid) return [bx, by, W0, H0];
 }
 
 /* ---------- the HUD ---------- */
