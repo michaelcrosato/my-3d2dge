@@ -180,12 +180,12 @@ function galBossId(key) {
   if (!String(key).startsWith('gal:')) return key;
   const body = key.slice(4); return composeBoss(45, RNG('emberdeep:gallery:' + body), { body, id: 'gallery:' + body });
 }
-function galStage() {
-  const w = 26, hh = 20, cells = new Array(w * hh).fill(0);
+function galStage(long = false) {
+  const w = long ? 52 : 26, hh = long ? 52 : 20, cells = new Array(w * hh).fill(0);
   for (let y = 0; y < hh; y++) for (let x = 0; x < w; x++) if (!x || !y || x === w - 1 || y === hh - 1) cells[y * w + x] = 1;
   const L0 = { kind: 'gallery', rec: { depth: 3, seed: 3, pool: [] }, depth: 3, name: 'The Gallery' /* not words: the gallery draws no HUD, so its name never shows */, theme: REG.themes.crypt, hue: 0, w, h: hh, cells, tags: new Array(w * hh).fill(null), rooms: [{ x: 1, y: 1, w: w - 2, h: hh - 2, cx: w / 2, cy: hh / 2 }], things: [], props: [], torches: [], runes: [{ x: w * 8, y: hh * 8, r: 44 }], mechs: [], seen: new Uint8Array(w * hh).fill(1), t: 0 };
   L0.pal = CRYPT; L0.map = new E.TileMap({ w, h: hh, tile: T16, cells, types: REG.themes.crypt.walls, chunks: true, floorTex: (x, y, tag) => cryptFloor(L0, x, y, tag, CRYPT) }); deepCutaway(L0.map); L0.flow = new E.FlowField(L0.map);
-  for (const [x, y] of [[5, 5], [21, 5], [5, 15], [21, 15]]) L0.torches.push({ x: x * T16, y: y * T16, t: Math.random() * 9, kind: 'brazier', color: '#ff9a4a', r: 4.5, solid: true });
+  for (const [x, y] of [[5, 5], [w - 5, 5], [5, hh - 5], [w - 5, hh - 5]]) L0.torches.push({ x: x * T16, y: y * T16, t: Math.random() * 9, kind: 'brazier', color: '#ff9a4a', r: 4.5, solid: true });
   L0.randomFloor = (R, o) => randomFloor(L0, R, o); L0.start = { x: w * 8 - 30, y: hh * 8 };
   return L0;
 }
@@ -207,14 +207,15 @@ function galStand(id) {
 }
 function galReset() {
   GAL_clear(); GAL_clipHero();
+  const items = galItems(); GAL.i = (GAL.i + items.length) % Math.max(1, items.length); GAL.cur = items[GAL.i];
+  const long = GAL.reel === 4 && GAL_long(GAL_MOVES[GAL.cur][2]);   // give even the Wyrm its full length to fall
   // bosses leave their marks on the floor (webs, lava, craters) and things: a fresh stage for the next take
-  if (ED.L.GAL_set || ED.L.things.length || (ED.L.map.floorTags || []).some(Boolean) || ED.L.mechs.length) { enterWorld(galStage()); ED.depth = 3; L.ambient = .16; }
+  if (long !== (ED.L.w > 26) || ED.L.GAL_set || ED.L.things.length || (ED.L.map.floorTags || []).some(Boolean) || ED.L.mechs.length) { enterWorld(galStage(long)); ED.depth = 3; L.ambient = .16; }
   const h = ED.hero, L0 = ED.L, cx = L0.w * 8, cy = L0.h * 8;
   ED.foes.length = 0; ED.corpses.length = 0; ED.fx.length = 0; ED.allies.length = 0; ED.drops.length = 0; P.list.length = 0; ED.boss = null; BUS.emit('cardAway', {});   // (the last take's name card goes with it)
   endAction(h); h.vx = h.vy = 0; h.z = 0; h.facing = h.aim = 0; h.hp = h.maxHp; h.st = {}; h.inv = 0; h.dead = false; h.alive = true; h.ember = h.maxEmber; h.cds = {}; h.buffs = []; computeStats(h);
   h.bot = { manual: true, input: makeBotInput() };   // the gallery drives him through the autopilot's virtual input (the mouse must not steer the show)
   GAL.t = 0; GAL.how = null; GAL.fired = 0; GAL.next = .8; GAL.hold = 0; GAL.mon = null; GAL.rune = null;
-  const items = galItems(); GAL.i = (GAL.i + items.length) % Math.max(1, items.length); GAL.cur = items[GAL.i];
   if (GAL.reel === 0) {   // a cluster of dummies to strike
     GAL.markX = cx + GAL_K - galMark(GAL.cur); h.x = GAL.markX; h.y = cy; galStand(GAL.cur);
     const id = GAL.cur; h.skills[id] = Object.assign({}, h.skills[id] || {}, { rank: Math.max(3, (h.skills[id] && h.skills[id].rank) || 0) }); h.slots[5] = id;
@@ -361,12 +362,13 @@ const galleryScene = {
     for (const a of ED.allies) if (a.draw) a.draw(r);
     drawHero(ED.hero, r); drawFx(r); drawThings(L0, r); if (GAL.reel === 3) galGrip(r);
     BUS.emit('draw', { r, L: L0 });   // what skills leave behind (blades, rifts, totems) and the powers' own light
+    if (GAL.play && GAL.cam) L.add(GAL.cam[0], GAL.cam[1], 22, 110, .58, { color: '#ffeac0' });
     L.add(L0.w * 8, L0.h * 8, 3, 70, .5, { color: '#4fe0cc' });
     r.overlay(g => { const f = HUD_in(g, r); try {   // inside a phone's safe frame, the top band under its touch buttons
       const tg = UI_up(2), W = f.W, H = f.H, cx = W / 2, items = galItems(), T = HUD_under() + tg, rh = UI_bh(TOUCH.el ? Math.max(10, UI_finger()) : 10, UI_tf());   // (a reel's target: a finger tall with the touch buttons up; tg: the title's growth where the letters are taller, the reels under it)
       const tv = UI_tv(), nR = GAL.reels.length, sp1 = Math.min(60, (W - 16) / nR), fits = GAL.reels.every(id => E.font.width(CAPS(TX('gallery.reel.' + id)), UI_tf()) <= sp1 - 3);
       const per = fits ? nR : Math.ceil(nR / 2), rows = Math.ceil(nR / per), sp = Math.min(fits ? 60 : 80, (W - 16) / per);   // (the reels in one row where their names fit it, else in two: eight in a longer language on a phone)
-      GAL.rows = rows;
+      GAL.rows = rows; GAL.roof = Math.max(31, 21 + rh) + (rows - 1) * rh + T + UI.frame.t;
       px.blend(g, .6, 'normal', () => px.rect(g, 0, -UI.frame.t, W, Math.max(31, 21 + rh) + (rows - 1) * rh + T + UI.frame.t, '#05040a'));   // a band behind the text, so it reads on any floor (under the reels' targets); the foot's below
       E.font.title(g, CAPS(TX('gallery.title')), cx, 4 + T - tg, { scale: 2, colors: ['#fff6c8', '#ffd36a', '#e07a2a'], depth: 2, align: 'center' });
       const ry0 = 22 + T + Math.floor((rh - (E.lang.big ? E.font.height(1, UI_tf()) : 10)) / 2);   // (each name in the middle of its target)
@@ -390,6 +392,7 @@ const galleryScene = {
       const kl = UI_lh(9, ff), ky = H - (ff.font ? 6 : 10) - UI_up(ff), kTop = ky - (fl.length - 1) * kl, kEn = H - (ff.font ? 6 : 10) - (Math.min(fl.length, ff.font ? 1 : 2) - 1) * 9;   // (kEn: where English has the first keys row)
       const dl = E.font.wrap(sub, W - 60), dmax = fl.length > 1 ? 1 : 2, dh = UI_lh(9), lift = (kEn - kTop) + Math.max(0, dl.length - dmax) * dh + Math.min(dl.length, dmax) * (dh - 9);
       const dy = H - (ff.font ? 25 : 28) - lift, ty0 = Math.min(H - (tv ? 41 : 38) + 3, dy - E.font.height(1) + (E.lang.big ? -1 : 2)), fb = H - ty0 + 3;   // (the title over the description: in English its descenders' rows over the description's top)
+      GAL.foot = fb + UI.frame.b;
       px.blend(g, .6, 'normal', () => px.rect(g, 0, H - fb, W, fb + UI.frame.b, '#05040a'));
       if (icon) drawSkillIcon(g, GAL.cur, 8, fl.some((l, i) => E.font.width(l, ff) > W - 52 && kTop + i * kl < H - 16) ? Math.min(H - 32, kTop - 18) : H - 32, 1);   // (over a keys row long enough to reach it)
       E.font.text(g, CAPS(title), cx, ty0, '#ffffff', { align: 'center', scale: 1, shadow: '#05040a', outline: '#0c0818' });   // (two clear rows over the description, which stands 3 px higher on a TV)
