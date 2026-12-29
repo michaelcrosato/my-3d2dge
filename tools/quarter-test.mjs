@@ -754,13 +754,25 @@ const panelWords = (page, id) => page.evaluate(id => {
     // doors' prompts
     const { page, ctx } = await rootPage('?lang=en-XA#quarter');
     await emberdeepUp(page).catch(() => {});
-    await page.evaluate(() => { const e = __ed, D = e.ED.L.uses.filter(u => u.house), h = e.ED.hero; h.x = (D[0].x + D[1].x) / 2; h.y = D[0].y + 30; h.vx = h.vy = 0; e.game.advance(2); });   // (before the two doors, a few paces south; two seconds for the camera, which eases after him, to come up the lane)
+    // The Last Coal is in the old square. Frame the two signs in the quarter by their houses, wherever the tavern is in the list.
+    await page.evaluate(() => {
+      const e = __ed, door = id => e.ED.L.uses.find(u => u.house === id), hall = door('museum'), shop = door('workshop'), h = e.ED.hero;
+      h.x = (hall.x + shop.x) / 2; h.y = hall.y + 30; h.vx = h.vy = 0; e.game.advance(2);
+    });   // (before the two doors, a few paces south; two seconds for the camera, which eases after him, to come up the lane)
     const want = await page.evaluate(() => { const t = (id, en) => My3D2dge.t(id, null, en).toUpperCase(), wrap = s => My3D2dge.font.wrap(s, 36, { align: 'center', font: 'tiny', outline: false });
       return [...wrap(t('quarter.sign.museum', 'Hall of the Road')), ...wrap(t('quarter.sign.workshop', 'Workshop'))]; });
     const T = await drawn(page), absent = want.filter(w => !T.includes(w)), english = ['HALL OF', 'THE ROAD', 'WORKSHOP'].filter(w => T.includes(w));
-    const P = await page.evaluate(() => { const e = __ed, L = e.ED.L, h = e.ED.hero, out = []; for (const u of L.uses.filter(u => u.house)) { h.x = u.x; h.y = u.y; h.vx = h.vy = 0; e.game.advance(2 / 60); out.push(e.UI.prompt, e.UI.promptVerb); } return out; });
-    const ownP = ownWords(P.map(t => String(t || '').replace(/\{key:\w+\}/g, '')));
-    check(!absent.length && !english.length && !ownWords(want).length && P.length === 4 && !ownP.length, `under ?lang=en-XA, the square: the signs over the doors lines (${want.join(' ')}), and the doors' prompts`, 'the square under en-XA: ' + JSON.stringify({ absent, english, prompts: P }));
+    const P = await page.evaluate(() => {
+      const e = __ed, h = e.ED.hero, E = My3D2dge;
+      return e.ED.L.uses.filter(u => u.house).map(u => {
+        h.x = u.x; h.y = u.y; h.vx = h.vy = 0; e.game.advance(2 / 60);
+        const want = E.t(u.house === 'tavern' ? 'tavern.enter' : 'quarter.use.enter_' + u.house);
+        return { house: u.house, prompt: e.UI.prompt, verb: e.UI.promptVerb, right: e.UI.prompt === '{key:interact} ' + want && e.UI.promptVerb === E.t('quarter.verb.enter') };
+      });
+    });
+    const ownP = ownWords(P.flatMap(p => [p.prompt, p.verb]).map(t => String(t || '').replace(/\{key:\w+\}/g, '')));
+    const doors = P.map(p => p.house).sort().join() === 'museum,tavern,workshop' && P.every(p => p.right && p.prompt && p.verb);
+    check(!absent.length && !english.length && !ownWords(want).length && doors && !ownP.length, `under ?lang=en-XA, the square: both signs are lines (${want.join(' ')}), and all three doors offer their own prompts and touch words`, 'the square under en-XA: ' + JSON.stringify({ absent, english, prompts: P }));
     await ctx.close();
   }
   {
