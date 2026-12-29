@@ -214,8 +214,9 @@ function HVY_nest(L0, m) {
         if (!m.dormant && !m.HVY_from && !(t.st === 2 && m.act && m.act.name === 'spent') || !m.alive) t.st = 1;
         if (t.st) t.mapColor = null;
       }, draw(r) { HVY_drawSilk(t, r); } });
-    addUse(L0, { thing: t, r: 12, saysHold: true, text: () => TX('heavy.silk'), verb: () => TX('heavy.haul'),
-      can: () => !t.st && m.alive && m.dormant && TUNE.rideGrip > 0 && BRD_on(), hold: h => HVY_pull(t, h, m) });
+    // A swing may give way to the silk, as to the stone. An actual fight still costs him the offer.
+    addUse(L0, { thing: t, r: 12, fight: true, saysHold: true, text: () => TX('heavy.silk'), verb: () => TX('heavy.haul'),
+      can: h => !t.st && m.alive && m.dormant && TUNE.rideGrip > 0 && BRD_on() && (HVY_body(t, h) || !inFight(h)), hold: h => HVY_pull(t, h, m) });
     return t;
   }
 }
@@ -272,6 +273,8 @@ function HVY_landed(m) {
   m.introT = 0; m.bosWoke = true;
   if (UI.card && UI.cardT > .35) UI.cardT = .35;
 }
+// A stroke already waiting yields to the newer press. Do it as he takes hold, never as another copy asks how he holds it (netStub).
+BUS.on('use', ({ h, u, what }) => { if (what === 'hold' && u.thing && u.thing.kind === 'HVY_silk') h.slotQ = null; }, 'global');
 // The landing replaced her own entrance. A viewer who receives the wake before the thing's record must not play a second roar over the rider.
 BUS.on('bossWake', ({ m }) => {
   if (ED.net === 'client' && m.kind === 'broodmother' && m.act && m.act.name === 'spent' && ED.L.HVY_silk) HVY_landed(m);
@@ -281,7 +284,7 @@ BUS.on('bossWake', ({ m }) => {
 /** Each drum is an octagon. Project the vertices about the far foot. Its fissure, inset gold bands and the arrows cut into the stone go over with it.
  *  Where the road settles into the floor, draw the paving itself under the walkers. */
 const HVY_oct = [[1, -.48], [1, .48], [.48, 1], [-.48, 1], [-1, .48], [-1, -.48], [-.48, -1], [.48, -1]];
-function HVY_stone(g, r, t) {
+function HVY_stone(g, r, t, cover) {
   const a = t.dir, u = t.lean, c = Math.cos(u), s = Math.sin(u), tall = MOV_tall(r.view), h = t.tall, gl = HVY.ring, lit = t.st || t.use.who || Math.sin(game.time * 3) > .55;
   const at = (d, x, y) => r.w(...HVY_point(t, a, t.r + (x - t.r) * c + d * s, y), ((t.r - x) * s + d * c) * tall);
   const ring = (d, w) => HVY_oct.map(([x, y]) => at(d, x * w, y * w));
@@ -310,7 +313,10 @@ function HVY_stone(g, r, t) {
   };
   face(0, 4, 8.8, stone); face(4, 6, 8, iron);
   const n = Math.max(2, Math.round(h / 18)), block = (h - 13) / n;
-  for (let i = 0; i < n; i++) { const z = 6 + i * block; face(z, z + block, i % 2 ? 6.8 : 7, stone, i < 2); }
+  for (let i = 0; i < n; i++) {
+    const z = 6 + i * block, drum = () => face(z, z + block, i % 2 ? 6.8 : 7, stone, i < 2);
+    if (cover && z < 36) px.blend(g, 1 - cover, 'normal' /* not words */, drum); else drum();
+  }
   face(h - 7, h - 5, 7.8, iron); face(h - 5, h - 2, 9, stone); face(h - 2, h, 8, stone);
   const rim = ring(h, 7); if (front(rim[0], rim[2], rim[4])) {
     px.poly(g, rim, '#483748'); px.poly(g, ring(h, 5), lit ? gl : iron[0]); px.poly(g, ring(h, 3.7), '#44374a'); px.poly(g, ring(h, 1.8), HVY.spark);
@@ -347,8 +353,15 @@ function HVY_draw(t, r) {
     if (r.view.isSide && t.span) r.queue(x, y, 0, road, { gives: true, top: 4, bias: -1, emissive: .24 }); else r.decal(road);
     return;
   }
-  const v = r.view, behind = viewHeroes(r).some(q => q && HVY_near(t, q, 32) && v.order(q.x, q.y) < v.order(x, y) && Math.abs(v.p(q.x - x, q.y - y, 0)[0]) < 13), h = viewHeroes(r).find(q => q && (useOf(q) === t.use || HVY_body(t, q)));
+  const v = r.view, heroes = viewHeroes(r), h = heroes.find(q => q && (useOf(q) === t.use || HVY_body(t, q)));
   const a = t.st || !h ? t.dir : HVY_dir(t, h), len = t.st ? t.length : h ? HVY_reach(t, a) : t.tall;
+  // A load within reach belongs on this side view's line through the whole fall. Farther afield it gives way as scenery does.
+  const here = v.isSide && r.cut !== null && heroes.some(q => {
+    if (!q) return false;
+    const d = t.st ? clamp((q.x - x) * Math.cos(a) + (q.y - y) * Math.sin(a), 0, len) : 0;
+    return d2(q.x, q.y, ...HVY_point(t, a, d)) < 34 * 34;
+  }) && r.shows(x, y, 0);
+  const onLine = d => here ? Math.min(d, r.cut - 1) : d;
   r.shadow(x, y, 10, .48);
   if (t.st || h || ED.L.map.floorAt(...HVY_point(t, a, 16)) === 'pit') {
     const signs = g => {
@@ -356,10 +369,18 @@ function HVY_draw(t, r) {
       if (h || t.st) px.polyDither(g, [p(3, -7), p(len, -7), p(len, 7), p(3, 7)], '#442839', .45, r.ix, r.iy);
       for (let i = 16; i <= len; i += 14) for (const j of [-1, 1]) px.line(g, ...p(i - 4, j * 4), ...p(i, 0), mark);
     };
-    if (r.view.isSide) r.queue(x, y, 0, signs, { gives: true, bias: -1, emissive: .5 }); else r.decal(signs, { emissive: .5 });
+    if (r.view.isSide) r.queue(x, onLine(y), 0, signs, { gives: true, bias: -1, emissive: .5 }); else r.decal(signs, { emissive: .5 });
   }
   const [u, w] = HVY_point(t, t.dir, t.st ? (t.length * .5) * Math.sin(t.lean) : 0);
-  r.queue(u, w, 0, g => px.blend(g, behind ? .55 : 1, 'normal' /* not words */, () => HVY_stone(g, r, t)), { gives: true, bias: -.4, top: t.tall });
+  // Seen past its edge, the near shoulder and knuckles lie over the stone. End on, show him through just the drums that hide him.
+  // Measure across the picture in world units so zooming in changes neither. The stone itself masks the light from walls behind it.
+  const at = v.order(u, onLine(w)); let bias = -.4, cover = 0;
+  for (const q of heroes) if (q && HVY_near(t, q, 32) && v.order(q.x, q.y) < at + bias) {
+    const apart = Math.abs(v.p(q.x - u, q.y - w, 0)[0]) / v.scale;
+    if (apart > t.r && (HVY_body(t, q) || t.st && q.act && q.act.name === 'HVY_after')) bias = v.order(q.x, q.y) - at - .04;
+    else cover = Math.max(cover, .34 * (1 - HVY_rise(apart, 11, 18)));
+  }
+  r.queue(u, onLine(w), 0, g => HVY_stone(g, r, t, cover), { gives: true, solid: true, hides: cover > 0, bias, top: t.tall });
   if (!t.st) { L.add(x, y, 11, 28, .42, { color: '#ffae44' }); HNB_glint(r, x, y, t.tall * MOV_tall(r.view), game.time + x); }
 }
 /** The loop at rest. Pulled, the strand runs through the actual gauntlets or claws, up through a fork of the web and on to her sac. */
@@ -369,6 +390,9 @@ function HVY_drawSilk(t, r) {
   const rest = [x + 1.4 * Math.sin(game.time * 2), y, 20 + .8 * Math.sin(game.time * 3)], points = h && h.rig ? [h.rig.hand('L'), h.rig.hand('R')].sort((a, b) => a[2] - b[2]) : [];
   const floor = points.length ? points[0] : rest, top = points.length ? points[1] : rest;
   const f = p => r.w(p[0], p[1], p[2] * z), loop = f(floor), high = f(top), knot = f([x, y - 4, 48]), sac = r.w(m.x, m.y, m.bstLift + 8);
+  // The loose end wraps over the hands, even with his back to us. On the side cut the waiting loop can otherwise hide behind his head.
+  const near = h || r.view.isSide && viewHeroes(r).find(q => q && useOf(q) === t.use);
+  const bias = .4 + (near ? Math.max(0, r.view.order(near.x, near.y) - r.view.order(x, y)) : 0);
   if (k > 0) L.add(m.x, m.y, m.bstLift + 6, 85, Math.min(.85, k * 1.6), { color: '#b9e2ff' });
   L.add(x, y, 14, 32, .37, { color: HVY.silk });
   r.queue(x, y, 5, g => {
@@ -391,7 +415,7 @@ function HVY_drawSilk(t, r) {
       silk(loop, last);
       for (const [u, v] of [loop, high]) { px.disc(g, u, v, R * 2.15, edge); px.disc(g, u, v, R * 1.6, HVY.ring); px.dot(g, u - .3, v - .4, HVY.spark); }
     }
-  }, { gives: true, top: 42, emissive: .32, bias: .4 });
+  }, { gives: true, top: 42, emissive: .32, bias });
   if (!h) HNB_glint(r, rest[0], rest[1], rest[2] * z, game.time);
 }
 

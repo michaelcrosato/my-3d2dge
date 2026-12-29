@@ -465,8 +465,10 @@ It stays out of the opening, races and versus, and respects `?moves=off` and `?p
 - **A road on end.** The cracks of a pillar shine and its shadow points the way it will fall. Take two heaves at it or draw a charge through it. The first heave wakes the pack. The charge still gives a chance to ride and carries the stone on along its line.
   The Brute can take his own pillar on his head, as can whoever lured him there. At a gap, both banks have to be within the pillar’s reach before `changeFloor` opens even one cell. Nobody needs that crossing.
 - **The loose end.** Two pulls at her silk from outside the Brood Mother’s wake distance. If he lets go early or a friend enters her nest, she climbs back up and drops as before. Finish both and she lands spent and on her back.
+  While the nest is quiet a press can take the silk in the middle of a swing. A stroke already waiting gives way to the press. A fresh blow or a roll lets go.
   Her name, her opening, her ride and her life are the boss’s own. She cannot be shot down. The thread is there only where a ride is possible. The Hook art still lies with her chest after the fight.
-- **Tests and films.** `node tools/ed-hands-test.mjs weights weights-fight weights-wire` and `node tools/move-film.mjs weights --measure`. The four knobs are under Physics & world → Pillars and silk.
+- **From behind.** See his shoulder over the edge or, end on, through the lower drums. In profile the whole fall and its warning stay on the near hero’s line. Each half of a split screen has its own line.
+- **Tests and films.** `node tools/ed-hands-test.mjs weights weights-fight weights-keys weights-view weights-wire` and `node tools/move-film.mjs weights --measure`. The four knobs are under Physics & world → Pillars and silk.
 
 ### Hands: packs at rest
 
