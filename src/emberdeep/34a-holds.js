@@ -114,7 +114,7 @@ function HLD_drops(h, z) {
   startAction(h, { name: 'HLD_drops' /* not words */, cancel: false, collide: HLD_sunk(h) ? false : undefined, moveK: 0, z, tall: true, rig: { air: true }, update(dt) { vz -= 520 * TUNE.gravity * dt; this.z = z = Math.max(0, z + vz * dt); this.rig = { air: true, vz }; if (z > 0) return true; if (HLD_sunk(h)) return false; P.dust(h.x, h.y, 0, 5, { speed: 30 }); if (h.rig.land) h.rig.land(.4); handsEvent('landed', { h, k: .3 }); return false; } });
 }
 /** ice, or a blow that stuns, does not have him while somebody has him, or he somebody: his clock would stand still, and the two of them with it. Up there it loosens his hold by a notch */
-function HLD_thaws(p) { const s = p.h.st; if (!s.freeze && !s.stun) return; delete s.freeze; delete s.stun; if (p.kind === 'ride' && p.E0.phase === 'on') p.E0.grip = Math.max(0, p.E0.grip - p.S.notch); }
+function HLD_thaws(p) { const s = p.h.st; if (!s.freeze && !s.stun) return; delete s.freeze; delete s.stun; if (p.kind === 'ride' && p.E0.phase === 'on' && !RTN_bound(p)) p.E0.grip = Math.max(0, p.E0.grip - p.S.notch); }
 /** what one who is held, or up there, asks for with his buttons and his stick: every press of a skill, of his roll (though he has none left) or of the use button; on: a skill's is held down */
 function HLD_asks(p) {
   const h = p.h, I = heroInput(h), q = { move: MOV_stick(h), slot: !!h.slotQ, on: SLOT_ACTS.some(a => I.down(a)), dodge: h.dodgeQ > 0 || (h.dodges <= 0 && I.pressed('dodge')), use: !!p.used }; if (q.dodge) I.consume('dodge'); h.slotQ = null; h.dodgeQ = 0; p.used = false; return q;
@@ -271,7 +271,7 @@ function HLD_struck(p, hit, amt) {
   const T = hit.tags || [], R = p.E0; if (!(T.includes('proj') || T.includes('blast')) || R.phase !== 'on') return 0; HLD_jolts(p, hit.src || p.h.facing); return amt * .5;
 }
 /** a bolt or a blast meets him up there: from: who, or the way it flies */
-function HLD_jolts(p, from) { const h = p.h; p.slung = E.angDiff(p.way, typeof from === 'number' ? from : from.x === undefined ? h.facing : angTo(from, h)); p.E0.hit(h, from, { weight: .8 }); }
+function HLD_jolts(p, from) { const h = p.h; p.slung = E.angDiff(p.way, typeof from === 'number' ? from : from.x === undefined ? h.facing : angTo(from, h)); if (!RTN_bound(p)) p.E0.hit(h, from, { weight: .8 }); }
 /** a step of the mount's, with him on it or after him: where it goes, and its figure with it (own: its own clock's step) */
 function HLD_runs(p, dt, own) {
   const { m, S } = p; HLD_goes(p, dt); if (!p.its) return; HLD_told(p); if (p.fist) p.its.rig.attack = p.fist.state; if (p.brink > 0) Object.assign(p.its.rig, { tottering: clamp(1.05 - p.brink / S.brink, .3, 1), totterDir: 0 }); m.vz = 0; animFoe(m, own); p.its.posed = ED.t;
@@ -301,6 +301,7 @@ function HLD_lowBack(p) {
 /** a step of the ride: first the mount goes where he leans, its figure with it, then he (the engine's section 31, THE ORDER); by whichever of the two is still in it */
 function HLD_ridden(p, dt) {
   if (p.over) return false; const { h, m, S, E0: R, far } = p; p.t += dt;
+  if (m.boss) RTN_bind(p, dt);
   if (p.its) HLD_runs(p, dt, dt * foeClock(m));
   if (!p.his) return false; h.inv = Math.max(h.inv, R.phase === 'on' ? 0 : .1); if (!far && R.phase === 'on' && R.grip < .02) HLD_flings(p); const q = HLD_asks(p); if (S.stabbed) p.wants = q.slot ? 1.4 : (p.wants || 0) - dt; const on = HLD_sized(p, () => R.update(dt, HLD_bot(h) ? HLD_botRides(p, dt) : { move: q.move, attack: !far && (q.slot || q.on || p.wants > 0) }));   // (wants: on a boss, where the stabs are what he is up there for, one pressed in the middle of a lurch waits for its end)
   if (R.landed) { sfxAt('hnd_grip', h, { pitch: .8 }); handsEvent('mounted', { h, on: m }); shake(1.5); P.dust(m.x, m.y, 0, 8, { speed: 40 }); }
@@ -383,7 +384,7 @@ function HLD_meets(p, on, dt) {
   if (p.v < S.crash || p.t - (p.crashT || -9) < .5) return false; p.crashT = p.t; const hard = clamp(p.v / 120, .4, 1.2);
   if (on.kind === 'HVY_pillar') HVY_drive(on, m, p.way, h);   // (it goes the way he ran the giant into it, 48e-heavy.js)
   foeCrash(m, { into: 'wall', by: h, shown: h, ang: p.way, speed: p.v * 2, own: { src: h, amount: heroHit(h, TUNE.rideHit * 1.5 * hard).amount + m.maxHp * (m.boss ? .01 : .06), el: 'phys', kb: 0, ang: p.way + Math.PI, tags: ['body', 'ride' /* not words */] } }); p.v = -30; m.x -= c * 2; m.y -= s * 2; if (!m.alive || !p.its) return true;
-  if (!p.his || p.E0.phase === 'out') { HLD_loose(p, true); return true; } p.E0.grip = Math.max(0, p.E0.grip - S.notch * .5); p.next = Math.max(p.next, .5); p.way += Math.PI * (m.ph > 3 ? .8 : -.8); return true;   // (with him on it the wall shakes him too, and it reels round)
+  if (!p.his || p.E0.phase === 'out') { HLD_loose(p, true); return true; } if (!p.RTN) p.E0.grip = Math.max(0, p.E0.grip - S.notch * .5); p.next = Math.max(p.next, .5); p.way += Math.PI * (m.ph > 3 ? .8 : -.8); return true;   // (with him on it the wall shakes him too, and it reels round)
 }
 /** a mount whose rider plays on another device, on the host: it is where his copy has it (his frames: says), and does here to whoever is about, and to itself, what it does there */
 function HLD_follows(p, dt) {
@@ -466,7 +467,7 @@ function HLD_lashes(p, dt) {
   const { h, m, S, E0: R } = p, F = p.fist, up = p.his && R.phase === 'on' /* not words */;
   if (F) {
     F.t += dt; const u = F.t / F.T; F.state = u < .36 ? { spec: F.spec, phase: 'wind', u: u / .36 } : u < .56 ? { spec: F.spec, phase: 'active', u: (u - .36) / .2 } : { spec: F.spec, phase: 'recover', u: clamp((u - .56) / .44, 0, 1) };
-    if (u >= .36 && !F.went) { F.went = true; if (up && !p.far) R.grip = Math.max(0, R.grip - S.tire / TUNE.rideGrip); sfxAt('hnd_whoosh', m, { pitch: .7 }); shake(2.5); HLD_sweeps(m.x, m.y, p.way + F.side * .7, S.reach + 6, S.half, F.side, h); if (up) handsEvent('bucked', { h, on: m, k: clamp(S.k, 0, 1), left: clamp(R.grip, 0, 1) }); }
+    if (u >= .36 && !F.went) { F.went = true; if (up && !p.far && !p.RTN) R.grip = Math.max(0, R.grip - S.tire / TUNE.rideGrip); sfxAt('hnd_whoosh', m, { pitch: .7 }); shake(2.5); HLD_sweeps(m.x, m.y, p.way + F.side * .7, S.reach + 6, S.half, F.side, h); if (up) handsEvent('bucked', { h, on: m, k: clamp(S.k, 0, 1), left: clamp(R.grip, 0, 1) }); }
     if (F.went && u < .62) hitCone('hero', m.x, m.y, p.way + F.side * .7, S.reach, S.half, q => (q === m ? null : Object.assign(heroHit(h, TUNE.rideHit, { tags: ['melee', 'aoe', 'ride' /* not words */] }), { kb: 235, up: 70, ang: Math.atan2(q.y - m.y, q.x - m.x) + F.side * -.5 })), F.met);
     if (u >= 1) { p.fist = null; p.next = S.every; } return;
   }
@@ -548,8 +549,10 @@ BUS.on('draw', e => {
 /** what he sees of his own hold on it: the notches, and which way to lean */
 function HLD_ridesign(r, p) {
   const { h, m, E0: R } = p, F = p.fist, z = foeCrown(m, r.view) + (OPT.bars && (m.elite || m.hp < m.maxHp) ? 13 : 6), n = Math.ceil(R.grip * 3 - .02);
+  const bound = p.RTN && RTN_bound(p); if (bound) RTN_knot(r, p);
   r.overlay(g => {
     const [x, y] = r.w(m.x, m.y, z), X = Math.round(x), Y = Math.round(y); for (let i = 0; i < 3; i++) { const x0 = X - 8 + i * 6, on = i < n, part = clamp(R.grip * 3 - i, 0, 1); px.rect(g, x0 - 1, Y - 5, 6, 6, '#0c0818'); px.rect(g, x0, Y - 4, 4, 4, on ? (part < .5 && Math.sin(game.time * 22) > 0 ? '#ffffff' : HLD_RIDE) : '#4a3a3a'); }
+    if (bound && viewHeroes(r).includes(h)) RTN_stitch(g, X, Y, p);
     if ((F && F.t / F.T < .84) || p.brink > 0) { const edge = !F, a = edge ? p.way + Math.PI : p.way + F.side * Math.PI / 2, d = r.view.p(Math.cos(a), Math.sin(a), 0), l = Math.hypot(d[0], d[1]) || 1, ux = d[0] / l, uy = d[1] / l, [cx, cy] = r.w(m.x, m.y, (m.head || 40) * .7 * MOV_tall(r.view)), k = 22 + (game.reduceMotion ? 0 : 3 * Math.sin(game.time * 18)), good = edge ? Math.sin(game.time * 26) > 0 : (R.lean * F.side) > .4, c = good ? '#ffffff' : edge ? '#ff6a5a' : HLD_RIDE;
       const top = uy < -.6, by = Math.abs(ux) > .35 ? ux : -r.view.p(Math.cos(p.way), Math.sin(p.way), 0)[0], ax = cx + (top ? (by < 0 ? -26 : 26) + ux * (k - 22) : ux * (k + 5)), ay = cy + (top ? uy * (k - 22) - 12 : uy * (k + 5)), v = (s, t) => [ax + ux * s - uy * t, ay + uy * s + ux * t]; px.poly(g, [v(10, 0), v(-7, 6), v(-3.4, 0), v(-7, -6)], '#0c0818'); px.poly(g, [v(7.4, 0), v(-5, 4), v(-2, 0), v(-5, -4)], c); }   // (one, longer than it is wide: two short ones pointed nowhere along a slanting axis of the floor. Up the screen it stands beside him, behind the giant's back, not across his face)
   });
