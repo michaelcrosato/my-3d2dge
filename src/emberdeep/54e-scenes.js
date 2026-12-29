@@ -105,15 +105,23 @@ function RSC_place(L0, R) {
     n.firstCall = id === 0 ? TX('rescue.cook', { name: n.S.name }) : id === 3 ? TX('rescue.archer', { name: n.S.name }) : null;
     s.use = s.fixture.use;
     if (s.kind === 'gibbet') s.use.saysHold = true;
-    const text = s.use.text;
-    s.use.text = h => n.st ? text(h) : RSC_text(s);
+    else if (s.fixture.out[1]) n.bars[0] = s.x - 10;
+    const draw = s.fixture.draw;
+    s.fixture.draw = function(r) { draw.call(this, r); if (s.done) RSC_prize(s, L0, r); };
+    const text = s.use.text, verb = s.use.verb;
+    s.use.text = h => s.done ? text(h) : RSC_text(s);
+    if (s.kind === 'cell') s.use.verb = h => s.done ? verb(h) : TX('chamber.verb.cell');
   } else {
     s.use = RSC_use(L0, s);
     RSC_step(s, 0);
   }
   n.update = dt => {
     if (s.done) { n.st = 4; return; }
-    if (s.fixture) { s.t += dt; RMB_captiveStep(n, dt, L0); }
+    if (s.fixture) {
+      s.t += dt;
+      if (n.bars && !n.st && s.fixture.out[1] && s.use.who) n.bars[0] = s.x + (s.use.who.x < s.x - 4 ? 10 : -10);
+      RMB_captiveStep(n, dt, L0);
+    }
     else RSC_step(s, dt);
   };
   n.draw = r => { if (s.fixture) RMB_drawCaptive(n, r); else RSC_draw(s, r); RSC_sign(s, r); };
@@ -126,6 +134,14 @@ def('placers', 'delvers', { last: 2, dressed: true, place: RSC_place,
     // A press for a person takes the place of a stroke queued before it. A fresh stroke still lets go.
     BUS.on('use', ({ h, u, what }) => { if (!s.done && u === s.use && what === 'begin') h.slotQ = null; }, 'level');
     if (s.fixture) BUS.on('step', () => { if (!s.done) RSC_iron(s); }, 'level');
+    if (s.kind === 'cell') BUS.on('found', e => {
+      // Keep to the side of the bearer they came to the bars on, instead of crossing his silhouette on the way out.
+      const n = s.person; if (e.thing !== n || !s.fixture.out[1] || !n.to) return;
+      for (const off of [14, 10]) {
+        const x = s.x + off * Math.sign(n.bars[0] - s.x);
+        if (RSC_firm(L0, x, n.to[1]) && L0.map.los(n.x, n.y, x, n.to[1])) { n.to[0] = x; break; }
+      }
+    }, 'level');
     BUS.on('freed', e => {
       const n = s.person; if (s.done || e.thing !== n || e.why !== 'friend') return;
       const h = e.by && ED.heroes.includes(e.by) ? e.by : nearestHero(n.x, n.y);
@@ -137,6 +153,22 @@ def('placers', 'delvers', { last: 2, dressed: true, place: RSC_place,
     }, 'level');
   }
 });
+
+/* ---------- the prize ---------- */
+/** The iron is drawn before drawDrops. Reserve both figures in the same per-view stack that kept a flying reward off the captive's speech.
+ *  Only the label moves. Even while the arms go up it can be read and clicked, in the usual order. */
+function RSC_prize(s, L0, r) {
+  const d = L0.DLV;
+  if (!d || !d.first || d.dead || d.lost || UI_bare() || !r.visible(d.x, d.y, d.z, 40, 65, 35)) return;
+  r.overlay(() => {
+    const tl = MOV_tall(r.view), w = 15 * (r.view.zoom || 1);
+    for (const b of [d, d.carrier || s.by]) {
+      if (!b || !HVY_near(b, d, 64)) continue;
+      const [x, y] = r.w(b.x, b.y, 0), top = r.w(b.x, b.y, ((b.z || 0) + (b.head || 26) + 9) * tl)[1] - 10;
+      LOT_bubbles.push([x - w, top, 2 * w, y - top + 4]);
+    }
+  });
+}
 
 /* ---------- the press ---------- */
 const RSC_verbs = { beam: 'rescue.heave', ice: 'rescue.chip', camp: 'rescue.untie', silk: 'rescue.tear', lip: 'rescue.haul', chain: 'rescue.snap' };
@@ -351,11 +383,11 @@ function RSC_badge(r, x, y, z, t, color) {
 function RSC_sign(s, r) {
   const n = s.person, p = HME_cast[s.id];
   if (s.done || !r.visible(s.x, s.y, 0, 116, 110, 90)) return;
-  if (s.door && (s.kind === 'chain' || s.kind === 'camp') && viewHeroes(r).some(h => Math.hypot(h.x - s.door[0], h.y - s.door[1]) < 120 && !HVY_near(h, s, 80))) {
+  if (s.door && (s.kind === 'chain' || s.kind === 'camp') && viewHeroes(r).some(h => h && Math.hypot(h.x - s.door[0], h.y - s.door[1]) < 120 && !HVY_near(h, s, 80))) {
     RSC_badge(r, ...s.door, 24, s.t, p.color);
     L.add(...s.door, 14, 38, .47, { color: '#ffe196' });
   }
-  const close = viewHeroes(r).some(h => HVY_near(h, s, 165) || HVY_near(h, n, 165));
+  const close = viewHeroes(r).some(h => h && (HVY_near(h, s, 165) || HVY_near(h, n, 165)));
   if (!close) return;
   const lit = s.kind === 'lip' ? '#afeefa' : s.kind === 'ice' ? '#8fe9ff' : '#ffcc83';
   L.add(n.x, n.y, Math.max(8, n.z + 14), 55, .52 + .08 * Math.sin(s.t * 4.4), { color: lit });
@@ -518,7 +550,7 @@ function RSC_draw(s, r) {
   const n = s.person, z = n.z * MOV_tall(r.view), low = n.z < 0;
   if (!r.visible(s.x, s.y, 0, 68, 87, 50)) return;
   if (!low) r.shadow(n.x, n.y, 5 * n.rig.o.size, .48);
-  const y = r.view.isSide && r.cut != null && viewHeroes(r).some(h => HVY_near(h, s, 35)) ? Math.min(n.y, r.cut - 1) : n.y;
+  const y = r.view.isSide && r.cut != null && viewHeroes(r).some(h => h && HVY_near(h, s, 35)) ? Math.min(n.y, r.cut - 1) : n.y;
   r.actor(n.x, y, z, (g, ox, oy) => {
     n.rig.draw(g, ox, oy, r.view);
     if (low) MOV_hideUnder(g, ox, oy, r.view, n.x, n.y, z, Math.cos(s.a), Math.sin(s.a), 23);

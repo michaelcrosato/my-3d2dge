@@ -613,7 +613,7 @@ The places change on return visits. If a particular room or a drop is missing, a
 `L.RSC.person` is the same `RMB_captive` before and during the release. Its own `freed` event passes the body and the hero to `DLV_free` exactly once. This is still short of the stone. Nobody is credited with a return at the cell.
 
 The `delvers` placer stays out of the opening, rounds, races and versus. A show can ask for it. Physics & world → Rescues sets the time to lift, break free and untie quietly. The old windlass still has its own setting.
-`node tools/ed-hands-test.mjs rescue rescue-choices rescue-places` plays the encounters and `node tools/move-film.mjs rescue --measure` shows the hands.
+`node tools/ed-hands-test.mjs rescue rescue-choices rescue-places rescue-keys rescue-view rescue-show` plays the encounters and `node tools/move-film.mjs rescue --measure` shows the hands.
 
 ### Hands: tables and doors
 
