@@ -47,8 +47,9 @@ for (const id of names) {
   check(!L.imprint(wrong, id) && s.ess[id] === 1 && L.imprint(fit, id) && fit.power === id && !s.ess[id],
     id + ' passes only to a slot that can take it');
 }
-const moved = verbs.flatMap(t => Object.keys(L.cx.E).map(e => power('cx.' + t + '.' + e + '.fire.3')));
-check(moved.every(p => p?.hands && p.rank === 3 && p.name && p.desc && !/undefined|\{/.test(p.name + p.desc)), 'the seven verbs make a complete phrase with every effect');
+const moved = verbs.flatMap(t => Object.keys(L.cx.E).flatMap(e =>
+  Object.keys(X.REG.elements).map(el => power(['cx', t, e, el, 3].join('.')))));
+check(moved.length >= 420 && moved.every(p => p?.hands && p.rank === 3 && p.name && p.desc && !/undefined|\{/.test(p.name + p.desc)), 'the seven verbs make a complete phrase with every element and effect');
 check(new Set(moved.map(p => p?.name)).size === moved.length, 'even matching elements and effects have distinct names across triggers');
 check(!h.powers.some(word), 'trying a word at a shop never equips the display stock');
 done();
