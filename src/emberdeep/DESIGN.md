@@ -875,6 +875,14 @@ A part plays and tells these, and makes none of its own while one here says it. 
 - **In a shared world** an event is told where its rule runs: by the host, and by every copy for what a hero does himself. What a client knows from a record alone (a gate that has come down) it tells as it shows it, in the `put` of its `NET_THING`; its listeners there only show and shake.
 - **In the hands** (97-rumble.js, `RMB_HANDS`): the hero's own pad feels these events, everyone near feels what comes down heavily, and `rumbleGrip(h, left)`, called each step, is a grip that wears out.
 
+- **What a power hears** (41a-hand-powers.js). The seven triggers have the event's own id. Each checks the hero who did it, even in a game of one. An opening made by a power and an incidental crash cannot start a second one.
+  - `finished` comes from the blow. `wall` alone restores every roll with Stonebound. The old reward of one roll for any finish stands.
+  - `hurled` is at release. Batter carries its name with the flight so it tells just one throw. `crashed` is where the body strikes. Slingfire goes off on landing or on what stopped it, even when the impact killed it. The fire hits on the same step or the pack flies clear of the blast.
+  - `parried` starts at the defender. Prism Guard sends a wave along the way back, in the element of the blow itself. A bolt still goes back once under the rules of Ember Guard or Batter.
+  - `vaulted` is clear of a low wall or off the foot on a high one. Wingshear arms one sweep. The cut down out of a vault and the kick off the last step have their own moment of contact. An empty kick leaves the blow to the next attack. A shot or spell made before the vault cannot spend it.
+  - `opened` starts at the lid or passage. Frostlock leaves a pack round a chest or gate in ice. `mounted` comes as the rider gets his grip. On the back of a monster, Dread Rider sends the rest of the pack running.
+  - The actions, the powers and their owners are checked in `tools/hands/hand-powers.mjs` and `tools/hands/hand-words.mjs`. Film the same six in `tools/films/hand-powers.mjs`.
+
 ## Core features added after the first build wave
 - `92-gallery.js`: the Gallery scene (`#gallery`, and on the title menu).
   - SKILLS plays every `REG.skills` entry on straw training dummies (the `dummy` archetype).
