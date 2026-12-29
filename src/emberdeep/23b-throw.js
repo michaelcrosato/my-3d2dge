@@ -60,7 +60,7 @@ function THR_lift(h, m, caught = false) {
   const line = TX('hurl.prompt', { monster: m.name }), verb = TX('hurl.verb');
   return startAction(h, { name: 'THR_carry' /* not words */, holds: m, part: caught ? 'up' : 'heave' /* not words */, slots: true, placed: !caught, clear: !caught, cancel: true, moveK: caught ? TUNE.foeCarry * (heavy ? .7 : 1) : 0, face: caught ? null : A.facing, z: h.z, unsaid: true, grip: 1, to: null, rig: caught ? THR_hands(h, m) : A.rigState(), leash(dx, dy) { if (this.part !== 'up' && !out) T.leash(dx, dy); },
     aims() { return this.to || THR_aim(h, m); }, use(q) { return this.part === 'hurl' || out ? null : [line, verb, null]; },
-    takes(hit, amt) { if (this.part === 'hurl' || !m.alive || !m.act || !(hit.tags || []).includes('proj')) return amt; THR_meeting(m.act, () => dealDamage(m, Object.assign({}, hit, { kb: 0, up: 0 }))); P.impact(m.x, m.y, m.z + 2, 6, '#fff2c4'); sfxAt('hnd_body_body', m, { vol: .7, pitch: 1.3 }); return 0; },   // (the one he holds up has it in his stead)
+    takes(hit, amt) { return this.part === 'hurl' ? amt : THR_screens(m, hit, amt); },
     update(dt) {
       this.t += dt; if (!out && (!m.alive || !m.act || m.act.by !== h)) return false;
       if (this.part === 'heave' && A.beat === 'seize' && !useDown(h) && !THR_far(h)) { exeStart(h, m, 'finish'); return h.act !== this; }   // (let go of as late as this, with its collar in his hand still, it was a tap: some people press so long)
@@ -79,10 +79,17 @@ function THR_lift(h, m, caught = false) {
         sfxAt('hnd_heave', h, { pitch: (h.character === 'codex' ? 1.5 : h.character === 'dan' ? .65 : 1) * 1.15, vol: .9 });
       }
       T.go(A, dt); this.rig = A.rigState(); this.z = h.z; this.face = h.facing;
+      if (!out && (caught || hasPower(h, 'homeward'))) RTN_swing(h, m, this.rig);
       if (!out) { THR_told(m, A); h.inv = Math.max(h.inv, .05); if (A.left) { out = true; const from = A.otherState().pairedU; this.holds = null; const flight = THR_fling(h, m, { to: this.to, pair: 'hurl' /* not words */, from }); this.free = true; if (flight && !caught) RTN_away(h, m, flight); } }
       return !A.done;
     },
     end() { if (!out && m.alive && m.exeBy !== h) letGoFoe(m, { stun: .35 }); } });   // (exeBy: he finishes it out of his hands)
+}
+/** The one he holds up takes the shot in his stead, from the step he catches it. */
+function THR_screens(m, hit, amt) {
+  if (!m.alive || !m.act || !(hit.tags || []).includes('proj')) return amt;
+  THR_meeting(m.act, () => dealDamage(m, Object.assign({}, hit, { kb: 0, up: 0 })));
+  P.impact(m.x, m.y, m.z + 2, 6, '#fff2c4'); sfxAt('hnd_body_body', m, { vol: .7, pitch: 1.3 }); return 0;
 }
 /** where in the engine's pictures a body thrown so lies (its pair's own beats) */
 const THR_LAID = { hurl: .723, boot: .747 };

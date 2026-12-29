@@ -25,6 +25,13 @@ async function throwShield() {
   const t = S.make(G.L, { x, y, n: 2, hue: '#456789' }); S.wears(h, t);
   await G.step(70); await tap(G, h); await G.until(() => t.st === 3, 80); return t;
 }
+// A husk's chest and hips have thickness. Measure from the midpoint of the palms to the actual axis through both joints.
+function hands(m) {
+  const at = k => m.rig.worldOffset(m.rig.J[k]).map((v, i) => v + [m.x, m.y, m.z][i]);
+  const p = at('hipC'), line = at('shC').map((v, i) => v - p[i]), l = h.rig.hand('L'), r = h.rig.hand('R');
+  const mid = l.map((v, i) => (v + r[i]) * .5 - p[i]), dot = a => a.reduce((n, v, i) => n + v * line[i], 0), u = Math.max(0, Math.min(1, dot(mid) / dot(line)));
+  return Math.hypot(...mid.map((v, i) => v - line[i] * u));
+}
 const catchOne = async (m, keep = false) => {
   const back = await G.until(() => m.act?.RTN?.back || m.RTN?.back, 160);
   if (back < 0) return null;
@@ -37,9 +44,15 @@ for (const id of ['wanderer', 'codex', 'dan']) {
   const f = await catchOne(m, true);
   if (check(f && f.obj === m && m.act.by === h && f.trail.length > 6 && f.trail.some(p => p[2] > 20), id + ' takes the same body in both hands', [h.act?.name, m.act?.name, m.z])) {
     check(hits.get(target) === 1 && crashes.filter(e => e.m === m && e.into === 'floor').length === 1, 'a body in the crowd, hit once by the throw', [hits.get(target), crashes.map(e => e.into)]);
-    await G.until(() => h.act?.part === 'up', 100);
+    const old = m.hp, hp = h.hp; h.inv = 0;
+    X.dealDamage(h, { src: target, amount: 10, kb: 0, el: 'phys', crit: false, var: 0, tags: ['proj'] });
+    check(m.hp < old && h.hp === hp, 'the caught foe screens the first shot, even as the elbows give');
+    let gap = hands(m), n = 0;
+    const measure = () => { if (h.act?.holds === m && m.act?.by === h) { gap = Math.max(gap, hands(m)); n++; } };
+    await G.step(100, () => { measure(); if (h.act?.part === 'up') return false; });
     check(h.act?.holds === m && m.act?.name === 'aloft' && G.hs.length === 1 && ED.foes.filter(o => o === m).length === 1, 'holding Use keeps it overhead without making another');
-    I.aimAt = [x - 82, y + 14]; await G.step(35); G.hold(h, 'interact', false); await G.step(210);
+    I.aimAt = [x - 82, y + 14]; await G.step(35, measure); G.hold(h, 'interact', false); await G.step(210, measure);
+    check(n > 65 && gap < 3.4, 'through the catch, the turn and the whole windup, the weight stays on the hands', [n, gap]);
     check(hurled.length === 2 && hurled.every(e => e.by === h && e.m === m) && !m.alive && m.x < x - 55 && h.slots.join() === before && !h.act, 'let go the other way, one last throw, six skills untouched', [hurled.length, m.x - x, h.act?.name]);
   }
   fresh(id); wall(7, 1); const t = await throwShield(), u = G.foe('husk', x + 54, y);
@@ -48,7 +61,15 @@ for (const id of ['wanderer', 'codex', 'dan']) {
   await G.until(() => h.SHD_on === t, 140); G.push(h, 0, 0);
   const tip = h.act?.RTN?.trail.at(-1), left = h.rig.hand('L');
   check(tip && t.st === 2 && t.by === h && t.n === 2 && Math.hypot(...left.map((p, i) => p - tip[i])) < .1, id + ' catches the same shield by its strap on the run', [t.st, t.n, tip, left]);
-  check(hits.get(u) === 1 && hits.get(v) === 1, 'once out and a fresh foe on the way back', [hits.get(u), hits.get(v)]); wall(7, 0); await G.step(45);
+  check(hits.get(u) === 1 && hits.get(v) === 1, 'once out and a fresh foe on the way back', [hits.get(u), hits.get(v)]); wall(7, 0);
+  let bare = 0;
+  await G.step(45, () => {
+    if (id !== 'wanderer' || h.rig.tip('L')) return;
+    let inHand = false;
+    t.draw({ view: X.game.view, w: (x, y, z) => [x, y - z], visible: () => true, shadow() {}, actor() { inHand = true; } });
+    if (!inHand) bare++;
+  });
+  if (id === 'wanderer') check(!bare, 'the shield is visible on every step from palm to arm', bare);
 }
 
 fresh('wanderer', true);

@@ -119,15 +119,20 @@ function RTN_lane(f, d, l) {
   }
   return true;
 }
-/** At contact the middle of the load sits on the middle of THESE two hands. Keep the carrier's own offsets (the people's shoulders and hips lie across them).
- * During the settle, ease into E.aloft's ordinary mark as his hands straighten under it. */
-function RTN_over(m, h, k = 1) {
+/** Centre the weight on the actual palms. The shoulder and the hip rest on either one. Account for the turn of the wrists as well as the turn of the body.
+ * A shield has just the one grip. Its mark is the hand itself. */
+function RTN_over(m, h) {
   const q = THR_aloft(m, h, EXE_lump(m)), s = q.his, R = h.rig.hand('R'), L0 = h.rig.hand('L');
-  const p = [q.x, q.y, q.z, q.facing];
-  for (const [i, c] of ['X', 'Y', 'Z'].entries()) p[i] += k * ((L0[i] + R[i]) * .5 - (s['handL' + c] + s['handR' + c]) * .5);
-  return p;
+  const a = q.x - (s.handLX + s.handRX) * .5, b = q.y - (s.handLY + s.handRY) * .5;
+  const tilt = m.rig ? clamp(E.angDiff(q.facing, Math.atan2(R[1] - L0[1], R[0] - L0[0])), -.48, .48) : 0, c = Math.cos(tilt), w = Math.sin(tilt);
+  return [(L0[0] + R[0]) * .5 + a * c - b * w, (L0[1] + R[1]) * .5 + a * w + b * c,
+    q.z + (L0[2] + R[2] - s.handLZ - s.handRZ) * .5, q.facing + tilt];
 }
-function RTN_at(m, h) { return RTN_over(m, h, 1 - E.ease.inOut(clamp((h.act.yielded - .6) * 2.5, 0, 1))); }
+/** Take the weight on the wrists until the last beat, when the arc of the throw takes over. */
+function RTN_send(m, h, a) {
+  const [x, y, z, angle] = RTN_over(m, h), k = clamp((.3 - a.u) * 10, 0, 1);
+  return [lerp(m.x, x, k), lerp(m.y, y, k), lerp(m.z, z, k), E.lerpAng(m.facing, angle, k)];
+}
 /** The returning arc has a moving end. It can follow his run and his turn, but never cut a corner of a wall or cross a closed gate. */
 function RTN_step(f, dt) {
   const { obj: m, h, a, shield } = f;
@@ -145,7 +150,7 @@ function RTN_step(f, dt) {
     const spin = f.roll + f.t * 23, turn = E.ease.inOut(clamp((u - .64) / .36, 0, 1));
     m.roll = E.lerpAng(spin, 0, turn); m.lay = 1 - .8 * turn - .32 * bend * (1 - turn); m.yaw = E.lerpAng(f.dir, h.facing - .78, turn);
   } else {
-    m.facing = E.lerpAng(f.face, f.dir + Math.PI / 2, E.ease.inOut(clamp(u * 1.25, 0, 1)));
+    m.facing = E.lerpAng(f.face, E.lerpAng(f.dir + Math.PI / 2, goal[3], k), E.ease.inOut(clamp(u * 1.25, 0, 1)));
     a.rig = u < .75 ? { down: 1, hurt: true, tumble: clamp(u * 1.34, .001, 1) } : { down: 1, hurt: true, borne: 'over' };
   }
   if (!RTN_path(f, x, y, z, dt)) return true;
@@ -189,6 +194,7 @@ function RTN_miss(f) {
 function RTN_offer(f) {
   const { h, shield, obj: m } = f;
   f.catcher = startAction(h, { name: 'RTN_catch' /* not words */, RTN: f, cancel: 'skill' /* not words */, moveK: 1, moveCancel: false, face: f.dir, rig: {}, yielded: 0,
+    takes(hit, amt) { return this.holds && m.act?.by === h ? THR_screens(m, hit, amt) : amt; },
     use() { return shield ? null : f.caught ? [TX('hurl.prompt', { monster: m.name }), TX('hurl.verb'), null] : [TX('return.hold'), TX('return.verb'), null]; },
     update(dt) {
       this.t += dt;
@@ -199,9 +205,16 @@ function RTN_offer(f) {
       if (shield ? h.SHD_on !== m : !m.alive || m.act?.by !== h || h.potionT > 0) return false;
       const u = this.yielded = Math.min(1, this.yielded + dt / (shield ? .18 : .22));
       this.rig = RTN_pose(f, .56 + .44 * u);
+      if (!shield) {
+        const to = THR_aim(h, m);
+        this.face = E.approachAng(this.face, Math.atan2(to[1] - h.y, to[0] - h.x), dt * 14);
+        if (Math.hypot(h.vx, h.vy) < 5) RTN_heel(h, this.rig, this.face, E.angDiff(f.start, this.face));
+        if (h.rig instanceof E.Humanoid) { if (u > .77) Object.assign(this.rig, THR_hands(h, m)); }
+        else if (u > .51) this.rig.hold = THR_hands(h, m).hold;
+      }
       if (u < 1) return true;
       if (shield) return false;
-      this.holds = null; m.act.at = null; THR_lift(h, m, true); return true;
+      this.holds = null; THR_lift(h, m, true); return true;
     },
     end() { if (this.holds && m.act?.by === h) letGoFoe(m, { stun: .35 }); }
   });
@@ -212,10 +225,10 @@ function RTN_catch(f) {
   if (shield) {
     m.vx = m.vy = m.vz = 0; SHD_wears(h, m); a.free = true; a.cancel = true;
   } else {
-    if (!holdFoe(m, h, { act: 'aloft', at: RTN_at, noHit: true, u: 1 })) return RTN_miss(f);
+    if (!holdFoe(m, h, { act: 'aloft', at: RTN_over, noHit: true, u: 1 })) return RTN_miss(f);
     a.holds = m; a.slots = a.cancel = true; a.moveK = TUNE.foeCarry;
   }
-  f.caught = true; f.a.RTN = null; a.face = h.facing; a.rig = RTN_pose(f, .56);
+  f.caught = true; f.a.RTN = null; a.face = f.start = h.facing; a.rig = RTN_pose(f, .56);
   for (const hand of shield ? ['L'] : ['L', 'R']) {
     const [x, y, z] = h.rig.hand(hand), up = z * MOV_tall(game.view);
     P.impact(x, y, up, 5, '#aafff2'); P.sparks(x, y, up, 6, f.dir, { color: '#1fe6df', hot: '#f6fff0' });
@@ -227,6 +240,41 @@ function RTN_pose(f, x) {
   const v = clamp(x, .001, .999), expr = x < .56 ? 'angry' : 'shout';
   return f.shield ? { returnShield: v, expr } : { returnGrip: v, expr, stow: true };
 }
+// As in a swing on the Silk Hook, each pivot is made on one sole while the other advances. Mirror the steps when he turns the other way.
+function RTN_sole(turn, side, wide) {
+  const k = Math.sign(turn), [x, y, z] = HK_plant(Math.abs(turn) / TAU, side * k, side * .8, side * wide * k);
+  return [x, y * k, z];
+}
+function RTN_heel(h, s, face, turn) {
+  if (Math.abs(turn) < .02) return;
+  s.returnTurn = turn;
+  if (!(h.rig instanceof E.Humanoid)) return;
+  const c = Math.cos(face), q = Math.sin(face);
+  for (const side of [-1, 1]) {
+    const [x, y, z] = RTN_sole(turn, side, 2.1);
+    Object.assign(s, E.contact(side > 0 ? 'footR' : 'footL', [h.x + x * c - y * q, h.y + x * q + y * c, z]));
+  }
+}
+// The engine bends the Wanderer's hands to his load through the hurl. For the other two, carry the same arc,
+// measured from their own overhead grip, right into their arms. A fixed hold here left the book's hands on empty air.
+function RTN_swing(h, m, s) {
+  if (m.act?.by === h) m.act.at = RTN_send;
+  if (h.rig instanceof E.Humanoid || !s.hold) return;
+  const q = THR_aloft(m, h, EXE_lump(m)), [x, z, w, d] = q.his.hold;
+  const ahead = x + (m.x - q.x) * Math.cos(h.facing) + (m.y - q.y) * Math.sin(h.facing);
+  s.hold = [ahead, z + m.z - q.z, m.rig ? Math.max(1, w - 1.2) : w, d]; s.returnCast = clamp(s.pairU / .3, .001, 1);
+}
+// Codex almost closes on the backswing, Dan sinks below the crossing blades and pushes the weight up with its whole back.
+def('moves', 'homeward_send', { word: 'returnCast', entry: 'pair', state: { pair: 'hurl', pairU: .14, returnCast: .46, hold: [-10, 33, 3, 6] }, vs: { hold: [-10, 33, 3, 6] },
+  rank: 4.1, rate: [22, 24], gives: 'none', like: { reach: true },
+  codex(x) {
+    const load = Math.sin(x * Math.PI), drive = E.ease.inOut(clamp((x - .53) * 2, 0, 1));
+    return { quick: 5, z: 20 - 5 * load, at: [-4 * load + drive * 3, 0], tilt: [-.62 * load + drive * .48, .1 * load], shut: .76 * load - .2 * drive, leaves: [4 * load, 9, 1], nod: .26 * load };
+  },
+  dan(x, t, s) {
+    const k = Math.sin(x * Math.PI), l = clamp((s.hold?.[0] || 0) / 12, -1, 1);
+    return { z: 16.5 - 3.5 * k, at: [l * 3, 0], tilt: [.48 * l, .1 * k], nod: .36 * k, jaw: .4 + .6 * k, tail: [3 + 5 * Math.max(l, 0), 5 * k, .9] };
+  } });
 // Both soles down. Reach up into the descending body and let its weight come through the bent knees before straightening.
 E.gesture('returnGrip', { rank: 'move', word: v => v, legs: true, fade: .04, out: .06,
   beats: [['bend', .19], ['spread', .16], ['take', .21], ['dip', .15], ['up', .29]],
@@ -245,12 +293,17 @@ def('moves', 'homeward_lift', { word: 'returnGrip', entry: 'returnGrip', state: 
     [.56, { quick: 5, z: 23, tilt: [-.42, -.08], shut: -.28, hands: [6, 4, 41], gripL: 0, nod: -.48, halo: [1, 7, .1], leaves: [1, 8, -1] }],
     [.73, { quick: 5, z: 14, tilt: [-.51, -.12], shut: .83, hands: [-2, 4.6, 35], gripL: 1, nod: .16, halo: [4, 13, -.8], leaves: [8, 15, 3] }, E.ease.outQuad],
     [1, { quick: 5, z: 20, tilt: [-.1, 0], shut: .14, hands: [1.1, 4.8, 43], gripL: .85, nod: -.13, halo: [1, 2, 0], leaves: [1, 4, .1] }]],
-  dan: [
+  dan(x, t, s) {
+    const P = rowAt([
     [0, { z: 10, at: [-2, 0], tilt: [.58, .16], arms: [-2, 7, -4, -45, 65], nod: -.18, jaw: .3, tail: [3, 5, .6] }],
     [.27, { z: 10, at: [-1, 0], tilt: [.32, .04], arms: [5, 7, 3, 25, 22], nod: -.56, jaw: .7, tail: [0, 6, .4] }],
     [.56, { z: 15, at: [1, 0], tilt: [.07, -.06], arms: [4, -2, 11, 12, -34], nod: -.47, jaw: .9, tail: [-3, 3, .4] }],
     [.73, { z: 10, at: [-2, 0], tilt: [-.25, -.1], arms: [2, -2.6, 10, 4, -36], nod: .1, jaw: 1, tail: [10, -6, 1] }, E.ease.outQuad],
-    [1, { z: 15, at: [-1, 0], tilt: [-.07, 0], hands: [.86, 2.3, 37.2, 4, -74], nod: -.24, jaw: .35, tail: [2, 0, .4] }]] });
+    [1, { z: 15, at: [-1, 0], tilt: [-.07, 0], hands: [.86, 2.3, 37.2, 4, -74], nod: -.24, jaw: .35, tail: [2, 0, .4] }]], x);
+    if (!s.returnTurn) return P;
+    const [f, d, z] = RTN_sole(s.returnTurn, -1, 3.7);
+    return Object.assign({}, P, { footL: [f, -d, z], footR: RTN_sole(s.returnTurn, 1, 3.7) });
+  } });
 
 // The shield meets one open hand. Its pull turns the shoulder. The other arm and the blade swing wide for balance.
 E.gesture('returnShield', { rank: 'move', word: v => v, legs: true, fade: .035, out: .11,
@@ -258,7 +311,7 @@ E.gesture('returnShield', { rank: 'move', word: v => v, legs: true, fade: .035, 
   poses: {
     load: { hips: [-.1, .03, -.17], bend: [-.15, .19, -.68], head: [-.04, .45], handL: [-.43, .67, .21], handR: [.62, .38, -.38], blade: [.4, .8, .2] },
     reach: { hips: [.08, -.04, -.12], bend: [.33, -.13, .52], head: [.09, -.41], handL: [.97, .18, .15], handR: [-.52, .75, -.16], blade: [-.62, .74, .34] },
-    give: { hips: [-.13, .05, -.28], bend: [-.23, .15, -.57], head: [-.31, .4], handL: [.29, .76, .32], handR: [.42, .56, -.35], blade: [.21, .9, -.2] },
+    give: { hips: [-.13, .05, -.28], bend: [-.16, .18, -.26], head: [-.31, .4], handL: [.83, .32, .16], handR: [.42, .56, -.35], blade: [.21, .9, -.2] },
     guard: { hips: [-.03, 0, -.09], bend: [.15, -.08, .21], head: [.04, -.17], handL: [.72, .03, -.28], handR: [-.22, .64, -.43], blade: [.14, .8, .44] }
   } });
 def('moves', 'homeward_shield', { word: 'returnShield', entry: 'returnShield', state: { returnShield: .56 }, secs: .25, rank: 4, rate: [22, 13], gives: 'all', like: { pose: 'block' },
@@ -295,7 +348,7 @@ BUS.on('draw', ({ r }) => {
   for (const t of ED.L.things || []) if (t.RTN) RTN_swift(r, t.RTN);
 }, 'global');
 
-/** The two forks close round the wrists and break as the elbows give. Keep the last length of the arc until then too. */
+/** The two forks close round the wrists and break as the elbows give. */
 function RTN_cuffs(r, h, a) {
   const f = a.RTN, w = clamp(f.reach * 3, 0, 1) * (1 - a.yielded), v = r.view, z = v.zoom || 1;
   if (!(w > 0)) return;
