@@ -147,6 +147,12 @@ knob('loot', 'Drops', 2, 'potionDrop', 'Potion drop chance', 1, 0, 10, .05, 'x',
 knob('loot', 'Drops', 2, 'eliteLoot', 'Elite & boss items', 1, 0, 10, .05, 'x', 'Items from champions (60% chance of 1), rares (2 to 3) and bosses (5 to 8).', '40-loot-core.js');
 knob('loot', 'Rarity', 1, 'rarityBoost', 'Rarity luck', 0, -100, 1000, 5, '%', 'Extra Increased Item Rarity on every drop, as if your gear had it. Higher turns more drops magic, rare and legendary.', '40-loot-core.js (rollRarity)');
 knob('loot', 'Item power', 2, 'ilvlGrowth', 'Item power growth', 1.08, 1, 1.3, .005, 'x', 'Weapon damage, flat life and armor on items multiply by this every item level (the twin of monster growth).', '00-core.js (SCALE.ilvl)');
+knob('loot', 'Powers of the deep', 2, 'slingfireHit', 'Slingfire damage', 1.5, 0, 10, 0.1, 'x', 'Weapon damage in the burst when a thrown foe lands.', '41a-hand-powers.js');
+knob('loot', 'Powers of the deep', 2, 'prismguardHit', 'Prism Guard damage', 1.2, 0, 10, 0.1, 'x', 'Weapon damage in the wave sent back by a parry. The wave takes the element of the incoming blow.', '41a-hand-powers.js');
+knob('loot', 'Powers of the deep', 2, 'wingshearHit', 'Wingshear damage', 1, 0, 10, 0.1, 'x', 'Weapon damage in the sweep that follows a vault or a wall kick.', '41a-hand-powers.js');
+knob('loot', 'Powers of the deep', 2, 'wingshearReach', 'Wingshear reach', 38, 0, 120, 1, 'u', 'How far the sweep reaches on all sides, even behind you.', '41a-hand-powers.js');
+knob('loot', 'Powers of the deep', 2, 'frostlockReach', 'Frostlock reach', 62, 0, 180, 2, 'u', 'How far the ice spreads when you open a chest or a gate.', '41a-hand-powers.js');
+knob('loot', 'Powers of the deep', 2, 'dreadriderReach', 'Dread Rider reach', 88, 0, 240, 2, 'u', 'How far the pack feels the fear when you leap onto a monster.', '41a-hand-powers.js');
 knob('loot', 'Economy', 2, 'prices', 'Shop prices', 1, .05, 20, .05, 'x', 'What the vendor, smith and mystic charge.', '41-loot.js, 42-inventory.js');
 knob('loot', 'Economy', 2, 'armStake', 'Arm-wrestling stake', 6, 0, 100, 1, '', 'Gold you put up against Varr in the tavern. Win it twice over or lose it. Below the stake you may practise for free.', '57c-arm.js (ARM_gold)');
 knob('loot', 'Economy', 2, 'armOpen', 'Time to push', .38, .15, .6, .01, 's', 'How long Varr gives you to push as he draws breath, or when he signals in a friendly bout.', '57c-arm.js (ARM_breath)');

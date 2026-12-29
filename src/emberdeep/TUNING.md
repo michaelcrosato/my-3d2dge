@@ -245,6 +245,12 @@ What drops and how good it is: drop chances, how often items roll magic, rare or
 | **Elite & boss items** (Drops) | Advanced | 1× (0× to 10×) | Items from champions (60% chance of 1), rares (2 to 3) and bosses (5 to 8). |
 | **Rarity luck** (Rarity) | Simple | 0% (-100% to 1000%) | Extra Increased Item Rarity on every drop, as if your gear had it. Higher turns more drops magic, rare and legendary. |
 | **Item power growth** (Item power) | Advanced | 1.08× (1× to 1.3×) | Weapon damage, flat life and armor on items multiply by this every item level (the twin of monster growth). |
+| **Slingfire damage** (Powers of the deep) | Advanced | 1.5× (0× to 10×) | Weapon damage in the burst when a thrown foe lands. |
+| **Prism Guard damage** (Powers of the deep) | Advanced | 1.2× (0× to 10×) | Weapon damage in the wave sent back by a parry. The wave takes the element of the incoming blow. |
+| **Wingshear damage** (Powers of the deep) | Advanced | 1× (0× to 10×) | Weapon damage in the sweep that follows a vault or a wall kick. |
+| **Wingshear reach** (Powers of the deep) | Advanced | 38 u (0 u to 120 u) | How far the sweep reaches on all sides, even behind you. |
+| **Frostlock reach** (Powers of the deep) | Advanced | 62 u (0 u to 180 u) | How far the ice spreads when you open a chest or a gate. |
+| **Dread Rider reach** (Powers of the deep) | Advanced | 88 u (0 u to 240 u) | How far the pack feels the fear when you leap onto a monster. |
 | **Shop prices** (Economy) | Advanced | 1× (0.05× to 20×) | What the vendor, smith and mystic charge. |
 | **Arm-wrestling stake** (Economy) | Advanced | 6 (0 to 100) | Gold you put up against Varr in the tavern. Win it twice over or lose it. Below the stake you may practise for free. |
 | **Time to push** (Economy) | Advanced | 0.38 s (0.15 to 0.6) | How long Varr gives you to push as he draws breath, or when he signals in a friendly bout. |
