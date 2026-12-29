@@ -41,6 +41,9 @@ const DIALOG = /(?:\bwindow\.|(?<![.\w$]))(?:alert|confirm|prompt)\s*\(\s*["'`]/
 /** the notes the checker gives that stay, each with why: a test of the note's text (and the page's line it names), the
  *  reason. A note not here fails the suite (fix it, or write it here with its reason and in git show c90d6af:docs/HANDOFF-52IN1.md) */
 const ACCEPTED = [
+  // Saves v1 would transfer the current player's local progress to an account. A hand-in alone must not opt them in.
+  { pages: ['emberdeep', 'play'], test: t => t === "the game stores something and has no hub:saves: name the keys that hold the player's progress (https://52in1.com/lib/hub/saves.md), or leave it out when it stores the device's settings alone",
+    why: 'progress stays local pending the account decision in docs/HANDOFF-OWNER.md' },
   // Retain the eleven timed legacy tags. Rewriting them as hub:short would give even a 25-second run 150 seconds.
   { pages: ['emberdeep', 'play'], test: t => /^hub:moment powder-vaults, sundered-bridges, molten-throne, brood-warrens, rime-deep, webbed-lair, howling-galleries, shuddering-descent, keg-toss, drowned-aqueduct, spire-lines: over 15 seconds, so 52in1 plays them as short challenges\./.test(t),
     why: 'the eleven original timed challenges keep their IDs, lengths and old links. New moments must fit in 15 seconds' },
