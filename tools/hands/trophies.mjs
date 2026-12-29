@@ -16,6 +16,8 @@ async function hold(G, panel) {
   const { X } = G, H = G.page.window.__edTown, bram = panel === 'chat' && H.npc('bram');
   const grips = () => G.hs.map(h => [h.rigState.carryTrophy, h.act?.t, h.rig.hand('L'), h.rig.hand('R')]), before = grips();
   if (bram) H.talkTo(bram); else X.UI.open(panel);
+  if (panel === 'smith') G.page.window.__edForge.temper(G.h, G.h.gear.weapon, G.h.gear.weapon.ilvl + 1);
+  if (panel === 'inventory') for (const h of G.hs) X.equip(h, X.makeItem({ base: 'longsword', ilvl: 3, rarity: 1 }));
   await G.step(42);
   check((bram ? X.talk.open : X.UI.isOpen(panel)) && before.every(a => a[0] > 0) && JSON.stringify(grips()) === JSON.stringify(before), panel + ' holds each trophy where its owner had it', [before, grips()]);
   if (bram) { X.talk.close(); bram.talking = false; } else X.UI.closeAll();

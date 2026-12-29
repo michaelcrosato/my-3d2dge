@@ -18,6 +18,7 @@
  *                   another skill may go off out of (a guard, a shield ridden): slot i's does so now, true if it has
  *   use(h)          what the use button does in it: [the prompt's line, its word, the press (null: it is held)], or null: nothing now
  *   holds           what he has in his hands (a keg, a foe); aims(h): where it would go: [x, y]
+ *   keepsPose: true a panel in town holds him where he was, even through a change of clothes (his hands on a hammer, a mug or another's hand)
  *   takes(hit, amt) what a blow on him meets first (a foe held up before a bone, a guard): what is left of amt for him, 0 for nothing
  *   tall: true      he is on or over another body: in a steep view he is drawn as high off the floor as figures are tall there (MOV_drawZ; foeTall is a monster's)
  *   clear: true     whoever stands before him and what he holds, as the screen has it, is seen through meanwhile (a finisher, a throw: EXE_clears, 23-executions.js)
@@ -68,11 +69,20 @@ function heroLook(h) {
   const w = h.gear.weapon; L0.el = w && w.el || 'phys';
   return L0;
 }
+/** What must keep its grip through a talk, a panel or a change of clothes in town (townLife, 90-scenes). */
+function heroKeepsPose(h) { return ED.mode === 'town' && !MOV.off && ED.heroes.includes(h) && (h.act?.keepsPose || (ED.L && TRO_inHand(ED.L, h))); }
 function dressHero(h) {
   const lk = heroLook(h), old = h.rig;
   h.look = lk;
-  h.rig = charRig(h, lk);   // the character's body (18-characters.js): a Humanoid dressed from his gear by default
-  if (old) { h.rig.update(0, { x: h.x, y: h.y, z: h.z, facing: h.facing }); }
+  const rig = charRig(h, lk);   // the character's body (18-characters.js): a Humanoid dressed from his gear by default
+  if (old && old.constructor === rig.constructor && heroKeepsPose(h)) {
+    // A temper or a swap in the bag: put the new clothes on the posed body. The weapon stays at his hip if it was there.
+    const hidden = h.act?.sheath; if (hidden) MOV_sheathe(h, h.act, false);
+    old.o = rig.o; old.C = rig.C;
+    if (hidden) MOV_sheathe(h, h.act, true);
+  } else {
+    h.rig = rig; if (old) rig.update(0, { x: h.x, y: h.y, z: h.z, facing: h.facing });
+  }
   const w = h.gear.weapon; h.smear = (w && w.look && w.look.smear) || EL(lk.el).smear;
 }
 
