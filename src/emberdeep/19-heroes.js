@@ -231,7 +231,7 @@ const PTY_SLOTS = ['weapon', 'helm', 'chest', 'gloves', 'boots', 'cloak', 'legs'
 function PTY_kit(h, o = {}) {
   const R = o.R || RNG('seat:' + h.character), [lo, hi] = o.rarity || [1, 2], ilvl = Math.max(1, o.ilvl || 1);
   for (; h.level < (o.level || 1); h.level++) { h.pts.skill += TUNE.skillPts; h.pts.passive += TUNE.passivePts; }
-  for (const slot of PTY_SLOTS) { const it = h.gear[slot]; if (!it || (it.ilvl || 0) < ilvl) h.gear[slot] = makeItem({ slot, ilvl, rarity: R.int(lo, hi), R }); }
+  for (const slot of PTY_SLOTS) { const it = h.gear[slot]; if (!it || (it.ilvl || 0) < ilvl) h.gear[slot] = makeItem({ kit: true, slot, ilvl, rarity: R.int(lo, hi), R }); }
   h.maxDepth = Math.max(h.maxDepth || 1, ilvl);
   refreshPowers(h); botManage(h); dressHero(h);
   computeStats(h); h.hp = h.maxHp; h.ember = h.maxEmber; h.potions = h.maxPotions;
