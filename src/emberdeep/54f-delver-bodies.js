@@ -152,24 +152,29 @@ function DLV_join(d, h) {
   if (s.pair === 'pickUp.up') DLV_leg(d, h, DLV_ease((u - .38) / .22));
   if (s.pair === 'layDown.feet') DLV_leg(d, h, 1 - DLV_ease((u - .12) / .4));
 }
-/** Move one foot at a time through the two approaches. Ask for the lifted foot's next mark while it is
- * still travelling. The other foot keeps its old mark in the world. Dan bends at the hock as well. */
 function DLV_feet(d, r, dt) {
-  const V = E.V3, J = r.J, h = d.carrier;
-  if (h.drinkK > 0) DLV_hand(r, 'R', V.add(r.head(), r.worldOffset([r.o.headR * .9, .65, -1.35])), h.drinkK, [-.2, 1, -.4]);
-  if (!J.footL) return;
-  const K = d.soles || (d.soles = { up: -1, x: r.x, y: r.y, at: ['L', 'R'].map(k => DLV_point(r, 'foot' + k)) });
+  const h = d.carrier;
+  if (h.drinkK > 0) DLV_hand(r, 'R', E.V3.add(r.head(), r.worldOffset([r.o.headR * .9, .65, -1.35])), h.drinkK, [-.2, 1, -.4]);
+  HME_plant(d, r, dt, d.phase === 'walk');
+}
+/** Move one foot at a time through a lift, a turn or the approach to a stool. Ask for the lifted foot's next mark
+ * while it is still travelling. The other foot keeps its old mark in the world. Dan bends at the hock as well.
+ * Each journey or seat keeps its own pair of footprints so another one can start anywhere. */
+function HME_plant(move, r, dt, walking, settled = false) {
+  const V = E.V3, J = r.J;
+  if (!J.footL || !(dt > 0)) return;
+  const K = move.soles || (move.soles = { up: -1, x: r.x, y: r.y, at: ['L', 'R'].map(k => DLV_point(r, 'foot' + k)) });
   const vx = (r.x - K.x) / dt, vy = (r.y - K.y) / dt, v = Math.hypot(vx, vy), time = clamp(7.4 / (v || 1), .054, .106);
   K.x = r.x; K.y = r.y;
   const q = ['L', 'R'].map(k => {
     const p = DLV_point(r, 'foot' + k); p[2] = 0;
-    if (d.phase === 'walk' && v > 12) {
+    if (walking && v > 12) {
       const o = r.worldOffset([0, (k === 'L' ? -1 : 1) * (J.hockL ? 4.6 : 2.65), 0]), ahead = Math.min(.047, 3.4 / v);
       p[0] = r.x + o[0] + vx * ahead; p[1] = r.y + o[1] + vy * ahead;
     }
     return p;
   });
-  if (K.up < 0) {
+  if (K.up < 0 && !settled) {
     const gap = q.map((p, i) => V.len(V.sub(p, K.at[i])));
     if (Math.max(...gap) > 1.45) { K.up = gap[0] > gap[1] ? 0 : 1; K.t = 0; }
   }

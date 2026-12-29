@@ -157,12 +157,15 @@ E.Humanoid.thing('crust' /* not words */, { draw(w) {
 function TVN_dine(W, h, s, u) {
   if (!TVN_ready(h) || s.by) return false;
   const M = TVN_food[s.id], gold = TVN_price(TUNE.mealGold), paid = !TVN_order(h) && h.gold >= gold;
-  const tool = s.id === 'loaf' ? 'crust' : 'ladle', X = h.x, Y = h.y, A0 = new E.Action('eat', { body: h, side: -1, thing: tool });
+  const tool = s.id === 'loaf' ? 'crust' : 'ladle', X = h.x, Y = h.y, turn = h.facing, A0 = new E.Action('eat', { body: h, side: -1, thing: tool });
+  // At a fixed chair the turn towards a side camera would carry both feet off their marks.
+  const body = h.rig instanceof E.Humanoid ? h.rig.o : null, cheek = body?.cheat;
   const a = startAction(h, { name: 'TVN_supper' /* not words */, atUse: u, collide: false, cancel: true, moveK: 0, quiet: true, keepsPose: true, face: -.38, rig: {},
     use: () => ['{key:interact} ' + (a.paid ? TX('tavern.set', { name: M.name }) : TX('tavern.up')), TX('tavern.verb.up'), () => { a.leave = true; }],
     update(dt) {
       this.t += dt; h.vx = h.vy = 0;
       const t = this.t, k = FEL_up(t / .3), go = MOV_stick(h);
+      this.face = E.lerpAng(turn, -.38, FEL_up(t / .28));
       h.x = lerp(X, s.x, k); h.y = lerp(Y, s.y, k); this.rig = t < .13 ? { pose: 'crouch' } : { seat: 5.7 };
       if (this.leave || (t > .15 && Math.hypot(...go) > .32)) return false;
       if (t >= .3 && !this.heard) { this.heard = true; if (!W.news) W.news = TVN_road(); }
@@ -181,9 +184,9 @@ function TVN_dine(W, h, s, u) {
       } else if (k === 1) { const n = W.folk.find(n => n.bubble); this.rig.lookAt = { x: n ? n.x : W.who.mira.x, y: n ? n.y : W.who.mira.y, z: 24 }; }
       return true;
     },
-    end() { s.by = null; MOV_sheathe(h, this, false); sfxAt('hnd_kneel', h, { vol: .25 }); },
+    end() { s.by = null; if (body) body.cheat = cheek; MOV_sheathe(h, this, false); sfxAt('hnd_kneel', h, { vol: .25 }); },
     draw(r) { if (this.t > .47 && !this.ate && paid) TVN_inHand(h, r, false, s.id === 'loaf'); } });
-  s.by = h; MOV_sheathe(h, a, true); sfxAt('hnd_kneel', h, { vol: .4 }); return true;
+  s.by = h; if (body) body.cheat = 0; MOV_sheathe(h, a, true); sfxAt('hnd_kneel', h, { vol: .4 }); return true;
 }
 
 /* ---------- a round for the house, or a turn on the table ---------- */
@@ -278,7 +281,11 @@ function TVN_life(l, W, dt) {
   for (const n of W.folk) n.TWL_crowd = !!(W.mood || W.news);
   const beat = Math.floor(TWL_beat());
   if (W.show && beat !== W.beat) { W.beat = beat; sfxAt('hnd_clap', TVN_dance, { vol: .44, pitch: beat & 1 ? 1 : .8 }); P.ring(TVN_dance.x, TVN_dance.y, 4, 25, '#ffc779', .25); }
-  for (const s of W.seats) if (s.by && (!s.by.act || s.by.act.atUse !== s.use || !ED.heroes.includes(s.by))) s.by = null;
+  for (const s of W.seats) if (s.by) {
+    const h = s.by;
+    if (!h.act || h.act.atUse !== s.use || !ED.heroes.includes(h)) s.by = null;
+    else HME_plant(h.act, h.rig, dt, false, h.act.t > .44);   // leave the heels where they came down even as he turns to listen
+  }
 }
 const TVN_patron = (id, x, y, f, look, voice) => TOWN.kit.npc(id, { at: [x, y], facing: f, voice, talkR: 13, keepFacing: true,
   name: CAPS(TX('tavern.' + id + '.name')), title: TX('tavern.' + id + '.title'), story: () => [TX('tavern.' + id + '.line')],
