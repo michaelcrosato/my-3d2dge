@@ -230,6 +230,8 @@ function zig(g, x0, y0, x1, y1, color, w = 1, jag = 4, seed = 0) {
 }
 
 /* ---- projectile: bolts, orbs, blades, bones, spit, arrows; pierce, chain, fork, homing, bounce, lob ---- */
+// A shot taken for the player can supply accepts(target). A body or object it declines still stops it, without
+// a hit or anything triggered by one. hit.noClatter keeps a miss against masonry quiet too (Sere, 54g-gifts.js).
 FX.bolt = o => {
   const p = addFx(Object.assign({ kind: 'bolt', team: 'hero', x: 0, y: 0, z: 10, ang: 0, speed: 240, life: 1.2, r: 3, pierce: 0, chain: 0, fork: 0, home: 0, bounce: 0, grav: 0, vz: 0, t: 0, look: {}, hitSet: new Set(), light: 36 }, o));
   p.speed *= TUNE.projSpeed; p.vx = Math.cos(p.ang) * p.speed; p.vy = Math.sin(p.ang) * p.speed;
@@ -246,7 +248,7 @@ FX.bolt = o => {
     if (p.team === 'foe' && ED.L && ED.L.BWD && BWD_stops(ED.L.BWD, p, nx, ny)) { end(); return false; }   // (a shot meets a table on its side or the door before the hero behind it, even if it crossed both in one step)
     if (map && map.heightAt(nx, ny) > p.z) {
       if (p.bounce > 0) { p.bounce--; if (map.heightAt(nx, p.y) > p.z) p.vx = -p.vx; else p.vy = -p.vy; elBurst(p.x, p.y, p.z, p.el, 3); }
-      else { elBurst(p.x, p.y, p.z, p.el, 4); if (p.team === 'hero') RST_noise(p.x, p.y, RST.clatter, 0); end(); return false; }   // (a pack at rest looks to where it rang on the stone: 33a-at-rest.js)
+      else { elBurst(p.x, p.y, p.z, p.el, 4); if (p.team === 'hero' && !p.hit?.noClatter) RST_noise(p.x, p.y, RST.clatter, 0); end(); return false; }   // (a pack at rest looks to where it rang on the stone: 33a-at-rest.js)
     } else { p.x = nx; p.y = ny; }
     if (lk.trail !== false && Math.random() < dt * 30) trail();
     if (p.team === 'foe' && !p.nearMiss) for (const h of ED.heroes) if (heroDodges(h) && d2(p.x, p.y, h.x, h.y) < (h.r + p.r + 14) ** 2 && Math.abs(p.z - (h.z || 0) - 8) < 20) { p.nearMiss = true; heroNearMissOf(h, p.src, () => -1); break; }   // a shot that flies past a roll (his, not another hero's)
@@ -254,6 +256,7 @@ FX.bolt = o => {
     let done = false;
     eachEnemy(p.team, p.x, p.y, p.r, u => {
       if (done || p.hitSet.has(u) || (p.z > Math.max(u.act && u.act.spec && u.act.spec.top || 0, (u.z || 0) + (u.head || 20) + 6) && !p.grav)) return;   // (an act's own top: so high a shot meets him even if the rest of him is lower, 30-foe-acts.js)
+      if (p.accepts && !p.accepts(u)) { done = true; return; }
       if (p.team === 'foe' && u.act && u.act.meets && u.act.meets(p)) { p.hitSet.add(u); done = true; return; }   // (his guard has it: 28b-guard.js)
       p.hitSet.add(u); const h = mkHit(p, { ang: Math.atan2(p.vy, p.vx), tags: (p.tags || ['proj']) });
       dealDamage(u, h); if (p.onHit) p.onHit(p, u);
@@ -262,7 +265,13 @@ FX.bolt = o => {
       if (p.chain > 0) { p.chain--; const nt = nearestEnemy(p.team, p.x, p.y, 100, p.hitSet); if (nt) { const a = Math.atan2(nt.y - p.y, nt.x - p.x), sp = Math.hypot(p.vx, p.vy); p.vx = Math.cos(a) * sp; p.vy = Math.sin(a) * sp; p.t = Math.min(p.t, p.life * .5); return; } }
       if (p.pierce > 0) p.pierce--; else done = true;
     });
-    if (p.team === 'hero' && !done) eachThing(p.x, p.y, p.r, t => { if (done || p.hitSet.has(t) || p.z > t.top + (t.hitStep ? p.r : 6)) return; p.hitSet.add(t); if (t.soft) { hitThing(t, { src: p.src, amount: 0, ang: Math.atan2(p.vy, p.vx), tags: [] }); return; } hitThing(t, mkHit(p, { ang: Math.atan2(p.vy, p.vx) })); done = !p.pierce && !t.through; }, x0, y0);   // (soft: a pot, a barrel: it bursts, and the shot goes on. through: it breaks, and the bolt flies on: the dead that lie in ice. t.top: how high it stands, where it says so: a shot flies over what lies that much lower, a bridge's planks, as over a body)
+    if (p.team === 'hero' && !done) eachThing(p.x, p.y, p.r, t => {
+      if (done || p.hitSet.has(t) || p.z > t.top + (t.hitStep ? p.r : 6)) return;
+      if (p.accepts && !p.accepts(t)) { done = true; return; }
+      p.hitSet.add(t);
+      if (t.soft) { hitThing(t, { src: p.src, amount: 0, ang: Math.atan2(p.vy, p.vx), tags: [] }); return; }
+      hitThing(t, mkHit(p, { ang: Math.atan2(p.vy, p.vx) })); done = !p.pierce && !t.through;
+    }, x0, y0);   // (soft: a pot, a barrel: it bursts, and the shot goes on. through: it breaks, and the bolt flies on: the dead that lie in ice. t.top: how high it stands, where it says so: a shot flies over what lies that much lower, a bridge's planks, as over a body)
     if (done) { end(); return false; }
     return true;
   };

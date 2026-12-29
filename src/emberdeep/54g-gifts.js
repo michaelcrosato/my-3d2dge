@@ -60,18 +60,30 @@ function HME_pins(B, h) {
   sfxAt('hnd_lock', B, { pitch: .78 }); return true;
 }
 
-/** Sere. One real arrow from just behind his shoulder. It must have a line through open air, including the short bit
- * behind him. A new fight needs a full breath with nobody after him. A pack at rest is his to spare. */
+/** Sere will not take the decision to light a fuse, break a chest or wake a pack. If her usual place behind
+ * the hero is blocked, loose from closer over his shoulder. If the shot itself is blocked she waits. A later
+ * obstruction (including a target change) stops the arrow without harming it, even in a frame where the mark dies. */
+function HME_lane(x, y, m, r, z) {
+  const vx = m.x - x, vy = m.y - y, len = vx * vx + vy * vy || 1;
+  const across = t => {
+    if (z > t.top + (t.hitStep ? r : 6)) return false;
+    if (t.hitStep) return t.hitStep(x, y, m.x, m.y, r);
+    const u = clamp(((t.x - x) * vx + (t.y - y) * vy) / len, 0, 1);
+    return d2(t.x, t.y, x + u * vx, y + u * vy) <= (r + (t.r || 6)) ** 2;
+  };
+  return !ED.L.things.some(t => t.hittable && !t.dead && across(t)) && !FAL.ice.some(t => !t.dead && across(t));
+}
 function HME_shoot(h, p, m) {
-  const a = angTo(h, m), c = Math.cos(a), s = Math.sin(a), L0 = ED.L;
+  const a = angTo(h, m), c = Math.cos(a), s = Math.sin(a), L0 = ED.L, r = 3, z = 13;
+  if (!HME_lane(h.x, h.y, m, r, z)) return;
   let d = 26;
-  while (d >= 2 && (!L0.map.los(h.x - d * c, h.y - d * s, h.x, h.y) || L0.map.solidAt(h.x - d * c, h.y - d * s))) d -= 4;
+  while (d >= 2 && (!L0.map.los(h.x - d * c, h.y - d * s, h.x, h.y) || L0.map.solidAt(h.x - d * c, h.y - d * s) || !HME_lane(h.x - d * c, h.y - d * s, h, r, z))) d -= 4;
   const x = h.x - Math.max(0, d) * c, y = h.y - Math.max(0, d) * s, tags = ['proj', 'proc'], color = HME_cast[3].color;
-  MOV.applied = true; p.bolts++;
-  const asleep = new Set(ED.foes.filter(q => q.dormant || RST_still(q)));
-  p.shot = FX.bolt({ hitSet: asleep, src: h, team: 'hero', x, y, z: 13, ang: a, speed: 270, life: .54, r: 3, tags, el: 'phys', look: { kind: 'arrow', color, core: '#fff2ce' },
-    hit: heroHit(h, TUNE.sereBolt, { tags }) });
-  P.glints(x, y, 13, 4, color, 5); sfxAt('hnd_whoosh', { x, y }, { pitch: 1.45, vol: .48 });
+  MOV.applied = true; p.bolts++; p.rest = TUNE.serePause;
+  p.shot = FX.bolt({ src: h, team: 'hero', x, y, z, ang: a, speed: 270, life: .54, r, tags, el: 'phys', look: { kind: 'arrow', color, core: '#fff2ce' },
+    accepts: q => q === m && !q.dormant && !RST_still(q) && !q.untargetable && !q.act?.noTarget,
+    hit: heroHit(h, TUNE.sereBolt, { tags, extra: { noClatter: true } }) });
+  P.glints(x, y, z, 4, color, 5); sfxAt('hnd_whoosh', { x, y }, { pitch: 1.45, vol: .48 });
 }
 BUS.on('step', ({ L: L0, dt }) => {
   if (!L0 || !L0.HME_away || !TUNE.sereBolt) return;
@@ -85,7 +97,7 @@ BUS.on('step', ({ L: L0, dt }) => {
       if (!m.alive || m.dormant || m.untargetable || m.spawnT > 0 || m.introT > 0 || RST_still(m) || (m.act && (m.act.noHit || m.act.noTarget)) || !(m.boss || m.ai?.aware)) continue;
       const q = d2(h.x, h.y, m.x, m.y); if (q < d && L0.map.los(h.x, h.y, m.x, m.y)) { d = q; mark = m; }
     }
-    if (mark) { p.rest = TUNE.serePause; HME_shoot(h, p, mark); }
+    if (mark) HME_shoot(h, p, mark);
   }
 }, 'global');
 
