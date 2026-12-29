@@ -1,9 +1,8 @@
 /* =============================================================================
  * THE SHOW: four fights (91-reel.js), two of them a moment as well. The fighter is the player of one set of
  * buttons (plan 'hands'). He sees the first stroke of a swing, a knee, the key, which shoulder is rising under him.
- * Only a moment's prep listens for its score. Let a man thrown strike three of his pack as he lands: three, not
- * four, even if he caught one in the air. Let the King fall from the blade: nothing for that, only for riding him
- * down. What the host and the player hear of it is in 98-hub.js, the lines in 91-reel.lines.json.
+ * Each moment keeps score in its own level. Each foe hit by a throw counts once, even one hit again when the
+ * body lands. The King must be brought down from above. What the host and the player hear of it is in 98-hub.js, the lines in 91-reel.lines.json.
  * ============================================================================= */
 function SFG_buttons(h, I, q) {
   I.clear(); I._d = {}; I.worldMove = [0, 0]; I.aimAt = [q.x, q.y]; return Math.hypot(q.x - h.x, q.y - h.y);
@@ -11,7 +10,6 @@ function SFG_buttons(h, I, q) {
 function SFG_walk(h, I, x, y, stop = 2) {
   const d = Math.hypot(x - h.x, y - h.y);
   if (d > stop) { const l = Math.max(d, 8); I.worldMove = [(x - h.x) / l, (y - h.y) / l]; }
-  return d;
 }
 /** Pan to the lip as he raises the husk. Keep both in the picture until the falling body is well clear. */
 function SFG_frame(c, h, look) {
@@ -46,12 +44,12 @@ function SFG_stands(L0) {
  *  reached its turning point already: a foe on its knees before him, two more for a second chance. */
 function SFG_pack(L0, h, c) {
   if (!c.stand) return;
-  const b = c.stand.bank, { x, y } = b, g = { pack: ++spawnPack.n };
+  const { x, y } = c.stand.bank, g = { pack: ++spawnPack.n };
   REEL_shoo(x - 55, y, 230);
   const rank = [[-35, 0], [-18, 1], [-8, 7], [-8, -6]];
   if (!c.moment) rank.push([-20, -14], [-34, 15]);
   c.rank = rank.map(([dx, dy], i) => SFG_guard(L0, g, x + dx, y + dy, i % 2 ? 'skeleton' : 'bonethrower', Math.PI));
-  if (EXE_open(L0, x - 9, y - 22, 5)) L0.torches.push({ x: x - 9, y: y - 22, kind: 'brazier', color: '#ffb056', t: 0, r: 4.5, solid: true, radius: 100, i: 1.1 });
+  L0.torches.push({ x: x - 8, y: y - 17, kind: 'brazier', color: '#ffa458', t: 0, r: 4.5, solid: true, radius: 115, i: 1.2 });
   if (!c.moment) {
     const pal = Object.assign({}, HUSK_COLORS[0], { cloth: '#d87639', cape: '#ffe2a0', pants: '#993c35', skin: '#c3ca94' });
     c.lead = spawnMonster('husk', x - 82, y, { instant: true, level: 15, pal }); c.lead.facing = Math.PI; c.lead.cool = .28;
@@ -62,20 +60,27 @@ function SFG_pack(L0, h, c) {
     const m = spawnMonster(id, x + dx, y + dy, { instant: true }); m.facing = Math.PI; c.rank.push(m);
   }
   c.spares = [[-87, 0], [-99, 18], [-95, -18]].map(([dx, dy]) => spawnMonster('husk', x + dx, y + dy, { instant: true, level: 7 }));
+  // Open from the first step, however long the card waited before GO.
   for (const m of c.spares) { m.facing = Math.PI; m.hp = m.maxHp * TUNE.exeLife; m.reelT = Infinity; }
-  const hit = new Set(); let ball = null, flight = null;
-  c.bowled = 0;
+  SFG_bowled(h, c);
+}
+/** The flight keeps who it met. On landing the first hit can kill the thrown body itself before the
+ *  shock hits the pack. Keep its flight until that crash has finished. A kick has no hand in this. */
+function SFG_bowled(h, c) {
+  const hit = new Set(); c.bowled = 0;
   BUS.on('step', () => {
-    if (c.ready) return; c.ready = true; for (const m of c.spares) m.reelT = game.time + c.S.moment.secs;
+    if (!c.ready) { c.ready = true; for (const m of c.spares) m.reelT = game.time + c.S.moment.secs; }
+    if (c.flight && c.flight.m.act !== c.flight.a) c.flight = null;   // over the edge without a crash
   }, 'level');
   BUS.on('hurled', e => {
-    if (e.h === h && e.by === h && e.m && h.act?.name === 'THR_carry' /* not words */) { ball = e.m; flight = ball.act; }
+    if (e.h === h && e.by === h && h.act?.name === 'THR_carry' && e.m?.act?.pair === 'hurl') c.flight = { m: e.m, a: e.m.act };
   }, 'level');
   BUS.on('hit', e => {
-    if (!flight || (!flight.down && ball.act !== flight) || e.tgt === ball || e.tgt.team !== 'foe' || e.src !== h || !e.hit.tags?.includes('body') || e.hit.indirect || ED.round.done) return;
-    if (flight.met.has(e.tgt) || (flight.down && e.hit.tags.includes('aoe'))) { hit.add(e.tgt); c.bowled = hit.size; }
+    const f = c.flight;
+    if (!f || e.tgt === f.m || e.tgt.team !== 'foe' || e.src !== h || !e.hit.tags?.includes('body') || e.hit.indirect || ED.round.done) return;
+    if ((f.a === f.m.act && f.a.met.has(e.tgt)) || (f.a.down && e.hit.tags.includes('aoe'))) { hit.add(e.tgt); c.bowled = hit.size; }
   }, 'level');
-  BUS.on('crashed', e => { if (e.m === ball && e.into !== 'foe') flight = null; }, 'level');
+  BUS.on('crashed', e => { if (c.flight && e.m === c.flight.m && e.into !== 'foe') c.flight = null; }, 'level');
 }
 /** Step back under the first swing. Counter on the opening, take the stunned foe up, run with him
  *  and release beyond the last man. In the moment aim at the densest knot instead. */
@@ -120,17 +125,32 @@ function SFG_judges(L0, h, c) {
     const m = spawnMonster('knight', u, v, { instant: true, level: 20 }); m.facing = f;
     m.hp = m.maxHp * TUNE.exeLife + 2; return m;
   };
-  c.queue = [sentry(x + 20, h.y, 0), sentry(x + 74, south - 58, Math.PI), SFG_guard(L0, { pack: ++spawnPack.n }, water - 22, h.y + 20, 'knight', Math.PI, 20)];
-  sentry(x + 76, south - 42, Math.PI);
+  c.watchman = sentry(x + 20, h.y, 0);
+  c.middle = [sentry(x + 74, south - 58, Math.PI), sentry(x + 76, south - 42, Math.PI)];
+  c.last = SFG_guard(L0, { pack: ++spawnPack.n }, water - 22, h.y + 20, 'knight', Math.PI, 20);
+  const g = { pack: ++spawnPack.n };
+  for (const [dx, dy] of [[82, 0], [95, 25], [95, -25], [112, 8]]) SFG_guard(L0, g, water + dx, h.y + 16 + dy, 'skeleton', Math.PI);
 }
 function SFG_judge(c, h, I) {
   if (c.free) return;
-  const m = c.queue.find(q => q.alive && !q.exeBy);
-  if (!m || c.t > 14) { if (h.act) return; c.free = true; h.bot.manual = false; return; }
+  // A quill sometimes catches one of the two first, a broad cut both. Don't take the first
+  // offered knee while his partner is still on his feet.
+  const live = m => m.alive && !m.exeBy, pair = c.middle.filter(live), next = pair.find(q => !exeKind(h, q));
+  const m = live(c.watchman) ? c.watchman : next || pair[0] || (live(c.last) ? c.last : null);
+  if (!m || c.t > 14) {
+    if (h.act?.name === 'execute') return;
+    const x = c.stand.water, y = c.stand.y + 16;
+    if (!m && c.t < 14 && h.x < x + 61) {
+      SFG_buttons(h, I, { x: x + 80, y }); SFG_walk(h, I, x + 80, y);
+      if (!c.rolled && h.x > x - 18 && heroFree(h)) { I.press('dodge'); c.rolled = true; }
+      return;
+    }
+    c.free = true; h.bot.manual = false; return;
+  }
   const d = SFG_buttons(h, I, m);
   if (h.act) return;
-  if (h.exeCur?.m === m) { I.press('interact'); return; }
-  if (m === c.queue[2] && m.hp === m.maxHp) {
+  if (h.exeCur && (h.exeCur.m === m || (!next && pair.includes(h.exeCur.m)))) { I.press('interact'); return; }
+  if (m === c.last && m.hp === m.maxHp) {
     if (h.dodgeT > 0) return;
     if (h.STB_open) I.press('s0');
     else if (m.atk?.phase === 'wind' && m.atk.u > .79) I.press('dodge');
@@ -204,7 +224,10 @@ function SFG_hint(c, win, done) {
     return TX('moment.break_the_crown.strike');
   }
   const goal = +win.slice(7);
-  if (!done && !c.bowled && h?.exeCur && (touch || key)) return TX('moment.over_the_brink.hold', { button: touch ? TX('execution.verb.finish') : key });
+  if (!done && (touch || key)) {
+    if (h?.act?.name === 'THR_carry' && h.act.part === 'up') return TX('moment.over_the_brink.aim', { button: touch ? TX('hurl.verb') : key });
+    if (!c.bowled && !c.flight && !h?.act && h?.exeCur) return TX('moment.over_the_brink.hold', { button: touch ? TX('execution.verb.finish') : key });
+  }
   return TX('moment.over_the_brink.progress', { count: Math.min(c.bowled || 0, goal), goal: NUM(goal) });
 }
 if (!MOV.off) {
