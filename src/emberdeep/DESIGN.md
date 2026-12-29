@@ -42,6 +42,7 @@ The **core** files are:
 24e-hero-ails.js    what ails a hero and what the place does to him, seen on him; out of the ice, deafened, a blade off a shield (Hands: what ails them)
 25-skills-core.js   skill runtime (useSlot, skillCtx, swingAction), ICON, drawSkillIcon, Blade Dance, Ember Bolt
 28a-arts.js         arts: skills that are found and never bought, the tomes that hold them, the shoulder charge (Hands: rooms and arts)
+28g-stars.js        three optional roads for the hands in the constellation (Hands: paths and powers)
 30-foe-acts.js      a foe's body: what has hold of it (acts), what it wears, held, thrown, the one crash (Hands: a foe's body)
 30-foe-falls.js     how a foe dies by what kills it, lies, is laid flat, launched, gets up, comes out of the floor (Hands: falls)
 30-foe-ails.js      every status on every body, and what is drawn beside it; wet, and the lightning that leaps between the wet; a guard thrown open (Hands: what ails them)
@@ -54,6 +55,9 @@ The **core** files are:
 35a-boss-rides.js   a boss brought down: its balance, spent, climbed, thrown over, its last; and the crawler on his back (Hands: a boss brought down)
 35b-giants.js       each of ours in that, a row apiece: why one stays up there, what comes off it, the blow it dies by; the Wyrm's jaws
 40-loot-core.js     items: RARITY, SLOTS, bases, affixes, makeItem(), equip(), drops, labels, drawItemIcon(), 3 powers
+41a-hand-powers.js  legendary powers that answer the room, a throw, a guard, a leap, a ride or a finish
+41b-return.js       The Ferryman's Gloves, The Last Tether and how to catch a returning weight
+42-inventory.js     the bag, stash and shopkeepers, including the two ways of imprinting a salvaged essence
 45-mechanics-core.js things (addThing), blast(), heroHitAmount(), the Powder Kegs mechanic (the reference)
 48-rooms.js         rooms made by hand, cut into the rock behind a cracked wall: def('rooms', id, { rows, put }), RMS_cut() (Hands: rooms and arts)
 48c-room-book.js    the rooms themselves, each a small story, and where they stand; a plinth to leap from; walls before who shoots (Hands: rooms and gates)
@@ -997,7 +1001,7 @@ A part plays and tells these, and makes none of its own while one here says it. 
   Buffs may carry `icon(g, x, y, s)`, a `glyph` ('sword', 'shield', 'flame', 'bolt', 'up', 'right', 'heart', 'drop', 'stars'...) or `mech` for their HUD icon.
 - **Stash and crafting** (42-inventory.js): `UI.open('stash')` (the chest in Emberhold).
   `h.stash = { tabs: [4 x 40], mats: { scrap, dust, core }, ess: { powerId: n } }`.
-  Crafting costs gold plus materials (salvage gives materials, not gold), and Seren imprints essences.
+  Crafting costs gold plus materials. Salvaging returns materials. Seren can imprint any fitting essence. Harrow can set a hands power in a worn rare.
 - **Endless loot** (40-loot-core.js): affix tiers keep coming past the hand-written ones, with `affixInfo` / `affixText` (roll quality, tier, range) and `rescaleItem(it, ilvl)` (temper).
   Item grades rise with depth. Legendary powers can be composed from their id (`powerSpec(id)`, `powerFits(id, slot)`, open word registries `cxTrigger` / `cxEffect`),
   so deep legendaries keep inventing new powers.
@@ -1236,6 +1240,28 @@ A part plays and tells these, and makes none of its own while one here says it. 
   What comes next, and in what order: `docs/HANDOFF-MOVES.md`.
 - **The gallery's CLIPS reel** (92-gallery.js): every captured clip the page carries (`MOCAP.YARD`), played by name on the Wanderer (a stand-in where the hero's body has no person's skeleton),
   with the line that plays it (`rig.clips.play('Victory')`, `docs/CLIPS.md`).
+
+### Hands: paths and powers
+
+**A fight can start with what you wear.** The clasp matters more than the button. Heave a foe with the Ferryman’s Gloves and the same body can come back for another throw.
+Wear Slingfire on the weapon and the first impact bursts among the pack before they fly apart. The gloves keep track of whom that body already struck on the way out.
+The second throw is a new one, without a third catch. A Bulwark’s shield comes round with its remaining marks. A deliberate attack, a roll or an obstruction forfeits the catch.
+Automatic attacks on a phone leave the hand free to take it. Kegs still explode where thrown. Bringing them back would take away the blast the player aimed.
+
+**Three roads off the original sky.** The great stars have their own emblems. Red Hand sets up a second grab after a loud execution, Stormwing leaps between foes after a vault, kick or perfect dodge, and Gilt Edge turns a lid or a wall into a weapon.
+Their nine notables reward the smaller choices too. Spurs opens a wound on mounting. With the Last Tether on, the grip holds while the boss bleeds, even when a friend made the wound.
+The boss still bucks, wounds still close and the rider can let go. With no one turning the page the autopilot still spends points on the original roads.
+The twelve additions cost ordinary points. They count separately, so they neither move the 199-star threshold for the deep nor give a shorter route to it. Hidden stars keep their save IDs.
+
+**An essence follows the equipment.** Harrow cannot salvage a piece still being worn. On a worn rare that same control can instead accept the first matching hands essence.
+A second press confirms the price. Seren lets the player pick from all that fit or replace an old power. Both leave the other lines alone and charge the same gold and cores.
+The essence list shows rank and scrolls by the same rules as the bag. Keep a power’s words clear of its price. A finger can read them before buying, and a tap on the note cannot reach a service underneath it.
+A unique power stays with its item. A composed one is named by the move as well as by element and effect. Its saved ID still carries the trigger, effect, element and rank.
+
+**A trial keeps its kit.** `hands: true` on a power, unique or trigger keeps it out of a fixed kit. Choose among the old candidates from the start, so the very next draw agrees too.
+Versus, rounds, clips, moments and moves off keep the old pool. A loaded item keeps its name even when its power is dormant.
+Use the hero on the event for a power. Credit for the gold from an accident is not evidence of a throw. A consequence of the gear cannot set off another copy of itself.
+See `build-drops`, `essence`, `hand-powers`, `hand-words`, `return`, `bloodknot`, `stars` and `star-moves` in `tools/hands/`.
 
 ### Hands: a foe's body
 

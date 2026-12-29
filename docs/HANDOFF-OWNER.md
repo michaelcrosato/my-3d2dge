@@ -1,6 +1,6 @@
 # Handoff: what waits on the owner
 
-> **Status (2026-12-18):** the one short list of what only the owner can do, gathered when the finished plans were folded
+> **Status (2026-12-29):** the one short list of what only the owner can do, gathered when the finished plans were folded
 > (D268, the lean plan's stage 4: `git show 13cf4f0:docs/HANDOFF-LEAN.md`). Each line says where its full text is (`git show c90d6af:<the plan>`); a line goes
 > when it is done, and this file when none is left.
 
@@ -38,7 +38,9 @@
 
 ## 52in1
 
-- **Hands milestones.** You asked for the current build on the wall and in the Lab at the pause after #566, after the lost delvers and at completion. These updates use the existing entry without a release or version bump.
+- **Hands milestones.** You asked for the current build on the wall and in the Lab at the pause after #566, after the lost delvers and at completion. The first two are live through michaelcrosato/52in1#53 and #54. They use the existing entry without a release or version bump.
+- **Optional account saves.** 52in1 added Saves v1 on 29 December. Emberdeep keeps its existing local saves. Decide separately whether to let 52in1 copy game progress between a signed-in player’s devices and which save slots to include. Device settings should stay local.
+- **Large covers.** The site serves the regular covers. Sending their large originals to `52in1-strips` needs the hosting account’s Cloudflare access. Run `pnpm strips:upload` in the hosting checkout with those frames in `.cache/strips/`.
 - **Outside this plan**, who puts a build there after a merged playable change? Until you say, agents ask first.
 - **The usual hand-in:** a package after a change to the games (`node tools/package.mjs --check` on a clean main), handed in by
   you (`git show c90d6af:docs/HANDOFF-52IN1.md`, Part M). `drive-emberdeep-foundry` stays on 52in1 until you remove it.
