@@ -46,8 +46,9 @@ cxTrigger('parried', { hands: true, ev: 'parried', short: TX('item.cx.short.parr
   test: (e, h) => HPW_own(e, h) ? cxSpot(h.x, h.y, null, e.ang ?? h.facing) : null });
 cxTrigger('vaulted', { hands: true, ev: 'vaulted', short: TX('item.cx.short.vaulted'), when: TX('item.cx.when.vaulted'), from: TX('item.cx.place.around_you'), at: TX('item.cx.place.at_feet'), slots: ['boots', 'legs', 'cloak'],
   test: (e, h) => HPW_own(e, h) ? HPW_at(e, h) : null });
-cxTrigger('opened', { hands: true, ev: 'opened', short: TX('item.cx.short.opened'), when: TX('item.cx.when.opened'), from: TX('item.cx.place.from_opening'), at: TX('item.cx.place.at_opening'), slots: ['gloves', 'ring', 'amulet', 'helm'],
-  test: (e, h) => HPW_open(e, h) ? HPW_at(e, h) : null });
+cxTrigger('opened', { hands: true, ev: 'opened', short: TX('item.cx.short.opened'), when: (el, c) => TX(c?.e === 'surge' ? 'item.cx.when.opened' : 'item.cx.when.forced'), from: TX('item.cx.place.from_opening'), at: TX('item.cx.place.at_opening'), slots: ['gloves', 'ring', 'amulet', 'helm'],
+  // On a gentle lift keep the buff but never send an attack into a sleeping camp.
+  test: (e, h, c) => HPW_open(e, h) && (!e.thing?.lifted || c.e === 'surge') ? HPW_at(e, h) : null });
 cxTrigger('mounted', { hands: true, ev: 'mounted', short: TX('item.cx.short.mounted'), when: TX('item.cx.when.mounted'), from: TX('item.cx.place.around_you'), at: TX('item.cx.place.at_feet'), slots: ['chest', 'helm', 'legs', 'cloak'],
   test: (e, h) => HPW_own(e, h) && e.on ? HPW_at(e, h) : null });
 

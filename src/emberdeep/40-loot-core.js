@@ -740,7 +740,7 @@ function cxParse(id) {
 function powerSpec(id) {
   if (!id) return null; if (REG.powers[id]) return REG.powers[id];
   const c = cxParse(id); if (!c) return null;
-  const T = CX_T[c.t], X = CX_E[c.e], when = typeof T.when === 'function' ? T.when(c.el) : T.when, share = Math.round(X.k * T.k * c.k * 100);
+  const T = CX_T[c.t], X = CX_E[c.e], when = typeof T.when === 'function' ? T.when(c.el, c) : T.when, share = Math.round(X.k * T.k * c.k * 100);
   const desc = TX('item.cx.desc', { when, effect: X.say(T, c) }) + (X.k ? ' ' + TX(X.dmg || 'item.cx.damage', { pct: pct(share) }) : '');
   const word = TX('item.cx.name', { root: TX('item.cx.root.' + c.el), word: X.word });
   const name = T.hands ? TX('item.cx.by_hand', { move: T.short, power: word }) : word;
