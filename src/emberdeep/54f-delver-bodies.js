@@ -219,7 +219,10 @@ def('moves', 'delver_carry', { word: 'carryShoulder', state: { carryShoulder: -1
   dan: (x, t) => ({ armL: [3, 2, -4, 15, 115], tail: [1, 4, .35], add: { tilt: [.12, .12 + .035 * Math.sin(t * 6)], nod: .1 } }) });
 def('moves', 'delver_lead', { word: 'friendLead', state: { friendLead: 1, handL: 1, handLX: 3, handLY: -8, handLZ: 13 }, rank: 2.4, rate: [12, 10], gives: 'none', like: { pose: 'wave' },
   codex: { gripL: .8, palm: [.4, -.6, -.58], add: { tilt: [.12, -.17], z: -2 } },
-  dan: { L: [-5, 8, 15, 26, 95], add: { tilt: [-.19, -.12], turn: .61, at: [-.8, 0] }, tail: [2, 5, .34, 1.6], jaw: .08 } });
+  dan(x, t, s, r) {
+    const point = STD_told(s, 'L', r.o.size) || [-5, 8, 15];
+    return { L: [...point, 26, 95], add: { tilt: [-.19, -.12], turn: .61, at: [-.8, 0] }, tail: [2, 5, .34, 1.6], jaw: .08 };
+  } });
 
 /** One actor through all three views. Draw a custom body with the nearer limbs of the traveller in front of it.
  * A separate actor under the shoulder disappears behind a book or beneath the hero's own x-ray. */

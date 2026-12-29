@@ -4,6 +4,21 @@ import { game, tap, check, done } from './lib.mjs';
 const rescue = G => G.page.window.__edDelvers, distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 {
   const G = await game({ depth: 4, draw: 0 }), { X, h, L } = G, [x, y] = G.open(3);
+  // An early shoulder frame made a traveller dip a whole head below the paving as the actual lift began.
+  const wait = X.TUNE.delverWait;
+  for (const lie of ['seat', 'face']) {
+    G.clear(); G.put(h, x, y, 0); L.DLV = null; X.tuneSet('delverWait', .3);
+    const d = rescue(G).free(L, 1, h, { x: x + 17, y, facing: Math.PI, lie }), m = G.foe('husk', x + 35, y + 3);
+    let low = Infinity, last = null, leap = 0, n = 0;
+    await G.step(340, () => {
+      if (m.act?.mode === 'run') return false;
+      const z = d.rig.head()[2];
+      if (m.act?.mode === 'lift') { low = Math.min(low, z); leap = Math.max(leap, Math.abs(z - last)); n++; }
+      last = z;
+    });
+    check(n > 40 && m.act?.mode === 'run' && low > 1 && leap < 6, 'the captor gets under Penn without a dip or a jump from ' + lie, [low, leap, n]);
+  }
+  X.tuneSet('delverWait', wait);
   const release = async id => {
     G.clear(); L.mechs.length = 0; G.put(h, x, y, 0); G.hand(h); L.DLV = null;
     const d = rescue(G).free(L, id, h, { x: x + 16, y, facing: Math.PI });

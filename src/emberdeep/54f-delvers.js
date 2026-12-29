@@ -315,7 +315,10 @@ function DLV_away(m, a, d, dt) {
   AI.move(m, [0, 0], dt); a.close += dt;
   if (a.close < .62) return true;
   d.phase = 'taken'; d.blow = null; d.vx = d.vy = 0; a.mode = 'lift'; a.b = BWD_body(m);
-  a.A = new E.Action('pickUp', { body: a.b, other: d, map: L0.map, lie: d.lie === 'seat' ? 'up' : d.lie || 'up', on: { lift: () => sfxAt('hnd_heave', m, { pitch: .75 }) } });
+  // The first step of the lift belongs to the next tick. Stay on the floor until then. An early shoulder pose
+  // would still be folded over when the lift puts both feet at ground level.
+  d.pose = d.state;
+  a.A = new E.Action('pickUp', { body: a.b, other: d, map: L0.map, lie: d.lie || 'up', on: { lift: () => sfxAt('hnd_heave', m, { pitch: .75 }) } });
   if (!d.lost) for (const h of standing()) heroNote(h, TX('escort.stop'), '#ffac70', 1.6);
   return true;
 }
@@ -363,7 +366,7 @@ function DLV_step(L0, d, dt) {
     if (d.carrier) DLV_fit(d, d.carrier);
     DLV_pose(d, dt, d.pose);
     if (d.carrier) DLV_join(d, d.carrier);
-  } else if (d.phase === 'taken' && d.hunter) DLV_over(d, d.hunter, dt);
+  } else if (d.phase === 'taken' && d.hunter?.act?.mode === 'run') DLV_over(d, d.hunter, dt);
   if (d.carrier && !d.carrier.st.freeze) DLV_feet(d, d.carrier.rig, dt);
 }
 BUS.on('felled', ({ h, m }) => {
