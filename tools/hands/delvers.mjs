@@ -33,8 +33,17 @@ for (const [i, h] of hs.entries()) {
   check(d.phase === 'free' && !d.carrier && X.botWalkable(L, d.x, d.y) && !h.act?.delver, key + ' sets them down even with attack held', [d.phase, h.act?.name, to, X.party.promptOf(h), X.hands.useOf(h)?.thing?.kind]);
   ED.foes.length = 0; G.put(ally, d.x - 13, d.y, 0); await G.step(8); await tap(G, ally); await G.step(84);
   check(D.carrying(ally) === d && !D.carrying(h) && d.phase === 'walk', 'another hero can take the next stretch', [ally.character, d.phase, X.party.promptOf(ally)]);
-  ally.inv = 0; X.dealDamage(ally, { amount: 1, el: 'phys', var: 0, crit: false, kb: 0, knockdown: true }); await G.step(2);
-  check(!d.carrier && d.phase === 'free' && X.botWalkable(L, d.x, d.y), 'a fall leaves the traveller on land');
+  const by = i === 1 ? -1 : 1, start = ally.y; G.push(ally, 0, by); await G.step(26); G.push(ally, 0, 0);
+  check((ally.y - start) * by > 6 && Math.abs(d.y - ally.y) < 14 && D.carrying(ally) === d, 'the passenger stays on through a turn across the screen');
+  const block = i === 0 && G.thing({ kind: 'pillar', x: d.x, y: d.y, solid: true, r: 4 });
+  const head = () => d.z + d.rig.worldOffset(d.rig.J.head)[2]; let last = head(), low = last, jump = 0;
+  const fall = () => { const z = head(); jump = Math.max(jump, Math.abs(z - last)); last = z; low = Math.min(low, z); };
+  ally.inv = 0; X.dealDamage(ally, { amount: 1, el: 'phys', var: 0, crit: false, kb: 0, knockdown: true }); fall(); await G.step(63, fall);
+  check(!d.carrier && d.phase === 'free' && !d.z && X.botWalkable(L, d.x, d.y) && (!block || Math.hypot(d.x - block.x, d.y - block.y) >= block.r + d.r), 'a fall leaves the traveller on clear land');
+  check(low > 3 && jump < 5, 'no head below the paving, even in the first frame of the blow', [low, jump]);
+  if (block) block.dead = true;
+  G.put(h, d.x, d.y + 14, -Math.PI / 2); await G.step(6); await tap(G, h); await G.step(95);
+  check(d.carrier === h && d.phase === 'walk', key + ' can lift again from the other side after the fall', [d.phase, X.party.promptOf(h)]);
 }
 {
   const [a, b] = hs, d = reset(0, a); G.put(b, x + 22, y + 6); const p = player(G, a), q = player(G, b);
