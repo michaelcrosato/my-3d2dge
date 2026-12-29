@@ -150,6 +150,7 @@ knob('loot', 'Drops', 2, 'eliteLoot', 'Elite & boss items', 1, 0, 10, .05, 'x', 
 knob('loot', 'Rarity', 1, 'rarityBoost', 'Rarity luck', 0, -100, 1000, 5, '%', 'Extra Increased Item Rarity on every drop, as if your gear had it. Higher turns more drops magic, rare and legendary.', '40-loot-core.js (rollRarity)');
 knob('loot', 'Item power', 2, 'ilvlGrowth', 'Item power growth', 1.08, 1, 1.3, .005, 'x', 'Weapon damage, flat life and armor on items multiply by this every item level (the twin of monster growth).', '00-core.js (SCALE.ilvl)');
 knob('loot', 'Powers of the deep', 2, 'slingfireHit', 'Slingfire damage', 1.5, 0, 10, 0.1, 'x', 'Weapon damage in the burst when a thrown foe lands.', '41a-hand-powers.js');
+knob('loot', 'Powers of the deep', 2, 'slingfireReach', 'Slingfire reach', 50, 0, 150, 1, 'u', 'How far the fire reaches at the instant the foe lands.', '41a-hand-powers.js');
 knob('loot', 'Powers of the deep', 2, 'prismguardHit', 'Prism Guard damage', 1.2, 0, 10, 0.1, 'x', 'Weapon damage in the wave sent back by a parry. The wave takes the element of the incoming blow.', '41a-hand-powers.js');
 knob('loot', 'Powers of the deep', 2, 'wingshearHit', 'Wingshear damage', 1, 0, 10, 0.1, 'x', 'Weapon damage in the sweep that follows a vault or a wall kick.', '41a-hand-powers.js');
 knob('loot', 'Powers of the deep', 2, 'wingshearReach', 'Wingshear reach', 38, 0, 120, 1, 'u', 'How far the sweep reaches on all sides, even behind you.', '41a-hand-powers.js');
