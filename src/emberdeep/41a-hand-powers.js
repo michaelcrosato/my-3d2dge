@@ -227,7 +227,7 @@ function HPW_across(r, keys, x, y, w, h) {
 /* ---- A lock and a saddle. The condition belongs only to the other bodies, never to the mount. */
 def('powers', 'frostlock', { hands: true, name: TX('item.power.frostlock.name'), slots: ['ring', 'amulet', 'helm'], desc: TX('item.power.frostlock.desc'),
   install() { LOT_on('frostlock', 'opened', (e, h) => {
-    const r = TUNE.frostlockReach; if (!HPW_open(e, h) || !(r > 0) || !['chest', 'coffer', 'coffin', 'gate'].includes(e.what)) return;
+    const r = TUNE.frostlockReach; if (!HPW_open(e, h) || e.thing?.lifted || !(r > 0) || !['chest', 'coffer', 'coffin', 'gate'].includes(e.what)) return;
     if (e.what === 'chest') HPW_lit(h, e.thing);
     eachAimed('hero', e.x, e.y, r, m => { if (!m.boss && HNA_clear(e, m) && !m.st.freeze) applyStatus(m, 'freeze', 0, h); });
     asWorld(() => HPW_shows('ice', e.x, e.y, 8, r, 'frost'));
