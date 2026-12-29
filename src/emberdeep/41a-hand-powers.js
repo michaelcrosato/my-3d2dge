@@ -18,9 +18,12 @@ const HPW_indirect = new WeakSet();
 function HPW_struck(u, hit) { if (isProcHit(hit)) HPW_indirect.add(u); else HPW_indirect.delete(u); }
 BUS.on('hit', e => { if (e.tgt.team === 'foe') HPW_struck(e.tgt, e.hit); });
 BUS.on('hurled', e => { if (e.h && e.by === e.h && e.m) HPW_indirect.delete(e.m); });
-const HPW_own = (e, h) => e.h === h && (!e.by || e.by === h) && !isProcHit(e.hit);
-const HPW_open = (e, h) => HPW_own(e, h) && !HPW_indirect.has(e.thing);
-const HPW_crash = (e, h) => HPW_own(e, h) && !HPW_indirect.has(e.m || e.thing);
+// A body sliding of its own accord still pays its old experience (foeCredit). Take the word of who actually
+// moved it before a crash gives it a hit carrying that credit. Keep both by and h intact for all other listeners.
+const HPW_incidental = m => !m.flungBy && (!isHero(m.hitBy) || HPW_indirect.has(m));
+const HPW_own = (e, h) => e.h === h && (!e.by || e.by === h) && !e.indirect && !isProcHit(e.hit);
+const HPW_open = (e, h) => HPW_own(e, h) && (e.how === 'hand' || !HPW_indirect.has(e.thing));
+const HPW_crash = (e, h) => HPW_own(e, h) && !HPW_indirect.has(e.thing);
 const HPW_at = (e, h) => cxSpot(e.x, e.y, null, e.ang ?? (e.m || e.thing ? angTo(h, e) : h.facing));
 
 /* The place of a blow matters. No target for the chains to waste their first leap on a corpse or on a body in

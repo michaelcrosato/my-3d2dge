@@ -344,7 +344,7 @@ def('foeActs', 'floored', { rank: 3, noMind: true, wear: { rig: FAL_wear, ...Obj
 /** down the wall it has met (at: FAL_wall's), at speed v: the act that has it goes on from there */
 function FAL_sit(m, a, at, v) {
   m.facing = at.ang + Math.PI; m.x = at.x; m.y = at.y; m.vx = m.vy = m.vz = 0; m.air = m.z > .5; a.rig = { lie: 'seat' /* not words */ }; a.c = 0; a.u = 0; a.len = FAL_len('seat'); a.noPush = true; m.lying = 'seat';
-  foeCrash(m, { into: 'wall', by: foeCredit(m), ang: at.ang, speed: v, look(x, y, z) { sfxBody(m, { into: 'wall', hard: .7 }); P.dust(x, y, z, 7, { speed: 36 }); P.bits(x, y, z, 4, SKM_ROCK); shake(1.4); } });
+  foeCrash(m, { into: 'wall', by: foeCredit(m), indirect: HPW_incidental(m), ang: at.ang, speed: v, look(x, y, z) { sfxBody(m, { into: 'wall', hard: .7 }); P.dust(x, y, z, 7, { speed: 36 }); P.bits(x, y, z, 4, SKM_ROCK); shake(1.4); } });
 }
 /** may foe m be laid flat now (not one the earth has hold of still) */
 const foeMay = m => (FAL_man(m) ? !m.canFly : BHD_is(m)) && m.alive && m.hp > 0 && !m.boss && !m.arch.bossBody && m.arch.stagger !== false && !m.st.freeze && !(m.act && m.act.rank >= 3) && !(m.spawnT > 0) && !m.falling && !(foeSunk(m) && m.act.u < FAL.out);
