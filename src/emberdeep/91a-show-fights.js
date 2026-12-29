@@ -69,7 +69,7 @@ function SFG_pack(L0, h, c) {
     if (c.ready) return; c.ready = true; for (const m of c.spares) m.reelT = game.time + c.S.moment.secs;
   }, 'level');
   BUS.on('hurled', e => {
-    if (e.by === h && e.m && h.act?.name === 'THR_carry' /* not words */) { ball = e.m; flight = ball.act; }
+    if (e.h === h && e.by === h && e.m && h.act?.name === 'THR_carry' /* not words */) { ball = e.m; flight = ball.act; }
   }, 'level');
   BUS.on('hit', e => {
     if (!flight || (!flight.down && ball.act !== flight) || e.tgt === ball || e.tgt.team !== 'foe' || e.src !== h || !e.hit.tags?.includes('body') || e.hit.indirect || ED.round.done) return;
