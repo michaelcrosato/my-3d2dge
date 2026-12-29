@@ -39,7 +39,9 @@ let itemUid = 1;
 /** A saved item keeps its name and all its lines. In a trial or with moves off the extra words never
  *  roll or fire. Filter before choosing, so the old pool (including its order) costs exactly the old draws. */
 function BLT_here() { return !MOV.off && !PTY.vs && !ED.round && !ED.staged && !ED.demo && !HUB.active; }
-function BLT_live(h) { return !!h && h.alive && BLT_here() && ED.net !== 'client' && (!h.bot || h.bot.manual); }
+/** The rider keeps his grip on his own copy (41b-return.js). Powers that change the world also need the host's authority. */
+function BLT_wearer(h) { return !!h && h.alive && BLT_here() && (!h.bot || h.bot.manual); }
+function BLT_live(h) { return ED.net !== 'client' && BLT_wearer(h); }
 const hasPower = (h, id) => !!h && h.powers.includes(id) && (!REG.powers[id]?.hands || BLT_live(h));
 /** a hit that came from a proc, a chain, thorns or a dot: procs never trigger procs (no feedback loops) */
 const isProcHit = hit => !!hit && (hit.proc || hit.cx || (hit.tags && (hit.tags.includes('proc') || hit.tags.includes('chain') || hit.tags.includes('thorns') || hit.tags.includes('dot'))));

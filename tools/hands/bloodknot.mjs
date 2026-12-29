@@ -67,7 +67,29 @@ for (const knot of [true, false]) for (const i of [1, 2]) {
   check(gaps.every(v => Number.isFinite(v) && v > 5), (knot ? 'stitched' : 'ordinary') + ' grip marks stay above the head and hands on ' + bodies[i], gaps);
 }
 X.chooseView(oldView);
-if (await ride(0, 'wanderer', true, true)) check(!m.st.bleed && !p.RTN, 'a stab that never got through draws no blood');
+if (await ride(0, 'wanderer', true, true)) {
+  check(!m.st.bleed && !p.RTN, 'a stab that never got through draws no blood');
+  // Hub rounds have a fixed kit. Exercise the owner's ride directly with a worn amulet and the
+  // wound netStPut gives a client. Ice and a reported hit reach it in the same step.
+  const R = p.E0, wear = R.o.wear, grip = R.grip, step = () => p.act.update(1 / 120);
+  ED.net = 'client'; h.bot = null;
+  const hit = X.heroHit(h, 1, { tags: ['melee', 'ride'] }); hit.statusPower = 10;
+  X.BUS.emit('hit', { tgt: m, src: h, hit, dmg: 10 });
+  check(!m.st.bleed, 'the client cannot open a wound');
+  m.st.bleed = { t: .4, n: 1, p: 0 }; h.st.freeze = { t: .1 }; h.NET_hn = 1; step();
+  check(X.net.own() === h && !p.far && p.RTN && R.o.wear === 0 && R.grip === grip && !h.st.freeze && p.hurt === 1,
+    'a mirrored bleed holds the local grip through ice and a reported hit', [grip, R.grip, R.o.wear, p.hurt, !!p.RTN]);
+  delete m.st.bleed; step();
+  check(!p.RTN && R.o.wear === wear, 'wear returns as soon as the wound disappears');
+  m.st.bleed = { t: .4, n: 1, p: 0 };
+  ED.heroes.unshift(X.newHero('codex')); step(); ED.heroes.shift();
+  check(!p.RTN, 'a client does not bind another rider');
+  for (const [o, k, v] of [[ED, 'round', {}], [X.party.PTY, 'vs', {}], [X.MOV, 'off', true]]) {
+    const was = o[k]; o[k] = v; step(); o[k] = was;
+    check(!p.RTN, 'no grip power with ' + k + ' set');
+  }
+  ED.net = null;
+}
 if (await ride(0, 'codex', false)) {
   m.st.bleed = { t: 3, p: 1, src: h }; await G.step(160);
   check(!p.RTN && p.E0.grip < .61, 'bleeding without the amulet does not hold a rider');

@@ -23,9 +23,12 @@ function RTN_wound({ tgt: m, src, hit, dmg }) {
   if (!p || !p.his || p.far || p.h !== src || !hit.tags?.includes('ride' /* not words */) || !hit.tags.includes('melee') || isProcHit(hit) || !hasPower(src, 'bloodknot')) return;
   applyStatus(m, 'bleed', hit.statusPower * TUNE.knotBleed, src);
 }
-/** A bleeding Brute is still a Brute. The rider's own copy decides when he leaps or is thrown. */
+/** A bleeding Brute is still a Brute. The rider's own copy spends the grip. The host alone makes the wound
+ * (RTN_wound), and a client's copy of that wound has time but no damage power (netStPut). */
 function RTN_bound(p) {
-  return p.m.boss && p.m.st.bleed?.t > 0 && p.his && p.its && !p.far && p.E0.phase === 'on' && hasPower(p.h, 'bloodknot');
+  const h = p.h;
+  return p.m.boss && p.m.st.bleed?.t > 0 && p.his && p.its && !p.far && p.E0.phase === 'on' &&
+    (ED.net !== 'client' || h === netOwn()) && BLT_wearer(h) && h.powers.includes('bloodknot');
 }
 /** Keep the wear the ride began with, including this player's settings. No grip is restored even on the first step. */
 function RTN_bind(p, dt) {
