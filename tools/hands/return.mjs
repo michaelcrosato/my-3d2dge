@@ -86,6 +86,21 @@ for (const id of ['wanderer', 'codex', 'dan']) {
   if (id === 'wanderer') check(!bare, 'the shield is visible on every step from palm to arm', bare);
 }
 
+fresh();
+{ const m = await throwOne('eye'), f = await catchOne(m, true);
+  check(f?.caught && hurled.length === 1, 'an Eye comes back to the hands before its roll');
+  if (f) {
+    await G.step(48); I.aimAt = [x - 95, y]; G.hold(h, 'interact', false);
+    const roll = await G.until(() => m.act?.name === 'bowled', 180);
+    check(roll >= 0 && m.vx < 0 && hurled.length === 2, 'the next throw still goes bowling in the new direction', [roll, hurled.length, m.vx]);
+    await G.step(420);
+  }
+}
+fresh('codex');
+{ const m = await throwOne('eye'), back = await G.until(() => h.act?.RTN, 180);
+  await tap(G, h, 'dodge'); let rolled = false; await G.step(175, () => { if (m.act?.name === 'bowled') rolled = true; });
+  check(back >= 0 && !rolled && hurled.length === 1 && !h.act?.RTN, 'lose a catch and the Eye cannot bowl from a dead stop', [back, rolled, hurled.length, h.act?.name, m.act?.name, m.vx]);
+}
 fresh('wanderer', true);
 { const m = await throwOne(); await G.step(190); check(!m.alive && hurled.length === 1 && !h.act, 'bare hands give an ordinary throw'); }
 fresh();

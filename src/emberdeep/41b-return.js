@@ -4,7 +4,7 @@
  * HOMEWARD. Heave a foe (23b-throw.js): it kicks up once off open ground and comes back, for one more throw. Hold use to aim, or let the catch run straight into that throw.
  *   A shield taken from a Bulwark (31a-taken-shield.js) comes back in a curve, its marks still on it. RTN_away remembers the hand at release; RTN_step follows its own flight
  *   clock, using the outward throw's set of things it met. A wall catches it; a roll or another use of the hands forfeits the catch. Only a heave: ice still shatters, a keg
- *   goes off, an eye that bowls rolls on, a friend comes down where he asked. A thing in the air never sets out a second copy of itself.
+ *   goes off, an eye rolls on from the second throw, a friend comes down where he asked. A thing in the air never sets out a second copy of itself.
  *
  * BLOODKNOT. Stab a boss from its back to start a bleed (knotBleed of the blow's status power). A wound already there, even one a friend gave it, keeps its time and its owner.
  *   While it bleeds, your grip on this boss holds exactly where it was. The engine wears it in a buck (E.Ride, section 31), the game in a lash, a collision, a bolt or the ice
@@ -191,7 +191,7 @@ function RTN_miss(f) {
   const { obj: m, a } = f; RTN_done(f);
   if (f.shield) SHD_spent(m, ED.L.map);
   else if (m.act === a) {
-    a.down = a.placed = a.noPush = a.noFall = false; a.hits.floor.round = 0;
+    a.RTN_missed = true; a.down = a.placed = a.noPush = a.noFall = false; a.hits.floor.round = 0;
     m.vx = m.vy = m.vz = 0; m.air = true; a.f0 = a.f1 = m.facing;
   }
   return true;

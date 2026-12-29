@@ -118,8 +118,14 @@ def('foeActs', 'hurled', { rank: 4, noMind: true, noTarget: true,
   },
   land(m, a) {
     if (!a.down) {
-      const L0 = ED.L, pad = ((L0 && L0.MKB_pads) || []).find(p => Math.hypot(p.x - m.x, p.y - m.y) < p.r + 3); if (pad) { const by = a.thrower; endFoeAct(m, 'pad' /* not words */); m.air = false; m.z = 0; MKB_launchFoe(m, pad, L0); m.flungBy = by; return; }   // (on a launch pad: away it goes again, and its crash is the pad's)
-      const tag = ED.L && ED.L.map ? ED.L.map.floorAt(m.x, m.y) : null; if (tag === 'deep' || tag === 'lava') { THR_sinks(m, a, tag); return; } if (beastRolls(m, a)) return; if (a.RTN && RTN_floor(m, a)) return; a.rig = { paired: a.pair, pairedU: 1 }; sfxBody(m, { hard: .9 }); }
+      const L0 = ED.L, pad = !a.RTN_missed && ((L0 && L0.MKB_pads) || []).find(p => Math.hypot(p.x - m.x, p.y - m.y) < p.r + 3); if (pad) { const by = a.thrower; endFoeAct(m, 'pad' /* not words */); m.air = false; m.z = 0; MKB_launchFoe(m, pad, L0); m.flungBy = by; return; }   // (on a launch pad: away it goes again, and its crash is the pad's)
+      const tag = ED.L && ED.L.map ? ED.L.map.floorAt(m.x, m.y) : null; if (tag === 'deep' || tag === 'lava') { THR_sinks(m, a, tag); return; }
+      // Homeward gets the first bounce. A thrown Eye can still bowl on the second flight. A missed
+      // catch drops straight down, with no horizontal speed to start a roll or launch again.
+      if (a.RTN && RTN_floor(m, a)) return;
+      if (!a.RTN_missed && beastRolls(m, a)) return;
+      a.rig = { paired: a.pair, pairedU: 1 }; sfxBody(m, { hard: .9 });
+    }
     THR_meeting(a, () => THR_flies().land(m, a));
   },
   struck(hit, m, a) {   // (thrown at him by a foe, his blade meets it: back it goes, and it is his throw now)
