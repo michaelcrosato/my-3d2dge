@@ -1,0 +1,53 @@
+{
+  "lines": {
+    "stars.embergrip.name": "Ember Grip",
+    "stars.embergrip.rule": "Finish a foe to regain {n} Ember.",
+    "stars.crossguard.name": "Crossguard",
+    "stars.crossguard.rule": "Parry a blow or bolt to make its attacker Vulnerable.",
+    "stars.bonebreaker.name": "Bone Breaker",
+    "stars.bonebreaker.rule": "Bowl a foe into another to make the one you hit bleed.",
+    "stars.redhand.name": "Red Hand",
+    "stars.redhand.rule": "An execution drops a nearby common foe at {life} Life or less to its knees.",
+    "stars.tailwind.name": "Tailwind",
+    "stars.tailwind.rule": "A perfect dodge grants Haste.",
+    "stars.springheel.name": "Spring Heel",
+    "stars.springheel.rule": {
+      "one": "Vault or kick off a wall to regain a dodge.",
+      "other": "Vault or kick off a wall to regain {count} dodges."
+    },
+    "stars.spurs.name": "Spurs",
+    "stars.spurs.rule": "Climb onto a foe to make it bleed.",
+    "stars.stormwing.name": "Stormwing",
+    "stars.stormwing.rule": "Chain lightning leaps from you on a vault, wall kick or perfect dodge.",
+    "stars.hiddenflask.name": "Hidden Flask",
+    "stars.hiddenflask.rule": {
+      "one": "Open a chest to restore a potion.",
+      "other": "Open a chest to restore {count} potions."
+    },
+    "stars.deepspark.name": "Deep Spark",
+    "stars.deepspark.rule": "Drive your blade into a rune, nest or pylon to regain {n} Ember.",
+    "stars.walltoll.name": "Wall Toll",
+    "stars.walltoll.rule": "Slam a foe into a wall to knock gold loose once per foe.",
+    "stars.giltedge.name": "Gilt Edge",
+    "stars.giltedge.rule": "Force a chest open, break a cracked wall or slam a foe into one to fire gold shards.",
+    "stars.optional": "Outside the {core} core stars.",
+    "stars.count": "Core {core}  {extra}"
+  },
+  "notes": {
+    "stars.embergrip.rule": "The Ember restored for each finished foe, including a silent takedown. {n} is the player's setting.",
+    "stars.crossguard.rule": "Vulnerable is the name of a status that makes the foe take more damage.",
+    "stars.bonebreaker.rule": "The second foe is struck by the body of the first.",
+    "stars.redhand.rule": "A loud execution, never a silent takedown. A kneeling foe can be finished or thrown. {life} is a percentage of the foe's maximum Life.",
+    "stars.tailwind.rule": "Haste is the status that speeds up a hero's movement and actions.",
+    "stars.springheel.rule": "Each of these two actions restores spent dodge charges. {count} is the player's setting.",
+    "stars.spurs.rule": "The foe the hero rides starts bleeding.",
+    "stars.stormwing.rule": "The lightning can jump to other enemies.",
+    "stars.hiddenflask.rule": "Restore missing potions. {count} is the player's setting.",
+    "stars.deepspark.rule": "A rune circle, a flesh nest or a lightning pylon. {n} is the amount of Ember restored.",
+    "stars.walltoll.rule": "One drop of gold per foe struck against a wall.",
+    "stars.giltedge.rule": "Gold shards are sharp projectiles that fly from the chest or the wall.",
+    "stars.optional": "The star costs a point but remains optional. The {core} original stars alone open the endless rings.",
+    "stars.count": "The constellation's top bar. {core} is progress through the original sky, {extra} the number of optional stars lit."
+  },
+  "brief": "Three optional branches of the constellation. Every name and rule belongs to a notable or keystone on the passive tree. The hero buys it once and the benefit comes from performing a particular move."
+}
