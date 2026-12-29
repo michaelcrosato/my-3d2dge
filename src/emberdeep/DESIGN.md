@@ -600,6 +600,21 @@ Half of a depth's rooms lie off the way. From the third depth on one or two of w
 - **For the next room:** letters, a `book`, and a look at it in its depth, from the way and from inside, in the three views: `node tools/move-film.mjs rooms --only <name>-lies`.
 - **Tests:** `node tools/ed-hands-test.mjs gates deeds book book-more book-wire`; films: `node tools/move-film.mjs gates`, `rooms`. Knobs: Physics & world, Rooms and gates.
 
+### Hands: bringing them back
+
+`54e-scenes.js` chooses at most one of the missing people in `54e-lost.js`. It places them after the camps and all the rooms have settled. A brass figure with both hands up marks the spot. In the barracks and at the throne, look for the same sign in the doorway.
+
+- **Ketta and Sere.** The cage in depth 3 and the cell in 7 have their own working iron. Wind the cook in or lift the grate for the archer. The room still pays its prize. Its ordinary captive has a page to get home by. A named delver needs a lift to the stone.
+- **Penn and Vey.** Bear a fallen beam in 4 while the mapmaker crawls out. In 11 the light is on the very brink. A hand on each wrist, sit back into the pull and the lamp lighter gets both feet on rock. Let go or take a hit too soon and they slip back.
+- **Gant and Tovi.** In 6 a crack stays in the ice after the first blow. The second frees the mason. In 10 tear the silk apart before taking the child by the hand. The cocoon lies out of reach of the mother's waking and the eggs' hatch.
+- **Kitt and Tarn.** In 8 a short tug breaks the rope and wakes the pack. Hold Use to untie it quietly. In 12 the gold catch gives under both hands and the chains fall across the steps.
+
+The places change on return visits. If a particular room or a drop is missing, another rescue can take its place, even with side rooms turned off. Each use stands on an existing path to the stone. The rescue adds no wall, chasm, guard or obstacle.
+`L.RSC.person` is the same `RMB_captive` before and during the release. Its own `freed` event passes the body and the hero to `DLV_free` exactly once. This is still short of the stone. Nobody is credited with a return at the cell.
+
+The `delvers` placer stays out of the opening, rounds, races and versus. A show can ask for it. Physics & world → Rescues sets the time to lift, break free and untie quietly. The old windlass still has its own setting.
+`node tools/ed-hands-test.mjs rescue rescue-choices rescue-places` plays the encounters and `node tools/move-film.mjs rescue --measure` shows the hands.
+
 ### Hands: tables and doors
 
 The `timber` placer runs after the campfires and the packs at rest. It takes no floor and moves no bed or guard. Like the rooms, it starts at depth 3. It stays out of the Proving Grounds, versus, a race, clips that do not ask for it, and games with the moves or the placers off.

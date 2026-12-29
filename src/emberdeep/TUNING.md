@@ -82,6 +82,7 @@ The Difficulty page (0.25× to 4×) is separate, and still the quickest way to m
 | How many blows a cracked wall takes, how far and how hard a Shoulder Charge goes | Physics & world → Cracked walls and the charge | `48-rooms.js`, `28a-arts.js` |
 | How far the hook reaches, its pull and leash, the kick off the wall | Physics & world → Ways over the void | `28e-hook.js`, `48f-ways.js` |
 | How the Ember Guard, the Shield Ride and Batter work, what a Bulwark’s shield does when it is thrown | Physics & world → Arts you find | `28b-guard.js`, `28c-shield-ride.js`, `28d-batter.js`, `31a-taken-shield.js` |
+| Holding up a beam, pulling someone up, breaking bonds and untying them quietly | Physics & world → Rescues | `54e-scenes.js` |
 | How many rooms made by hand a depth has, what they hold, the ring's waves, the boulder, how hard a gate falls | Physics & world → Rooms and gates | `48c-room-book.js`, `48d-gates.js` |
 | How long a table lasts as cover, how hard it hits, the fuse on the barracks doors | Physics & world → Tables and doors | `48e-heavy-doors.js` |
 | Getting out of the ice, tottering at a brink, lightning between the wet, a boss’s roar, a brazier’s warmth, a blade off a shield | Physics & world → What ails them | `24e-hero-ails.js`, `48b-hands-b.js` (`HNB_brinks`), `30-foe-ails.js` (`AIL_leap`), `54c-braziers.js` |
@@ -326,6 +327,9 @@ The world itself: gravity (falling, lobbed shots, loot bounce), how far knocks p
 | **Shoulder Charge: how far** (Cracked walls and the charge) | Simple | 150 (40 to 320) | How far a Shoulder Charge runs if nothing stops it (world units; 16 = one tile). |
 | **Shoulder Charge: bowled over** (Cracked walls and the charge) | Simple | 1.2× (0× to 10×) | What it does to each monster it runs through, in blows of your weapon (half of it to the one it picks up). |
 | **Shoulder Charge: into the wall** (Cracked walls and the charge) | Simple | 3× (0× to 20×) | What it does to the monster it carries when that meets a wall, in blows of your weapon. Whoever stands there is thrown off his feet. |
+| **Lifting a weight** (Rescues) | Simple | 1.1 s (0.7 s to 4 s) | How long you hold Use to lift a beam off somebody or pull them up from a ledge. Let go early and they slip back. |
+| **Breaking someone free** (Rescues) | Advanced | 1 s (0.6 s to 4 s) | How long you hold Use to break the chains, tear the silk or chip someone out of the ice. The first crack in the ice stays. |
+| **Untying a knot quietly** (Rescues) | Advanced | 0.75 s (0.4 s to 3 s) | How long you hold Use after taking the knot to untie it quietly. A tap snaps the rope and wakes the sleepers. |
 | **Rooms made by hand** (Rooms and gates) | Simple | 2 (0 to 5) | How many side rooms to try to place from depth 3 on, including cells, barracks and sealed vaults. At zero there are no such rooms or spare copies of books. The original books of the arts keep their places. |
 | **What they hold** (Rooms and gates) | Simple | 1× (0× to 6×) | How much gold and how many items the prizes of those rooms hold. |
 | **How hard a gate comes down** (Rooms and gates) | Simple | 4× (0× to 20×) | What an iron gate does to a monster that stands under it as it falls, in blows of your weapon. You are only pushed aside. |

@@ -1,0 +1,50 @@
+{
+  "lines": {
+    "rescue.gibbet": "Hold to wind {name} in",
+    "rescue.beam": "Hold the beam up for {name}",
+    "rescue.ice": "Hold to chip {name} free",
+    "rescue.cell": "Lift the bars for {name}",
+    "rescue.camp": "Free {name} or hold to untie quietly",
+    "rescue.silk": "Hold to tear the silk off {name}",
+    "rescue.lip": "Hold to pull {name} up",
+    "rescue.chain": "Hold to break the irons on {name}",
+    "rescue.heave": "Lift",
+    "rescue.chip": "Chip",
+    "rescue.untie": "Untie",
+    "rescue.tear": "Tear",
+    "rescue.haul": "Haul",
+    "rescue.snap": "Break",
+    "rescue.cook": "It’s {name}! Still warm!",
+    "rescue.archer": "It’s {name}! Out of arrows!",
+    "rescue.map": "I marked that roof safe.",
+    "rescue.bell": "All this iron. Not one bell."
+  },
+  "notes": {
+    "rescue.gibbet": "Use prompt at a windlass. Hold the button to reel in a cage with the named person inside.",
+    "rescue.beam": "Use prompt. Hold the button to bear a fallen timber while the named person crawls out.",
+    "rescue.ice": "Use prompt. Hold the button to chip a named person out of the ice.",
+    "rescue.cell": "Use prompt. Lift a grate so the named prisoner can get out.",
+    "rescue.camp": "Use prompt. Tap to snap the bonds loudly or keep holding for the quieter choice. The named captive lies among sleepers.",
+    "rescue.silk": "Use prompt at a sleeping child wrapped up in spider silk. The name may also be an adult's.",
+    "rescue.lip": "Use prompt. The named person is hanging by their fingertips over a pit.",
+    "rescue.chain": "Use prompt. Free the named prisoner from iron chains at the foot of a throne.",
+    "rescue.heave": "Short touch button at a fallen timber.",
+    "rescue.chip": "Short touch button to chip away the ice.",
+    "rescue.untie": "Short touch button for the bonds around a prisoner's wrists.",
+    "rescue.tear": "Short touch button to rip the silk.",
+    "rescue.haul": "Short touch button to haul someone up over a ledge.",
+    "rescue.snap": "Short touch button to break a shackle.",
+    "rescue.cook": "The cook calls out from a swinging cage. Her name goes in the braces.",
+    "rescue.archer": "The archer calls from behind bars. Her name goes in the braces.",
+    "rescue.map": "The cartographer under a fallen beam. A wry admission.",
+    "rescue.bell": "The bell founder, chained on the steps of a throne."
+  },
+  "max": {
+    "rescue.heave": 10,
+    "rescue.chip": 10,
+    "rescue.untie": 10,
+    "rescue.tear": 10,
+    "rescue.haul": 10,
+    "rescue.snap": 10
+  }
+}
