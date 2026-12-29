@@ -313,8 +313,17 @@ for (const C of list) {
       await key(page, 'Escape'); await button(page, 'SAVE AND QUIT');
       await page.waitForFunction(() => __ed.ED.mode === 'title');
       must(await page.evaluate(() => __ed.ED.titleHero.character) === C.id, 'the title shows another hero');
-      await page.evaluate(() => { const g = __ed.game; for (let i = 0; i < 12.5 * 60; i++) { g.scene.update(1 / 60); if (i % 30 === 0) g._frame(); } });
+      // Stay on the title for the whole loop. After ten idle seconds the first clip starts during the
+      // screenshot on a slow machine, and its scene guard rightly refuses the request to open the Gallery.
+      await page.evaluate(() => {
+        const g = __ed.game;
+        for (let i = 0; i < 12.5 * 60; i++) {
+          if (i === 6 * 60) window.dispatchEvent(new WheelEvent('wheel', { deltaY: 1 }));
+          g.scene.update(1 / 60); if (i % 30 === 0) g._frame();
+        }
+      });
       await page.screenshot({ path: out + '/title.png' });
+      must(await page.evaluate(() => __ed.ED.mode === 'title' && !__ed.ATT.pending && !__ed.ED.staged), 'the title gave way to a clip during its loop');
       must(!(await finiteRig(page)).length, 'its joints are not numbers in its title loop');
       await page.evaluate(() => __ed.game.go('gallery', { reel: 'skills' }));
       await page.waitForFunction(() => __ed.ED.mode === 'gallery', null, { timeout: WAIT });
