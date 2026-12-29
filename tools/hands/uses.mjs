@@ -32,8 +32,10 @@ X.party.kill(1); G.put(q, x - 8, y); q.dead = true; q.alive = false; const keg =
 const order = [], go = [() => { X.reviveHero(q); far(); }, () => { m.alive = false; }, () => { up.dead = true; }, () => { mine.dead = true; }, () => { ED.drops.length = 0; }, () => { keg.dead = true; }, () => { lid.dead = true; }];
 for (const f of go) { G.put(h, x, y, 0); await G.step(1); order.push(says(h).replace('{key:interact} ', '').replace(/ .*/, '')); f(); await G.step(60); } order.push(says(h));
 check(JSON.stringify(order) === JSON.stringify(['Raise', 'Execute', 'climb', 'mine', 'Pick', 'Lift', 'lid', '']), 'first a fallen friend, then a foe to be had, what he holds, an item, a keg, and then the rest', order);
-none(); far(); const mid = G.thing('keg', x + 9, y); await stand(); await tap(G, h); await G.step(70); const up2 = [says(h), !!h.act && h.act.holds === mid]; X.party.kill(1); G.put(q, x - 8, y); q.dead = true; q.alive = false; await G.step(1); const fell = says(h); await tap(G, h, 'interact', 20); const kneels = [!!h.act && !!h.act.atUse && h.act.atUse.raise, !mid.heldBy && !mid.dead && mid.solid]; X.reviveHero(q); far(); await G.step(10);
-check(/Throw/.test(up2[0]) && up2[1] && /Raise/.test(fell) && kneels[0] && kneels[1], 'with a keg in his hands as well: he sets it down for him', [up2, fell, kneels]);
+none(); far(); const mid = G.thing('keg', x + 9, y); await stand(); await tap(G, h); await G.step(70); const up2 = [says(h), !!h.act && h.act.holds === mid]; X.party.kill(1); G.put(q, x - 8, y); q.dead = true; q.alive = false; await G.step(1); const fell = says(h); let kneels = false;
+await tap(G, h, 'interact', 115, i => { if (i === 19) kneels = !!h.act?.atUse?.raise && !mid.heldBy && !mid.dead && mid.solid; });
+check(/Throw/.test(up2[0]) && up2[1] && /Raise/.test(fell) && kneels && !q.dead && mid.solid, 'with a keg in his hands as well, he sets it down, steps clear of it and finishes the raise', [up2, fell, kneels, q.dead]);
+X.reviveHero(q); far(); await G.step(10);
 
 // A kneeling foe used to take the press meant for the friend at his feet, even with the button held all the way.
 {

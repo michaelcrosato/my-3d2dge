@@ -85,7 +85,12 @@ def('moves', 'crawl_to_help', { word: 'fallen', state: { fallen: true, down: 1, 
 function FRD_places(h, f, five) {
   const L0 = ED.L, v = game.view.screenDirToGround(1, 0), dx = f.x - h.x, dy = f.y - h.y, d = Math.hypot(dx, dy), a = Math.atan2(v[1], v[0]) + (v[0] * dx + v[1] * dy < 0 ? Math.PI : 0);
   const off = d > 1 ? E.angDiff(a, Math.atan2(dy, dx)) : 0, turn = a + clamp(off, -.42, .42), size = five ? 15 : 24.5, extra = q => q.character === 'dan' ? 3 : q.character === 'codex' ? 1.5 : 0;
-  const fits = (q, x, y) => FRD_clear(L0, x, y, q.r) && FRD_clear(L0, (q.x + x) / 2, (q.y + y) / 2, q.r);
+  // A keg set down for a rescue can be clear at both ends of the step and in its way a quarter of the way in.
+  const fits = (q, x, y, fromX = q.x, fromY = q.y) => {
+    const n = Math.max(1, Math.ceil(Math.hypot(x - fromX, y - fromY) / 1.5));
+    for (let i = n; i > 0; i--) if (!FRD_clear(L0, lerp(fromX, x, i / n), lerp(fromY, y, i / n), q.r)) return false;
+    return true;
+  };
   const spans = [size + extra(h) + extra(f), size, 14];
   if (!five && !FRD_clear(L0, f.x, f.y, f.r)) {   // (the bank: step back on dry ground and bring the one who went over the edge onto it)
     for (const span of spans) for (const ang of [a + off, turn, a + off - .55, a + off + .55]) {
@@ -93,11 +98,11 @@ function FRD_places(h, f, five) {
       if (fits(h, x, y) && fits(h, x - 3 * c, y - 3 * s) && FRD_clear(L0, x + c * span * 12.5 / size, y + s * span * 12.5 / size, f.r)) return { x, y, ang, c, s, span, bank: true };
     }
   }
-  for (const span of spans) for (const way of [turn, a + off, a, a + .85, a - .85, a + 1.57, a - 1.57]) {
+  for (const span of spans) for (const way of [turn, a + off, a, a + .85, a - .85, a + off + Math.PI / 2, a + off - Math.PI / 2, a + 1.57, a - 1.57]) {
     const c = Math.cos(way), s = Math.sin(way);
     for (const t of [.5, 0, 1]) {
       const x = h.x + t * (dx - c * span), y = h.y + t * (dy - s * span), u = x + c * span, w = y + s * span;
-      if (fits(h, x, y) && (five || fits(h, x - 3 * span * c / size, y - 3 * span * s / size)) && fits(f, u, w) && FRD_clear(L0, (x + u) / 2, (y + w) / 2, f.r)) return { x, y, ang: way, c, s, span };
+      if (fits(h, x, y) && (five || fits(h, x - 3 * span * c / size, y - 3 * span * s / size, x, y)) && fits(f, u, w) && fits(f, (x + u) / 2, (y + w) / 2, u, w)) return { x, y, ang: way, c, s, span };
     }
   }
   return null;
