@@ -75,7 +75,8 @@
  *                       own: the hit it takes, and hit: what who takes (a foe or a hero is struck before it hurts itself); round: [r, u => hit], who stands about (foes and things);
  *                       heroes: [r, h => hit]; look: a word of foeCrashFx or a function (x, y, z) (left out: into); keep: the share of its speed it has left (under 0: thrown back)
  *                       A hit may be a function, called as it lands. shown: the hero whose own copy of a shared world runs this too, and has shown it (a throw's)
- *                       BUS 'crashed' { m, by, h, into, who, x, y, ang, speed }
+ *                       indirect: the blow came from the world or a power. Every hit from it keeps that fact, even when the next body goes sliding.
+ *                       BUS 'crashed' { m, by, h, into, who, x, y, ang, speed, indirect }
  *    A thing answers with its own onHit (hitThing): a keg lights, a nest is struck, a rime crystal bursts, a pylon charges, a vent goes off, a lantern swings, an altar drinks, an egg and
  *    a cocoon break, a chest opens. Its hit has the tag 'body'. foeThing(m, ux, uy) finds the solid one in its way; t.top is how high it stands (thingTop: FOE_TOPS for the old ones, else 16): what
  *    flies over that misses it.
@@ -309,10 +310,13 @@ function foeCrash(m, o) {
   const indirect = !!(o.indirect || (m.act && m.act.indirect));
   const a = o.ang === undefined ? Math.atan2(m.vy, m.vx) : o.ang, speed = o.speed === undefined ? Math.hypot(m.vx, m.vy) : o.speed, low = o.into === 'floor', x = low ? m.x : m.x + Math.cos(a) * m.r, y = low ? m.y : m.y + Math.sin(a) * m.r, face = o.into === 'wall' && ED.L ? ED.L.map.heightAt(m.x + Math.cos(a) * (m.r + 3), m.y + Math.sin(a) * (m.r + 3)) : 0;
   const z = low ? 0 : Math.min((m.z || 0) + (m.head || 20) * .4 * (m.scale || 1), face > 6 ? face - 3 : Infinity);   // (on the wall's face, not over it)
-  const get = q => typeof q === 'function' ? q() : q, own = () => { const q = m.alive && get(o.own); if (q) dealDamage(m, q); };
+  // The next skater can meet a wall or light a keg. Mark the hit itself, without marking a hit its maker can use again.
+  const mark = q => indirect && q ? { ...q, indirect: true } : q;
+  const get = q => mark(typeof q === 'function' ? q() : q);
+  const own = () => { const q = m.alive && get(o.own); if (q) dealDamage(m, q); };
   if (o.into === 'foe' || o.into === 'hero') { const q = get(o.hit); if (q) dealDamage(o.who, q); own(); } else { own(); const q = o.who && o.who.hittable && get(o.hit); if (q) hitThing(o.who, bodyHit(q)); }   // (a foe it bowls over is struck first)
-  if (o.round) hitCircle('hero', m.x, m.y, o.round[0], u => u === m ? null : o.round[1](u));
-  if (o.heroes) for (const h of ED.heroes) if (h.alive && Math.hypot(h.x - m.x, h.y - m.y) < o.heroes[0]) dealDamage(h, o.heroes[1](h));
+  if (o.round) hitCircle('hero', m.x, m.y, o.round[0], u => u === m ? null : mark(o.round[1](u)));
+  if (o.heroes) for (const h of ED.heroes) if (h.alive && Math.hypot(h.x - m.x, h.y - m.y) < o.heroes[0]) dealDamage(h, mark(o.heroes[1](h)));
   if (typeof o.look === 'function') o.look(x, y, z); else foeCrashFx(o.look || (low && m.blob && BHD_is(m) ? 'flop' /* not words */ : o.into), x, y, z, o.shown || null);
   if (o.keep !== undefined) { m.vx *= o.keep; m.vy *= o.keep; }
   foeTold('crashed', { m, by: o.by || null, into: o.into, who: o.who || null, x, y, ang: a, speed, indirect });
