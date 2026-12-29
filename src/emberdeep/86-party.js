@@ -20,13 +20,14 @@ const PTY_REACH = 18, PTY_MARGIN = 40, PTY_STRAY = 2.5;
 BUS.on('heroFall', ({ h }) => { if (!PTY.vs) notify(CAPS(TX('party.fallen', { name: seatName(h) })), seatColor(h), 3); }, 'global');
 /** the nearest fallen hero of the party within d of h, else null (in versus none: a rival is nobody's to raise) */
 function PTY_fallen(h, d = PTY_REACH) {
-  let best = null; if (PTY.vs || !FRD_empty(h)) return best;
+  let best = null, nearest = Infinity; if (PTY.vs || !FRD_empty(h)) return best;
   const u = h.HND_key, hands = FRD_on();
   if (hands && u?.raise && useDown(h) && useCan(u, h) && !useGone(u) && useHeld(u, h)) return u.of;   // (still his press after a hit)
   for (const f of FRD_all()) {
-    if (f === h || !f.dead) continue; const q = Math.hypot(f.x - h.x, f.y - h.y), by = f.PTY_u?.who; if (q >= d) continue;
+    if (f === h || !f.dead) continue; const q = Math.hypot(f.x - h.x, f.y - h.y), by = f.PTY_u?.who;
+    if (q >= nearest || q >= (hands && d === PTY_REACH ? FRD_reach(h, f) : d)) continue;
     if (hands && ((by && by !== h && useAt(by) === f.PTY_u) || (d <= PTY_REACH && (f.z > 2 || f.lies?.FRD_wait > game.time || !FRD_visible(h, f))))) continue;
-    d = q; best = f;
+    nearest = q; best = f;
   }
   return best;
 }
@@ -35,7 +36,7 @@ function PTY_fallen(h, d = PTY_REACH) {
 function PTY_use(f) {
   const down = h => !PTY.vs && FRD_empty(h) && !(f.lies?.FRD_wait > game.time) && f.dead && FRD_all().includes(f) && (!FRD_on() || FRD_visible(h, f));
   return f.PTY_u || (f.PTY_u = HND_use({ of: f, raise: true, many: !FRD_on(), text: () => TX('party.raise', { name: seatName(f) }), verb: () => TX('party.verb.raise'), can: down,
-    near: (h, more) => { const d = Math.hypot(f.x - h.x, f.y - h.y); return d < (FRD_on() && (h.act?.FRD?.f === f || (h.HND_key === f.PTY_u && useDown(h))) ? 32 : PTY_REACH) + more ? d : null; },
+    near: (h, more) => { const d = Math.hypot(f.x - h.x, f.y - h.y), held = h.act?.FRD?.f === f || (h.HND_key === f.PTY_u && useDown(h)); return d < (FRD_on() ? held ? 32 : FRD_reach(h, f) : PTY_REACH) + more ? d : null; },
     hold: () => FRD_on() ? FRD_hold(f) : ({ secs: TUNE.coopRaise, ring: 0, act: { name: 'PTY_raise' /* not words */, cancel: true }, done: h => PTY_raise(f, h),
       tick(h, u, k, dt) { if (Math.random() < dt * 14) P.glints(f.x, f.y, 4 + Math.random() * 8, 1, seatColor(f), 10); } }) }));
 }

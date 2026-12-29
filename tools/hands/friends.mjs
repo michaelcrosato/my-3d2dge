@@ -25,6 +25,17 @@ rest(); const [a, b, c, d] = hs; fall(a, b); G.put(c, x + 24, y); P.split(true);
 const hit = player(G, a), other = player(G, c), offered = [say(a), say(c)]; hit(true); other(true); await G.step(20);
 check(offered.every(s => /Raise/.test(s)) && [a, c].filter(h => h.act?.atUse?.raise).length === 1, 'two first presses in a split give the fallen friend to one pair of hands', [offered, a.act?.name, c.act?.name]);
 hit(false); other(false); await G.step(8); check(!a.act && !c.act && b.dead, 'both let go and the friend is still down', [a.act?.name, c.act?.name]);
+// The pair step apart to reach down. Let go before or after the clasp and press again without moving.
+// A foe at the helper's feet must not get this second press just because the animation put the two friends apart.
+P.split(false);
+for (const [steps, wait] of [[26, 4], [39, 8], [39, 54], [60, 12]]) {
+  rest(); fall(b, c, 6); const lift = player(G, b); await G.step(4); lift(true); await G.step(steps);
+  const pulling = b.act?.atUse?.of === c, away = Math.hypot(c.x - b.x, c.y - b.y), m = G.foe('husk', b.x - 18, b.y); m.reelT = X.game.time + 4;
+  G.put(a, c.x + (wait > 30 ? 35 : 21), c.y); lift(false); await G.step(wait); const offered = say(b), far = say(a);
+  lift(true); await G.step(); const again = b.act?.atUse?.of === c; await G.step(115); lift(false); await G.step(2);
+  check(pulling && away > 18 && /Raise/.test(offered) && !/Raise/.test(far) && again && !c.dead && m.alive && !m.exeBy,
+    'Codex can start the pull again from the step it took (' + steps + ' down, ' + wait + ' up)', [away, offered, far, again, c.dead, b.act?.name]);
+}
 rest(); P.split(false); fall(a, b); G.hold(a, 'interact'); await G.step(54); a.react({ amount: 1, dmg: 1, kb: 0 }); const broken = !a.act; await G.step(64); const still = b.dead; await G.step(70); G.hold(a, 'interact', false);
 check(broken && still && !b.dead, 'a hit breaks the grip and the same press starts it over', [broken, still, !!b.dead]);
 rest(); fall(a, b); G.hold(a, 'interact'); await G.step(40); G.hold(a, 'dodge'); await G.step(); const rolled = !!(a.dodgeT > 0 || a.act?.dodges) && b.dead; G.hold(a, 'dodge', false); G.hold(a, 'interact', false); await G.step(70);

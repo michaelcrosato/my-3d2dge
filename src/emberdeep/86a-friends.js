@@ -211,9 +211,16 @@ function FRD_pin(q) {
     J[key] = to;
   }
 }
-BUS.on('step', () => { for (const q of ED.heroes) FRD_pin(q); }, 'global');
+BUS.on('step', () => { for (const q of ED.heroes) { FRD_pin(q); if (q.FRD_retry) FRD_checkRetry(q); } }, 'global');
 
 /* ---------- the hand up ---------- */
+/** A pull can put the two a full arm's length further apart. If he lets go there, give that helper the
+ *  same reach until they are close again. Walking away, losing sight or another hand taking over ends it. */
+const FRD_reach = (h, f) => h.FRD_retry?.f === f && h.FRD_retry.lie === f.lies ? h.FRD_retry.span : PTY_REACH;
+function FRD_checkRetry(h) {
+  const { f, lie, span } = h.FRD_retry, d = Math.hypot(f.x - h.x, f.y - h.y);
+  if (!h.alive || !f.dead || f.lies !== lie || !FRD_all().includes(f) || FRD_busy(f) || d < PTY_REACH || d >= span || !FRD_visible(h, f)) h.FRD_retry = null;
+}
 function FRD_hold(f) {
   let p;
   return { secs: TUNE.coopRaise * TUNE.coopPull, ring: 0, bare: true, act: { name: 'PTY_raise' /* not words */, cancel: true, placed: true, quiet: true, clear: true },
@@ -229,8 +236,11 @@ function FRD_hold(f) {
       if (k >= .39 && !p.pull) { p.pull = true; sfxAt('hnd_heave', h, { vol: .55, pitch: 1.18 }); }
       if (Math.random() < dt * 14) P.glints(f.x, f.y, 4 + Math.random() * 8, 1, seatColor(f), 10);
     },
-    stop() {   // (a blow or a release after the clasp: let the weight down onto the elbows)
-      if (p && p.k > .3 && p.L === ED.L && f.dead && f.lies && !f.z) f.lies.FRD_back = { from: p.k, t: 0, secs: .13 + p.k * .19 };
+    stop(h) {   // (a blow or a release after the clasp: let the weight down onto the elbows)
+      if (!p?.words || p.L !== ED.L || !f.dead || !f.lies || f.z) return;
+      const d = Math.hypot(f.x - h.x, f.y - h.y);
+      if (d >= PTY_REACH) h.FRD_retry = { f, lie: f.lies, span: Math.min(d, p.spot.span) + .1 };
+      if (p.k > .3) f.lies.FRD_back = { from: p.k, t: 0, secs: .13 + p.k * .19 };
     },
     done(h) { if (ED.net !== 'client') PTY_raise(f, h, true); else if (f.lies) f.lies.FRD_wait = game.time + .5; } };
 }
