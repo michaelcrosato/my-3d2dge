@@ -120,7 +120,8 @@ function HLD_asks(p) {
   const h = p.h, I = heroInput(h), q = { move: MOV_stick(h), slot: !!h.slotQ, on: SLOT_ACTS.some(a => I.down(a)), dodge: h.dodgeQ > 0 || (h.dodges <= 0 && I.pressed('dodge')), use: !!p.used }; if (q.dodge) I.consume('dodge'); h.slotQ = null; h.dodgeQ = 0; p.used = false; return q;
 }
 /** his use button up there: a leap off it, but not where it is one of a run: people press a prompt over and over to be sure, and he was up, and off again as he sat down. The run goes on for as long as each comes HLD_K.again after the last and sooner (the first: the one he climbed with) */
-const HLD_seated = p => p.t >= HLD_K.sits && p.t - (p.useT || 0) >= HLD_K.again;
+// With the hook his climb began at the cast. Keep the same guard from then without starting a second one on arrival.
+const HLD_seated = p => p.t + (p.hookT || 0) >= HLD_K.sits && p.t - (p.useT || 0) >= HLD_K.again;
 const HLD_used = p => { if (HLD_seated(p)) p.used = true; p.useT = p.t; };
 /** the autopilot has him: it does by itself what a player would press for */
 const HLD_bot = h => !!h.bot && !h.bot.manual;
@@ -242,7 +243,7 @@ const HLD_climbs = (h, m) => HLD_free(h) && !(h.dodgeT > 0) && HLD_open(m);
 /** hero h leaps up onto foe m's shoulders: his action and its act 'ridden', for as long as he is up. The pair, or false. sprung: so many seconds of his crouch have gone by already */
 function HLD_ride(h, m, sprung = 0) {
   const S = HLD_mount(m); if (!S || !HLD_climbs(h, m)) return false; MOV.applied = true; const p = Object.assign(HLD_pair('ride' /* not words */, S, h, m), { seat: typeof S.seat === 'function' ? () => S.seat(m) : S.seat, way: m.facing, v: 0, gait: 0, next: S.first, swings: 0, slung: 0, fist: null, hits: new Map(), off: null, lands: null, bolt: 0, brink: 0, heard: m.HLD_n, hurt: h.NET_hn, far: THR_far(h) }); m.reelT = 0;
-  if (h.act && h.act.name === 'HK_cast') p.hooked = true;   // (the camera follows the leap up from the line, 48f-ways.js)
+  if (h.act && h.act.name === 'HK_cast') { p.hooked = true; p.hookT = h.act.t; }   // (the camera follows the leap up from the line, 48f-ways.js)
   const had = HLD_binds(p, { name: 'HLD_rides' /* not words */, tall: !!m.rig, leash(dx, dy) { if (p.its) { m.x += dx; m.y += dy; } }, takes: (hit, amt) => HLD_struck(p, hit, amt), says: () => (p.its && p.E0.phase === 'on' /* not words */ ? [NET.idOf(m), netR1(m.x), netR1(m.y), netR2(p.way), Math.round(p.v), netR2(p.E0.grip)] : null),
     // A repeated press is still his to consume. Show the touch button and its line only once the press can leap.
     use: () => (p.off ? null : HLD_seated(p) ? ['{key:interact} ' + TX('holds.prompt.leap'), TX('holds.verb.leap'), () => HLD_used(p)] : [null, null, () => HLD_used(p)]) }, 'ridden' /* not words */, HLD_ridden);

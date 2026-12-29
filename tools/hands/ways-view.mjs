@@ -41,7 +41,11 @@ for (const [width, height, count, zoom, cases] of [
     await G.step(390, i => {
       if (i === 0) I._p = {};
       if (dive && i === 146) G.hold(h, 'interact', false);
-      if (ride && i === 195) G.press(h, 'interact');
+      if (ride && i === 124) check(h.act?.pair?.hooked && !h.act?.use?.()?.[1], 'the leap is still guarded as the line takes him up');
+      if (ride && i === 195) {
+        check(h.act?.pair?.E0?.phase === 'on' && !!h.act.use?.()?.[1], 'the leap is offered once, counting the cast as part of the climb');
+        G.press(h, 'interact');
+      }
       if (ride && i === 197) I._p = {};
       const a = h.act; if (!a) return;
       seen.add(a.name); if (a.beat) seen.add(a.beat);
