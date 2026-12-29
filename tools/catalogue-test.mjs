@@ -7,7 +7,7 @@
 //      - every note (!) it gives is one written down below, in ACCEPTED, with why it stays; any other fails, so a new
 //        one is looked at (fixed, or written down with its reason, and in the plan);
 //      - its name, type and session are what the plan says (each a Game that plays sessions: hub:session
-//        1, 52in1's client 1.5.0 its first script and its only copy, parallel for 1 to 4, since Part D a ghost race for 2 to 4, with
+//        1, 52in1's client 1.6.0 its first script and its only copy, parallel for 1 to 4, since Part D a ghost race for 2 to 4, with
 //        hub:players 1-4, and since Part F moments for 1 to 4, its eleven hub:moment tags (Part G's keg toss, drowned aqueduct and spire lines the last) read as the checker reads them
 //        and as many as the plan says), and the play file's tags are Emberdeep's, but for its own words (OWN);
 //      - its lines blocks pass tools/lines.mjs --check (the hub's own checks of a block);
@@ -59,7 +59,7 @@ const ACCEPTED = [
 ];
 
 const PAGES = [
-  { id: 'emberdeep', slug: 'emberdeep', file: 'examples/emberdeep.html', name: 'Emberdeep', type: 'Game', session: { session: '1', client: '1.5.0', sessionMode: 'parallel', sessionPlayers: '1-4', multiplayer: 'parallel 1-4, ghost 2-4, moments 1-4, shared-world co-op 2-4, shared-world versus 2-4, same-screen co-op 2-4, same-screen versus 2-4, split-screen co-op 2, split-screen versus 2', players: '1-4' }, moments: 11 },
+  { id: 'emberdeep', slug: 'emberdeep', file: 'examples/emberdeep.html', name: 'Emberdeep', type: 'Game', session: { session: '1', client: '1.6.0', sessionMode: 'parallel', sessionPlayers: '1-4', multiplayer: 'parallel 1-4, ghost 2-4, moments 1-4, shared-world co-op 2-4, shared-world versus 2-4, same-screen co-op 2-4, same-screen versus 2-4, split-screen co-op 2, split-screen versus 2', players: '1-4' }, moments: 11 },
   { id: 'play', slug: 'my-3d2dge', file: 'index.html', name: 'my-3D2dge' }
 ];
 Object.assign(PAGES[1], { type: PAGES[0].type, session: PAGES[0].session, moments: PAGES[0].moments });   // (its home is Emberdeep: it plays what that plays, D250)

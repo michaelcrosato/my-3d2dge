@@ -1945,7 +1945,7 @@ done and folded: `git show c90d6af:docs/HANDOFF-52IN1.md`, The standards, with w
 
 | Standard | Where | Its tool |
 | --- | --- | --- |
-| Sessions | https://52in1.com/lib/hub/README.md | the client `session.js` (1.5.0, MIT) and the harness (`harness.html`, `bridge.js`, `round.js`, `smooth.js`) |
+| Sessions | https://52in1.com/lib/hub/README.md | the client `session.js` (1.6.0, MIT) and the harness (`harness.html`, `bridge.js`, `round.js`, `smooth.js`) |
 | Catalogue | https://52in1.com/lib/hub/catalogue.md | `catalogue-check.mjs` |
 | Languages | https://52in1.com/lib/hub/languages.md | the engine's side is done: section 6b, `docs/LANGUAGES.md`, `tools/lines.mjs` |
 | Attract mode | my-game-matrix `matrix.config.json`, `dimensions.attractMode`, `attr-10s-v3` (quoted in Part E) | `my-ai-marketing/tools/footage/capture.mjs` films it |

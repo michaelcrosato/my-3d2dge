@@ -13,7 +13,7 @@
 // (the fixture's, or a page's __ed.net) on a client that took no record or no birth of the host's world, or any copy
 // that counted a fault or a malformed message, and on a page that draws its own card and says so (Emberdeep's
 // __ed.hub.card) on a player's copy that never drew it once its first card event came, or a server's copy that drew one
-// (not in moments: the frames read at the end are the last moment's). Per page: its client is exactly one copy, 52in1's 1.5.0 byte for byte
+// (not in moments: the frames read at the end are the last moment's). Per page: its client is exactly one copy, 52in1's 1.6.0 byte for byte
 // (pasted, or loaded from vendor/hub/session.js); and the page on its own, as hub-check opens it (Enter and Space
 // pressed: no error, AIHub there and inactive, Math.random not seeded, something drawn). With the fixture, one round
 // more in the scripted hub (tools/fixtures/hub-host.html): ghost at 2, driven step by step. A round of each kind, then
@@ -60,7 +60,7 @@ const PAGE_MS = 300000, READY_AT_4 = 12;
 // 52in1's released clients, banner to last line with LF endings (52in1's scripts/lib/hub-client.mjs RELEASES; the one
 // pinned in vendor/hub/VERSION.json), and where a pasted copy starts and ends. Written in two parts, so this file never
 // holds the banner a page's copy is found by
-const RELEASES = { '1.5.0': '150930b39fc4d8670ca68a039e4adb2a66e16a0cd187282e16b6f801f1dd1679' };
+const RELEASES = { '1.6.0': '998cc6ee7ebdd6e0d7efa25f66fc533c8303d82ffa9e4a5ec55f9f3890af825a' };
 const BANNER = '/*! aihub' + '-session ', CLIENT_END = "})(typeof window !== 'undefined' ? window : globalThis);";
 
 /** the copies of the client in a text: [{ version, pristine }] (52in1's findClients) */
