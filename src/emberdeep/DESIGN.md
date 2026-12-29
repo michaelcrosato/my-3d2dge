@@ -603,8 +603,9 @@ The `timber` placer runs after the campfires and the packs at rest. It takes no 
   It stops a low bone or bolt from either side, up to `tableShots`. A shot above the rim or past the ends still reaches the hero. The shot’s whole step counts, even on the fastest setting. Strike the upturned table to send it skidding into the pack (`tableSpeed`, `tableHit`). Each foe takes one blow. The table breaks against rock, at a drop or at the end of its run.
 - **The barracks doors.** The grate has two wooden leaves on the hall side. While the iron hangs open, hold Use to draw the doors shut, put your back against them and light the powder inside. That wakes the pack. Four come at the doors in two ranks. Each impact drives the hero forward, then the weight goes back on the door (`holdShut`, `E.ram`).
   Hold through `doorFuse` and the charge hits the pack (`doorBlast`). Let go or roll away and they fall through the doorway. Either way spends the charge. The lever and the quiet route to the chest still work.
-- **A party.** One hero at the wood at a time. On other devices, each copy sees the hero and the moving wood. The host owns the shots, the pack, the blocked cells and the blow. The ordinary autopilot needs neither trick.
-- **Checks.** Run `node tools/ed-hands-test.mjs timber timber-wire` and `node tools/move-film.mjs timber`. The five knobs are under Physics & world → Tables and doors.
+- **A party.** One hero at the wood at a time. The iron can move from the lever while he holds the door. Nobody can duck under it until he lets go, or bring the doors to while someone is lifting the grate.
+  On other devices, each copy sees the hero and the moving wood. The host owns the shots, the pack, the blocked cells and the blow. The ordinary autopilot needs neither trick.
+- **Checks.** Run `node tools/ed-hands-test.mjs timber timber-pair timber-wire` and `node tools/move-film.mjs timber`. The five knobs are under Physics & world → Tables and doors.
 
 ### Hands: the opening
 

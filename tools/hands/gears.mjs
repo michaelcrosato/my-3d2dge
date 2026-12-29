@@ -99,6 +99,26 @@ for (const [i, p] of hs.entries()) {
   check(!S.by && !H.useCan(first.use, h), 'turning the drive off while running lets go');
   X.tuneReset(['gearWind', 'gearThrow']); clear();
 }
+// The crossbars project onto a line in profile. Count the teeth actually drawn between the ends of each wheel, relative to
+// its centre so moving the camera alone cannot pass for turning. The little wheel on the drum is separate.
+{
+  const A = await game({ depth: 9, keep: true, draw: 0 }), { h, L, ED } = A, g = A.X.game, px = A.E.px, rect = px.rect;
+  ED.foes.length = 0; h.inv = 99; g.setView('side');
+  try {
+    for (const [i, t] of L.WHL.wheels.entries()) {
+      const teeth = [], n = Math.floor(t.n / 2), draw = () => { teeth.length = 0; g.advance(1 / 120, { draw: true }); return teeth.slice().sort((a, b) => a - b); };
+      px.rect = (ctx, x, y, w, height, c) => {
+        if (c === '#e6b369' && w === height) {
+          const dx = (x + w / 2 - g.r.w(t.x, t.y, 0)[0]) / g.view.zoom;
+          if (Math.abs(dx) <= t.rad + .01) teeth.push(dx);
+        }
+        return rect(ctx, x, y, w, height, c);
+      };
+      A.put(h, t.x + 24, t.y, Math.PI); g.cam.snap = true; await A.step(10); const a = draw(); await A.step(12); const b = draw();
+      check(n > 1 && a.length >= n - 1 && b.length >= n - 1 && a.some((x, j) => Math.abs(b[j] - x) > 1), 'the teeth move under bar ' + (i + 1) + ' in profile', [a.length, b.length, n]);
+    }
+  } finally { px.rect = rect; }
+}
 for (const search of ['?moves=off', '?place=off']) {
   const A = await game({ depth: 9, keep: true, search, draw: 0 });
   check(!A.L.WHL && A.L.things.filter(t => t.kind === 'WLD_axle').length === 2, search + ' leaves only the old axles');

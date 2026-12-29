@@ -133,10 +133,11 @@ function BWD_tick(t, dt) {
 function BWD_door(L0, q) {
   const g = q.gate, [c, s] = g.out, t = BWD_add(L0, { kind: 'BWD_door' /* not words */, x: g.x + c * GAT.deep, y: g.y + s * GAT.deep, q, gate: g, a: g.face, c, s, r: 5, top: 27, half: g.half, solid: false, hittable: false, keep: true,
     st: 0, t: 0, k: 0, ajar: 0, hits: 0, ready: true, update(dt) { BWD_doorTick(this, dt); }, draw(r) { BWD_drawDoor(r, this); } });
+  // The lever can still turn either way. Nobody can duck under the iron through a braced door, or shut the oak on whoever is already under it.
   g.barsBy = () => t.st === 1; g.dim = () => !!t.st && (t.st === 1 || t.t < .75);
   addUse(L0, { thing: t, fight: true, text: () => TX('timber.shut'), verb: () => TX('timber.hold'),
     near(h, more) { const d = BWD_along(t, h.x, h.y), b = Math.abs(BWD_across(t, h.x, h.y)); return d > -1 - more && d < 19 + more && b < 12 + more ? Math.hypot(d - 8, b) : null; },
-    can: h => t.st === 1 ? t.holder === h : t.st === 0 && g.to && !g.shut && g.z >= 22 && HNA_clear(h, t) && t.ready,
+    can: h => t.st === 1 ? t.holder === h : t.st === 0 && g.to && !g.shut && !g.use?.who && g.z >= 22 && HNA_clear(h, t) && t.ready,
     hold: () => BWD_brace(L0, t) }); return t;
 }
 /** Reserve only this hold. The press belongs to whoever got there first, and his own roll, a fall or a lost connection still gives it up. */

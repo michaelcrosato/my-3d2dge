@@ -175,12 +175,13 @@ function WHL_draw(t, r) {
 }
 /** In section: the drum tapers to its cap; a small wheel turns in its side and the teeth go by below it. The crossbars stay in his hands when he crosses the cut. */
 function WHL_side(t, r, depth, k, col) {
-  const a = WLD_angle(t, t.g), s = r.view.zoom || 1, [x, y] = r.w(t.x, t.y, 0), d = t.g.rad;
+  // Count and phase from the wheel itself. Its axle has the radius and direction alone.
+  const wheel = t.lv.WHL.wheels[t.WHL.i], n = wheel.n, a = WLD_angle(wheel), s = r.view.zoom || 1, [x, y] = r.w(t.x, t.y, 0), d = wheel.rad;
   r.queue(t.x, depth, 0, g => {
     const high = (y - r.w(t.x, t.y, WHL_K.high * MOV_tall(r.view))[1]) / s;
     const box = (u, v, w, h, c) => px.rect(g, x + u * s, y - v * s, w * s, h * s, c), band = (w, v, h, c) => box(-w, v, 2 * w, h, c);
     band(d, 2, 5, '#201820'); band(d - 1, 1, 2, '#826041');
-    for (let i = 0; i < t.g.n; i++) { const f = Math.cos(a + TAU * i / t.g.n); if (Math.sin(a + TAU * i / t.g.n) > 0) box(d * f - 2, 2, 4, 4, k ? col : '#e6b369'); }
+    for (let i = 0; i < n; i++) { const b = a + TAU * i / n; if (Math.sin(b) > 0) box(d * Math.cos(b) - 2, 2, 4, 4, k ? col : '#e6b369'); }
     band(7, high + 3, high - 7, '#241923'); band(5, high + 2, high - 8, '#d39945'); band(2, high + 1, high - 9, '#ffe0a0');
     band(16, 13, 13, '#241923'); band(14, 12, 11, '#753b27'); band(12, 11, 9, '#b77035'); band(8, 11, 9, '#d59a4a');
     for (const q of [3, 13]) { band(17, q + 1, 3, '#352332'); band(16, q, 2, '#da9e51'); band(15, q + 1, 1, '#ffdc88'); }

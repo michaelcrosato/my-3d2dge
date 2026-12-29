@@ -145,7 +145,7 @@ function GAT_thin(t, r) { let a = t.dim && t.dim() ? .55 : 1; const v = r.view, 
 /* ---- under it ---- */
 const GAT_heaveUse = t => ({ thing: t, sight: false, fight: true, text: () => TX(t.stays && t.line ? t.line : 'gate.prompt.heave'), verb: () => TX(t.stays && t.verb ? t.verb : 'gate.verb.heave'),
   near: (h, more) => { const s = Math.abs(GAT_side(t, h)), a = Math.abs(GAT_off(t, h)); return s < 25 + more && a < t.half + 4 + more ? Math.max(0, s - 8) * .5 : null; },
-  can: h => (h.act && h.act.gate === t) || (t.shut && !t.fast && !t.to && t.z < 1), bot: h => !!t.stays || !t.went || GAT_side(t, h) < 0, press: h => !GAT_ran(h, t) && GAT_heaves(h, t) });   // (bot: a show's goes in once, and out again)
+  can: h => (h.act && h.act.gate === t) || (t.shut && !t.fast && !t.to && t.z < 1 && !t.barsBy?.()), bot: h => !!t.stays || !t.went || GAT_side(t, h) < 0, press: h => !GAT_ran(h, t) && GAT_heaves(h, t) });   // (bot: a show's goes in once, and out again)
 /** is this press of h's one of a run that has worked t already (48a-hands-a.js, HNA_presses: each less than .45 s after the one before)? People press a prompt over and over to be sure, and he was through under a gate and straight back again, its lever over and
  *  back, up on a plinth and off it. What a run has done to a thing it does not undo. (Another device's player: his own copy has asked) */
 const GAT_ran = (h, t) => { const R = HNA_presses(h), on = R.on === t && !h.net; R.on = t; return on; };
