@@ -175,7 +175,7 @@ def('characters', 'wanderer', {
  *          mask goes with it wherever that is (else it trails behind)
  *   Dan:   arms, armL, armR: the wrist from its shoulder [ahead, out, up] and the blade's two angles, as hands (a sixth number: how far it goes there, 1);
  *          feet, footL, footR [ahead, out, up], knees: the way they bend, heel: how far its long foot leans back, degrees (33 standing, 90 flat);
- *          roll: the whole of it, legs too, turned to its right (1.57: on that side); jaw (0 to 1), tail [higher, to its right, lashing], heave (0 to 1:
+ *          roll: the whole of it, legs too, turned to its right (1.57: on that side); jaw (0 to 1), tail [higher, to its right, lashing, optional curl to its right in radians], heave (0 to 1:
  *          panting), idle: 1 (it sways as at rest under it)
  *   Every name may stand in add as well, and in an idle's row (checkRig tries each on the body: one it says it knows and passes over is a fault). All of it is
  *   laid over the springs a body's hands ride on, never through them: the row gone, a shot leaves from where it would have. A hand the state has on a point of

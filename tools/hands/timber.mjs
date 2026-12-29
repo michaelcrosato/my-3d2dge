@@ -6,6 +6,41 @@ const pack = async (depth, name, o = {}) => {
   const G = await game({ depth, keep: true, draw: 0, ...o }), q = rooms(G, name); G.ED.foes = G.ED.foes.filter(m => q.foes.includes(m)); for (const h of G.hs) h.inv = 99; await G.step(26); return G;
 };
 const offered = (G, h) => G.X.hands.useOf(h)?.thing;
+// Measure the joints in the world, including the turn into the door. The same .8 units as move-film count as on the floor.
+function footing(G, h, t) {
+  const r = h.rig, feet = ['L', 'R'].map(k => ({ key: 'foot' + k, steps: 0, slip: 0 })), at = key => {
+    const p = r.worldOffset(r.J[key]); return [r.x + p[0], r.y + p[1], r.z + p[2]];
+  };
+  const word = t.gate ? 'bwdSet' : 'bwdStep'; let worst = 0, high = 0, gap = Infinity, ankle = Infinity, samples = 0, wire;
+  const step = () => {
+    if (h.character === 'codex') return;
+    for (const f of feet) {
+      const [x, y, z] = at(f.key);
+      if (z < .8 && f.z < .8) f.slip += Math.hypot(x - f.x, y - f.y);
+      else if (z >= .8 && f.z < .8) { f.steps++; f.slip = 0; }
+      worst = Math.max(worst, f.slip); Object.assign(f, { x, y, z });
+    }
+    if (h.act) { high = Math.max(high, Math.min(feet[0].z, feet[1].z)); samples++; }
+    if (h.character === 'dan' && wire === undefined && h.rigState[word] > .4) {
+      const there = G.X.rows.told(JSON.parse(JSON.stringify(G.X.hub.frame(null, h))));
+      wire = Math.abs(there[word] - h.rigState[word]);
+    }
+    if (t.gate && h.character === 'dan' && h.act?.t > .17) for (let i = 0; i <= 5; i++) {
+      const [x, y, z] = at('tail' + i), d = (x - t.x) * t.c + (y - t.y) * t.s;
+      gap = Math.min(gap, d - 16 * Math.sin(.94 * t.ajar));   // even the tail stays this side of the leading edge
+      for (const f of feet) ankle = Math.min(ankle, Math.hypot(x - f.x, y - f.y, z - f.z));
+    }
+  };
+  step();
+  return { step, verify() {
+    if (h.character === 'codex') return;
+    check(samples > 50 && high < 1 && worst < 3.3 && feet.every(f => f.steps >= (t.gate ? 1 : 2)), h.character + (t.gate ? ' pivots into the brace and digs in' : ' steps through the heave and down behind the table'), [samples, high, worst, feet]);
+    if (h.character === 'dan') {
+      check(wire < .01, 'the other screen gets ' + word, wire);
+      if (t.gate) check(Number.isFinite(gap) && gap > 2 && ankle > 4, 'the tail curls clear of the feet and both leaves through the blows', [gap, ankle]);
+    }
+  } };
+}
 const shot = (G, t, kind, b = 0, z = 11, speed = 256) => {
   const [x, y] = timber(G).at(t, 26, b); return G.X.FX.bolt({ team: 'foe', x, y, z, ang: t.a + Math.PI, speed, life: 1, r: 2, look: { kind }, hit: { amount: 20 } });
 };
@@ -25,8 +60,9 @@ const shot = (G, t, kind, b = 0, z = 11, speed = 256) => {
     for (const u of hs) G.put(u, x + 40, y + 40, 0);
     at(G, h, t, -16 * sign, i * 2); const I = G.hand(h); I.lastDevice = ['keyboard', 'pad', 'touch'][i]; I.assist = i === 2;
     await G.step(4); check(offered(G, h) === t, h.character + ' is offered the right table', offered(G, h)?.kind);
-    await tap(G, h); let samples = 0, worst = 0, full = false, onEdge = 0;
+    const walk = footing(G, h, t); await tap(G, h); let samples = 0, worst = 0, full = false, onEdge = 0;
     await G.step(132, () => {
+      walk.step();
       const s = h.rigState; if (s.upend > .21 && s.upend < .51) for (const hand of ['L', 'R']) {
         const p = h.rig.hand(hand); samples++; const want = 'hand' + hand;
         worst = Math.max(worst, Math.hypot(...p.map((a, i) => a - s[want + 'XYZ'[i]])));
@@ -35,6 +71,7 @@ const shot = (G, t, kind, b = 0, z = 11, speed = 256) => {
         if (t.tilt > .22) full = true;
       }
     });
+    walk.verify();
     check(samples > 30 && full && worst < 1.2 && onEdge < 1.2, h.character + ' grips the rising edge with both hands', [samples, full, worst, onEdge]);
     check(t.st === 2 && near(t.x, x + 18 * sign, .1) && !h.act && near(h.x, x + 18 * sign - (h.r + 4) * sign, 1), 'on edge in front of the kneeling hero', [t.st, t.x - x, h.x - x]);
     const m = G.foe('husk', ...timber(G).at(t, 44, -8)), f = G.foe('skeleton', ...timber(G).at(t, 54, 10)), side = G.foe('husk', ...timber(G).at(t, 55, 30));
@@ -75,14 +112,16 @@ for (const [i, key] of ['wanderer', 'codex', 'dan'].entries()) {
   at(G, h, t, 13, 0); const I = G.hand(h); I.lastDevice = ['keyboard', 'pad', 'touch'][i]; I.assist = i === 2;
   if (hs.length > 1) { X.party.split(true); at(G, hs[1], t, 15, 2); }
   await G.step(6); check(h.character === key && offered(G, h) === t, key + ' can brace', offered(G, h)?.kind);
-  G.hold(h, 'interact'); if (hs.length > 1) G.hold(hs[1], 'interact'); await G.step(1); for (const f of hs) f.bot.input._p = {}; await G.step(39);
+  const brace = footing(G, h, t);
+  G.hold(h, 'interact'); if (hs.length > 1) G.hold(hs[1], 'interact'); await G.step(1); for (const f of hs) f.bot.input._p = {}; await G.step(39, brace.step);
   check(t.holder === h && g.shut && g.cells.every(([a, b]) => !X.botWalkable(L, (a + .5) * 16, (b + .5) * 16)) && q.foes.some(m => m.act?.name === 'BWD_ram'), 'one holder, a blocked gate and the pack coming at it', [t.st, g.shut, t.holder?.character, q.foes.map(m => m.act?.name)]);
   const shoulder = h.rig.J.shC[0]; let thrown = 0, opened = 0;
-  await G.step(52, () => { thrown = Math.max(thrown, h.rig.J.shC[0] - shoulder); opened = Math.max(opened, t.ajar); });
+  await G.step(52, () => { brace.step(); thrown = Math.max(thrown, h.rig.J.shC[0] - shoulder); opened = Math.max(opened, t.ajar); });
   check(thrown > 1.5 && opened > .3 && t.hits, 'a blow drives both shoulders and doors forwards', [thrown, opened, t.hits]);
   const early = i === 1; if (early) G.hold(h, 'interact', false);
-  await G.step(72); if (early) check(t.st === 2 && q.foes.filter(m => m.act?.name === 'BWD_spill' && !G.page.window.__edBook.inside(q, m)).length >= 2, 'released, they fall out over one another', q.foes.map(m => [m.act?.name, m.x, m.y]));
-  else { await G.step(60); check(t.st === 3 && t.hits >= 3 && q.foes.filter(m => m.hp < m.maxHp).length >= 2, 'held through all three blows, it goes off inside', [t.hits, t.st, q.foes.map(m => m.hp)]); }
+  await G.step(72, brace.step); if (early) check(t.st === 2 && q.foes.filter(m => m.act?.name === 'BWD_spill' && !G.page.window.__edBook.inside(q, m)).length >= 2, 'released, they fall out over one another', q.foes.map(m => [m.act?.name, m.x, m.y]));
+  else { await G.step(60, () => { if (t.holder === h) brace.step(); }); check(t.st === 3 && t.hits >= 3 && q.foes.filter(m => m.hp < m.maxHp).length >= 2, 'held through all three blows, it goes off inside', [t.hits, t.st, q.foes.map(m => m.hp)]); }
+  brace.verify();
   await G.step(90); check(!g.shut && !t.holder && !h.act && g.cells.every(([a, b]) => X.botWalkable(L, (a + .5) * 16, (b + .5) * 16)), 'the way opens again', [g.shut, h.act?.name]);
 }
 {

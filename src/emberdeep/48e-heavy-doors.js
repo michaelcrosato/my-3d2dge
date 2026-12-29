@@ -65,14 +65,37 @@ function BWD_pose(h, a, b, A) {
   const s = TWL_words(A); delete s.actN; delete s.act; s.bare = true;
   s.stow = true; s.expr = s.strain > .45 ? 'angry' : null; a.rig = s; return s;
 }
+// Pick a foot up before taking it forward. Set it down before the other takes the weight.
+function BWD_step(x, a, b) {
+  const u = clamp((x - a) / (b - a), 0, 1); return [E.ease.inOut(clamp((u - .09) / .82, 0, 1)), u < 1 ? Math.sin(Math.PI * u) : 0];
+}
+/** The stand at the grip stays put when the table goes over. Count from it to each new foothold, however far this body goes. */
+function BWD_feet(h, s, a, t) {
+  if (!h.rig.J.footL) return;
+  const k = a.k, from = a.stand || (a.stand = { x: h.x, y: h.y, c: t.c, s: t.s });
+  if (h.character === 'dan') { s.bwdStep = BWD_along(from, h.x, h.y); return; }
+  // The Wanderer already walks it (section 34). Bring his last two steps under him before he ducks so he can rise from there.
+  if (k > .6) {
+    const [u, v] = BWD_step(k, .72, .85);
+    Object.assign(s, E.contact('footR', [...BWD_at(from, lerp(12, s.upendFar - .7, u), 2.2), 2.4 * v]));
+  }
+  if (k > .75) {
+    const [u, v] = BWD_step(k, .85, .99);
+    Object.assign(s, E.contact('footL', [...BWD_at(from, lerp(21, s.upendFar + 1.3, u), -2.2), 1.8 * v]));
+  }
+}
 function BWD_tip(t, h) {
   const sign = BWD_way(t, h); if (!sign || t.st) return false;
   const L0 = ED.L, face = sign < 0 ? t.a + Math.PI : t.a, b = BWD_body(h), o = { x: t.x, y: t.y, z: 0, facing: face, wide: t.half * 2 }, A = new E.Action('upend', { body: b, other: o });
   if (A.done) return false; t.a = face; t.c = Math.cos(face); t.s = Math.sin(face); t.st = 1; t.by = h; t.t = 0; t.loose = null;
+  const [x, y] = BWD_at(t, -15.2, clamp(BWD_across(t, h.x, h.y), -11, 11)), walk = BWD_turn(t, h, { x, y });
   const act = startAction(h, { name: 'BWD_tip' /* not words */, atUse: t.use, placed: true, cancel: true, moveK: 0, face: b.facing, rig: { stow: true }, k: 0,
     update(dt) {
       if (ED.L !== L0 || t.dead || t.st === 4 || t.st === 0 || (t.st === 1 && !BWD_fits(L0, t, 20))) return false;
       this.t += dt; E.settle(o, dt); const on = A.update(dt), s = BWD_pose(h, this, b, A), was = this.k; this.k = s.upend || 0;
+      if (this.k) BWD_feet(h, s, this, t);
+      if (walk && A.beat === 'set') walk(s, A.t / A.beats[0][1]);
+      if (walk && h.rig instanceof E.Humanoid) { s.frame = true; s.rideX = s.rideY = 0; }   // (these are his steps, not a floor carrying him: section 11i)
       if (was < .12 && this.k >= .12) sfxAt('hnd_grip', h);
       if (was < .25 && this.k >= .25) { sfxAt('hnd_heave', h, { pitch: h.character === 'codex' ? 1.45 : h.character === 'dan' ? .68 : 1 }); TRS_quiet(() => P.dust(h.x, h.y, 0, 5)); }
       if (t.st === 1) { t.tilt = o.tilt || 0; if (o.fell || o.on) asWorld(() => BWD_down(t), t.use); }
@@ -146,14 +169,37 @@ function BWD_door(L0, q) {
     can: h => t.st === 1 ? t.holder === h : t.st === 0 && g.to && !g.shut && !g.use?.who && g.z >= 22 && HNA_clear(h, t) && t.ready,
     hold: () => BWD_brace(L0, t) }); return t;
 }
+const BWD_DUG = [[5, 6, 0], [1, 5.5, 0]];   // Dan's claws. The Wanderer comes round to the two marks of holdShut.
+/** Pivot on one heel as he pulls the leaves in, then set the second. Two quick steps too if he comes to the table from the end of his reach. */
+function BWD_turn(t, h, to) {
+  const r = h.rig, start = h.facing, dan = h.character === 'dan', brace = t.gate;
+  if (!r.J.footL || (!brace && Math.hypot(to.x - h.x, to.y - h.y) < 2 && Math.abs(E.angDiff(start, t.a)) < .4)) return null;
+  const stop = brace ? (dan ? BWD_DUG : [[2.64, 2.4], [1.2, 2.88]]) : dan ? [[.5, 4.4], [.5, 4.4]] : [[1.9, 3.12], [-2.4, 3.12]];
+  const feet = stop.map(([d, w], i) => {
+    const key = i ? 'footR' : 'footL', p = r.worldOffset(r.J[key]), side = i ? w : -w;
+    return { key, x: h.x + p[0], y: h.y + p[1], z: p[2], dx: d * t.c - side * t.s, dy: d * t.s + side * t.c };
+  });
+  // With a foot already in the air, finish that step. Otherwise give the heel he pivots on the most room.
+  const room = (f, other) => Math.hypot(to.x + f.dx - other.x, to.y + f.dy - other.y), [l, r0] = feet;
+  const lead = Math.abs(l.z - r0.z) > .5 ? (l.z > r0.z ? l : r0) : room(l, r0) > room(r0, l) ? l : r0;
+  return (s, u) => {
+    s.facing = E.lerpAng(start, t.a, E.ease.inOut(u));
+    if (dan) { s[brace ? 'holdShut' : 'upend'] = .001; s.bwdSet = u; }
+    for (const f of feet) {
+      const [k, v] = f === lead ? BWD_step(u, 0, .5) : BWD_step(u, .5, 1);
+      const lift = !brace && !dan && f === lead ? 4.8 : 3;
+      Object.assign(s, E.contact(f.key, [lerp(f.x, to.x + f.dx, k), lerp(f.y, to.y + f.dy, k), (1 - k) * f.z + lift * v]));
+    }
+  };
+}
 /** Reserve only this hold. The press belongs to whoever got there first, and his own roll, a fall or a lost connection still gives it up. */
 function BWD_brace(L0, t) {
-  const o = { x: t.x + t.c * 1.4, y: t.y + t.s * 1.4, z: 0, facing: t.a }; let A, b, x, y;
+  const o = { x: t.x + t.c * 1.4, y: t.y + t.s * 1.4, z: 0, facing: t.a }; let A, b, x, y, turn;
   return { secs: TUNE.doorFuse, tough: true, bare: true, act: { cancel: true, placed: true, fresh: true }, rig: { stow: true },
     tick(h, u, k, dt) {
       if (!A) {
         t.holder = h; t.cover = true; t.st = 1; t.t = 0; t.hits = 0;
-        b = BWD_body(h); x = b.x; y = b.y; [b.x, b.y] = BWD_at(t, 9.6); b.facing = t.a;
+        b = BWD_body(h); x = b.x; y = b.y; [b.x, b.y] = BWD_at(t, 9.6); b.facing = t.a; turn = BWD_turn(t, h, b);
         A = new E.Action('holdShut', { body: b, other: o }); sfxAt('hnd_grip', h);
         if (ED.net !== 'client') { GAT_bars(t.gate, L0, true); BWD_charge(t, h); }
       }
@@ -164,6 +210,7 @@ function BWD_brace(L0, t) {
       A.update(dt); t.ajar = o.ajar || 0; const face = h.facing, s = BWD_pose(h, a, b, A), u1 = E.ease.inOut(clamp(a.t / .17, 0, 1));
       h.x = lerp(x, b.x, u1); h.y = lerp(y, b.y, u1); h.facing = E.approachAng(face, t.a, dt * 22); s.bare = true;
       if (a.t > .08) s.holdShut = Math.max(.001, t.ajar); s.strain = clamp((s.strain || 0) + .15 * k, 0, 1);
+      if (turn && (a.t < .17 || h.rig instanceof E.Humanoid)) turn(s, Math.min(1, a.t / .17));
     },
     done(h) { if (A) A.cancel(); BWD_finish(L0, t, h, true); },
     stop(h) { if (A) A.cancel(); BWD_finish(L0, t, h, false); }
@@ -302,17 +349,32 @@ function BWD_drawDoor(r, t) {
     const w = E.ease.inOut(clamp((x - .52) / .16, 0, 1)), edge = [10.3, 4.6, 16.8, 67, 98];
     return to.map((v, i) => lerp(edge[i], v, w));
   };
+  // Dan sets his leading claw, scrapes backwards under the load, then takes three strides after the wood. His hocks fold as he goes low.
+  const claws = (x, ahead) => {
+    const [set, lift] = BWD_step(x, .04, .24), [push, rise] = BWD_step(x, .31, .55), [l, up] = BWD_step(x, .55, .77), [r, last] = BWD_step(x, .77, .98);
+    const slip = 1.6 * E.ease.inOut(clamp((x - .21) / .1, 0, 1));
+    if (ahead === undefined) ahead = 6 * E.ease.inOut(clamp((x - .3) / .22, 0, 1)) + 19 * clamp((x - .52) / .42, 0, 1);   // (a pose without a table: section 34)
+    return { footL: [.5 + 4 * set + 18.5 * l - ahead, 4.4 + .8 * set, 2 * lift + 3.6 * up], footR: [.5 - slip + 13 * push + 14.5 * r - ahead, 4.4 + .6 * slip, 3.3 * rise + 2.7 * last], heel: 37 + 12 * low(x) - 9 * rise,
+      at: [-1.5 + 1.5 * f(x) - 2.6 * low(x), .55 * (lift + up - rise - last)] };
+  };
+  const pivot = (s, side, stand) => {
+    const key = side < 0 ? 'footL' : 'footR'; if (!s[key]) return stand;
+    const t = { x: s.x || 0, y: s.y || 0, c: Math.cos(s.facing || 0), s: Math.sin(s.facing || 0) }, x = s[key + 'X'] || 0, y = s[key + 'Y'] || 0;
+    return [BWD_along(t, x, y), side * BWD_across(t, x, y), s[key + 'Z'] || 0];
+  };
   def('moves', 'upend', { entry: 'upend', state: { upend: .42, strain: .5 }, rate: [18, 10], rank: 4, gives: 'none', like: { pose: 'crouch' }, instead: ['hold', 'pose', 'push', 'crouch'],
     codex(x, time, s, rig) { const high = f(x), d = low(x), left = STD_told(s, 'L', rig.o.size), right = STD_told(s, 'R', rig.o.size), throwUp = Math.sin(Math.PI * clamp((x - .4) / .34, 0, 1)), hand = out(x, [7 - 3 * d, 5 + 5 * throwUp, 10 + 10 * throwUp - 2 * d]);
       return { z: 12 + 6 * high - 3 * d, at: [2 - 4 * high + d, 0], tilt: [.6 - .85 * high + .22 * d, -.08 * high], nod: .28 - .6 * high, shut: .75 - .55 * high + .2 * d, wide: high, L: left || hand, R: right || hand, palm: [.1, 0, 1], gripL: 1 - throwUp, gripR: 1 - throwUp, quill: [0, 1, .5], leaves: [-3 + 7 * high, 4, 2], halo: [high * 2, 8 * high, -.2], quick: 4 }; },
-    dan(x, time, s, rig) { const high = f(x), d = low(x), left = STD_told(s, 'L', rig.o.size), right = STD_told(s, 'R', rig.o.size), arc = Math.sin(Math.PI * clamp((x - .38) / .33, 0, 1)), hand = out(x, [7 - d * 2, 5 + 4 * arc, 10 + 8 * arc - 2 * d, 60 * arc - 18, 15 + 35 * arc]);
-      return { z: 7.5 + 3 * high - d, at: [-1.5 + 1.5 * high, 0], tilt: [.88 - .38 * high + .12 * d, .05 * high], nod: .18 - .32 * high, jaw: .25 + .7 * arc, L: left ? [...left, 18 + 50 * arc, 98] : hand, R: right ? [...right, 18 + 50 * arc, 98] : hand, footL: [4 + 3 * high, 5, 0], footR: [-4 + 6 * d, 6, 0], knees: [1, .45, .3], tail: [3 + 7 * high, 1, high], heave: high }; }
+    dan(x, time, s, rig) { const high = f(x), d = low(x), left = STD_told(s, 'L', rig.o.size), right = STD_told(s, 'R', rig.o.size), arc = Math.sin(Math.PI * clamp((x - .38) / .33, 0, 1)), hand = out(x, [7 - d * 2, 5 + 4 * arc, 10 + 8 * arc - 2 * d, 60 * arc - 18, 102 + 8 * d]);
+      if (s.bwdSet) { const u = E.ease.inOut(s.bwdSet); return { z: 13 - 5.5 * u, at: [-1 - .5 * u, 0], tilt: [.5 + .38 * u, 0], footL: pivot(s, -1, [.5, 4.4, 0]), footR: pivot(s, 1, [.5, 4.4, 0]) }; }
+      return { z: 7.5 + 3 * high - 1.6 * d, tilt: [.88 - .38 * high - .22 * d, .05 * high], nod: .18 - .32 * high - .21 * d, jaw: .25 + .7 * arc, L: left ? [...left, 18 + 50 * arc, 98] : hand, R: right ? [...right, 18 + 50 * arc, 98] : hand, ...claws(x, s.bwdStep), knees: [1, .45, .3], tail: [3 + 7 * high, 1, high], heave: high }; }
   });
   def('moves', 'holdShut', { entry: 'holdShut', state: { holdShut: .46, rammed: .55 }, rate: [16, 12], rank: 4, gives: 'none', like: { pose: 'block' }, instead: ['hold', 'pose', 'push', 'lean'],
     codex(x, t, s) { const j = +s.rammed || 0, d = Math.min(1, j + .65 * x);
       return { z: 14 + d * 4, at: [-4.5 + x * 6.5, 0], tilt: [-.3 + .86 * d, -.18 * j], nod: -.28 + d * .6, shut: .96 - .45 * j, wide: .5 * j, hands: [-7 + x * 6, 9 + 2 * j, 10 + 5 * d], palm: [-1, 0, .1], quill: [0, 1, .2], leaves: [-3 + 6 * j, 4 + 6 * d, 1], halo: [2 * j, 3 + 6 * d, .26 * d], quick: 5, dark: .8 * j }; },
-    dan(x, t, s) { const j = +s.rammed || 0, d = Math.min(1, j + .65 * x);
-      return { z: 9 + 3 * d, at: [-4.5 + 5 * x, 0], tilt: [-.25 + .9 * d, .1 * j], nod: -.2 + .65 * j, hands: [-7.5 + x * 6, 8 + d, 9 + d * 4, 38 - 40 * j, 95], footL: [5, 6, 0], footR: [1, 5.5, 0], heel: 18, jaw: .22 + .75 * j, tail: [10 - 6 * d, 12, .6], heave: .8 }; }
+    dan(x, t, s) { const j = +s.rammed || 0, d = Math.min(1, j + .65 * x), set = E.ease.inOut(s.bwdSet ?? 1), a = .94 * x;
+      return { z: 13 - 4 * set + 3 * d, at: [-1 - 2.5 * set + 16 * Math.sin(a), 0], tilt: [.48 - .91 * set + .46 * j - .22 * x, .1 * j], nod: -.2 * set + .65 * j, hands: [2 - 9.5 * set + (8 - d) * Math.tan(a), 8 + d, 9 + d * 4, 38 - 40 * j, 95],
+        footL: pivot(s, -1, BWD_DUG[0]), footR: pivot(s, 1, BWD_DUG[1]), heel: 18, jaw: .22 + .75 * j, tail: [5 + .55 * d, 0, .15, -1.58], heave: .8 }; }
   });
 }
 
