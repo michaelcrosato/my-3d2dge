@@ -51,6 +51,7 @@ import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import { open } from './page.mjs';
 import { planned } from './ed-page.mjs';
+import { depthWitness } from './show-depths.mjs';
 import { parseMoments, resultProblems, MOMENTS as LENGTHS, VERBS } from '../vendor/hub/round.js';
 
 const self = fileURLToPath(import.meta.url), root = join(dirname(self), '..');
@@ -112,10 +113,20 @@ async function partial({ P, X, c }, bad) {
 /** Follow the real bodies. A name in a plan, a high score or a falling boss alone won't show these actions. */
 function fightWitness(X, c) {
   const h = X.ED.hero, throws = new Map(), met = new Set(), places = new Set();
-  let mounted = false, toppled = false, over = 0;
+  let mounted = false, toppled = false, over = 0, landing = null;
   const on = (name, f) => X.BUS.on(name, e => { if (X.ED.staged === c) f(e); }, 'level');
-  on('hurled', e => { if (e.m && e.by === h && h.act?.name === 'THR_carry') throws.set(e.m, new Set()); });
+  on('hurled', e => {
+    if (e.m && e.by === h && h.act?.name === 'THR_carry') {
+      throws.set(e.m, new Set()); landing = { m: e.m, flight: e.m.act };
+    }
+  });
+  // The shock of the landing is part of the throw too. The moving body's own hit never counts.
+  on('hit', e => {
+    if (landing?.flight?.down && landing.m !== e.tgt && e.src === h && e.tgt?.team === 'foe' &&
+      e.hit.tags?.includes('body') && e.hit.tags.includes('aoe')) met.add(e.tgt);
+  });
   on('crashed', e => {
+    if (e.into !== 'foe' && landing?.m === e.m) landing = null;
     if (e.into !== 'foe' || !throws.has(e.m) || e.who?.team !== 'foe') return;
     throws.get(e.m).add(e.who); met.add(e.who);
   });
@@ -230,7 +241,7 @@ if (opt('one')) {
       r.overlay = fn => ov((...q) => { words.on++; try { return fn(...q); } finally { words.on--; } });
       F.text = (...q) => { if (words.on && A.X.ED.staged && A.X.ED.staged.t >= words.from) words.n++; return t0.apply(F, q); }; F.title = (...q) => { if (words.on && A.X.ED.staged && A.X.ED.staged.t >= words.from) words.n++; return t1.apply(F, q); }; }
     const a = await start(A, id), fpA = a.c.fp, h = A.X.ED.hero; words.from = 1;
-    const fight = fightWitness(A.X, a.c);
+    const fight = fightWitness(A.X, a.c), depths = depthWitness(A.X, a.c);
     if (!A.X.botWalkable(A.X.ED.L, h.x, h.y)) bad('the hero stands where the autopilot would not walk (' + (h.x | 0) + ', ' + (h.y | 0) + ')');
     if (h.z || (h.act && h.act.name === 'dropin')) bad('the hero is not on the ground at its first step (z ' + (+h.z).toFixed(1) + ', ' + (h.act && h.act.name) + ')');
     const casts = {}, lit = new Set(); let kegs = 0, thrown = 0, swum = 0, arcs = 0;
@@ -269,6 +280,7 @@ if (opt('one')) {
     if (id === 'leaping-spires' && !(acts.MKB_launch > 1 && acts.MOV_roll > .3 && acts.MOV_cable > 1)) bad('no launch, landing roll and zip line (Part G): ' + JSON.stringify(acts));
     if (id === 'drowned-aqueduct' && arcs < 10) bad(arcs + ' storm arcs through the water, not ten');
     if (clip.plan === 'fight' && kills < 3 && !(B0 && bossHit >= B0.maxHp * .3)) bad('a fight with ' + kills + ' kills' + (B0 ? ' and ' + Math.round(bossHit / B0.maxHp * 100) + '% of its boss by his blows' : ''));
+    for (const problem of depths()) bad(problem);
     if (clip.plan === 'hands') {
       const f = out.fight = fight();
       if (out.hops) bad('the pilot hopped through the action');

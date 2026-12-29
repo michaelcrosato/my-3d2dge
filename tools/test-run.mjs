@@ -94,7 +94,7 @@ const SUITES = [
   ['ed-scenes', 'node tools/ed-scenes-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'src/assets/sets/emberdeep.js', 'tools/ed-scenes-test.mjs', 'tools/ed-page.mjs'], { mins: 0.3 }],
   // the attract mode's clips and the moments (src/emberdeep/91-attract.js, 91-reel.js): each to its end and the same start
   // whatever came before, in Node
-  ['ed-reel', 'node tools/ed-reel-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/ed-reel-test.mjs', 'tools/page.mjs', 'tools/ed-page.mjs', 'engine/modules/hub.js', 'vendor/hub/round.js'], { mins: 6.5, cores: 5 }],   // (no browser: Emberdeep in tools/page.mjs)
+  ['ed-reel', 'node tools/ed-reel-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/ed-reel-test.mjs', 'tools/show-depths.mjs', 'tools/page.mjs', 'tools/ed-page.mjs', 'engine/modules/hub.js', 'vendor/hub/round.js'], { mins: 6.5, cores: 5 }],   // (no browser: Emberdeep in tools/page.mjs)
   // window.attract in Chromium: its API, every clip from the title (its time, its first frames lit), idle, every input that
   // ends it, real time on a slow processor, ?noui. Quick: two clips (a boss's depth, the town) and no real time; ed-reel
   // plays every clip to its end, with no browser, on every change to Emberdeep
