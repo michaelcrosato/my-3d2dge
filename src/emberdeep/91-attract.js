@@ -95,7 +95,7 @@ function SCN_pristine(c) {
   Object.assign(DEV, DEV_DEFAULT, c.moment ? null : { god: !S.clip?.takesHits, resources: true });
   for (const k in BOSS_SCARS) delete BOSS_SCARS[k];
   for (const k of SCN_LOOK) OPT[k] = OPT_DEFAULT[k];
-  OPT.zoom = S.zoom || OPT_DEFAULT.zoom;
+  OPT.zoom = (c.moment && S.moment.zoom) || S.zoom || OPT_DEFAULT.zoom;
   game.setView(S.view || 'iso'); game.rotateView(-(game.yaw || 0));
   ED.savedLevel = null; BOT_RUN.on = false; slowMoReset(1);
   ED.demo = !c.moment; UI.hideHud = NOUI;
@@ -207,7 +207,7 @@ const sceneScene = {
         if (bs) BUS.on('step', e => { if (ED.staged === c && ED.round && !ED.round.done && h.bot) bs(c, h, h.bot.input, e.dt); }, 'level');
       }
       c.boss = ED.boss; c.fp = SCN_fingerprint(); game.cam.snap = true;
-      if (c.moment) { game.focus(h.x, h.y, 8); reveal(ED.L, h, Math.round(9 * TUNE.reveal)); HUB.ready(); }   // (the world waits for GO, the camera and the map with it: on him at his stand now)
+      if (c.moment) { if (S.moment.frame) lookAfter(h); else game.focus(h.x, h.y, 8); reveal(ED.L, h, Math.round(9 * TUNE.reveal)); HUB.ready(); }   // (the world waits for GO, the camera and the map with it: on him at his stand now)
     } catch (e) {
       game.fail('scene ' + d.id, e); c.done = true; clearTimeout(c.timer); SCN_settle(c.ticket, null, e);
       ED.staged = null; SCN.c = null; ATT.on = false; ATT_arm(); if (NOUI) canvas.style.cursor = ''; SCN_goOwn('title', null, { fade: 0 });

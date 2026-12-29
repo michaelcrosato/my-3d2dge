@@ -162,6 +162,16 @@ function SFG_judge(c, h, I) {
 }
 
 /* ---------- two rides ---------- */
+// The battle opens with the King high on the far side of the dais. Keep his crown in view as the player
+// closes the distance. Constrain the lead by the space below the player's feet. The ride takes its own shot.
+function SFG_duel(c, h, look) {
+  const b = c.boss, v = game.view;
+  if (!b?.alive || h.act?.BRD_cam || !v.bz || b.act?.name === 'toppled') return;
+  const y = v.p(...look)[1], mid = game.H / 2, crown = v.p(b.x, b.y, (b.z || 0) + b.head * MOV_tall(v))[1] - y + mid;
+  const feet = v.p(h.x, h.y, 0)[1] - y + mid, spare = Math.min(game.H - 54, game.H * .73) - feet;
+  const raise = Math.min(38 - crown, spare);
+  if (raise > 0) return [look[0], look[1], look[2] - raise / v.bz];
+}
 function SFG_flanks(L0) {
   const b = ED.boss;
   return REEL_band(L0, b.x, b.y, 6, 8, 64, 116).filter(p => REEL_sees(L0, p, b) && Math.abs(p.y - b.y) < 45)
@@ -238,7 +248,7 @@ if (!MOV.off) {
     hero: REEL_W(18, 9), stand: SFG_lock, prep: SFG_judges, botStep: SFG_judge, clip: { secs: 19, plan: 'hands' } });
   def('scene', 'break-the-crown', { at: 'level', depth: 5, shot: 11, zoom: 1.5, hands: ['giants'],
     hero: REEL_W(16, 10), stand: SFG_flanks, prep: SFG_king, botStep: SFG_ride, clip: { secs: 31, plan: 'hands' },
-    moment: { verb: 'climb', secs: 15, win: 'topple', hero: REEL_W(7, 5) } });
+    moment: { verb: 'climb', secs: 15, win: 'topple', zoom: 1, frame: SFG_duel, hero: REEL_W(7, 5) } });
   def('scene', 'wyrm-rider', { at: 'level', depth: 15, shot: 12, zoom: 1.5, hands: ['giants'],
     hero: { character: 'codex', level: 30, ilvl: 16, rarity: [2, 3] }, stand: SFG_flanks, prep: REEL_alone, botStep: SFG_ride, clip: { secs: 31, plan: 'hands' } });
 }

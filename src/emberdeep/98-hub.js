@@ -513,12 +513,12 @@ function hubMarks() {
 /** the 3-2-1 (a number a second), then GO for most of a second, huge in the middle of the screen; where its foot would
  *  pass room (a moment's goal goes under it, clear of the skill bar) a little higher, then smaller; narrower than the
  *  screen. Returns the bottom of where it is drawn (what is under it goes there, drawn or not) */
-function hubCount(g, r, room = Infinity, y1 = Math.round(r.H * .56)) {
+function hubCount(g, r, room = Infinity, y1 = Math.round(r.H * .56), lift = 16) {
   const now = HUB.now, W = r.W, cx = Math.round(W / 2), B = UI.card && UI.cardT > 0 && !UI.hideHud && UI.cardBox, low = !!B && (E.lang.big || B.y1 > y1), y0 = low ? Math.max(y1, B.y1 + 3) : y1;   // (under the depth's card, where its rules reach that far)
   const cd = HUB.phase === 'countdown' && now < 0 && now > -3.5, go = !cd && now >= 0 && now < .8, s = go ? CAPS(TX('round.go')) : NUM(cd ? Math.ceil(-now) : 3);
   const tall = k => HUD_numH(s, k);
   let k = 6, y = y0; while (k > 2 && E.font.width(s, { scale: k }) > W - 16) k--;
-  if (y + tall(k) > room) y = Math.max(y0 - (low ? 0 : 16), Math.round(room - tall(k)));
+  if (y + tall(k) > room) y = Math.max(y0 - (low ? 0 : lift), Math.round(room - tall(k)));
   while (k > 2 && y + tall(k) > room) k--;
   if (cd || go) E.font.title(g, s, cx, y - UI_nm(s, { scale: k }), { scale: k, colors: go ? ['#e8fff0', '#8fe3a0', '#2a9a5a'] : ['#fff6c8', '#ffd36a', '#e07a2a'], outline: '#1a0c10', depth: Math.ceil(k / 2), depthColor: go ? '#14402a' : '#6a2a1a', align: 'center' });
   return y + tall(k);
@@ -658,7 +658,15 @@ function momentHud(g, r) {
   // low (it names him, where the goal would be)
   const show = M && now < 2 && !R0.done, goal = show ? CAPS(momentGoal(R0.moment)) : '', gh = show ? E.font.wrap(goal, W - 24).length * E.font.lineHeight() : 0;
   const pr = UI.overBar !== undefined && (String((M && M.win) || '').startsWith('tosses:') || (!MOV.off && !!UI.prompt));   // (the prompt's line kept clear: the keg toss's Lift the keg shows from its first second, and a prompt may show in any moment; with ?moves=off only in a moment won by throws, the others as before Part G)
-  const foot = low ? hubCount(g, r, C.top - 3, Math.round(H * .22)) : hubCount(g, r, Math.min(UI.barTop !== undefined ? UI.barTop : H - 24, pr ? UI.overBar - 1 : Infinity) - 3 - gh);
+  // The three short starts put a hand, a knee or a turn directly under GO. Give the countdown the open space
+  // below the clock and its hint instead. Keep the goal below the action and above the controls.
+  const quick = c && (c.S.take || c.S.clip?.plan === 'hands');
+  const room = Math.min(UI.barTop ?? H - 24, pr ? UI.overBar - 1 : Infinity) - 3 - gh;
+  let foot;
+  if (quick) {
+    hubCount(g, r, Math.round(H * .29), Math.max(top + 2 * lh + 3, Math.round(H * .15)), 0);
+    foot = Math.min(room, Math.round(H * .75));
+  } else foot = low ? hubCount(g, r, C.top - 3, Math.round(H * .22)) : hubCount(g, r, room);
   if (show && !low) { const a = now < 1.5 ? 1 : clamp((2 - now) / .5, 0, 1); px.blend(g, a, 'normal', () => E.font.text(g, goal, cx, foot, '#fff2c4', Object.assign({ wrap: W - 24 }, O))); }
   // the time left, counting down from the moment's seconds; frozen once done
   let y = top;
