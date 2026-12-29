@@ -135,7 +135,7 @@ const SCN_SLOTS = ['weapon', 'helm', 'chest', 'gloves', 'boots', 'cloak', 'legs'
 function SCN_hero(H, c) {
   const S = c.S, R = RNG('scene:' + c.id), h = newHero(H.character || 'wanderer');
   for (let l = 1; l < (H.level || 1); l++) { h.level++; h.pts.skill += TUNE.skillPts; h.pts.passive += TUNE.passivePts; }
-  if (H.ilvl) { const [lo, hi] = H.rarity || [1, 2]; for (const slot of SCN_SLOTS) h.gear[slot] = makeItem({ slot, ilvl: H.ilvl, rarity: R.int(lo, hi), R }); }
+  if (H.ilvl) { const [lo, hi] = H.rarity || [1, 2]; for (const slot of SCN_SLOTS) h.gear[slot] = makeItem({ kit: true, slot, ilvl: H.ilvl, rarity: R.int(lo, hi), R }); }
   (H.skills || []).forEach((id, i) => { if (!REG.skills[id] || i > 5) return; h.skills[id] = { rank: H.rank || 5 }; h.slots[i] = id; });
   if (H.skills) for (let i = H.skills.length; i < 6; i++) h.slots[i] = null;
   h.maxDepth = H.depth || S.depth || 1;   // (the Proving Grounds take their depth from it)
