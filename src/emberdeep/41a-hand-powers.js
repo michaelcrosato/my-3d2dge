@@ -17,7 +17,7 @@
 const HPW_indirect = new WeakSet();
 function HPW_struck(u, hit) { if (isProcHit(hit)) HPW_indirect.add(u); else HPW_indirect.delete(u); }
 BUS.on('hit', e => { if (e.tgt.team === 'foe') HPW_struck(e.tgt, e.hit); });
-BUS.on('hurled', e => { if (e.m) HPW_indirect.delete(e.m); });
+BUS.on('hurled', e => { if (e.h && e.by === e.h && e.m) HPW_indirect.delete(e.m); });
 const HPW_own = (e, h) => e.h === h && (!e.by || e.by === h) && !isProcHit(e.hit);
 const HPW_open = (e, h) => HPW_own(e, h) && !HPW_indirect.has(e.thing);
 const HPW_crash = (e, h) => HPW_own(e, h) && !HPW_indirect.has(e.m || e.thing);
@@ -165,7 +165,7 @@ def('powers', 'wingshear', { hands: true, name: TX('item.power.wingshear.name'),
       const a = h.act, own = e.ctx.hit;
       e.ctx.hit = (...args) => { const hit = own(...args); if (h.act === a && !isProcHit(hit)) HPW_sweep(h); return hit; };
     });
-    const clear = e => HPW_ready.delete(e.h); BUS.on('heroDie', clear); BUS.on('partyLeave', clear);
+    BUS.on('heroDie', e => HPW_ready.delete(e.h)); BUS.on('partyLeave', e => HPW_ready.delete(e.h));
     BUS.on('step', () => { for (const h of ED.heroes) if (HPW_ready.has(h) && (HPW_ready.get(h) !== ED.L || !hasPower(h, 'wingshear'))) HPW_ready.delete(h); });
   } });
 
