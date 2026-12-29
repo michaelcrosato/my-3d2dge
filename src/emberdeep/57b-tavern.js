@@ -80,8 +80,26 @@ function TVN_road() {
 function TVN_news(W, dt) {
   const q = W.news; if (!q || (q.t -= dt) > 0) return;
   if (q.at === q.lines.length) { W.news = null; return; }
-  const [id, text] = q.lines[q.at++], n = W.who[id]; q.t = 2.1 + .014 * text.length; say(n, text, q.t - .15);
+  const [id, text] = q.lines[q.at++], n = W.who[id]; q.t = 2.1 + .014 * text.length; say(n, text, q.t - .15); n.bubble.news = true;
   if (!n.duo && !W.mood) TOWN.kit.tells(n, q.at & 1 ? 'tell' : 'insist');
+}
+
+/** A story belongs to the whole room. The speaker can be across a split or behind the little map. In that
+ * case the voice comes from that edge of the listener's view. Return the corner of the box and the side of its tail. */
+function TVN_speech(r, x, top, w, h) {
+  const F = UI.frame, S = SPL_size(r.viewport || { x: 0, y: 0, w: r.W, h: r.H }), M = r.viewport && !S.map ? null : HUD_map(S.w);
+  let lo = S.x + 6, hi = S.x + S.w - 6, y = clamp(top, S.y + 27 + HUD_under(), S.y + S.h - h - 54);
+  if (M && M[2] && y < S.y + M[1] + M[3] + 3) {
+    const end = S.x + M[0] - 6;
+    if (end - lo >= w) hi = end;
+    else y = S.y + M[1] + M[3] + 3;
+  }
+  const pad = SPL_clear(S);
+  if (pad && y + h + 4 > F.actT) {
+    const l = Math.max(lo, S.x + pad[0]), u = Math.min(hi, S.x + pad[1]);
+    if (u - l >= w) { lo = l; hi = u; } else y = Math.min(y, F.actT - h - 5);
+  }
+  return [Math.round(clamp(x - w / 2, lo, hi - w)), Math.round(y), x < lo ? -1 : x > hi ? 1 : 0];
 }
 
 /* ---------- sitting and lifting the spoon ---------- */
@@ -97,7 +115,7 @@ def('moves', 'act_eat', { when: s => FEL_at(s, 'eat'), state: { act: 'eat', actN
 const TVN_cup = x => FEL_up(Math.min(x, 5 - x)), TVN_tip = x => FEL_up(Math.min(x - 2, 5 - x));
 FEL('toast', 1.4, { like: { pose: 'cheer' }, rank: 2,
   codex(x) { const u = TVN_cup(x), v = TVN_tip(x); return { L: [5 + 4 * u - 5.1 * v, 8 - 6 * v, 13 + 25 * u - 7.8 * v], palm: [.6, .1, .6], gripL: 1, R: [4, 13, 14], quill: [-.3, .4, .8], add: { z: 2 * Math.sin(u * Math.PI), turn: -.2 * u }, tilt: [-.22 * u, -.13], nod: -.6 * u, shut: .35 * v, halo: [5, 3, 0] }; },
-  dan(x) { const u = TVN_cup(x), v = TVN_tip(x); return { L: [8, 6 - 4.4 * v, 12 + 19 * u - 2.6 * v, 106 - 52 * v, 142], R: [1, 9, 11, -38, 90], tilt: [.45 - .55 * u, .11], nod: -.65 * u, jaw: .28 + .65 * v, tail: [5 - 5 * u, 6 * Math.sin(x * 4), .6], add: { z: -1 + 2 * u } }; }
+  dan(x) { const u = TVN_cup(x), v = TVN_tip(x); return { L: [8, 6 - 4.4 * v, 12 + 19 * u - 2.6 * v, 106 - 52 * v, 142], R: [1, 8, 13.5, -38, 90], tilt: [.45 - .55 * u, .11], nod: -.65 * u, jaw: .28 + .65 * v, tail: [5 - 5 * u, 6 * Math.sin(x * 4), .6], add: { z: -1 + 2 * u } }; }
 });
 /** Cup and spoon have a fixed length. The hand lifts one end, the other turns towards the mouth as it nears it.
  * A book has its mask and the end of Dan's nose is a long way from his eyes. The same actual joints are used on all views. */

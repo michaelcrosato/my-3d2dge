@@ -250,6 +250,8 @@ Newest last. Pull requests are of `michaelcrosato/my-3d2dge`.
   - At Varr’s table the chance to push is in his breath. A hasty press spends the chance. A second player may sit down before any money changes hands. Their grip turns around the line between planted elbows, and a clean win over Varr goes on the wall.
   - Each hero brings home a crown, an egg, a tooth and, from beyond the planned depths, a horn. Set one in place with both hands. Older deeds hang already. The first lift takes the place of the automatic victory gesture, and a step aside leaves even Dan’s horns clear of the peg.
   - Temper still works at the counter. Take the hammer for three blows on white steel, or walk on. After two pieces the weapon can go straight on the anvil. Harrow holds it with the tongs. Try the result on the straw man. Pip runs after its head and jumps to put it back. No kills, treasure or experience from practice.
+  - The independent playthrough caught a missed second press at Varr’s table, mastery and lingering damage absent from the straw man’s total, and a warning lost across a split. Keep a fresh press while the players sit down, count damage after modifiers, and bring an offscreen speaker’s line to the listener’s edge clear of the map.
+  - Dan draws his free arm in as he lifts his cup. The meal and the seat have separate poses, so that a hand released by one is still the other’s. Each body can brace for a shove before the elbows settle.
   - Every local seat shares the room and yard. The online rounds have no way home. With the moves off the tavern stays closed and the smith keeps the hammer. The checks and films are `tavern`, `arm`, `trophies` and `forge`. The knobs are in the Tavern and Economy groups.
 
 ## Package specifications
