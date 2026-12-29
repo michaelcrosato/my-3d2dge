@@ -65,6 +65,7 @@ The **core** files are:
 54c-hound.js        the stray in the deep, and his hound from then on; 54d-banner.js a pack's banner; 56a-animals.js the town's hen and cat in somebody's hands (Hands: beasts)
 55-town-core.js     heldItem(), NPC framework (makeNPC/updateNPC/drawNPC/say), TOWN.build hook + fallback, the Waykeeper
 56b-town-life.js    what Emberhold does for whoever comes home: a welcome, what is bought handed over, seats, a dance (56-town.js: its people, one by one) (Hands: Emberhold)
+57b-tavern.js       the Last Coal, its suppers, stories and dancing (Hands: Emberhold)
 58-way-down.js      the leap into the waystone, how each theme lands a hero (def('landings')), the step through a portal, the line of light who blinks goes by (Hands: the way down, and in)
 59-opening.js       the first two depths of whoever begins: which levels they are, what is laid out in them, the signs that stand for words (Hands: the opening)
 60-ui-core.js       UI kit (UI.def/open/close, hot(), button, tipBox, panelBox, menuKeys), HUD, minimap, the pause,
@@ -123,7 +124,7 @@ Converting a core file's words is allowed: the core is closed to new content, no
     `18-characters` character, characters; `20-hero` hero; `21-codex` codex; `22-char-dan` dan; `23-executions` execution; `23b-throw` hurl; `24-moves` move; `25-skills-core` slot; `26-skills-melee` melee;
     `28-progression` tree (passives, P), skills (the skills panel, K); `29-codex-skills` codex_skills; `30-monsters-core` monsters; `31-monsters` bestiary; `32-wardens` warden; `33-beasts` beast; `33a-at-rest` rest; `35-bosses-core` bosses;
     `36-bosses` arena; `40-loot-core` item (rarity, slot, grade, deep, name), loot; `41-loot` pickup; `42-inventory` bag, smith, vendor, mystic, stash; `45-mechanics-core` mechanics; `48a-hands-a` light; `48c-room-book` chamber; `48d-gates` gate; `50-levels-core` depth;
-    `53-scenes` room; `54-treasure` treasure; `54b-altars` altar; `54c-braziers` brazier; `54c-hound` hound; `54d-banner` banner; `55-town-core` npc; `56-town` town; `56a-animals` animals; `56b-town-life` home; `57-quarter` quarter; `60-ui-core` hud, ui, pause, death, waystone, card; `60a-rows` rows;
+    `53-scenes` room; `54-treasure` treasure; `54b-altars` altar; `54c-braziers` brazier; `54c-hound` hound; `54d-banner` banner; `55-town-core` npc; `56-town` town; `56a-animals` animals; `56b-town-life` home; `57-quarter` quarter; `57b-tavern` tavern; `60-ui-core` hud, ui, pause, death, waystone, card; `60a-rows` rows;
     `61-controls` controls, action (the engine reads `action.<action>` itself for its controls screen and touch buttons); `63-character-menu` chooser; `64-menu` menu;
     `85-join` join (the lobby, a player's card, his pause's way out, his Controls page); `86-party` party; `87-versus` versus; `89-feelings` feel; `90-scenes` title, scene; `91-reel` moment (a moment's goal and progress:
     `moment.<id with _>.goal`); `92-gallery` gallery; `93-autopilot` autopilot; `93-door` door; `93-playground` playground; `95-perf` perf; `96-hero-manners` manners; `97-rumble` rumble; `98-hub-card` lineup; `98-net` net; `98-hub` round;
@@ -1411,6 +1412,16 @@ The town's people talk with their hands and use what stands there, whoever comes
   A use of rank -5 or under (`FLS_K.low`: what is offered whenever nothing else is, as a hound's that has sat down at his heel) has the tap alone: held on, the press is the wheel's.
 - **`heroManner`, `heroWaits`** (96) lay a gesture over a hero who has nothing in hand: a new moment is a row of `MAN_SET` and whoever calls `MAN_play(h, id)`.
 - **Tests:** `node tools/ed-hands-test.mjs townsfolk homecoming home-played feelings feelings-wire` (home-played: as people play it, the stick held and the key tapped), `node tools/ed-manners-test.mjs`. `window.__edTown`, `window.__edFeel` are their handles.
+
+### The Last Coal
+
+The open door under the mug in the north-west corner of Emberhold is a house of `57-quarter.js`, entered from the square or by `#tavern`. The party goes in as one and comes out on that doorstep. With `?moves=off` the door only shines, as it did. The square is still a straight run from the stone to the smith. The windows of the town are always at dusk. Inside, Finch has taken his evening seat on a table and the cat sleeps by the fire.
+
+- A dish hangs on the seat before it. At the first bite of the pepper pot, the moon dumplings or the trail cake (`addUse`, `TVN_dine`), that seat's hero pays `mealGold` and remembers one word, `h.supper`, in his own save. The stick or a tap gets him up, and before the bite the coin is still his. Listening is free, even to a guest who has already eaten. Codex puts a spoon to its mask and Dan comes down to the bowl, scythes curled out of the way. The engine's `eat` and `toast` and the two gestures of the other bodies keep the same beats.
+- Mira names the first destination on the party leader's waystone. `TVN_road` reads the visit about to be made without counting it, including the two chosen openings. Lope names its elements. Ness tells who holds the stone shut or whether it is open. Wilk tells how to work a seal **if** there is one. The powers in the party, the other rooms and the floor available will still have their say when that vault is laid out.
+- The meal is kept through a trip back down a portal. The next **new** depth spends it at the landing. Stew mends life, dumplings restore ember and the cake adds full flasks (`mealRegen`, `mealEmber`, `mealFlask`). Each is a buff of that depth alone. It waits behind a portal for the hero who bought it. Nobody in a round or a moment goes to the tavern. All who walk in on one machine see the same hands, tables and talk, each with his own stool and bill.
+- At the bar's end one press buys everybody a drink (`roundGold`). Wilk and Ness put their mugs together. One turn on the low table is for one or two, the button again changes the step, the attack is a stamp and a direction carries him off it. Finch answers the stamps as he does outside. `TOWN.cheer` brings the room round to the arm table.
+- Try `node tools/ed-hands-test.mjs tavern` and `node tools/move-film.mjs tavern`. In the page `window.__edTavern` has the dishes, the road and the table.
 
 ## Beasts, tools and heavy things: the yard
 

@@ -160,6 +160,11 @@ knob('loot', 'Treasure', 2, 'breakLoot', 'Barrels that hold something', .26, 0, 
 knob('loot', 'Treasure', 2, 'moteEmber', 'Ember in a mote', 14, 0, 100, 1, '', 'How much ember a mote out of a broken barrel gives back.', '54-treasure.js (TRS_mote)');
 knob('loot', 'Treasure', 2, 'altarOdds', 'Depths with an altar', .8, 0, 1, .05, 'x', 'How many depths, from the second on, have an altar that answers: a boon for that depth, at a price. Never more than one.', '54b-altars.js (placer: altars)');
 knob('loot', 'Treasure', 2, 'fireHeal', 'Rest by a camp\'s fire', 1, 0, 1, .05, 'x', 'Share of your missing life and flasks a camp\'s fire gives back, once each time you go down.', '54-treasure.js (TRS_rest)');
+knob('loot', 'Tavern', 1, 'mealGold', 'Meal price', 8, 0, 500, 1, '', 'Gold for a meal in the tavern. One meal a hero, for the next new depth.', '57b-tavern.js');
+knob('loot', 'Tavern', 2, 'mealRegen', 'Pepper pot', 0.5, 0, 10, 0.1, '', 'Life the hot stew gives back each second.', '57b-tavern.js');
+knob('loot', 'Tavern', 2, 'mealEmber', 'Moon dumplings', 2, 0, 25, 0.5, '', 'Ember the dumplings give back each second.', '57b-tavern.js');
+knob('loot', 'Tavern', 2, 'mealFlask', 'Trail cake', 1, 0, 4, 1, '', 'Extra potion flasks the cake gives, already full.', '57b-tavern.js');
+knob('loot', 'Tavern', 2, 'roundGold', 'A round for the house', 4, 0, 200, 1, '', 'Gold to buy everybody in the tavern a drink.', '57b-tavern.js');
 
 /* ---------- Progression ---------- */
 knob('progress', 'Experience', 1, 'xpCurve', 'XP needed per level', 1, .05, 10, .05, 'x', 'Scales the experience every hero level costs. 0.5 levels twice as fast.', '00-core.js (SCALE.xpNeed)');

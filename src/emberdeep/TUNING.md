@@ -252,6 +252,11 @@ What drops and how good it is: drop chances, how often items roll magic, rare or
 | **Ember in a mote** (Treasure) | Advanced | 14 (0 to 100) | How much ember a mote out of a broken barrel gives back. |
 | **Depths with an altar** (Treasure) | Advanced | 0.8× (0× to 1×) | How many depths, from the second on, have an altar that answers: a boon for that depth, at a price. Never more than one. |
 | **Rest by a camp's fire** (Treasure) | Advanced | 1× (0× to 1×) | Share of your missing life and flasks a camp's fire gives back, once each time you go down. |
+| **Meal price** (Tavern) | Simple | 8 (0 to 500) | Gold for a meal in the tavern. One meal a hero, for the next new depth. |
+| **Pepper pot** (Tavern) | Advanced | 0.5 (0 to 10) | Life the hot stew gives back each second. |
+| **Moon dumplings** (Tavern) | Advanced | 2 (0 to 25) | Ember the dumplings give back each second. |
+| **Trail cake** (Tavern) | Advanced | 1 (0 to 4) | Extra potion flasks the cake gives, already full. |
+| **A round for the house** (Tavern) | Advanced | 4 (0 to 200) | Gold to buy everybody in the tavern a drink. |
 
 ### Progression
 

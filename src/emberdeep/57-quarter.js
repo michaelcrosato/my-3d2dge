@@ -35,7 +35,7 @@ function QTR_mix(inside) {
 {
   const outside = TOWN.build || TOWN.fallback;
   TOWN.build = (o = {}) => {
-    const id = o.inside && Object.hasOwn(INSIDE, o.inside) && TOWN.kit ? o.inside : null, L0 = id ? QTR_room(id, INSIDE[id], o) : outside(o);
+    const id = o.inside && Object.hasOwn(INSIDE, o.inside) && (!INSIDE[o.inside].hands || !MOV.off) && TOWN.kit ? o.inside : null, L0 = id ? QTR_room(id, INSIDE[id], o) : outside(o);
     L0.mix = () => QTR_mix(!!id);
     return L0;
   };
