@@ -43,6 +43,30 @@ for (const [i, body] of bodies.entries()) {
     check(R.why === 'off', 'a deliberate press lets go', [R.why, R.phase, h.act?.name]);
   }
 }
+// The back and the rider project at different heights in a steep view. Count the lowest pixel of the actual grip pips.
+function gripGap() {
+  const r = X.game.r, px = G.E.px, was = px.rect;
+  let gap = Infinity;
+  px.rect = (g, a, b, w, k, col, ...args) => {
+    if (col === '#a8f070' && w === 4 && k === 4) {
+      const V = G.E.charView(r.view), y = r.w(h.x, h.y, h.z)[1];
+      const joint = j => y + V.p(...h.rig.worldOffset(h.rig.J[j]))[1];
+      gap = Math.min(gap, Math.min(joint('head'), joint('handL'), joint('handR')) - b - k);
+    }
+    return was(g, a, b, w, k, col, ...args);
+  };
+  try { X.game.advance(0, { draw: true }); } finally { px.rect = was; }
+  return gap;
+}
+const oldView = X.game.view.id;
+X.chooseView('topdown'); X.game.cam.snap = true;
+for (const knot of [true, false]) for (const i of [1, 2]) {
+  if (!await ride(i, i === 1 ? 'codex' : 'dan', knot)) continue;
+  const gaps = [gripGap()];
+  for (let j = 0; j < 3; j++) { await G.step(22); gaps.push(gripGap()); }
+  check(gaps.every(v => Number.isFinite(v) && v > 5), (knot ? 'stitched' : 'ordinary') + ' grip marks stay above the head and hands on ' + bodies[i], gaps);
+}
+X.chooseView(oldView);
 if (await ride(0, 'wanderer', true, true)) check(!m.st.bleed && !p.RTN, 'a stab that never got through draws no blood');
 if (await ride(0, 'codex', false)) {
   m.st.bleed = { t: 3, p: 1, src: h }; await G.step(160);
