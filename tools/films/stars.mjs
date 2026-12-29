@@ -21,7 +21,7 @@ export default [
     },
     press: [[.06, 'interact']], look: F => mid(F, 3),
     numbers: F => ({ finished: +!F.first.alive, ready: +(F.next.reelT > F.game.time), ember: F.h.ember }) },
-  { name: 'stormwing', about: 'off the wall, across three shoulders, a dodge to spare', at: 'depth-1', secs: 1.05, size: '197x141',
+  { name: 'stormwing', about: 'off the wall, across three shoulders, a dodge to spare', at: 'depth-1', secs: 1.05, size: '202x166',
     set(F) {
       wear(F, 'ks_stormwing'); F.turned = true; F.before('wall', 14); F.start = [F.h.x, F.h.y];
       for (const [d, r] of [[-14, -10], [-24, 10], [-37, -6], [-42, 10]]) F.foe('husk', d, r);

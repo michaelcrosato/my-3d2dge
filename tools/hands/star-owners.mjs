@@ -34,10 +34,26 @@ await G.step(46); at.push(draw());
 check(at.join() === 'false,true,true,true,true' && mark.hp < mark.maxHp, 'an airborne item name waits only where it hides the dart, never on request or at rest', at);
 G.clear(); G.put(h, x, y); const target = G.foe('husk', x + 70, y), keg = G.thing('keg', x + 43, y); await G.step(4); open(); await G.step(55);
 check(keg.fuse < 0 && target.hp === target.maxHp, 'a keg in the way stops the shot without lighting');
+// A slide the world credits to the first hero for experience is not a slam by him. Nor does a
+// chest opened by a proc set the next one off. Keep the bodies and the lid real in both cases.
+G.clear(); G.put(h, x, y); h.potions = 0;
+const stray = G.foe('husk', x + 28, y), beside = G.foe('husk', x + 58, y);
+await G.step(3);
+W.__edFoe.foeCrash(stray, { into: 'wall', by: h, indirect: true, ang: 0, speed: 240 });
+check(!dart() && !ED.drops.length, 'a borrowed crash credit pays neither gold nor shots');
+W.__edFoe.foeCrash(stray, { into: 'foe', by: h, indirect: true, who: beside, hit: X.heroHit(h, 1), ang: 0, speed: 240 });
+check(beside.hp < beside.maxHp && !beside.st.bleed, 'a passing body does its usual damage without borrowing Bone Breaker');
+G.clear(); G.foe('husk', x + 72, y);
+const box = W.__edTreasure.put(x + 18, y, 'plain', Math.PI);
+X.FX.nova({ team: 'hero', src: h, x, y, r0: 5, r1: 30, dur: .15, tags: ['proc'], hit: X.heroHit(h, 1, { extra: { proc: true } }) });
+await G.until(() => box.st, 45);
+check(box.st && !h.potions && !dart(), 'a chest broken by a proc gives neither a flask nor a second proc', [box.st, h.potions, !!dart()]);
 G.clear(); const guest = X.party.add({ character: 'codex' }); G.hand(guest); G.put(guest, x + 10, y); X.party.split(true);
 const recover = q => { q.ember = 0; BUS.emit('driven', { h: q, what: 'rune' }); return q.ember; };
 check(!recover(guest) && recover(h) === X.TUNE.deepEmber, 'the first seat cannot lend its star to another');
 buy(guest); h.ember = 0; check(recover(guest) === X.TUNE.deepEmber && !h.ember, 'a second owner only fills the second orb');
+guest.ember = 0; BUS.emit('driven', { h, by: guest, what: 'rune' });
+check(!h.ember && !guest.ember, 'conflicting owners cannot activate a star');
 const first = G.foe('husk', x + 27, y), other = G.foe('husk', x + 29, y - 15); other.hp *= .5; await G.step(3);
 BUS.emit('finished', { h: guest, m: first, kind: 'silent' }); check(!other.reelT, 'a silent takedown causes no second opening');
 BUS.emit('crashed', { into: 'wall', h: guest, by: guest, m: first }); check(ED.drops.some(d => d.kind === 'gold' && d.owner === guest), 'the wall pays the guest who threw the body');

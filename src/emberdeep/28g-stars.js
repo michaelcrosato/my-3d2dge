@@ -58,7 +58,15 @@ PRG_EMB.shards = (g, x, y, s, T) => {
 
 /* His own move, not a listener on every member of a party. The stars are never stats, so no bonus can
  * leak out through a save read in a game without hands. Only a real gain, mark or blow sets MOV.applied. */
-const HST_has = (h, id) => PRG_has(h, id) && BLT_live(h) && isHero(h);
+function HST_on(ev, fn) {
+  BUS.on(ev, e => {
+    const h = e.h; if (!h?.tree?.length || !BLT_live(h) || !isHero(h)) return;
+    // The same hand as a power's, even where an object bursts or a flying body borrows the hero's
+    // name for experience. Ask here, after the powers and their credit rules have loaded (41a).
+    const own = ev === 'crashed' ? HPW_crash : ev === 'opened' ? HPW_open : HPW_own;
+    if (own(e, h)) fn(e);
+  });
+}
 function HST_fill(h, field, limit, amount, color) {
   if (!(h[field] < limit && amount > 0)) return;
   h[field] = Math.min(limit, h[field] + amount); MOV.applied = true;
@@ -83,21 +91,18 @@ function HST_near(x, y, range, accepts) {
 
 /* MIGHT. A loud finish offers one more grab. Leave it to the player whether to finish, lift or walk on.
  * A foe already on its knees, off the ground, in another pair or out of reach is no new offer. */
-BUS.on('finished', ({ h, m, kind }) => {
-  if (HST_has(h, 'nt_embergrip')) HST_fill(h, 'ember', h.maxEmber, TUNE.gripEmber, '#ff9a4a');
-  if (kind !== 'finish' || !HST_has(h, 'ks_redhand') || !(TUNE.exeLife > 0 && TUNE.reelLife > 0)) return;
+HST_on('finished', ({ h, m, kind }) => {
+  if (PRG_has(h, 'nt_embergrip')) HST_fill(h, 'ember', h.maxEmber, TUNE.gripEmber, '#ff9a4a');
+  if (kind !== 'finish' || !PRG_has(h, 'ks_redhand') || !(TUNE.exeLife > 0 && TUNE.reelLife > 0)) return;
   const [next] = HST_near(h.x, h.y, EXE.range.finish, u => u !== m && !u.boss && !u.elite && !u.arch.bossBody && !u.exeBy &&
     !u.air && !u.st.freeze && !(u.act?.rank >= 3) && !(u.z > 0 && !EXE_lifts(u)) && u.hp > 0 && u.hp <= u.maxHp * TUNE.reelLife && exeBody(u) && !exeKind(h, u));
   if (!next) return;
   MOV.applied = true; next.reelT = game.time + TUNE.exeWindow;
   HST_red(h.x, h.y, next);
 });
-BUS.on('parried', ({ h, m }) => {
-  if (!HST_has(h, 'nt_crossguard') || !m?.alive || m.team !== 'foe' || m.act?.noHit) return;
+HST_on('parried', ({ h, m }) => {
+  if (!PRG_has(h, 'nt_crossguard') || !m?.alive || m.team !== 'foe' || m.act?.noHit) return;
   MOV.applied = true; applyStatus(m, 'vuln', 0, h); P.ring(m.x, m.y, 16, 3, '#ff6a8a', .28);
-});
-BUS.on('crashed', ({ h, m, who, into }) => {
-  if (m?.team === 'foe' && into === 'foe' && who !== m && who?.lastHit === game.time && who.hitBy === h && HST_has(h, 'nt_bonebreaker')) HST_bleed(h, who, TUNE.boneBleed);
 });
 
 /* GRACE. He may dodge through a blow in the very vault that carries him over a wall. Its one arc of
@@ -105,7 +110,7 @@ BUS.on('crashed', ({ h, m, who, into }) => {
 const HST_struck = new WeakSet();
 BUS.on('dodge', ({ h }) => HST_struck.delete(h));   // a plain roll has no action of its own
 function HST_wing(h) {
-  if (!HST_has(h, 'ks_stormwing') || !(TUNE.wingHit > 0)) return;
+  if (!PRG_has(h, 'ks_stormwing') || !(TUNE.wingHit > 0)) return;
   const leap = h.act || (h.dodgeT > 0 ? h : null); if (HST_struck.has(leap)) return;
   const path = [[h.x, h.y, (h.z || 0) + 10]], hit = new Set(), tags = ['spell', 'chain', 'proc'];
   for (let i = 0; i < TUNE.wingHops; i++) {
@@ -116,34 +121,36 @@ function HST_wing(h) {
   }
   if (hit.size) HST_arc(h, path);
 }
-BUS.on('perfectDodge', ({ h }) => {
-  if (HST_has(h, 'nt_tailwind')) { MOV.applied = true; applyStatus(h, 'haste', 0, h); P.glints(h.x, h.y, (h.z || 0) + 6, 6, '#8affc8', 12); }
+HST_on('perfectDodge', ({ h }) => {
+  if (PRG_has(h, 'nt_tailwind')) { MOV.applied = true; applyStatus(h, 'haste', 0, h); P.glints(h.x, h.y, (h.z || 0) + 6, 6, '#8affc8', 12); }
   HST_wing(h);
 });
-BUS.on('vaulted', ({ h }) => {
-  if (HST_has(h, 'nt_springheel')) HST_fill(h, 'dodges', h.maxDodge, TUNE.heelDodges, '#8fe3ff');
+HST_on('vaulted', ({ h }) => {
+  if (PRG_has(h, 'nt_springheel')) HST_fill(h, 'dodges', h.maxDodge, TUNE.heelDodges, '#8fe3ff');
   HST_wing(h);
 });
-BUS.on('mounted', ({ h, on }) => { if (HST_has(h, 'nt_spurs')) HST_bleed(h, on, TUNE.spurBleed); });
+HST_on('mounted', ({ h, on }) => { if (PRG_has(h, 'nt_spurs')) HST_bleed(h, on, TUNE.spurBleed); });
 
 /* FORTUNE. One toll a body, even on ice or ridden into the same wall again. The shards have to make
  * the trip, with one real target apiece. A missed shot never strikes a keg or opens another lid. */
 const HST_paid = new WeakSet();
-BUS.on('crashed', ({ h, m, into }) => {
-  if (into !== 'wall' || m?.team !== 'foe' || m.TRN_post) return;
-  if (HST_has(h, 'nt_walltoll') && !m.noLoot && !HST_paid.has(m) && TUNE.wallToll > 0 && TUNE.goldDrop > 0) {
+HST_on('crashed', ({ h, m, who, into }) => {
+  if (m?.team !== 'foe' || m.TRN_post) return;
+  if (into === 'foe' && who !== m && who?.lastHit === game.time && who.hitBy === h && PRG_has(h, 'nt_bonebreaker')) HST_bleed(h, who, TUNE.boneBleed);
+  if (into !== 'wall') return;
+  if (PRG_has(h, 'nt_walltoll') && !m.noLoot && !HST_paid.has(m) && TUNE.wallToll > 0 && TUNE.goldDrop > 0) {
     MOV.applied = true; HST_paid.add(m);
     const n = Math.max(1, Math.round(TUNE.wallToll * TUNE.goldDrop * SCALE.gold(m.level || ED.depth || 1) * (1 + (h.stats.goldFind || 0) / 100)));
     dropLoot('gold', m.x, m.y, { n }, h); sfxAt('coin', m, { vol: .6 });
   }
-  if (HST_has(h, 'ks_giltedge')) HST_gilt(h, m);
+  if (PRG_has(h, 'ks_giltedge')) HST_gilt(h, m);
 });
-BUS.on('opened', ({ h, thing, what }) => {
+HST_on('opened', ({ h, thing, what }) => {
   if (!thing || (what !== 'chest' && what !== 'wall')) return;
-  if (what === 'chest' && HST_has(h, 'nt_hiddenflask')) HST_fill(h, 'potions', h.maxPotions, TUNE.hiddenPotions, '#ff8a88');
-  if (!thing.lifted && HST_has(h, 'ks_giltedge')) HST_gilt(h, thing);
+  if (what === 'chest' && PRG_has(h, 'nt_hiddenflask')) HST_fill(h, 'potions', h.maxPotions, TUNE.hiddenPotions, '#ff8a88');
+  if (!thing.lifted && PRG_has(h, 'ks_giltedge')) HST_gilt(h, thing);
 });
-BUS.on('driven', ({ h }) => { if (HST_has(h, 'nt_deepspark')) HST_fill(h, 'ember', h.maxEmber, TUNE.deepEmber, '#ff9a4a'); });
+HST_on('driven', ({ h }) => { if (PRG_has(h, 'nt_deepspark')) HST_fill(h, 'ember', h.maxEmber, TUNE.deepEmber, '#ff9a4a'); });
 function HST_gilt(h, from) {
   if (!(TUNE.giltHit > 0)) return;
   const { x, y } = from, range = TUNE.giltReach, targets = HST_near(x, y, range, m => m !== from).slice(0, TUNE.giltShards);
