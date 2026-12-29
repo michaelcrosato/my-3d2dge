@@ -1,5 +1,5 @@
 // Delvers are a late addition to an existing depth. A different visit or a player who turned off side rooms still has a rescue.
-import { game, check, done } from './lib.mjs';
+import { game, check, done, tap } from './lib.mjs';
 const G = await game({ depth: 3, keep: true, draw: 0 }), { X, ED, h } = G, H = G.page.window.__edLost, S = G.page.window.__edRescue;
 if (!check(S && G.L.RSC, 'there is a lost delver')) done();
 const go = async (d, visit = 1) => {
@@ -21,7 +21,12 @@ X.TUNE.madeRooms = 2;
 h.deeds = { delvers: 255 };
 for (const [d, page] of [[3, 'gibbet'], [7, 'cell']]) {
   const s = await go(d), q = G.L.RMB.rooms.find(q => q.page === page);
-  check(!s && q?.who && (q.cage?.wind || q.gate)?.use, 'all eight home, the old ' + page + ' still has its captive');
+  if (!check(!s && q?.who && (q.cage?.wind || q.gate)?.use, 'all eight home, the old ' + page + ' still has its captive')) continue;
+  ED.foes.length = 0; G.hand(h); h.inv = 99;
+  const w = q.cage?.wind, p = w ? [w.x + 14 * Math.cos(w.face), w.y + 14 * Math.sin(w.face)] : G.page.window.__edBook.at(q, 0, -24);
+  G.put(h, ...p); await G.step(3); await tap(G, h, 'interact', w ? 210 : 0);
+  await G.until(() => q.who.st === 4, 600);
+  check(q.who.st === 4 && q.who.hidden && !G.L.DLV && !G.L.HME_returned, 'the ordinary captive makes their own way home');
 }
 h.deeds = { delvers: 255 ^ (1 << 4), below: [0, 0, 0, 0, 8] };
 check(!await go(8, 3), 'a captured delver is absent from the depth where they were lost');
