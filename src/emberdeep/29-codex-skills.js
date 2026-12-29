@@ -351,6 +351,7 @@ cxSkill("seal", {
 			const [x, y] = cxTarget(h, ctx),
 				radius = 29 * ctx.area * (lit ? 1.2 : 1),
 				col = lit ? CX.gold : CX.mint;
+			ctx.commitHit?.();
 			const burst = (scale) => {
 				FX.nova({
 					team: "hero",
@@ -633,6 +634,7 @@ cxSkill("finale", {
 		return cxCast(h, ctx, "finale", 0.55, 0.5, (power, lit) => {
 			const [x, y] = cxTarget(h, ctx),
 				R = 48 * ctx.area * (lit ? 1.2 : 1);
+			ctx.commitHit?.();
 			FX.pull({ team: "hero", src: h, x, y, r: R, force: 270, dur: 0.8 });
 			let fired = false;
 			FX.visual(

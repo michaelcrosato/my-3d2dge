@@ -177,11 +177,19 @@ def('powers', 'wingshear', { hands: true, name: TX('item.power.wingshear.name'),
       // A quill, spell or channel may have no rig strike. Wait for its first hit to be made, even if the shot
       // then flies wide. Nothing paid for a spell that he cancelled, or an old cast that is still in the air.
       const a = h.act, wing = HPW_ready.get(h), own = e.ctx.hit;
+      // A seal takes effect after its caster is free. Spend the wing when the mark is set, then carry
+      // the stagger on its first pulse only. Its echo cannot take a later vault's charge.
+      let promised = false;
+      e.ctx.commitHit = () => {
+        if (h.act !== a || HPW_ready.get(h) !== wing) return;
+        HPW_sweep(h); promised = wing.act === a;
+      };
       e.ctx.hit = (...args) => {
-        const hit = own(...args); if (h.act !== a || isProcHit(hit) || !hasPower(h, 'wingshear')) return hit;
+        const hit = own(...args), first = promised; promised = false;
+        if ((!first && h.act !== a) || wing.L !== ED.L || isProcHit(hit) || !hasPower(h, 'wingshear')) return hit;
         if (HPW_ready.get(h) === wing) HPW_sweep(h);
         // Whatever of that first volley goes on beyond the circle staggers too, even after he is into his next cast.
-        if (wing.act === a && wing.at === ED.t) { hit.heavy = true; hit.stun = Math.max(hit.stun || 0, REG.statuses.stun.dur * TUNE.statusTime); }
+        if (first || (wing.act === a && wing.at === ED.t)) { hit.heavy = true; hit.stun = Math.max(hit.stun || 0, REG.statuses.stun.dur * TUNE.statusTime); }
         return hit;
       };
     });
