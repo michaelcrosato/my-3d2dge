@@ -1,0 +1,20 @@
+{
+  "lines": {
+    "gears.forward": "Wind the gears",
+    "gears.reverse": "Reverse the gears",
+    "gears.run": "Hold and move to fling foes",
+    "gears.wind": "Wind",
+    "gears.back": "Reverse"
+  },
+  "notes": {
+    "gears.forward": "Use prompt after the key. Push a bar to turn the gears underfoot faster.",
+    "gears.reverse": "Use prompt after the key. Push from this side of the bar to turn the gears the other way.",
+    "gears.run": "While pushing a bar. Keep Use held and push the movement stick or a movement key to run the final steps and send monsters flying.",
+    "gears.wind": "Short order for the touch Use button. Wind as in winding a clock.",
+    "gears.back": "Short order for the touch Use button. Turn the gears the other way."
+  },
+  "max": {
+    "gears.wind": 10,
+    "gears.back": 10
+  }
+}

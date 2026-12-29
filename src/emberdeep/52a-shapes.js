@@ -197,28 +197,37 @@ function WLD_organDraw(t, r) {
 
 /* ---------- its turning floors (plan.gears) ----------
  * A great gear let into the floor (its cells tagged 'gear': nothing solid is put there). Whoever has his feet on it is carried round, faster the nearer he is to its rim, TUNE.gearSpeed a second there and the same on every one of a train, as teeth that mesh must; what lies on
- * it goes with it. Which way it turns is seen a room away. No rule of its own beyond that: a shape's floor, as rails are. It turns by the level's clock, so its teeth stay in the next one's gaps. */
+ * it goes with it. Which way it turns is seen a room away. No rule of its own beyond that: a shape's floor, as rails are. The level's clock, plus how far the hands at a bar have taken it (48e-heavy-gears.js), keeps its teeth in the next one's gaps. */
 /** how far a second gear t turns, radians: its way, its rim as fast as every other's */
-const WLD_turning = t => t.way * TUNE.gearSpeed / t.rad;
+const WLD_turning = t => t.way * (TUNE.gearSpeed + (t.lv.WHL ? t.lv.WHL.extra : 0)) / t.rad;
+const WLD_angle = (t, g = t) => g.ph + g.way * (TUNE.gearSpeed * (t.lv.t || 0) + (t.lv.WHL ? t.lv.WHL.travel : 0)) / g.rad;
+function WLD_axle(L0, x, y, g) {
+  return addThing(L0, { kind: 'WLD_axle' /* not words */, x, y, r: 15, solid: true, hittable: false, top: 13, mapColor: '#c8963c', lv: L0, g, draw(r) { WLD_axleDraw(this, r); } });
+}
 function WLD_wheel(L0, q) {
   const all = L0.plan.gears, k = all.indexOf(q), rad = q.r * T16, hub = all[0]; let ph = 0;   // (ph: as the first turns the other way, a tooth of this one stands in a gap of that one where they meet)
   if (k) { const a = Math.atan2(q.at[1] - hub.at[1], q.at[0] - hub.at[0]), u = ((a / TAU * hub.n) % 1 + 1) % 1; ph = a + Math.PI - (.5 - u) * TAU / q.n; }
   if (k) {   // (the axle: solid, low enough to see over; no path is found through it)
     const c = [Math.floor(q.at[0]), Math.floor(q.at[1])]; for (const [a, b] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) if (Math.hypot(c[0] + a + .5 - q.at[0], c[1] + b + .5 - q.at[1]) < 1.05) L0.map.blocked[(c[1] + b) * L0.w + c[0] + a] = 1;
-    addThing(L0, { kind: 'WLD_axle' /* not words */, x: q.at[0] * T16, y: q.at[1] * T16, r: 15, solid: true, hittable: false, top: 13, mapColor: '#c8963c', lv: L0, g: { way: q.turn, rad, ph }, draw(r) { WLD_axleDraw(this, r); } });
+    WLD_axle(L0, q.at[0] * T16, q.at[1] * T16, { way: q.turn, rad, ph });
   }
   return addThing(L0, { kind: 'WLD_wheel' /* not words */, x: q.at[0] * T16, y: q.at[1] * T16, r: 0, rad, n: q.n, ph, way: q.turn, solid: false, hittable: false, lv: L0, overVoid: true, update(dt) { WLD_carries(this, dt); }, draw(r) { WLD_wheelDraw(this, r); } });
 }
 /** the step of one: everybody on it, and what lies there */
 function WLD_carries(t, dt) {
-  const w = WLD_turning(t), R2 = (t.rad - 2) ** 2, on = u => { const dx = u.x - t.x, dy = u.y - t.y; return dx * dx + dy * dy < R2; }, c = Math.cos(w * dt), s = Math.sin(w * dt), turn = (o, a, b) => { const dx = o[a] - t.x, dy = o[b] - t.y; o[a] = t.x + dx * c - dy * s; o[b] = t.y + dx * s + dy * c; }, carry = u => { const vx = -(u.y - t.y) * w, vy = (u.x - t.x) * w; u.drift = u.drift ? [u.drift[0] + vx, u.drift[1] + vy] : [vx, vy]; };
+  const w = WLD_turning(t), R2 = (t.rad - 2) ** 2, on = u => { const dx = u.x - t.x, dy = u.y - t.y; return dx * dx + dy * dy < R2; }, c = Math.cos(w * dt), s = Math.sin(w * dt), turn = (o, a, b) => { const dx = o[a] - t.x, dy = o[b] - t.y; o[a] = t.x + dx * c - dy * s; o[b] = t.y + dx * s + dy * c; }, carry = u => {
+    if (t.lv.WHL && t.lv.WHL.extra && dt > 0) {   // (on a fast gear the tangent would walk him outwards. Give him the chord, in the clock that takes his next step, even inside a well of stilled time)
+      const d = dt * (u.team === 'foe' ? foeClock(u) : 1); if (d > 0) { const dx = u.x - t.x, dy = u.y - t.y, v = u.drift || (u.drift = [0, 0]); v[0] += (dx * (c - 1) - dy * s) / d; v[1] += (dx * s + dy * (c - 1)) / d; } return;
+    }
+    const vx = -(u.y - t.y) * w, vy = (u.x - t.x) * w; u.drift = u.drift ? [u.drift[0] + vx, u.drift[1] + vy] : [vx, vy]; };
   for (const h of ED.heroes) if (h.alive && (h.z || 0) < 2.2 && !(h.act && (h.act.placed || h.act.collide === false)) && on(h)) carry(h);
   if (ED.net !== 'client') for (const m of ED.foes) if (m.alive && !(m.spawnT > 0) && !m.canFly && !m.air && (m.z || 0) < 2.2 && !(m.act && m.act.placed) && on(m)) { carry(m); if (!(m.ai && m.ai.aware)) { m.facing += w * dt; if (m.homeX !== undefined) turn(m, 'homeX', 'homeY'); if (m.ai && m.ai.wx !== undefined) turn(m.ai, 'wx', 'wy'); } }   // (one at rest rests there, its post going round with it)
+  if (t.lv.WHL && t.lv.WHL.extra && ED.net !== 'client') for (const m of ED.allies) if (m.alive && !(m.z > 1) && !m.grip && !m.air && !m.dash && !actPlaced(m.act) && on(m)) turn(m, 'x', 'y');   // (a hound or an echo walks by its own step, after this one)
   for (const m of ED.corpses) if (!((m.z || 0) > 1) && on(m)) turn(m, 'x', 'y'); for (const d of ED.drops) if (d.rest && on(d)) turn(d, 'x', 'y');
 }
 /** drawn on the floor: the slot it lies in, its teeth, a rim, six spokes with the dark of the works between them under a grate, a hub with its bolts */
 function WLD_wheelDraw(t, r) {
-  if (!r.visible(t.x, t.y, 0, t.rad * 1.6, t.rad * 1.3, t.rad * 1.3)) return; const lv = t.lv, P0 = lv.pal, a0 = t.ph + WLD_turning(t) * (lv.t || 0), I = t.tn || (t.tn = { m: E.tones(E.mix(P0.gear || P0.brass || E.mix(P0.stone || P0.slab || P0.rock || '#6a6472', '#9a8a6a', .3), '#241c1a', .42)), p: E.tones(E.mix(P0.iron || P0.stone2 || P0.slab2 || '#4a4652', '#1a1820', .3)) }), R0 = t.rad, X = t.x, Y = t.y;
+  if (!r.visible(t.x, t.y, 0, t.rad * 1.6, t.rad * 1.3, t.rad * 1.3)) return; const lv = t.lv, P0 = lv.pal, a0 = WLD_angle(t), I = t.tn || (t.tn = { m: E.tones(E.mix(P0.gear || P0.brass || E.mix(P0.stone || P0.slab || P0.rock || '#6a6472', '#9a8a6a', .3), '#241c1a', .42)), p: E.tones(E.mix(P0.iron || P0.stone2 || P0.slab2 || '#4a4652', '#1a1820', .3)) }), R0 = t.rad, X = t.x, Y = t.y;
   const w = (a, d) => r.w(X + Math.cos(a) * d, Y + Math.sin(a) * d, 0);
   r.decal(g => {
     const M = I.m, D = '#100d14', poly = (pts, c) => px.poly(g, pts, c), disc = (d, c, n = 44) => { const p = []; for (let i = 0; i < n; i++) p.push(w(i / n * TAU, d)); poly(p, c); }; disc(R0 + 5, D, 56);
@@ -232,11 +241,12 @@ function WLD_wheelDraw(t, r) {
 }
 /** the drum a gear turns on: a brass cylinder with a collar, a crown of bolts, and on its top a slot that shows it turning */
 function WLD_axleDraw(t, r) {
-  if (!r.visible(t.x, t.y, 0, 30, 40, 30)) return; const a0 = t.g.ph + WLD_turning(t.g) * (t.lv.t || 0), P0 = t.lv.pal, M = t.tn || (t.tn = E.tones(P0.gear || P0.brass || E.mix(P0.stone || P0.slab || P0.rock || '#6a6472', '#c8963c', .55)));
-  const at = (a, d, z) => r.w(t.x + Math.cos(a) * d, t.y + Math.sin(a) * d, z), disc = (g, d, z, c, n = 24) => { const p = []; for (let i = 0; i < n; i++) p.push(at(i / n * TAU, d, z)); px.poly(g, p, c); };
+  if (!r.visible(t.x, t.y, 0, 50, 60, 50)) return; const a0 = WLD_angle(t, t.g), P0 = t.lv.pal, M = t.tn || (t.tn = E.tones(P0.gear || P0.brass || E.mix(P0.stone || P0.slab || P0.rock || '#6a6472', '#c8963c', .55)));
+  const tall = t.WHL ? MOV_tall(r.view) : 1, at = (a, d, z) => r.w(t.x + Math.cos(a) * d, t.y + Math.sin(a) * d, z * tall), disc = (g, d, z, c, n = 24) => { const p = []; for (let i = 0; i < n; i++) p.push(at(i / n * TAU, d, z)); px.poly(g, p, c); };
+  if (t.WHL && r.view.id === 'side') return;   // (the section through the drum has a face of its own: WHL_side)
   r.queue(t.x, t.y, 0, g => {
     disc(g, 18, 0, '#0f0c14'); for (let z = 0; z < 4; z++) disc(g, 16.5, z, M.sh); disc(g, 16.5, 4, M.base); disc(g, 14.5, 4, M.deep); for (let z = 4; z < 12; z++) disc(g, 13, z, z % 4 === 3 ? M.deep : M.sh); disc(g, 13.6, 12, M.deep); disc(g, 13.6, 13, M.lt); disc(g, 12.4, 13, M.base); disc(g, 6.4, 13, M.sh); disc(g, 5.6, 13, M.deep);
     for (let i = 0; i < 8; i++) { const q = at(a0 + i / 8 * TAU, 9.8, 13); px.rect(g, q[0] - 1, q[1] - 1, 2, 2, M.hi); px.dot(g, q[0], q[1] + 1, M.deep); } const p = [[-.14, 12], [.14, 12], [Math.PI - .14, 12], [Math.PI + .14, 12]].map(([a, d]) => at(a0 + a, d, 13)); px.poly(g, p, M.deep); px.line(g, p[0][0], p[0][1], p[3][0], p[3][1], M.hi);
-  });
+  }, { gives: !!t.WHL });
 }
 netFile({ things: { WLD_wheel: { still: true }, WLD_axle: { still: true }, WLD_rose: { still: true }, WLD_organ: { still: true }, WLD_mill: { still: true } } });   // (what it does to his own hero it does on his own copy; what it does to monsters is the host's to say)

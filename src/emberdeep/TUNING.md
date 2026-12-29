@@ -89,6 +89,7 @@ The Difficulty page (0.25× to 4×) is separate, and still the quickest way to m
 | How hard the game is for two to four heroes, how a fallen friend is raised | Physics & world → Together | `30-monsters-core.js`, `86-party.js` |
 | A versus match: its heroes, how hard they hit each other, its lives and clock | Physics & world → Versus | `87-versus.js` |
 | How fast the great gears of the works carry you | Physics & world → Shapes: How fast great gears turn | `52a-shapes.js` (`WLD_carries`) |
+| How much faster a bar turns the gears and how fast it throws foes | Physics & world → Shapes → Wind the gears, Fling foes off a gear | `48e-heavy-gears.js` (`WHL_walk`, `WHL_fling`) |
 | A level's layout, theme or mechanic | *Code:* ask Claude | `50-levels-core.js`, `51-themes.js`, `52-layouts.js`, `52a-shapes.js`, `45`–`47-mechanics-*.js` |
 
 Some things are behavior rather than numbers, such as a new attack, a different way to move, or a new item power. For those, describe what you want and name the part. The table shows the file where each part lives.

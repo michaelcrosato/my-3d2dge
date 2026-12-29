@@ -337,6 +337,10 @@ Halls are the first two depths' (and one draw in nine of the rest). What a shape
   must be seen from the way (54-treasure.js). It has a light of its own. A dead end is worth a look, in every shape that has one.
 - **A floor that is not to be built on** (`WLD_bare`): a gear, a shape's rails. Whoever sets something down by a spot of his own asks it. What still stands so near the rails that a cart is stopped is moved aside as the level is built (`WLD_clears`).
 - **Turning floors** (`WLD_wheel`): `u.drift` round the middle, feet on the ground alone; idle foes, the slain and what lies there go round with it. `TUNE.gearSpeed`.
+  - **A bar in each hub** (`48e-heavy-gears.js`, placer `gears`). The middle drum takes four clear cells in the time well. The three wheels mesh, so one player at any hub winds the whole train. Come at a bar from one side or the other, or push along its turn when taking hold.
+    Gold arrows promise more speed, blue arrows a reversal. Tap for a shove or hold to walk the ratchet round. Let go to coast. Run the last steps by pushing in any direction and the gear flings the pack along the tangent. Only the gear under his hands can do it, so the empty first one leaves him a fight to try it in.
+  - Feet on a quick wheel take the chord, even in stilled time. Friends keep their own footing and dodge. Foes fly by `flingFoe` and whatever they hit is the driver's doing. The host owns that flight. The train sends one record with its advance and speed, three shaft angles and a kick count.
+    No bars for a race or versus, the bots leave them alone, and the old floor stands with the moves or placers off. Knobs in Shapes are `gearWind` and `gearThrow`. Checks live in `tools/hands/gears.mjs` and `gears-wire.mjs`, with pictures in the `gears` film.
 - `halls` never draws one number more or less: its levels are known to players, and newcomers are staged on two of them.
 
 ### Words a mechanic and a theme carry
