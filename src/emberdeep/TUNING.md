@@ -72,6 +72,7 @@ The Difficulty page (0.25× to 4×) is separate, and still the quickest way to m
 | Crawlers that end on your back | Monsters → Crawlers | `35a-boss-rides.js` (`BRD_CLING`) |
 | A skill's damage, cost or cooldown | Skills → Skill inspector | `25`–`29-*.js` |
 | How fast you level | Progression | `00-core.js` (`SCALE.xpNeed`), `20-hero.js` (`gainXp`) |
+| The optional roads through Might, Grace and Fortune | Progression → Might stars, Grace stars and Fortune stars | `28g-stars.js` |
 | How hits feel (freeze, shake, knockback) | Physics & world → Feel, Combat → Knockback | `10-combat.js` |
 | What a blade driven into a rune, a nest or a pylon does, how a lantern and a brand burn and are thrown, a sluice, a ride on the wind | Physics & world → Lanterns, water and runes | `48a-hands-a.js` |
 | What a spider on its back takes, what a beast that rolls or is thrown does | Combat → Beasts by hand | `33a-beasts-by-hand.js` |
@@ -296,6 +297,20 @@ How fast you level and what each level gives: the experience curve, skill and pa
 | **Skill points per level** (Points) | Simple | 1 (0 to 10) | Skill points (ranks for actives) gained each level up. |
 | **Passive points per level** (Points) | Simple | 1 (0 to 10) | Passive tree points gained each level up. |
 | **Damage per skill rank** (Skills) | Advanced | 0.12× (0× to 2×) | Each rank of a skill past the first adds this share of damage (0.12 = +12% a rank). |
+| **Ember Grip** (Might stars) | Advanced | 12 (0 to 100) | Ember restored for each foe you finish, even in silence. |
+| **Bone Breaker** (Might stars) | Advanced | 0.25× (0× to 3×) | Bleeding each second in blows of your weapon when another foe bowls into this one. Movement makes the cut bleed faster. |
+| **Red Hand** (Might stars) | Simple | 0.6× (0× to 1×) | The most life a nearby common foe can have and still fall to its knees when you perform an execution. 0.6 means 60% of its maximum life. |
+| **Spring Heel** (Grace stars) | Advanced | 1 (0 to 4) | Spent dodge charges restored by a vault or wall kick. |
+| **Spurs** (Grace stars) | Advanced | 0.4× (0× to 3×) | Bleeding each second in blows of your weapon when you climb onto a foe. Movement makes the cut bleed faster. |
+| **Stormwing damage** (Grace stars) | Simple | 0.8× (0× to 6×) | Lightning damage to each foe in blows of your weapon after a vault, wall kick or perfect dodge. |
+| **Stormwing targets** (Grace stars) | Advanced | 3 (1 to 8) | How many foes the lightning can strike in one leap. |
+| **Stormwing reach** (Grace stars) | Advanced | 60 (8 to 160) | How far lightning can travel to each foe, in world units. One tile is 16 units. |
+| **Hidden Flask** (Fortune stars) | Advanced | 1 (0 to 4) | Missing potions restored when you open a chest. |
+| **Deep Spark** (Fortune stars) | Advanced | 20 (0 to 100) | Ember restored by driving a blade into a rune, nest or pylon. |
+| **Wall Toll** (Fortune stars) | Advanced | 5 (0 to 100) | Gold shaken loose the first time you slam a foe into a wall, before depth and gold bonuses. |
+| **Gilt Edge damage** (Fortune stars) | Simple | 0.9× (0× to 6×) | Damage of a gold shard in blows of your weapon. Open a chest, break a cracked wall or slam a foe into a wall to fire them. |
+| **Gilt Edge shards** (Fortune stars) | Advanced | 4 (1 to 8) | How many shards can fly at once, one per nearby enemy. |
+| **Gilt Edge reach** (Fortune stars) | Advanced | 80 (8 to 160) | How far the shards can fly, in world units. One tile is 16 units. |
 
 ### Physics & world
 

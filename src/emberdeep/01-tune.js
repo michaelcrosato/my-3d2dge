@@ -194,6 +194,20 @@ knob('progress', 'Experience', 1, 'xpCurve', 'XP needed per level', 1, .05, 10, 
 knob('progress', 'Points', 1, 'skillPts', 'Skill points per level', 1, 0, 10, 1, '', 'Skill points (ranks for actives) gained each level up.', '20-hero.js (gainXp)');
 knob('progress', 'Points', 1, 'passivePts', 'Passive points per level', 1, 0, 10, 1, '', 'Passive tree points gained each level up.', '20-hero.js (gainXp)');
 knob('progress', 'Skills', 2, 'rankBonus', 'Damage per skill rank', .12, 0, 2, .01, 'x', 'Each rank of a skill past the first adds this share of damage (0.12 = +12% a rank).', '15-stats.js (heroHit)');
+knob('progress', 'Might stars', 2, 'gripEmber', 'Ember Grip', 12, 0, 100, 1, '', 'Ember restored for each foe you finish, even in silence.', '28g-stars.js');
+knob('progress', 'Might stars', 2, 'boneBleed', 'Bone Breaker', 0.25, 0, 3, 0.05, 'x', 'Bleeding each second in blows of your weapon when another foe bowls into this one. Movement makes the cut bleed faster.', '28g-stars.js');
+knob('progress', 'Might stars', 1, 'reelLife', 'Red Hand', 0.6, 0, 1, 0.05, 'x', 'The most life a nearby common foe can have and still fall to its knees when you perform an execution. 0.6 means 60% of its maximum life.', '28g-stars.js');
+knob('progress', 'Grace stars', 2, 'heelDodges', 'Spring Heel', 1, 0, 4, 1, '', 'Spent dodge charges restored by a vault or wall kick.', '28g-stars.js');
+knob('progress', 'Grace stars', 2, 'spurBleed', 'Spurs', 0.4, 0, 3, 0.05, 'x', 'Bleeding each second in blows of your weapon when you climb onto a foe. Movement makes the cut bleed faster.', '28g-stars.js');
+knob('progress', 'Grace stars', 1, 'wingHit', 'Stormwing damage', 0.8, 0, 6, 0.05, 'x', 'Lightning damage to each foe in blows of your weapon after a vault, wall kick or perfect dodge.', '28g-stars.js');
+knob('progress', 'Grace stars', 2, 'wingHops', 'Stormwing targets', 3, 1, 8, 1, '', 'How many foes the lightning can strike in one leap.', '28g-stars.js');
+knob('progress', 'Grace stars', 2, 'wingReach', 'Stormwing reach', 60, 8, 160, 1, '', 'How far lightning can travel to each foe, in world units. One tile is 16 units.', '28g-stars.js');
+knob('progress', 'Fortune stars', 2, 'hiddenPotions', 'Hidden Flask', 1, 0, 4, 1, '', 'Missing potions restored when you open a chest.', '28g-stars.js');
+knob('progress', 'Fortune stars', 2, 'deepEmber', 'Deep Spark', 20, 0, 100, 1, '', 'Ember restored by driving a blade into a rune, nest or pylon.', '28g-stars.js');
+knob('progress', 'Fortune stars', 2, 'wallToll', 'Wall Toll', 5, 0, 100, 1, '', 'Gold shaken loose the first time you slam a foe into a wall, before depth and gold bonuses.', '28g-stars.js');
+knob('progress', 'Fortune stars', 1, 'giltHit', 'Gilt Edge damage', 0.9, 0, 6, 0.05, 'x', 'Damage of a gold shard in blows of your weapon. Open a chest, break a cracked wall or slam a foe into a wall to fire them.', '28g-stars.js');
+knob('progress', 'Fortune stars', 2, 'giltShards', 'Gilt Edge shards', 4, 1, 8, 1, '', 'How many shards can fly at once, one per nearby enemy.', '28g-stars.js');
+knob('progress', 'Fortune stars', 2, 'giltReach', 'Gilt Edge reach', 80, 8, 160, 1, '', 'How far the shards can fly, in world units. One tile is 16 units.', '28g-stars.js');
 
 /* ---------- Physics & world ---------- */
 knob('world', 'Physics', 1, 'gravity', 'Gravity', 1, .1, 5, .05, 'x', 'How hard things fall: monsters thrown into the air, the hero’s falls, hopping slimes, lobbed shots (bone javelins, spit, mortar orbs) and loot bouncing out of corpses. Low gravity floats; lobbed shots overshoot. High gravity slams; they fall short.', '10-combat.js, 20-hero.js, 30-monsters-core.js, 40-loot-core.js');
