@@ -1,0 +1,22 @@
+{
+  "lines": {
+    "delver.ketta": "Ketta",
+    "delver.penn": "Penn",
+    "delver.gant": "Gant",
+    "delver.sere": "Sere",
+    "delver.kitt": "Kitt",
+    "delver.tovi": "Tovi",
+    "delver.vey": "Vey",
+    "delver.tarn": "Tarn"
+  },
+  "notes": {
+    "delver.ketta": "Given name of a lost delver, a cook. The same name appears under ground and in Emberhold after the rescue.",
+    "delver.penn": "Given name of a lost delver, a mapmaker. The same name appears under ground and in Emberhold after the rescue.",
+    "delver.gant": "Given name of a lost delver, a mason. The same name appears under ground and in Emberhold after the rescue.",
+    "delver.sere": "Given name of a lost delver, an archer. The same name appears under ground and in Emberhold after the rescue.",
+    "delver.kitt": "Given name of a lost delver, a doorkeeper. The same name appears under ground and in Emberhold after the rescue.",
+    "delver.tovi": "Given name of a lost delver, a child, Pip’s friend. The same name appears under ground and in Emberhold after the rescue.",
+    "delver.vey": "Given name of a lost delver, a lamplighter. The same name appears under ground and in Emberhold after the rescue.",
+    "delver.tarn": "Given name of a lost delver, a bell founder, the last person to be found. The same name appears under ground and in Emberhold after the rescue."
+  }
+}
