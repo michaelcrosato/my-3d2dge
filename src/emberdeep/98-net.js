@@ -173,7 +173,7 @@ function netWrap() {
     LOT_pickup = (d, h) => { const id = NET.idOf(d); if (id === null || !h || !h.alive) return; if (Math.hypot(h.x - d.x, h.y - d.y) > LOT_PICK_R) return take0(d, h); NET.send({ take: id }); };   // (too far: it says so here)
     LOT_dropGround = (h, it) => { const n = ED.drops.length; drop0(h, it); if (ED.drops.length > n) { ED.drops.length = n; NET.send({ drop: it }); netKitSend(true); } };
     knock = (u, ang, kb, up) => { if (!isHero(u)) knock0(u, ang, kb, up); };   // (a hero's shove is the host's to say: netShoved)
-    PTY_raise = (f, by) => NET_making ? raise0(f, by) : false;
+    PTY_raise = (f, by, pulled) => NET_making ? raise0(f, by, pulled) : false;
     const step0 = swingStep; swingStep = (h, fx, fy, v) => { step0(h, fx, fy, v); if (h === netOwn()) netDid(8, h, Math.atan2(fy, fx), [Math.round(v), 0]); };
     const exe0 = exeStart; exeStart = (h, m, kind, how) => { const x = m.x, y = m.y, a = exe0(h, m, kind, how), w = (a && a.how) || [0, h.aim]; if (h === netOwn()) netDid(7, h, w[1], [NET.idOf(m), (kind === 'silent' ? 1 : 0) + 2 * w[0], netR1(x), netR1(y)]); return a; };
     heroNearMissOf = () => {};   // (a perfect dodge is the host's word: netWords.perfect)
@@ -602,6 +602,7 @@ function netUseBack(N, u) {
 function netLevelPack(L0) {
   const S = standing(), on = L0.exit && L0.exit.open && !L0.leaving ? S.filter(h => Math.hypot(L0.exit.x - h.x, L0.exit.y - h.y) < 12) : [], m = {};
   for (const id of L0.mechs || []) if (NET_MECH[id] && NET_MECH[id].read) m[id] = NET_MECH[id].read(L0);
+  if (L0.FRD) m.five = L0.FRD.map(([a, b]) => [a.pid, b.pid]);   // (the boss is down, and who has clapped hands: 86a-friends.js)
   if (PTY.vs) m.vs = netR1((PTY.vs.over ? PTY.vs.t : PTY.vs.t - HUB.now));   // (versus' clock against the hub's, until it is over)
   return { t: netR1((L0.t || 0) - HUB.now), o: L0.exit && L0.exit.open ? 1 : 0, l: L0.leaving ? 1 : 0, w: ED.mode === 'proving' ? PROVE.wave : 0, q: on.length ? S.filter(h => !on.includes(h)).map(h => h.pid) : 0, m, u: netUsesPack(L0) };
 }
@@ -610,6 +611,7 @@ function netLevelPut(L0, r, dt) {
   if (r.o && L0.exit && !L0.exit.open) { L0.exit.open = true; if (!(ED.round && ED.round.done)) { notify(CAPS(TX('scene.waystone_wakes')), '#6fd6cc', 3); sfx('chime'); } }
   if (r.l && !L0.leaving) L0.leaving = true;
   if (ED.mode === 'proving' && r.w > PROVE.wave) { PROVE.wave = netNum(r.w); proveSays(PROVE.wave); playSong('deep2'); }
+  if (Array.isArray(r.m?.five) && FRD_on()) { FRD_offer(L0); L0.FRD = r.m.five.slice(0, 6).filter(Array.isArray).map(p => [netHero(p[0]), netHero(p[1])]).filter(p => p[0] && p[1]); }
   netUsesPut(L0, r.u);
   if (r.m && typeof r.m === 'object') for (const id of L0.mechs || []) if (NET_MECH[id] && NET_MECH[id].write && r.m[id] !== undefined) NET_MECH[id].write(L0, r.m[id], dt);
 }
@@ -617,7 +619,7 @@ const netThings = () => (ED.L && ED.L.things && ED.mode !== 'hub' ? ED.L.things 
 const netPid = h => (h && h.pid !== undefined && ED.heroes.includes(h) ? h.pid : -1);
 const NET = E.HubWorld.join(HUB, { game, places: true,
   kinds: {
-    hero: { list: () => ED.heroes, id: h => h.pid, pack: netHeroPack, lerp: ['x', 'y', 'z', 'vx', 'vy', 'mp', 'lw', 'pt', 'fd', 'fl', 'dn', 'uk'], angles: ['f'], area: 'a', first: true, apply: (h, r, dt) => netHeroPut(h, r, dt), gone: (h, why) => netLeft(h, why) },
+    hero: { list: () => ED.heroes, id: h => h.pid, held: FRD_mine, pack: netHeroPack, lerp: ['x', 'y', 'z', 'vx', 'vy', 'mp', 'lw', 'pt', 'fd', 'fl', 'dn', 'uk', 'raiseFriend', 'takeHand', 'palmHigh', 'pairU', 'pairedU', 'peerX', 'peerY', 'handRX', 'handRY', 'handRZ'], angles: ['f', 'peerF'], area: 'a', first: true, apply: (h, r, dt) => netHeroPut(h, r, dt), gone: (h, why) => netLeft(h, why) },
     vit: { list: () => ED.heroes, id: h => h.pid, pack: netVitPack, prio: () => 8, apply: (h, r, dt) => netVitPut(h, r, dt) },
     foe: { list: () => ED.foes, pack: netFoePack, born: m => { m.NET_id = NET.idOf(m); if (!MOV.off) m.ph = netPh(m.NET_id); return netFoeBorn(m); }, why: netFoeWhy, make: netFoeMake, apply: netFoePut, gone: netFoeGone, lerp: [0, 1, 2, 6, 14], angles: [3], area: 11, prio: netPrio,
       held: m => !!m.exeBy && m.exeBy === netOwn() },
@@ -786,7 +788,7 @@ BUS.on('skill', e => { if (ED.net === 'client' && e.h === netOwn()) netSpent({ e
 BUS.on('potion', e => { if (ED.net === 'client' && e.h === netOwn()) netSpent({ p: 1 }); });
 BUS.on('execute', e => { if (ED.net === 'client') { e.m.NET_felled = true; if (!MOV.off) e.m.NET_spentReel = true; } });   // (the strike landed here: netFoeGone; its opening spent: netFoePut)
 BUS.on('perfectDodge', e => { if (ED.net === 'host') NET.event('perfect', { p: e.h.pid, m: e.hit && e.hit.src ? NET.idOf(e.hit.src) : null }); });   // (m: who struck, and lies open to him now: STB_opens)
-BUS.on('heroRaise', e => { if (ED.net === 'host') NET.event('raise', { p: e.h.pid, b: netPid(e.by) }); });
+BUS.on('heroRaise', e => { if (ED.net === 'host') NET.event('raise', { p: e.h.pid, b: netPid(e.by), hand: e.pulled ? [netR1(e.h.x), netR1(e.h.y)] : 0 }); });
 BUS.on('levelClear', e => { if (ED.net === 'host') NET.event('clear', { d: e.L.depth, t: netR1(e.t), k: ED.stats.kills }); });
 BUS.on('hit', e => { if (ED.net === 'host' && e.hit.crit && e.tgt.team === 'foe') e.tgt.NET_cr = !e.tgt.NET_cr; });
 BUS.on('hurt', e => {   // (his last hurt, a count in his record: netHurt shows it on the others)
@@ -851,7 +853,7 @@ function netClient(dt) {
     if (bot) bot.manual = true; BUS.emit('step', { dt, L: L0 }); if (bot) bot.manual = false;
   } finally { ED.heroes = H; ED.foes = F; PTY.all = null; }
   NET.apply(dt); GRID.build(ED.foes); netFoes(dt); updateCorpses(dt); for (const [id, d] of NET_X.dead) if (game.time - d.t > 4) NET_X.dead.delete(id);
-  NET.sweep(); NET.correct(dt); if (PTY.vs) netVersusStep(dt);
+  NET.sweep(); NET.correct(dt); FRD_guest(h, dt); if (PTY.vs) netVersusStep(dt);
   if (bot) { botThink(h, dt); const t = h.exeCur; if (t && t.m.alive) netAs(h, () => exeStart(h, t.m, t.kind)); }   // (it takes every execution it can, as any autopilot)
   if (h.alive && !h.dead) { if (!promptOf(h)) pickupPrompt(h); netStairs(h, L0); if (!uiBusy(h)) promptUse(h); }
   reveal(L0, h, Math.round(9 * TUNE.reveal)); netKitSend(); const o = NET.offset(), a = h.aim;
@@ -902,7 +904,7 @@ function netHeard(s, from, t) {
 function netEarly(h) {
   const X = NET_X, r = X.raw; if (!r) return; const neu = X.rawNew; X.rawNew = false;
   if (neu) {
-    const hu = r[13]; if (r[9] === 1) { if (Array.isArray(hu)) { h.NET_hb = hu[0]; h.NET_hk = hu[2]; } if (!h.dead) netFell(h, r[16]); return; }   // (the blow that felled him is none to the hero who rises)
+    const hu = r[13]; if (r[9] === 1) { if (h.NET_hand > game.time) return; if (Array.isArray(hu)) { h.NET_hb = hu[0]; h.NET_hk = hu[2]; } if (!h.dead) netFell(h, r[16]); return; }   // (the blow that felled him is none to the hero who rises)
     if (!h.dead) { netStPut(h, r[14]); if (Array.isArray(hu) && hu[0] !== h.NET_hb) { h.NET_hb = hu[0]; if (hu[4] === 1 && h.act && h.act.cancel !== false && h.act.interrupt !== false) endAction(h);
       if (PTY.vs) { netHurt(h, hu); netShoved(h, hu, X.lag); if (h.hp - r[0] >= 1) damageNumber(h, h.hp - r[0], false, 'phys'); } }   // (versus: a blow on him has waited for what he did before it fell, netGraced, so its word comes as the blow is drawn: now, not when his view comes to it)
     if (Array.isArray(hu) && hu[2] !== (h.NET_hk || 0)) { h.NET_hk = hu[2]; netDown(h, hu); } }
@@ -921,6 +923,8 @@ function netEarly(h) {
 function netVitPut(h, r, dt) {
   const own = h === netOwn(), hu = r[13], dead = r[9] === 1, was = h.hp; h.kills = r[10]; if (h.vs && Array.isArray(r[18])) { const v = r[18].map(x => netNum(x)); h.vs.lives = v[0]; h.vs.ko = v[1]; h.vs.falls = v[2]; h.vs.rise = v[3]; } h.NET_kq = r[12];
   if (Array.isArray(hu) && hu[0] !== h.NET_hn && !(own && PTY.vs)) { h.NET_hn = hu[0]; if (!dead) { netHurt(h, hu); if (own) netShoved(h, hu, NET_X.lag + .1); } if (PTY.vs && was - r[0] >= 1) damageNumber(h, was - r[0], false, 'phys'); }   // (versus: what a blow took shows on whoever it struck, as on the host's copy)
+  if (dead && h.NET_hand > game.time) return;   // (the reliable raise can beat the first living frame. A late record of the fall cannot put them back down)
+  if (!dead) h.NET_hand = 0;
   if (dead && !h.dead && !own) netFell(h, r[16]);
   h.NET_upT = !dead && h.dead ? (h.NET_upT || 0) + dt : 0; if (h.NET_upT > (own ? 1.2 : .5)) { reviveHero(h); h.NET_upT = 0; }   // (his rise's own word never came)
   if (!h.dead) h.hp = clamp(own && PTY.vs && NET_X.raw ? NET_X.raw[0] : r[0], 1, h.maxHp || 1);
@@ -963,6 +967,7 @@ function netLevel(h, up) {
 /** another player's hero, a step (before the host's word on him is in): his timers, his statuses' sparks, the skill he casts (its own code, as his: netCast) */
 function netReplica(h, dt) {
   h.hurtT -= dt; h.flash -= dt; h.cheerT -= dt; if (PTY.vs) h.inv -= dt; for (let i = h.buffs.length - 1; i >= 0; i--) if ((h.buffs[i].t -= dt) <= 0) h.buffs.splice(i, 1);
+  if (FRD_mine(h)) return;
   if (h.dead) { h.deadT += dt; heroDies(h, dt); return; }
   tickStatus(h, dt); if (h.NET_more) netAgain(h, dt); const a = h.act; if (!a || a.NET_stub) return;
   netAs(h, () => { if (!a.update(dt * (a.speed || 1) * statusSpeed(h), h)) { endAction(h); return; } const s2 = a.rig && a.rig.attack, p2 = s2 ? s2.phase : null; if (p2 === 'active' && a._strikePh !== 'active') BUS.emit('strike', { h, act: a, spec: s2.spec }); a._strikePh = p2; });
@@ -975,10 +980,11 @@ function netStub(h, r) {
 /** where he is and what his body wears (98-hub.js hubPose), from his record; an action that is no skill's is a name here (its pose is in the record), with what it
  *  shows beside it: a keg in his hands, the rope he swings on, what a lip hides of him */
 function netHeroPut(h, r, dt) {
+  if (h.NET_hand > game.time && (r.takeHand || r.fallen || r.p === 'die')) return;
   const G = h.NET_G || (h.NET_G = { gh: h, real: true, C: characterOf(h) }), a = h.act, O = h.NET_over; G.rig = h.rig; if (![r.x, r.y, r.z].every(Number.isFinite)) return;
   if (O && (r.an !== O.an || game.time - O.t > .3)) h.NET_over = null;   // (a skill he began as another action ended is told at once, and the record names that one until its next: a guard up again out of a roll was put out by it, and never seen here)
   if (h.NET_over && a && a.skill) { /* his skill's, that began since */ } else if (r.an && typeof r.an === 'string') { if (!a || !a.NET_stub || a.name !== r.an || a.us !== r.us || (r.us && !a.atUse)) { if (a && !a.NET_stub) netAs(h, () => endAction(h)); h.act = netStub(h, r); } else a.t += dt; } else if (a && a.NET_stub) h.act = null;
-  hubPose(G, r, dt); const rs = G.rs; h.vx = netNum(rs.vx); h.vy = netNum(rs.vy); h.facing = netNum(rs.facing); h.rigState = rs; h.fade = typeof r.fd === 'number' ? r.fd : undefined;
+  hubPose(G, r, dt); const rs = G.rs; h.vx = netNum(rs.vx); h.vy = netNum(rs.vy); h.facing = netNum(rs.facing); h.rigState = rs; FRD_pin(h); h.fade = typeof r.fd === 'number' ? r.fd : undefined;
   if (!(h.act && h.act.skill)) h.aim = h.facing;
   if (h.act && h.act.NET_stub) { h.act.rig.attack = rs.attack || null; h.act.noShadow = !!rs.swim || ((!!rs.hang || rs.swing !== undefined) && MOV_pit(ED.L, h.x, h.y)); h.act.collide = rs.hang || rs.swing !== undefined ? false : undefined; if (h.act.atUse) { h.act.k = clamp(netNum(r.uk), 0, 1); if (h.act.keep) h.act.atUse.at = h.act.k; } }
   h.drawExtra = rs.hold || rs.hang || rs.swing !== undefined ? (g, ox, oy, view) => { MOV_paintHeld(g, h.rig, ox, oy, view, rs, G.C.head); MOV_paintVoid(g, h.rig, ox, oy, view, rs); } : undefined;
@@ -1013,7 +1019,7 @@ const netWords = {
   drink: d => { const h = netHero(d.p); if (!h || h === netOwn()) return; sfx('heal', { vol: .3 }); P.glints(h.x, h.y, 14, 10, '#ff6a7a', 14); P.ring(h.x, h.y, 2, 16, '#ff8a9a', .35); },
   perfect: d => { const h = netHero(d.p); if (!h) return; h.perfectT = 1.1 * TUNE.perfectSlow; if (h === netOwn()) STB_opens(h, NET.get('foe', d.m)); sfx('warp', { vol: h === netOwn() ? .6 : .25 }); heroNote(h, CAPS(TX('hero.perfect_dodge')), '#8fe3ff', 1.5); P.ring(h.x, h.y, 4, 40, '#8fe3ff', .4); if (h === netOwn()) heroKeys(h).rumble(.35, .1); },
   rise: d => { const h = netHero(d.p); if (!h) return; const n = h.potions; if (h.act) endAction(h); reviveHero(h); h.potions = Math.min(n, h.maxPotions); h.x = netNum(d.x, h.x); h.y = netNum(d.y, h.y); h.vx = h.vy = 0; h.NET_upT = 0; if (h === netOwn()) { netRises(h); NET_X.raw = null; } else h.act = null; },
-  raise: d => { const f = netHero(d.p), by = netHero(d.b); if (!f) return; if (!f.dead) netFell(f); const x = f.x, y = f.y; netMake(() => PTY_raise(f, by)); f.x = x; f.y = y; f.NET_upT = 0; if (f === netOwn()) NET_X.raw = null; else f.act = null; },
+  raise: d => { const f = netHero(d.p), by = netHero(d.b); if (!f) return; if (!f.dead) netFell(f); const hand = Array.isArray(d.hand) && d.hand.length === 2 && d.hand.every(Number.isFinite), [x, y] = hand ? d.hand : [f.x, f.y]; netMake(() => PTY_raise(f, by, hand)); f.x = x; f.y = y; f.NET_upT = 0; if (hand) f.NET_hand = game.time + f.inv; if (f === netOwn()) NET_X.raw = null; else f.act = null; },
   clear: d => { ED.stats.kills = netNum(d.k); const h = netOwn(), L0 = ED.L; if (L0) { L0.leaving = true; sfx('portal'); sayCleared(L0, netNum(d.d), netNum(d.t), netNum(d.k), false); } if (h && h.alive && !h.dead) SCN_ascend(h); },
   ko: d => { const h = netHero(d.p); if (!h || !h.vs || !PTY.vs) return; if (!h.dead) netFell(h); h.vs.lives = netNum(d.l); VS_fell(h, netHero(d.b)); },
   back: d => { const h = netHero(d.p); if (!h || !h.vs || !PTY.vs) return; if (h.act) netAs(h, () => endAction(h)); h.NET_upT = 0; VS_back(h, netNum(d.x, h.x), netNum(d.y, h.y)); if (h !== netOwn()) { h.act = null; return; } if (h.act && h.act.arrives) netInto(h, NET_X.lag + .1); game.cam.snap = true; NET_X.raw = null; NET_X.spent = []; },   // (.1: an event waits for the view: the module's delay)

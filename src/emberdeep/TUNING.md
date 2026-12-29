@@ -381,7 +381,9 @@ The world itself: gravity (falling, lobbed shots, loot bounce), how far knocks p
 | **Monster life per friend** (Together) | Advanced | 0.75× (0× to 3×) | How much more life monsters and bosses have for each hero past the first in the world when they appear (0.75 = +75% with two heroes, +150% with three). Alone it changes nothing. |
 | **Attackers per friend** (Together) | Advanced | 0.5× (0× to 3×) | How much the limit on monsters attacking at the same moment grows for each hero past the first (0.5 = half as many again with two heroes). |
 | **Shared experience** (Together) | Advanced | 1× (0× to 3×) | The share of a kill’s experience that each hero of a party gets, whoever made it (1 = all of it, for everyone). |
-| **Raising a friend** (Together) | Advanced | 1.5 s (0.2 s to 10 s) | Seconds you hold the use key beside a fallen friend to raise him. Letting go, or a hit on you, starts it over. |
+| **Raising a friend** (Together) | Advanced | 1.5 s (0.2 s to 10 s) | Base time to hold the use key beside a fallen friend. A hand up takes a share of this time. Letting go or taking a hit starts it over. |
+| **A hand up** (Together) | Advanced | 0.6× (0.25× to 1×) | With the moves on, pulling a friend to their feet takes this share of the usual time. |
+| **Crawling to help** (Together) | Advanced | 10 (0 to 32) | How far a fallen hero can crawl towards a friend each second. At zero they wait where they fell. |
 | **Dodge grace online** (Together) | Advanced | 0.12 s (0 s to 0.4 s) | In an online round, co-op or versus: how long a monster’s blow on another player’s hero waits for a roll he had already pressed (his press takes a moment to reach the host’s copy). A rival’s blow waits until that press has been heard; 0 turns both off. |
 | **Life when raised** (Together) | Advanced | 0.5× (0.05× to 1×) | Share of his maximum life a fallen friend gets up with. |
 | **Friend’s level behind** (Together) | Advanced | 2 (0 to 30) | A friend whose hero is more levels under yours than this as he joins is raised to that many under you, with gear to match (2 = level 18 beside your 20). 0 brings him level with you. |

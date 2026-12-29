@@ -305,6 +305,7 @@ function updateHero(h, dt, o = {}) {
     h.deadT += dt;
     if (h.deathZ) game.setZoom(h.deathZ * (1 + .3 * E.ease.outCubic(Math.min(1, h.deadT / 1.3))));   // the camera leans in on the fall (a new world entry resets the zoom)
     if (h.z > 0) { h.vz -= 520 * TUNE.gravity * dt; h.z = Math.max(0, h.z + h.vz * dt); if (!h.z) { h.vz = 0; P.dust(h.x, h.y, 0, 6, { speed: 40 }); sfx('thud', { vol: .5 }); } }
+    if (FRD_crawl(h, dt)) return;   // (with somebody still standing, his own elbows or a friend's hand: 86a-friends.js)
     const w = MOV_drowned(h), D = w ? null : heroLies(h, dt);   // (slain in deep water he lies in it: 24-moves.js; D: as what slew him has him go down, 24d-hero-falls.js)
     h.rig.update(w ? dt * w.k : dt, h.rigState = Object.assign({ x: h.x, y: h.y, z: h.z, facing: h.facing, pose: h.z > 1 ? null : 'die', air: h.z > 1, hurt: h.z > 1, expr: 'wince' }, D, w && w.rig)); return;
   }

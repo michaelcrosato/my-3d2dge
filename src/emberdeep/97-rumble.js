@@ -22,6 +22,8 @@ BUS.on('hurt', e => { const h = e.tgt, K = isHero(h) && heroKeys(h); if (K && e.
 BUS.on('hit', e => { const K = isHero(e.src) && heroKeys(e.src); if (e.hit && e.hit.crit && K && game.time - (RMB_.hitT.get(K) || 0) > .1) { RMB_.hitT.set(K, game.time); RMB_feel(K, .18, .05); } });   // a crit ticks (ten a second at most, each player's own)
 BUS.on('perfectDodge', e => RMB_feel(heroKeys(e && e.h), .35, .1));
 BUS.on('kill', e => { const m = e.tgt; if (m && m.team === 'foe' && m.elite && !m.boss) for (const h of eventHeroes('kill', e)) RMB_feel(heroKeys(h), .5, .16); });
+BUS.on('friendsClap', ({ h, f }) => { for (const q of [h, f]) if (!q.net) RMB_feel(heroKeys(q), .29, .075); });
+BUS.on('heroRaise', ({ h, by, pulled }) => { if (pulled) for (const q of [h, by]) if (q && !q.net) RMB_feel(heroKeys(q), .19, .105); });
 BUS.on('bossDown', () => { for (const K of playerKeys()) RMB_feel(K, 1, .6); });
 BUS.on('heroLevel', e => RMB_feel(heroKeys(e && e.h), .3, .2));
 BUS.on('heroDie', e => RMB_feel(heroKeys(e && e.h), .9, .45));

@@ -363,7 +363,9 @@ What a part puts into a depth for hands to find (a chest, a crank, a lantern, a 
   Whatever waits for something to happen puts its `'level'` listeners on in `start`, which is told again when he comes back through the town portal; `levelStart` is not.
 - **A use** is something the use button works: `addUse(L, { thing, text, verb, can(h), press(h), hold: { secs, tick, done }, rank, fight })`; `u.dead = true` takes it away.
   Set `saysHold` on an order that already says to hold. The reminder after a short tap will leave it alone.
-  One is offered to a hero at a time, in one order with everything else that wants the button (a foe to be had, a fallen friend, what he holds, an item, a keg, a rope); in a fight those come as ever, and of a depth's own uses only one with `fight: true`, which is offered in the midst of his own swings and casts too.
+  A hero sees one offer at a time. Within `PTY_REACH` the fallen friend comes first, unless the stick or the cursor points at a foe that can be had. The press takes that very foe, even with another nearer.
+  Without a direction the friend still has the button during a swing and in the .4 seconds after a foe slips away. A press already held to raise the friend stays theirs.
+  Then come what he holds, an item, a keg, a rope. In a fight those come as ever. Of a depth's own uses only one with `fight: true` is offered, even in the midst of his own swings and casts.
   One whose `first(h)` says that it is worth more to him than any one foe (a rune circle with a crowd in it) comes before all of these. A use may have a word and no line: the press does it, and a touch screen's button says it.
   It is his from the press on, and `can` is asked again then and while he holds, so what opens once opens once, whoever presses with him.
   So no part of a depth sets a prompt or reads the key itself. The rule for all of them: a tap does it, a hold takes it in hand, letting go throws it.
@@ -1611,12 +1613,18 @@ A party's rules (H-1b; 86-party.js and a line each where the thing is; D188 to D
   the drop that hero's (`d.owner`): only he takes it (`dropFor(d, h)`), a ring in his colour under it. One who left leaves
   his to anyone; what a hero lays down, and what no hero's roll made (a cocoon's gold), has no owner. A boss's chest is
   the one's who opened it.
-- **Falls:** a hero who falls while a friend stands lies there (BUS `heroFall`; `heroDie` fires at every fall); a friend
-  within `PTY_REACH` holds interact for `coopRaise` seconds (`PTY_use`, a held use: any blow or a roll ends it, and it begins on
-  a fresh press) and he is up with `coopRaiseLife` of his life and the potions he had (`PTY_raise`, BUS `heroRaise`). The next depth,
-  the town and the portal raise everyone. The last one's fall is the wipe: `PTY_lastDown(h)` in a `heroDie` listener
-  that is about the party's defeat (the drama, the report, the boss's scars, the notices cleared), `PTY_down()` where
-  `h.dead` used to ask for the death panel.
+- **Falls.** When someone still stands, a fall tells the party (`heroFall`). Every fall tells `heroDie`. The next depth, the town and the portal raise everyone.
+  The last one down is the wipe. `PTY_lastDown(h)` gates the death music, report and boss's scars. `PTY_down()` tells the death panel whose fall to wait for.
+- **A hand up** (`86a-friends.js`). The blow still decides how a hero falls. On the ground the hero crawls on elbows towards the nearest friend in sight, stops short of a gap or a wall, and holds up a hand.
+  A friend within `PTY_REACH` holds interact. A fresh press takes the offered hand. Keep holding and they lean apart, then up comes the fallen one on a knee. A blow or roll breaks the grip.
+  If the rescuer keeps holding after a hit the pull starts over. Let go and it takes another press. Of two who reach for the same hand together the first gets it.
+  `coopCrawl` sets the speed. The whole pull takes `coopRaise × coopPull`, .9 seconds by default. The other hero comes up with `coopRaiseLife` of their life and the potions they had (`PTY_raise`, BUS `heroRaise`).
+  The old kneel and rise, lasting `coopRaise`, stay in place with `?moves=off`.
+- **A high five** after a boss. Stand beside a friend with empty hands and tap interact once. Both spring up for the clap. One per pair, so a group of four can celebrate together.
+  On one device holding the button still lifts the friend for a throw. A busy friend keeps their own move. There is no reward to collect or delay at the waystone.
+  Both new moves use the pairs in engine section 36 and the foot of each player must have a place on the floor. They work on one screen, across a split and during shared co-op play.
+  No new move in races, versus or moments. The final boss of an online round still ends it at once.
+  `tools/hands/friends.mjs`, `friend-wire.mjs` and `uses.mjs` check the first press, interruptions and contact. Film them with `node tools/move-film.mjs friends --measure`.
 - **Time:** `slowMo(k, dur, id)` is the world's. A slow motion that is one hero's (`perfect`, `finisher`, `execute`) is
   quiet in a party (`PTY_quiet(id)`: a new one like them goes in its list), and so is a flash that is his alone.
 - **The way:** the waystone down, once open, waits for every hero who stands (`PTY_waiting` says for whom), and they leap in one after another (`DWN_allIn`); any hero's
@@ -1910,6 +1918,8 @@ All of it is `98-net.js` on the engine's module `engine/modules/hub-world.js` (`
 - **`ED.net`** is `'host'`, `'client'` or null.
   Null everywhere else: alone, a party on one screen, a parallel, ghost or moments round plays exactly as it did.
   `NET` is the page's world (on `HUB`), `NET.server` a host with no player.
+  A fresh use on a fallen friend begins on the player's copy. Only the host raises them. Both places and the moving grip travel with the helper, so the fallen player can see their own avatar pulled up by the same hand.
+  The clock for an automatic return at the entrance keeps running during the pull. The level record remembers which pairs have celebrated a boss together.
   The world and each input go 30 times a second, each unreliable message within one packet of 1,100 bytes including its stamp. A record that cannot fit behind all four heroes gets its turn ahead of them.
   `netDrawHero` tells the harness where each player is drawn (`HUB.drawn`), including the glide on this copy's own hero.
   What the part changes of the game it wraps when such a round begins (`netWrap`) and never before; the core files hold only a check of `ED.net` each.

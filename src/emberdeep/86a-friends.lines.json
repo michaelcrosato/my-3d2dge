@@ -1,0 +1,13 @@
+{
+  "lines": {
+    "party.five": "High five {name}",
+    "party.verb.five": "High five"
+  },
+  "notes": {
+    "party.five": "The prompt beside a friend after a victory. Tap the use key to clap palms above your heads. {name} is the other player's short name, such as P2.",
+    "party.verb.five": "The same invitation on the small touch button."
+  },
+  "max": {
+    "party.verb.five": 10
+  }
+}
