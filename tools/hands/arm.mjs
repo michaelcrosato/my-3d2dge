@@ -46,6 +46,16 @@ async function play(G, a, keys, style = 'watch') {
 for (const [i, id] of ['wanderer','codex','dan'].entries()) {
   const G = await game({ at: 'town', search: '?character=' + id, draw: 0 }), { X, h } = G, key = player(G, h), a = await room(G);
   check(h.character === id, 'at the table as ' + id);
+  if (!i) {
+    // The pose on the character sheet must work without the table moving his arms for him.
+    const r = X.charRig(X.newHero(id)), pose = armLock => {
+      for (let j = 0; j < 32; j++) r.update(1 / 60, { x: 0, y: 0, z: 0, facing: 0, seat: 6, armLock });
+      return structuredClone(r.J);
+    };
+    const seat = pose(0), ready = pose(.4), drive = pose(.95);
+    check(ready.handR[2] > ready.elbowR[2] + 3 && ready.handR[0] > ready.shR[0] + 2 && ready.handL[0] > ready.shL[0] + 3 && ready.handL[1] < ready.shL[1], 'the seated Wanderer braces on his left and raises his right fist before the two hands meet', ready);
+    check(drive.shC[0] > ready.shC[0] + 1 && ['hipC', 'footL', 'footR'].every(k => drive[k].every((n, j) => near(n, seat[k][j]))), 'he drives from the shoulder without shifting on the stool', [seat.shC, ready.shC, drive.shC]);
+  }
   X.game.setView(['iso', 'topdown', 'side'][i]); h.gold = 23;
   await sit(G, a, h, key); check(h.gold === 23 && !a.match?.tide, 'sitting costs nothing');
   await press(G, key); check(h.gold === 23 - X.TUNE.armStake, 'the second press commits the stake');
@@ -58,7 +68,12 @@ for (const [i, id] of ['wanderer','codex','dan'].entries()) {
   h.gold = 0; await sit(G, b, h, key); await press(G, key);
   const practice = await play(G, b, [key]);
   check(practice === 1 && h.gold === 0 && h.deeds.arm === 1, 'you can try your hand without a penny, for no prize');
-  h.gold = 23; await sit(G, b, h, key); await press(G, key); await G.step(100); const at = b.match?.t;
+  h.gold = 23; G.put(h, b.x - 23, b.y, 0); await G.step(4);
+  const sitPrompt = X.party.promptOf(h); key(true); await G.step(); key(false);
+  const offered = await G.until(() => X.party.promptOf(h) && X.party.promptOf(h) !== sitPrompt, 48);
+  await press(G, key); await G.step(100);
+  check(offered >= 0 && b.match?.tide && h.gold === 23 - X.TUNE.armStake, 'a fresh press the first step he is offered the stake counts once', { offered, gold: h.gold, phase: b.match?.phase });
+  const at = b.match?.t;
   X.UI.open('pause'); await G.step(50); check(near(b.match?.t, at), 'a pause stops the contest'); X.UI.closeAll();
   G.page.key('keydown', 'KeyA'); await G.step(8); G.page.key('keyup', 'KeyA');
   check(!b.match && !h.act && h.gold === 23 - X.TUNE.armStake, 'walking away leaves the stake on the table');

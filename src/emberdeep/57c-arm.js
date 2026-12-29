@@ -28,7 +28,7 @@ const ARM_nudge = (h, strong) => { const I = heroKeys(h); if (I && I.rumble) I.r
 function ARM_use(a, h, i) {
   if (a !== ED.L.arm || MOV.off || PTY.vs || ED.net || ED.round || !HND_hand(h)) return;
   let m = a.match;
-  if (m && m.p[i] === h) { if (ARM_sit(h) && h.act.t >= .36) m.tap[i] = true; return; }
+  if (m && m.p[i] === h) { if (ARM_sit(h)) m.tap[i] = true; return; }
   if (!ARM_people(h) || (i ? !m || m.phase !== 'sit' || m.p[0] === h || m.p[1] : m)) return;
   MOV.applied = true;
   if (!i) m = a.match = { p: [h, null], tap: [false, false], phase: 'sit', t: 0, k: 0, paid: 0, side: 0, punch: [0, 0], wind: [0, 0], used: [false, false] };
@@ -112,7 +112,7 @@ function ARM_step(a, dt) {
     if (m.phase === 'pull') ARM_pull(a, m, dt);
     else {
       m.t += dt;
-      if (m.phase === 'sit' && m.tap[0]) ARM_start(a, m);
+      if (m.phase === 'sit' && m.tap[0] && m.p[0].act.t >= .36) ARM_start(a, m);
       else if (m.phase === 'grip' && m.t >= .62) { m.phase = 'pull'; m.t = 0; sfxAt('hnd_grip', a); }
       else if (m.phase === 'pin') {
         m.side = lerp(m.at, m.won, ARM_ease(m.t / .16));
@@ -120,7 +120,7 @@ function ARM_step(a, dt) {
         if (m.t >= 1.08) { a.match = null; if (m.p[1]) a.back = 1; }
       }
     }
-    m.tap.fill(false);
+    if (m.phase !== 'sit') m.tap.fill(false);   // (a fresh press at the first sight of the stake waits for him to sit; a friend can still join him)
   }
   const v = a.varr, ref = m && m.p[1] ? ARM_ease(m.p[1].act.t / .42) : ARM_ease(a.back), rs = ref ? { pose: ref > .9 ? 'cheer' : null, expr: 'smile', vx: ref < .9 ? 36 : 0 } : ARM_state(m, 1, 1);
   v.x = a.x + ARM_SEAT + ref * 15; v.y = a.y - ref * 13; v.facing = Math.PI - ref * .5;
@@ -129,6 +129,19 @@ function ARM_step(a, dt) {
   if (!ref) ARM_pin(a, v, 1, m, 1, cue);
   if (m) for (let i = 0; i < 2; i++) { const h = m.p[i]; if (h && h.act) ARM_pin(a, h, i, m, ARM_ease(h.act.t / .32), cue); }
 }
+/** A brace over the seat, even without a table. He turns his right shoulder in, sets the left hand wide and
+ * tucks his chin behind the fist. armLock: from taking a breath to driving his weight through the elbow. */
+E.ACTIONS.armLock = { beats: [['brace', 1]], stay: true, rank: 'work', mask: 'upper', stow: true, fade: .14, out: .13, word: v => clamp(v, 0, 1),
+  pose(J, w, rig, A) {
+    const V = E.V3, o = rig.o, x = A.all, h = J.hipC, lean = .18 + .34 * x, c = Math.cos(lean), s = Math.sin(lean);
+    const q = V.sub(J.shC, h), at = J.shC = V.add(h, [q[0] * c + q[2] * s, q[1] - 1.3, q[2] * c - q[0] * s]);
+    const across = V.mul([.54, .84, 0], o.shoulderHalf);
+    J.shL = V.sub(at, across); J.shR = V.add(at, across);
+    J.head = V.add(at, [-.4, 0, o.neck + o.headR * .85 - .4]);
+    J.elbowR = V.add(J.shR, V.mul(V.norm([1, .27, -.41]), o.armUpper));
+    J.handR = V.add(J.elbowR, V.mul(V.norm([.08 + .38 * x, -.24, 1]), o.armLower));
+    [J.elbowL, J.handL] = E.ik3(J.shL, V.add(h, [7, -6.5, 6.1]), o.armUpper, o.armLower, [-1, -1, -.2]);
+  } };
 /** The special bodies put away their weapons too. A folio grips with a loose gauntlet; the scythe rests against
  * Dan's forearm. The forward knee stays over a planted foot while the tail counterbalances the claw. */
 def('moves', 'arm_lock', { word: 'armLock', state: { armLock: .65, seat: 6 }, vs: { seat: 6 }, gives: 'none', rank: 4, like: { pose: 'block' }, rate: [16, 12],
@@ -136,8 +149,8 @@ def('moves', 'arm_lock', { word: 'armLock', state: { armLock: .65, seat: 6 }, vs
   dan: x => ({ z: 8.4, at: [-2, 0], tilt: [.04 + .26 * x, .12 * x], feet: [7, 5.2, 0], heel: 17, knees: [1, .3, .5], L: [6, 7, 13, -60, 71], R: [11, 1, 18, 60, 85], nod: .28 * x, jaw: .22 + .42 * x, tail: [1, -5 * x, .6] }) });
 function ARM_state(m, i, u) {
   const cue = i && m && m.phase === 'pull' ? ARM_breath(m).high : 0, win = m && m.won * (i ? -1 : 1), up = m && m.down && m.t > .49;
-  const push = m && m.punch[i] ? Math.sin((1 - m.punch[i] / .31) * Math.PI) : 0;
-  const rs = { seat: 6 + 5 * (1 - u), seatBank: m ? m.side * (i ? -1 : 1) * .2 : 0, armLock: u * (.4 + .56 * push - .32 * cue), expr: up ? win > 0 ? 'smile' : 'wince' : push ? 'shout' : cue > .35 ? 'surprise' : 'angry' };
+  const t = m && m.punch[i] ? 1 - m.punch[i] / .31 : 1, push = -.65 * ARM_ease(t / .24) + 1.65 * ARM_ease((t - .24) / .34) - ARM_ease((t - .58) / .42);
+  const rs = { seat: 6 + 5 * (1 - u), seatBank: m ? m.side * (i ? -1 : 1) * .2 : 0, armLock: u * Math.max(.01, .4 + .5 * push - .32 * cue), expr: up ? win > 0 ? 'smile' : 'wince' : push > 0 ? 'shout' : cue > .35 ? 'surprise' : 'angry' };
   if (up && win > 0) { delete rs.armLock; rs.pose = 'cheer'; }
   return rs;
 }
@@ -147,17 +160,15 @@ function ARM_pin(a, u, i, m, sit, cue) {
   const rig = u.rig, J = rig.J, V = E.V3, d = i ? -1 : 1, angle = rig.facing + (rig.spin || 0), k = 1 / Math.hypot(...rig.worldOffset([1, 0, 0])), up = 1 / rig.worldOffset([0, 0, 1])[2], c = Math.cos(angle), s = Math.sin(angle);
   const local = (x, y, z) => { const X = x + a.x - rig.x, Y = y + a.y - rig.y; return [(X * c + Y * s) * k, (Y * c - X * s) * k, (z - rig.z) * up]; };
   const lock = !m || m.phase === 'sit' ? 0 : m.phase === 'grip' ? ARM_ease((m.t - .19) / .36) : m.down ? 1 - ARM_ease((m.t - .36) / .31) : 1;
-  const t = m && m.punch[i] ? 1 - m.punch[i] / .31 : 1, push = -.65 * ARM_ease(t / .24) + 1.65 * ARM_ease((t - .24) / .34) - ARM_ease((t - .58) / .42), lift = i ? cue : 0, turn = m ? d * m.side : 0, end = m && m.down ? ARM_ease((m.t - .38) / .35) : 0;
-  const drag = sit * (1 - end), lean = 2.45 + 1.25 * push + 2.4 * Math.max(turn, 0) - 1.7 * lift;
+  const lift = i ? cue : 0, turn = m ? d * m.side : 0, end = m && m.down ? ARM_ease((m.t - .38) / .35) : 0;
+  const drag = sit * (1 - end), lean = 2.4 * Math.max(turn, 0) - .9 * lift;
   if (J.tipR) {   // (the chin stays above the grip: bent over as he sits, the crest would be in his own hand)
     const higher = V.mul([-1.55, 0, 1.25], drag);
     for (const j of ['head', 'snout', 'crest', 'neck']) if (J[j]) J[j] = V.add(J[j], higher);
   }
   if (rig instanceof E.Humanoid) {
-    for (const j of ['shC', 'shL', 'shR', 'head']) {
-      const h = j === 'head', bias = j === 'shL' ? -1.6 : j === 'shR' ? 2 : h ? -.85 : 0;
-      J[j] = V.add(J[j], V.mul([lean + bias, -1.3 + .8 * turn, .85 * lift - .18 * lean - 1.5 * Math.abs(turn) - (h ? .4 : 0)], drag));
-    }
+    const rock = V.mul([lean, .8 * turn, .85 * lift - .18 * lean - 1.5 * Math.abs(turn)], drag);
+    for (const j of ['shC', 'shL', 'shR', 'head']) J[j] = V.add(J[j], rock);
   }
   const p = m ? m.side : 0, f = p * 1.49 + (m && m.phase === 'pull' ? Math.sin(a.time * 39) * (game.reduceMotion ? 0 : .017) : 0), shift = Math.sin(f) * 5.45;
   const grip = local(.8 * shift, .6 * shift, ARM_PAD + Math.cos(f) * 5.45), elbow = local(-2.4 * d, 3.2 * d, ARM_PAD);
