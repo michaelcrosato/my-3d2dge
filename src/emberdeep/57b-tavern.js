@@ -88,7 +88,9 @@ function TVN_news(W, dt) {
 /** Seat (24a): the book settles on its lower edge, the beast folds its hocks under it. A hand from the bowl to the mask;
  * an open jaw down to the bowl, a snap and a lick. A person has the engine's eat and toast, including what is in his hand. */
 const TVN_bite = x => FEL_up(Math.min(x, 3 - x)), TVN_swallow = x => Math.sin(Math.PI * 2 * clamp(x - 2, 0, 1));
-def('moves', 'act_eat', { when: s => FEL_at(s, 'eat'), state: { seat: 5.7, act: 'eat', actN: 1.5, actSide: -1, actThing: 'spoon' }, vs: { seat: 5.7 }, like: { pose: 'kneel' }, rank: 2, rate: [15, 9],
+// The bite is a gesture in its own right. The stool is a separate move that keeps one hand at rest during a slash.
+// Try the spoon by itself in the rig contract, then the two together in the room (tools/hands/tavern.mjs).
+def('moves', 'act_eat', { when: s => FEL_at(s, 'eat'), state: { act: 'eat', actN: 1.5, actSide: -1, actThing: 'ladle' }, like: { pose: 'kneel' }, rank: 2, rate: [15, 9],
   codex(x) { const u = TVN_bite(x), k = TVN_swallow(x); return { L: [9 - 3.65 * u, 4 - 2.6 * u, 12 + 8.5 * u], palm: [.7, .3, .4], gripL: .9, R: [3, 12, 15], quill: [-.5, .35, .8], tilt: [.38 * u, .08], quick: 2, shut: .24 * u + .2 * k, nod: .65 * u + .18 * k, mask: [2.4 * u, 0, -2.8 * u], leaves: [1, 1.5 + 5 * u, 1.3 * k] }; },
   dan(x) { const u = TVN_bite(x), k = TVN_swallow(x); return { at: [-1 + u, 0], z: 8 + .5 * k, tilt: [.26 + .74 * u, -.1], L: [9 + 2.75 * u, 4 - 1.7 * u, 12 + .3 * u, -44, 130], R: [7, 7, 10, -64, 98], feet: [7, 5, 0], knees: [1, .3, .6], jaw: clamp(.9 * Math.sin(u * Math.PI) + .3 * Math.abs(k), .06, 1), nod: .72 * u + .24 * k, tail: [3, 5 * Math.sin(x * 5), .5] }; }
 });

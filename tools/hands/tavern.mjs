@@ -41,7 +41,7 @@ for (const [i, id] of ['wanderer', 'codex', 'dan'].entries()) {
   const s = G.L.TVN.seats[i], M = T.food[s.id], price = X.TUNE.mealGold, had = h.stats[M.stat] || 0, weapon = h.rig.o.weapon;
   const offer = await seat(h, s); check(offer.includes(M.name) && offer.includes(price + ' gold'), id + ' sees the price and the dish', offer);
   await tap(G, h); const n = await G.until(() => h.supper, 132);
-  check(n > 0 && n < 120 && s.by === h && h.rigState.act === 'eat' && h.gold === 100 - price && store(h).supper === s.id, id + ' eats on the stool in under a second, once, and keeps it', [n, h.supper, h.gold]);
+  check(n > 0 && n < 120 && s.by === h && h.rigState.seat === 5.7 && h.rigState.act === 'eat' && h.gold === 100 - price && store(h).supper === s.id, id + ' eats on the stool in under a second, once, and keeps it', [n, h.supper, h.gold]);
   const words = new Set(); let together = false;
   await G.step(i ? 90 : 1150, () => { const speakers = G.L.npcs.filter(n => n.bubble); if (speakers.length > 1) together = true; for (const n of speakers) words.add(n.bubble.text); });
   if (!i) check(!together && words.size >= 3 && [...words].some(x => x.includes(X.REG.bosses.cinderking.name)), 'one line at a time and the keeper of the stone named', [...words]);
