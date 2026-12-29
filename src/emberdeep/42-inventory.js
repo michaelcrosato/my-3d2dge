@@ -1561,7 +1561,7 @@ LOT_PANELS.mystic = { get title() { return CAPS(TX('mystic.title', { name: LOT_n
   } };
 /** the altar's footer: what each device does (a finger's, with an item on the altar: what its lines do) */
 function LOT_mystFoot(g, x, w, foot, it, T) {
-  const F = (...a) => CAPS(TXS(...a)), fs = LOT_footTV(LOT_foot(F('mystic.foot.altar.mouse'), F('mystic.foot.altar.pad', 'bag.foot.back'), it && T ? (LOT_MYST.imp ? F('mystic.foot.imprint.touch') : F('mystic.foot.enchant.touch', 'mystic.foot.another.touch')) : F('mystic.foot.tap.touch')), w - 14);   // (a TV: the normal font, the hints that won't fit dropped)
+  const F = (...a) => CAPS(TXS(...a)), fs = LOT_footTV(LOT_foot(F('mystic.foot.altar.mouse'), F('mystic.foot.altar.pad', 'bag.foot.back'), it && T ? (LOT_MYST.imp ? F(BLT_here() ? 'mystic.foot.preview' : 'mystic.foot.imprint.touch') : F('mystic.foot.enchant.touch', 'mystic.foot.another.touch')) : F('mystic.foot.tap.touch')), w - 14);   // (a TV: the normal font, the hints that won't fit dropped)
   LOT_footRows(g, x, w, foot, fs, LOT_rf(fs, w - 14, { align: 'center' }));
 }
 /** Seren's altar in pages: ALTAR (her portrait, the altar, its three services) and the bag, whose page holds the lines of
@@ -1654,11 +1654,11 @@ function LOT_altarLines(g, ax, ly, lw, bottom, it, h, ox, oy, T = 0, wide = fals
     list.forEach(([id, n], i) => {
       if (G && (i < G.r0 || i >= G.r0 + G.vis)) return;
       const p = powerSpec(id), [bx, by] = G ? [ax, ly + (i - G.r0) * G.S] : L.at(i);
-      const name = LOT_essName(p), touch = p.hands && LOT_lifts(), again = touch && LOT_pledged(id, it, h, ic);
+      const name = LOT_essName(p), touch = BLT_here() && LOT_lifts(), again = touch && LOT_pledged(id, it, h, ic);
       LOT_costBtn(g, bx, by, G ? lw - 6 : L.cw, rh, again ? TX('smith.seal', { power: name }) : name, ic, im, h, () => {
         if (it !== LOT_MYST.sel || !LOT_MYST.imp) return;
-        // A finger cannot hover to read a new power before spending its essence.
-        if (p.hands && LOT_lifts() && (!again || again !== LOT_UI.confirm)) { LOT_pledge(id, it, h, ic); return; }
+        // A finger cannot hover. Let it compare any two rows without spending the second essence.
+        if (BLT_here() && LOT_lifts() && (!again || again !== LOT_UI.confirm)) { LOT_pledge(id, it, h, ic); return; }
         LOT_unpledge(); if (!LOT_imprint(h, it, id, 'mystic', ic)) return;
         LOT_MYST.imp = false; LOT_burst(ox, oy, '#ff9a3a', 20); LOT_burst(ox, oy, '#fff0a0', 10); sfx('powerup', { vol: .55 }); LOT_say('mystic', 'imprint'); LOT_served(h, 'mystic', it);
       }, { key: 'ess' + i, scroll: G, offer: true, active: !!again, color: '#3a2430', tail: n > 1 ? ' x' + NUM(n) : '', tip: [{ t: name, c: '#ffb070' }, { t: p.desc, c: '#ff9a4a' }, { t: TX(again ? 'mystic.imprint.again' : 'mystic.imprint.this'), c: '#c8c0d8' }] });   // (tail: kept whole after a name that gives way)

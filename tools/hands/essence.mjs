@@ -76,7 +76,8 @@ MOV.off = false; UI.closeAll();
 // Without a hover the player must see a power before spending, and tapping the explanation cannot
 // press another item through it. Even if the cursor was left over the panel, the price must remain visible.
 {
-  stash.ess = { [newPower]: 1 };
+  const familiar = 'cx.slay.nova.fire.1';
+  stash.ess = { [newPower]: 1, [familiar]: 1 };
   await open('mystic', u);
   const input = X.party.UI_in(), device = input.lastDevice; input.lastDevice = 'touch'; await draw();
   await press('imprint'); const funds = spent(); await press('ess0');
@@ -90,6 +91,9 @@ MOV.off = false; UI.closeAll();
     check(found?.drag && found.x === x && found.y === y && found.w === w && found.h === height, 'the note takes the tap, even above another service');
     if (found?.drag) { found.drag(x + 2, y + 3); await draw(); }
     check(!shop.ui.confirm && !u.power && !shop.ui.offer && spent() === funds, 'the quoted price and the items survive dismissal');
+    await press('ess0'); await press('ess1');
+    check(!u.power && spent() === funds && stash.ess[familiar] === 1 && shop.ui.confirm?.seal === familiar,
+      'a tap on an older power beside a new one still only compares');
     await press('ess0'); await press('ess0');
     check(u.power === newPower && !stash.ess[newPower], 'a deliberate second tap binds the chosen power');
   }
