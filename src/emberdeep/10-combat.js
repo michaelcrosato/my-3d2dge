@@ -242,6 +242,7 @@ FX.bolt = o => {
     }
     if (p.grav) { p.vz -= p.grav * TUNE.gravity * dt; p.z += p.vz * dt; if (p.z <= 0) { p.z = 0; end(); return false; } }
     const nx = p.x + p.vx * dt, ny = p.y + p.vy * dt, map = ED.L && ED.L.map;
+    if (p.team === 'foe' && ED.L && ED.L.BWD && BWD_stops(ED.L.BWD, p, nx, ny)) { end(); return false; }   // (a shot meets a table on its side or the door before the hero behind it, even if it crossed both in one step)
     if (map && map.heightAt(nx, ny) > p.z) {
       if (p.bounce > 0) { p.bounce--; if (map.heightAt(nx, p.y) > p.z) p.vx = -p.vx; else p.vy = -p.vy; elBurst(p.x, p.y, p.z, p.el, 3); }
       else { elBurst(p.x, p.y, p.z, p.el, 4); if (p.team === 'hero') RST_noise(p.x, p.y, RST.clatter, 0); end(); return false; }   // (a pack at rest looks to where it rang on the stone: 33a-at-rest.js)

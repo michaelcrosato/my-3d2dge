@@ -58,6 +58,7 @@ The **core** files are:
 48-rooms.js         rooms made by hand, cut into the rock behind a cracked wall: def('rooms', id, { rows, put }), RMS_cut() (Hands: rooms and arts)
 48c-room-book.js    the rooms themselves, each a small story, and where they stand; a plinth to leap from; walls before who shoots (Hands: rooms and gates)
 48d-gates.js        a grate, a lever, a plate, a windlass, a door that asks for what the depth is about: def('deeds') (Hands: rooms and gates)
+48e-heavy-doors.js  a table for cover and the barracks doors (Hands: tables and doors)
 48e-arts-lie.js     where the arts lie, who guards each book, and the first chance to use it (Hands: where the arts lie)
 48e-heavy.js        cracked pillars and the Brood Mother’s silk. 48e-heavy-doors.js for tables and the barracks doors, 48e-heavy-gears.js for the three bars in the works
 48f-ways.js         a run along a wall, a bar over the void and a place for the hook
@@ -592,6 +593,17 @@ Half of a depth's rooms lie off the way. From the third depth on one or two of w
 - **Up on something:** a plinth (`RMB_plinth`) he climbs with a tap: any blow from there is a dive (`24b-step-and-blade.js`). There is no upper floor: his place is his action's. **Cover:** a broken line of low walls before two of the packs that shoot.
 - **For the next room:** letters, a `book`, and a look at it in its depth, from the way and from inside, in the three views: `node tools/move-film.mjs rooms --only <name>-lies`.
 - **Tests:** `node tools/ed-hands-test.mjs gates deeds book book-more book-wire`; films: `node tools/move-film.mjs gates`, `rooms`. Knobs: Physics & world, Rooms and gates.
+
+### Hands: tables and doors
+
+The `timber` placer runs after the campfires and the packs at rest. It takes no floor and moves no bed or guard. Like the rooms, it starts at depth 3. It stays out of the Proving Grounds, versus, a race, clips that do not ask for it, and games with the moves or the placers off.
+
+- **A table for cover.** Try the carpet before the throne in depth 12, the barracks or a camp with room beside the fire. Use from a long edge. The figure and the oak share the path of section 34’s `upend`. Two cups fly off as the feet come up. The hero ducks behind the tabletop.
+  It stops a low bone or bolt from either side, up to `tableShots`. A shot above the rim or past the ends still reaches the hero. The shot’s whole step counts, even on the fastest setting. Strike the upturned table to send it skidding into the pack (`tableSpeed`, `tableHit`). Each foe takes one blow. The table breaks against rock, at a drop or at the end of its run.
+- **The barracks doors.** The grate has two wooden leaves on the hall side. While the iron hangs open, hold Use to draw the doors shut, put your back against them and light the powder inside. That wakes the pack. Four come at the doors in two ranks. Each impact drives the hero forward, then the weight goes back on the door (`holdShut`, `E.ram`).
+  Hold through `doorFuse` and the charge hits the pack (`doorBlast`). Let go or roll away and they fall through the doorway. Either way spends the charge. The lever and the quiet route to the chest still work.
+- **A party.** One hero at the wood at a time. On other devices, each copy sees the hero and the moving wood. The host owns the shots, the pack, the blocked cells and the blow. The ordinary autopilot needs neither trick.
+- **Checks.** Run `node tools/ed-hands-test.mjs timber timber-wire` and `node tools/move-film.mjs timber`. The five knobs are under Physics & world → Tables and doors.
 
 ### Hands: the opening
 

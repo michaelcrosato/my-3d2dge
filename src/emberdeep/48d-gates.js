@@ -6,7 +6,7 @@
  *    blocked. It has a weight: let go it falls, and who is under it as it lands is crushed (TUNE.gateHit), to the name of whose doing it is (t.by).
  *      GAT_gate(L0, cells, side, o) -> t      cells: [[cx, cy], ...], side: 'N', 'W', 'S' or 'E', the side of it its room lies on. o: up (it stands open), fast (nobody heaves it: something else has it)
  *      GAT_opens(t, by)  GAT_drops(t, by)     it goes up and stays; it comes down. Asked for as often as one likes
- *      GAT_shut(t)                            does it bar the way now
+ *      GAT_shut(t)                            does it bar the way now, by the iron or by t.barsBy() (the oak doors of 48e-heavy-doors.js)
  *    HEAVED (its use, offered in a fight too: it is a way out). A tap: both hands under its lowest bar, up over his head, and he is through under it as it comes down again behind him: .9 s, and whoever is at
  *    his heels is under it. Held, he stands and bears it for whoever comes with him, till his knees give (GAT.hold), and goes last. A roll or a blow that shoves him lets it fall. From either side. No monster can.
  *    One that keeps somebody in (t.stays, read from the captive on every copy) he bears till they are out under it (t.borne(h) as he has it up, t.waits(): are they still on their way), and steps back from it; t.line, t.verb: its own words.
@@ -102,7 +102,7 @@ function GAT_step(t, dt, L0) {
   if (up >= 0 && !t.to) { t.z = up; t.v = 0; if (Math.floor(was / 5) < Math.floor(t.z / 5)) sfxAt('hnd_chain', t, { vol: .45, pitch: 1.1 }); }
   else if (t.to) { if (t.z < GAT.top) { t.z = Math.min(GAT.top, t.z + GAT.rise * dt); if (Math.floor(was / 4.5) < Math.floor(t.z / 4.5)) sfxAt('hnd_crank', t, { vol: .9, pitch: .7, far: 1.5 }); if (t.z >= GAT.top) { t.wob = .6; sfxAt('hnd_lock', t, { pitch: .8, far: 1.5 }); } } }
   else if (t.z > 0) { t.v += GAT.fall * dt; t.z -= t.v * dt; if (t.z <= 0) { const hard = clamp(t.v / 150, .2, 1); t.z = t.v = 0; GAT_lands(t, L0, hard); } }
-  if (ED.net !== 'client') { if (!t.shut && t.z < GAT.man && t.v > 0) GAT_crushes(t); GAT_bars(t, L0, t.z < GAT.man); }   // (as it comes to their heads: a moment later its cells are barred, and who stood there is put aside)
+  if (ED.net !== 'client') { if (!t.shut && t.z < GAT.man && t.v > 0) GAT_crushes(t); GAT_bars(t, L0, t.z < GAT.man || !!(t.barsBy && t.barsBy())); }   // (as it comes to their heads: a moment later its cells are barred, and who stood there is put aside)
   if (t.shut) GAT_stops(t);
 }
 /** its bars stop whoever is off his feet as well: a roll, a pounce, the hop of a hard blow and a pair of wings go over a floor that is only blocked, as over a pit (20-hero.js, collideUnit), and he was out of the ring whose gates had just shut, and so

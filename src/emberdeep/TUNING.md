@@ -83,6 +83,7 @@ The Difficulty page (0.25× to 4×) is separate, and still the quickest way to m
 | How far the hook reaches, its pull and leash, the kick off the wall | Physics & world → Ways over the void | `28e-hook.js`, `48f-ways.js` |
 | How the Ember Guard, the Shield Ride and Batter work, what a Bulwark’s shield does when it is thrown | Physics & world → Arts you find | `28b-guard.js`, `28c-shield-ride.js`, `28d-batter.js`, `31a-taken-shield.js` |
 | How many rooms made by hand a depth has, what they hold, the ring's waves, the boulder, how hard a gate falls | Physics & world → Rooms and gates | `48c-room-book.js`, `48d-gates.js` |
+| How long a table lasts as cover, how hard it hits, the fuse on the barracks doors | Physics & world → Tables and doors | `48e-heavy-doors.js` |
 | Getting out of the ice, tottering at a brink, lightning between the wet, a boss’s roar, a brazier’s warmth, a blade off a shield | Physics & world → What ails them | `24e-hero-ails.js`, `48b-hands-b.js` (`HNB_brinks`), `30-foe-ails.js` (`AIL_leap`), `54c-braziers.js` |
 | How many packs are not waiting for you, how far they hear and see, what a blow on one at rest is worth | Physics & world → Packs at rest | `33a-at-rest.js` |
 | Light, darkness and the camera | Physics & world → Light & camera | `90-scenes.js` |
@@ -333,6 +334,11 @@ The world itself: gravity (falling, lobbed shots, loot bounce), how far knocks p
 | **The ring: how many at a time** (Rooms and gates) | Simple | 6 (1 to 24) | How many monsters the first wave in the ring has. Each wave after it has one more. |
 | **What the boulder does to you** (Rooms and gates) | Simple | 0.35× (0× to 1×) | The share of your life the boulder in the idol’s passage takes if it runs you over. Roll through it, step into a niche, or be faster. |
 | **What it does to them** (Rooms and gates) | Simple | 9× (0× to 40×) | What that boulder does to a monster it rolls over, in blows of your weapon. |
+| **Shots a table stops** (Tables and doors) | Simple | 5 (0 to 20) | How many bones and bolts a table on its side stops before splitting. At zero there are no tables to flip. |
+| **Bowled over by a table** (Tables and doors) | Simple | 2.4× (0× to 20×) | Damage to each foe a sliding table hits, in blows of your weapon. |
+| **Sliding table speed** (Tables and doors) | Advanced | 260 u/s (50 u/s to 600 u/s) | Speed as your blow sends it skidding across the floor. It slows to a stop in half a second. |
+| **Barracks fuse** (Tables and doors) | Advanced | 1.5 s (0.8 s to 5 s) | How long you must hold the doors against the pack. Let go early and they tumble out. |
+| **Powder on the doors** (Tables and doors) | Simple | 4× (0× to 20×) | Damage to the pack behind the doors, in blows of your weapon. At zero the doors are left off the grate. |
 | **Ember Guard: time to parry** (Arts you find) | Simple | 0.17 s (0 s to 0.6 s) | A blow or a shot that lands so soon after you raise the guard is parried: it costs no ember, the striker is thrown open and the shot goes back. 0: the guard only stops them. |
 | **Ember Guard: who kneels to a parry** (Arts you find) | Simple | 0.6× (0× to 1×) | A monster with no more than this share of its life left goes to its knees when you parry it, and can be finished (a champion at half of that). 0: a parry only throws it open. |
 | **Ember Guard: a shot sent back** (Arts you find) | Simple | 2.2× (0× to 15×) | What a parried bolt or bone does to whoever let it go, in blows of your weapon. |

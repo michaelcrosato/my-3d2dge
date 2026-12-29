@@ -1,0 +1,18 @@
+{
+  "lines": {
+    "timber.tip": "Flip the table for cover",
+    "timber.flip": "Flip",
+    "timber.shut": "Hold the doors till the fuse burns down",
+    "timber.hold": "Brace"
+  },
+  "notes": {
+    "timber.tip": "Use prompt at a long wooden table. The hero throws it on its side to stop incoming shots.",
+    "timber.flip": "Touch Use button for timber.tip, ten letters at most.",
+    "timber.shut": "Use prompt in the hall outside the barracks. Hold the button to keep the doors shut against the attackers while a powder charge burns.",
+    "timber.hold": "Touch Use button for timber.shut. The hero braces the doors with their back. Ten letters at most."
+  },
+  "max": {
+    "timber.flip": 10,
+    "timber.hold": 10
+  }
+}

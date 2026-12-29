@@ -229,6 +229,13 @@ knob('world', 'Rooms and gates', 1, 'ringWaves', 'The ring: how many waves', 3, 
 knob('world', 'Rooms and gates', 1, 'ringSize', 'The ring: how many at a time', 6, 1, 24, 1, '', 'How many monsters the first wave in the ring has. Each wave after it has one more.', '48c-room-book.js (RMB_wave)');
 knob('world', 'Rooms and gates', 1, 'boulderHit', 'What the boulder does to you', .35, 0, 1, .05, 'x', 'The share of your life the boulder in the idol’s passage takes if it runs you over. Roll through it, step into a niche, or be faster.', '48c-room-book.js (RMB_rolls)');
 knob('world', 'Rooms and gates', 1, 'boulderCrush', 'What it does to them', 9, 0, 40, .5, 'x', 'What that boulder does to a monster it rolls over, in blows of your weapon.', '48c-room-book.js (RMB_rolls)');
+
+knob('world', 'Tables and doors', 1, 'tableShots', 'Shots a table stops', 5, 0, 20, 1, '', 'How many bones and bolts a table on its side stops before splitting. At zero there are no tables to flip.', '48e-heavy-doors.js (BWD_stops)');
+knob('world', 'Tables and doors', 1, 'tableHit', 'Bowled over by a table', 2.4, 0, 20, .1, 'x', 'Damage to each foe a sliding table hits, in blows of your weapon.', '48e-heavy-doors.js (BWD_slide)');
+knob('world', 'Tables and doors', 2, 'tableSpeed', 'Sliding table speed', 260, 50, 600, 10, 'u/s', 'Speed as your blow sends it skidding across the floor. It slows to a stop in half a second.', '48e-heavy-doors.js (BWD_shove)');
+knob('world', 'Tables and doors', 2, 'doorFuse', 'Barracks fuse', 1.5, .8, 5, .1, 's', 'How long you must hold the doors against the pack. Let go early and they tumble out.', '48e-heavy-doors.js (BWD_brace)');
+knob('world', 'Tables and doors', 1, 'doorBlast', 'Powder on the doors', 4, 0, 20, .1, 'x', 'Damage to the pack behind the doors, in blows of your weapon. At zero the doors are left off the grate.', '48e-heavy-doors.js (BWD_finish)');
+
 knob('world', 'Arts you find', 1, 'parryTime', 'Ember Guard: time to parry', .17, 0, .6, .01, 's', 'A blow or a shot that lands so soon after you raise the guard is parried: it costs no ember, the striker is thrown open and the shot goes back. 0: the guard only stops them.', '28b-guard.js (GRD_cast)');
 knob('world', 'Arts you find', 1, 'parryReel', 'Ember Guard: who kneels to a parry', .6, 0, 1, .05, 'x', 'A monster with no more than this share of its life left goes to its knees when you parry it, and can be finished (a champion at half of that). 0: a parry only throws it open.', '28b-guard.js (GRD_opens)');
 knob('world', 'Arts you find', 1, 'parryBack', 'Ember Guard: a shot sent back', 2.2, 0, 15, .1, 'x', 'What a parried bolt or bone does to whoever let it go, in blows of your weapon.', '28b-guard.js (GRD_returns)');
