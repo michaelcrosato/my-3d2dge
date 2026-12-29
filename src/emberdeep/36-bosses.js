@@ -1191,6 +1191,7 @@ def('patterns', 'inferno', { name: TX('pattern.inferno.name'), unique: true, ran
     }
     // the dash: straight at the hero, blade trailing fire, into the next coil
     b.facing = E.approachAng(b.facing, angTo(b, h), dt * 6); b.vx = Math.cos(b.facing) * 150; b.vy = Math.sin(b.facing) * 150; this.rig = { dash: true, expr: 'shout' };
+    if (HVY_charge(b, b.facing)) { b.vx = b.vy = 0; BRD_walled(b); return false; }
     if (Math.random() < .5) P.add({ kind: 'fire', x: b.x, y: b.y, z: 4, vz: 12, g: -6, drag: 3, max: .4, size: 2.4 });
     if (t >= .3 || Math.hypot(h.x - b.x, h.y - b.y) < R * .7) { st = 'coil'; t = 0; coil(); }
     return true;

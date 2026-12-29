@@ -519,7 +519,7 @@ function MON_charge(m, h) {
         if (dealDamage(q, { src: m, amount: m.dmg * 1.6, el: m.el, kb: 280, ang, knockdown: true })) { onFoeHit(m, q); P.impact(q.x, q.y, 14, 10, '#fff2c4'); shake(5); game.freeze(.06); sfx('kick'); }
       }, hit);
       const fx = m.x + Math.cos(ang) * (m.r + 5), fy = m.y + Math.sin(ang) * (m.r + 5);
-      if (ED.L && ED.L.map && ED.L.map.solidAt(fx, fy)) {   // into a wall: a crash and a daze
+      if (HVY_charge(m, ang) || (ED.L && ED.L.map && ED.L.map.solidAt(fx, fy))) {   // into a cracked pillar or a wall: a crash and a daze
         st = 'daze'; daze = 1.4; m.vx = -Math.cos(ang) * 60; m.vy = -Math.sin(ang) * 60;
         shake(6); game.freeze(.05); sfx('boom', { vol: .6 }); P.dust(fx, fy, 8, 14, { speed: 70 }); P.bits(fx, fy, 10, 10, ['#5a5068', '#3a3448', '#8a7a6a']); P.impact(fx, fy, 16, 11, '#fff2c4');
         applyStatus(m, 'vuln'); if (!MOV.off) { MOV.applied = true; HLD_dazed(m, daze); } if (MOV.off || !HLD_open(m)) MON_tell(m, 'dazed', CAPS(TX('bestiary.dazed')), '#ffd36a'); return MOV.off;   // (on its feet, its head going round: he may climb it, 34a-holds.js, and the key says that: the word rose through it)

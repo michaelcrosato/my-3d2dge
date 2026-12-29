@@ -77,6 +77,7 @@ The Difficulty page (0.25× to 4×) is separate, and still the quickest way to m
 | What a spider on its back takes, what a beast that rolls or is thrown does | Combat → Beasts by hand | `33a-beasts-by-hand.js` |
 | Which blows lay a monster flat, how long it lies there, how long the slain stay | Combat → Falls | `30-foe-falls.js` (`foeFelled`, `corpseLife`) |
 | What a rope bridge bears, who catches the lip, how an ore cart, a chain and a cage hit | Physics & world → Bridges, carts and chains | `48b-hands-b.js` |
+| Rocking a pillar, who it crushes and how long to haul the Mother down | Physics & world → Pillars and silk | `48e-heavy.js` |
 | What the hound does, how many wolves and boars, how long a banner's strength lasts | Physics & world → Wolves, the hound and banners | `54c-hound.js`, `34-fangs.js`, `54d-banner.js` |
 | How many blows a cracked wall takes, how far and how hard a Shoulder Charge goes | Physics & world → Cracked walls and the charge | `48-rooms.js`, `28a-arts.js` |
 | How far the hook reaches, its pull and leash, the kick off the wall | Physics & world → Ways over the void | `28e-hook.js`, `48f-ways.js` |
@@ -304,6 +305,10 @@ The world itself: gravity (falling, lobbed shots, loot bounce), how far knocks p
 | **How hard an ore cart hits** (Bridges, carts and chains) | Simple | 2.2× (0× to 10×) | What a cart at full speed does to whoever stands on its rails, in blows of your weapon. It throws them off to the side, into whoever stands there. |
 | **How hard he hits round a chain** (Bridges, carts and chains) | Simple | 1.6× (0× to 8×) | What your boots do to whoever they meet as you swing round a hanging chain, in blows of your weapon. |
 | **How hard a cage comes down** (Bridges, carts and chains) | Simple | 4× (0× to 15×) | What a hanging cage does to whoever stands under it when you strike its ring, in blows of your weapon. Whoever stands beside it takes a little more than half, and whoever is under it and lives is shut in for three seconds. |
+| **Rocking a pillar** (Pillars and silk) | Simple | 0.9 s (0.5 s to 4 s) | How long you hold Use to rock a cracked pillar past its balance. A charge knocks it over at once. |
+| **What the pillar crushes** (Pillars and silk) | Simple | 4× (0× to 15×) | Damage to monsters under a falling pillar, in blows of your weapon. A giant that charges into one takes the blow too. |
+| **Under a pillar** (Pillars and silk) | Advanced | 12% (0% to 70%) | How much of your full life a pillar can take if it falls on you. Roll clear before the stone hits. |
+| **Hauling the Brood Mother down** (Pillars and silk) | Simple | 1.1 s (0.6 s to 5 s) | How long to hold Use at the dangling thread before the Brood Mother wakes. Let go early and she climbs back up. Finish the pull and she lands spent, open to a ride. |
 | **How many wolves and boars** (Wolves, the hound and banners) | Simple | 1× (0× to 4×) | How many wolves a pack has and how many boars go together, in the depths that have any (from the fourth on). |
 | **Wolves in the mixes** (Wolves, the hound and banners) | Advanced | 0.4× (0× to 1×) | How often a depth past the fifteenth has a pack of wolves, and a little less often boars. |
 | **How long the hound holds one** (Wolves, the hound and banners) | Simple | 1.8 s (0 s to 8 s) | How long your hound has a monster by the leg: it can do nothing meanwhile. A champion gets loose sooner, a knight or a rare kicks it off in less than half of that. |

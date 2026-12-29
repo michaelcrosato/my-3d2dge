@@ -85,6 +85,10 @@ function sideLine(r) { const own = r.viewport ? SPL_heroAt(r.viewport.i) : null,
  *  floor with him. In a fall into a depth it is a little ahead of him (D.eye: 58-way-down.js). The Wyrm rears so fast it follows the head ahead of his leap (BRD_atop) */
 function camUp(h) {
   const a = h.act, D = a && a.drop, z = Math.max(0, (D && D.eye !== undefined ? D.eye : h.z) || 0) * .7;
+  if (a && a.atUse && a.atUse.thing && a.atUse.thing.kind === 'HVY_silk') {   // (let the first tug bring her into view. Leave his boots in the picture on the smallest split)
+    const room = SPL.on ? game.viewports[SPL_viewOf(h)].h : game.H;
+    return Math.max(z, clamp(room / (2 * Math.abs(game.view.bz)) - 32, 0, 37) * HVY_rise(a.k, 0, .24) * (1 - HVY_rise(a.k, .62, 1)));
+  }
   if (a && a.BRD_cam) {   // (a boss's last blow or ride: follow the leap, not a turn of his aim. A party on one screen has no lead)
     const e = a.BRD_cam.eye; if (PTY.frame.length && !SPL.on && !ED.net) return a.BRD_cam.top;
     const k = 16 * TUNE.camLead, v = game.view; return e - 8 - v.p(Math.cos(h.aim) * k, Math.sin(h.aim) * k, 0)[1] / v.bz;
@@ -589,8 +593,8 @@ const levelScene = {
     for (const q of ED.heroes) { const K = heroKeys(q); if (K && K.pressed('portal')) openTownPortal(q); }   // (each player's own portal key)
     if ((L0.saveT = (L0.saveT || 0) + dt) > 30) { L0.saveT = 0; saveGame(); }   // autosave: a closed tab loses half a minute at most
     // wake the boss when the hero reaches its arena; open the exit when it falls
-    const B = ED.boss;
-    if (B && B.dormant && nearHero(B.x, B.y, 130)) wakeBoss(B);
+    const B = ED.boss, nest = B && B.HVY_from || B;   // (while her silk is being drawn, it is her nest that a second hero must keep clear of)
+    if (B && B.dormant && nearHero(nest.x, nest.y, 130)) wakeBoss(B);
     if (L0.exit && !L0.exit.open && (!B || !B.alive)) { L0.exit.open = true; notify(CAPS(TX('scene.waystone_wakes')), '#6fd6cc', 3); sfx('chime'); }
     // the exit: stand on it for a moment and it takes you down. With several heroes it waits for every one who stands (a
     // fallen one comes along), and says whom it waits for

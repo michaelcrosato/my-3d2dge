@@ -301,6 +301,7 @@ function BST_crawlerBody(opts) {
     return { rig, kind: 'crawler', bare: BST_bare.crawler, big: !!opts.big, shadow: opts.shadow, kick(v) { rig.kick(v); }, jolt(a, v) { rig.jolt(a, v); },
       update(dt, m2) {
         st.x = m2.x; st.y = m2.y; st.z = m2.z; st.lift = m2.bstLift || 0; st.vx = m2.vx; st.vy = m2.vy; st.facing = m2.facing; st.dead = m2.alive || m2.lies ? undefined : m2.deadT; st.dull = !m2.alive; st.pose = m2.alive || !m2.lies ? foeWears(m2) : BHD_lieWords(m2);
+        if (m2.alive && m2.boss && m2.kind === 'broodmother') st.pose = HVY_mother(m2, st.pose);   // (her feet come up as the thread takes her weight)
         rig.update(dt, st);
       },
       draw(g, ox, oy, view) { rig.draw(g, ox, oy, view); } };
@@ -1129,7 +1130,7 @@ function BST_broodTick(m, dt) {
   } else if (b.rage > 0) { b.rage -= dt; b.introDone = true; p.rear = 1; p.fang = 1; m.vx = m.vy = 0; if (Math.random() < dt * 20 && m.body) m.body.kick((Math.random() - .5) * 2); }
   else b.introDone = b.introDone || m.introT <= 0;
   if (!m.dormant && !(m.introT > 0 && !b.introDone && b.intro < 1)) m.untargetable = false;
-  m.bstLift = lift;
+  m.bstLift = m.HVY_from ? HVY_lift(m, b, lift) : lift;   // (48e-heavy.js: in his hands, or running back up)
 }
 /** her silk thread: while she hangs (or drops) a strand runs up into the darkness */
 function BST_drawThread(m, r) {
@@ -1188,7 +1189,7 @@ def('patterns', 'scuttle', { name: TX('pattern.scuttle.name'), role: 'close', ra
       const a = ang + Math.sin((this.t - .75) * 16) * .3; b.vx = Math.cos(a) * sp; b.vy = Math.sin(a) * sp; this.rig = { dash: true, expr: 'shout', bst: { fang: 1 } };
       if (Math.random() < dt * 30) P.dust(b.x, b.y, 0, 1, { speed: 40 }); if (Math.random() < dt * 12) sfx('bst_skitter', { vol: .6, pitch: .6 });
       AI.strike(q => Math.hypot(q.x - b.x, q.y - b.y) < b.r + q.r + 6, q => { if (dealDamage(q, { src: b, amount: b.dmg * 1.4, el: b.el, kb: 260, ang, knockdown: true })) { shake(5); sfx('bst_bite'); P.impact(q.x, q.y, 14, 10); } }, this.hit);   // (each hero in her lane once)
-      if (ED.L.map.solidAt(b.x + Math.cos(ang) * (b.r + 6), b.y + Math.sin(ang) * (b.r + 6))) { this.crash = this.t; b.vx = b.vy = 0; shake(7); sfx('boom'); P.dust(b.x + Math.cos(ang) * b.r, b.y + Math.sin(ang) * b.r, 10, 14, { speed: 70 }); if (BRD_walled(b)) return false; MON_tell(b, 'dazed', CAPS(TX('beast.dazed')), '#fff2c4', 1, 40); }
+      if (HVY_charge(b, a) || ED.L.map.solidAt(b.x + Math.cos(ang) * (b.r + 6), b.y + Math.sin(ang) * (b.r + 6))) { this.crash = this.t; b.vx = b.vy = 0; shake(7); sfx('boom'); P.dust(b.x + Math.cos(ang) * b.r, b.y + Math.sin(ang) * b.r, 10, 14, { speed: 70 }); if (BRD_walled(b)) return false; MON_tell(b, 'dazed', CAPS(TX('beast.dazed')), '#fff2c4', 1, 40); }
       return true;
     }
     b.vx *= .85; b.vy *= .85;

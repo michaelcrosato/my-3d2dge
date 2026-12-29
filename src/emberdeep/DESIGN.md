@@ -449,6 +449,17 @@ What hands find in a chasm, a mine, and wherever chains hang: `48b-hands-b.js`, 
 - **Chains and cages** (`chains`): he swings round a chain that hangs to his hands, boots out, and flies on boots first as he lets go; a blow at a ring brings a cage down and shuts in whoever lives under it (the foe act `caged`).
 - **Tests:** `node tools/ed-hands-test.mjs edge-bridges edge-fingers edge-carts edge-chains edge-net` (no browser).
 
+### Hands: pillars and silk
+
+The placer `weights` in `48e-heavy.js` runs after the packs have settled and the books have their places. A press under the sign takes the load. Holding the button works it. A roll, a blow or letting go costs the hold.
+It stays out of the opening, races and versus, and respects `?moves=off` and `?place=off`. A staged scene asks for `weights` by name and for `giants` as well if it wants the ride.
+
+- **A road on end.** The cracks of a pillar shine and its shadow points the way it will fall. Take two heaves at it or draw a charge through it. The first heave wakes the pack. The charge still gives a chance to ride and carries the stone on along its line.
+  The Brute can take his own pillar on his head, as can whoever lured him there. At a gap, both banks have to be within the pillar’s reach before `changeFloor` opens even one cell. Nobody needs that crossing.
+- **The loose end.** Two pulls at her silk from outside the Brood Mother’s wake distance. If he lets go early or a friend enters her nest, she climbs back up and drops as before. Finish both and she lands spent and on her back.
+  Her name, her opening, her ride and her life are the boss’s own. She cannot be shot down. The thread is there only where a ride is possible. The Hook art still lies with her chest after the fight.
+- **Tests and films.** `node tools/ed-hands-test.mjs weights weights-fight weights-wire` and `node tools/move-film.mjs weights --measure`. The four knobs are under Physics & world → Pillars and silk.
+
 ### Hands: packs at rest
 
 One pack in four or five, from depth 1, is not waiting for him (`33a-at-rest.js`, its header the manual): round a fire, asleep on blankets about embers, at cards, slumped along a wall, in a heap, on their knees round candles, hung up under a wall's lip.
