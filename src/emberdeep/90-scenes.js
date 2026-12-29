@@ -601,9 +601,11 @@ const levelScene = {
     const S = standing(), on = L0.exit && L0.exit.open ? S.filter(q => !HLD_in(q) && !OPN_fights(q, L0) && Math.hypot(L0.exit.x - q.x, L0.exit.y - q.y) < 12) : [], down = clearedNow(L0);   // (not one who rides a giant over it, or is in its arms)
     if (down) for (const q of S) heroPrompt(q, down, null, null);
     else if (on.length && on.length === S.length) {
-      L0.exitT = (L0.exitT || 0) + dt; for (const q of on) heroPrompt(q, CAPS(TX('scene.descending')), null, null);
+      // Keep counting, but let a hand already offered on the stone finish the lift. DLV_walk brings them home before the leap.
+      const lifting = L0.DLV?.phase === 'lift' && on.some(q => q.act?.delver === L0.DLV);
+      L0.exitT = (L0.exitT || 0) + dt; if (!lifting) for (const q of on) heroPrompt(q, CAPS(TX('scene.descending')), null, null);
       const now = DWN_on() && on.some(q => { const K = !DWN_auto(q) && heroInput(q); return !!K && !HND_slip(q) && K.pressed('interact') && (!q.act || q.act.cancel !== false); });   // (the use key goes at once; a press that had something else to use is used up: promptUse, and one meant for a foe who has just slipped out of reach takes nobody down: 17-hands.js)
-      if ((L0.exitT > .7 || now) && !L0.leaving) { L0.leaving = true; sfx('portal'); levelCleared(on[0], L0); DWN_allIn(on, L0.exit, () => descend(ED.depth + 1)); }   // (they leap in, one after another: 58-way-down.js)
+      if ((L0.exitT > .7 || now) && !lifting && !L0.leaving) { L0.leaving = true; sfx('portal'); levelCleared(on[0], L0); DWN_allIn(on, L0.exit, () => descend(ED.depth + 1)); }   // (they leap in, one after another: 58-way-down.js)
     } else if (L0.exit) { L0.exitT = 0; if (on.length && !L0.leaving) PTY_waiting(on, S); }
     // the town portal: walk in to go home (the level is kept until you come back or go down elsewhere); any hero walking in
     // takes the party
