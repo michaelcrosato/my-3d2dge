@@ -199,10 +199,36 @@ def('powers', 'wingshear', { hands: true, name: TX('item.power.wingshear.name'),
     BUS.on('step', () => { for (const h of ED.heroes) if (HPW_ready.has(h) && (HPW_ready.get(h).L !== ED.L || !hasPower(h, 'wingshear'))) HPW_ready.delete(h); });
   } });
 
+/** A name flying out of a lid can cross the very hand that lit it. Mark only lids that fired, and use
+ * the lid's own clock. Once the name clears the blow it shows as usual. Hover, Labels and loot at rest win. */
+const HPW_lids = new WeakMap();
+function HPW_lit(h, t) {
+  if (!ED.L || !(t?.kind === 'TRS_chest' && t.st || t?.kind === 'bosschest' && t.opened)) return;
+  let lids = HPW_lids.get(ED.L); if (!lids) HPW_lids.set(ED.L, lids = new Map());
+  lids.set(t, h);
+}
+function HPW_across(r, keys, x, y, w, h) {
+  const lids = HPW_lids.get(ED.L);
+  if ((!lids && !ED.fx.length) || !BLT_here() || (keys === undefined ? playerKeys().some(k => k.down('labels')) : keys?.down('labels'))) return false;
+  const own = viewHeroes(r);
+  if (HST_firing(r, own, x, y, w, h)) return true;
+  if (lids) for (const [t, q] of lids) {
+    if ((t.opened ? t.since : t.t) >= .25 || !own.includes(q)) continue;
+    const s = r.view.zoom || 1, tall = MOV_tall(r.view);
+    const over = (b, z, high, wide) => {
+      const [u, v] = r.w(b.x, b.y, z);
+      return x < u + wide * s && x + w > u - wide * s && y < v + 8 * s && y + h > r.w(b.x, b.y, z + high * tall)[1];
+    };
+    if (over(t, 0, 25, 13) || (d2(q.x, q.y, t.x, t.y) < LOT_PICK_R ** 2 && over(q, MOV_drawZ(q, r.view), q.head + 8, 16))) return true;
+  }
+  return false;
+}
+
 /* ---- A lock and a saddle. The condition belongs only to the other bodies, never to the mount. */
 def('powers', 'frostlock', { hands: true, name: TX('item.power.frostlock.name'), slots: ['ring', 'amulet', 'helm'], desc: TX('item.power.frostlock.desc'),
   install() { LOT_on('frostlock', 'opened', (e, h) => {
     const r = TUNE.frostlockReach; if (!HPW_open(e, h) || !(r > 0) || !['chest', 'coffer', 'coffin', 'gate'].includes(e.what)) return;
+    if (e.what === 'chest') HPW_lit(h, e.thing);
     eachAimed('hero', e.x, e.y, r, m => { if (!m.boss && HNA_clear(e, m) && !m.st.freeze) applyStatus(m, 'freeze', 0, h); });
     asWorld(() => HPW_shows('ice', e.x, e.y, 8, r, 'frost'));
   }); } });

@@ -155,6 +155,7 @@ function HST_gilt(h, from) {
   if (!(TUNE.giltHit > 0)) return;
   const { x, y } = from, range = TUNE.giltReach, targets = HST_near(x, y, range, m => m !== from).slice(0, TUNE.giltShards);
   if (!targets.length) return;
+  HPW_lit(h, from);
   MOV.applied = true;
   const tags = ['proj', 'proc'];
   for (const m of targets) {
@@ -166,12 +167,9 @@ function HST_gilt(h, from) {
   }
   P.ring(x, y, 4, 22, '#ffd36a', .32); sfxAt('hnd_coins', from, { pitch: 1.32, vol: .55 });
 }
-/** An airborne label over the same patch of the picture can hide the whole flight of a dart, particularly
- * from above. While one passes behind it wait a frame. Hover, Labels, loot at rest and other views win. */
-function HST_firing(r, keys, x, y, w, h) {
-  if (!ED.fx.length || !BLT_here()) return false;
-  const own = viewHeroes(r);
-  if (!own.some(q => q?.tree?.includes('ks_giltedge')) || (keys === undefined ? playerKeys().some(k => k.down('labels')) : keys?.down('labels'))) return false;
+/** A flying label can hide a dart for its whole flight, particularly from above. See HPW_across. */
+function HST_firing(r, own, x, y, w, h) {
+  if (!ED.fx.length || !own.some(q => q?.tree?.includes('ks_giltedge'))) return false;
   for (const p of ED.fx) if (p.look?.draw === HST_shard && own.includes(p.src) && r.visible(p.x, p.y, p.z, 14, 14, 14)) {
     const [u, v] = r.w(p.x, p.y, p.z), s = 5 * (r.view.zoom || 1);
     if (u + s > x && u - s < x + w && v + s > y && v - s < y + h) return true;
