@@ -17,7 +17,10 @@
 const HPW_indirect = new WeakSet();
 function HPW_struck(u, hit) { if (isProcHit(hit)) HPW_indirect.add(u); else HPW_indirect.delete(u); }
 BUS.on('hit', e => { if (e.tgt.team === 'foe') HPW_struck(e.tgt, e.hit); });
-BUS.on('hurled', e => { if (e.h && e.by === e.h && e.m) HPW_indirect.delete(e.m); });
+// An eye tells hurled again as its roll starts (beastRolls). That is where it landed, not a second throw.
+// A bloater or eye knocked along the floor without a throw can bowl too.
+const HPW_bowled = e => e.m?.act?.name === 'bowled';
+BUS.on('hurled', e => { if (e.h && e.by === e.h && e.m && !HPW_bowled(e)) HPW_indirect.delete(e.m); });
 // A body sliding of its own accord still pays its old experience (foeCredit). Take the word of who actually
 // moved it before a crash gives it a hit carrying that credit. Keep both by and h intact for all other listeners.
 const HPW_incidental = m => !m.flungBy && (!isHero(m.hitBy) || HPW_indirect.has(m));
@@ -34,7 +37,7 @@ function HPW_at(e, h) {
 cxTrigger('finished', { hands: true, ev: 'finished', short: TX('item.cx.short.finished'), when: TX('item.cx.when.finished'), from: TX('item.cx.place.from_body'), at: TX('item.cx.place.where_fell'), slots: ['weapon', 'gloves', 'helm', 'amulet'],
   test: (e, h) => HPW_own(e, h) && e.m ? HPW_at(e, h) : null });
 cxTrigger('hurled', { hands: true, ev: 'hurled', short: TX('item.cx.short.hurled'), when: TX('item.cx.when.hurled'), from: TX('item.cx.place.from_release'), at: TX('item.cx.place.at_release'), slots: ['weapon', 'gloves', 'ring'],
-  test: (e, h) => HPW_own(e, h) && (e.m || e.thing) ? HPW_at(e, h) : null });
+  test: (e, h) => HPW_own(e, h) && (e.m || e.thing) && !HPW_bowled(e) ? HPW_at(e, h) : null });
 cxTrigger('crashed', { hands: true, ev: 'crashed', short: TX('item.cx.short.crashed'), when: TX('item.cx.when.crashed'), from: TX('item.cx.place.from_crash'), at: TX('item.cx.place.at_crash'), slots: ['chest', 'legs', 'gloves', 'boots'],
   test: (e, h) => HPW_crash(e, h) ? HPW_at(e, h) : null });
 cxTrigger('parried', { hands: true, ev: 'parried', short: TX('item.cx.short.parried'), when: TX('item.cx.when.parried'), from: TX('item.cx.place.around_you'), at: TX('item.cx.place.at_feet'), slots: ['weapon', 'gloves', 'ring', 'chest'],
@@ -103,9 +106,8 @@ netFile({ makers: { HPW_shows: [() => HPW_shows, f => { HPW_shows = f; }], HPW_w
 def('powers', 'slingfire', { hands: true, name: TX('item.power.slingfire.name'), slots: ['gloves', 'weapon'], desc: TX('item.power.slingfire.desc'),
   install() {
     const lit = new WeakMap();
-    BUS.on('hurled', e => { if (!e.m) return; const h = e.h; if (h && HPW_own(e, h) && hasPower(h, 'slingfire')) lit.set(e.m, h); else lit.delete(e.m); });
-    BUS.on('crashed', e => {
-      const m = e.m, h = lit.get(m); if (!h || (e.into === 'foe' && m.alive)) return;
+    const land = (e, h) => {
+      const m = e.m; if (!h || lit.get(m) !== h || (e.into === 'foe' && m.alive)) return;
       lit.delete(m); const r = TUNE.slingfireReach * cxArea(h);
       if (!HPW_crash(e, h) || !hasPower(h, 'slingfire') || !(TUNE.slingfireHit > 0 && r > 0)) return;
       asWorld(() => {
@@ -113,7 +115,12 @@ def('powers', 'slingfire', { hands: true, name: TX('item.power.slingfire.name'),
         hitCircle('hero', e.x, e.y, r, u => u === m || !HNA_clear(m, u) ? null : cxHit(h, TUNE.slingfireHit, 'fire', { extra: { ang: angTo(m, u) } }));
         HPW_shows('fire', e.x, e.y, m.z || 3, r, 'fire');
       });
+    };
+    BUS.on('hurled', e => {
+      if (!e.m) return; const h = e.h; if (HPW_bowled(e)) return land(e, h);
+      if (h && HPW_own(e, h) && hasPower(h, 'slingfire')) lit.set(e.m, h); else lit.delete(e.m);
     });
+    BUS.on('crashed', e => land(e, e.h));
   } });
 
 def('powers', 'stonebound', { hands: true, name: TX('item.power.stonebound.name'), slots: ['boots', 'legs'], desc: TX('item.power.stonebound.desc'),
