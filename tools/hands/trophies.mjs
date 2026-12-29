@@ -12,6 +12,15 @@ async function enter(G, inside = false) {
   await G.step(135);
 }
 const at = (G, h, n) => { const p = G.L.TRO_pegs[n]; G.put(h, p.x + 4, p.y + 11, -Math.PI / 2); G.hand(h); };
+async function hold(G, panel) {
+  const { X } = G, H = G.page.window.__edTown, bram = panel === 'chat' && H.npc('bram');
+  const grips = () => G.hs.map(h => [h.rigState.carryTrophy, h.act?.t, h.rig.hand('L'), h.rig.hand('R')]), before = grips();
+  if (bram) H.talkTo(bram); else X.UI.open(panel);
+  await G.step(42);
+  check((bram ? X.talk.open : X.UI.isOpen(panel)) && before.every(a => a[0] > 0) && JSON.stringify(grips()) === JSON.stringify(before), panel + ' holds each trophy where its owner had it', [before, grips()]);
+  if (bram) { X.talk.close(); bram.talking = false; } else X.UI.closeAll();
+  await G.step(2);
+}
 for (const hero of ['wanderer', 'codex', 'dan']) {
   const G = await game({ at: 'town', draw: 0, search: '?character=' + hero }), h = G.h;
   h.deeds = { b: [], d: 1, n: 0 }; h.best = {}; h.newcomer = undefined;
@@ -19,9 +28,11 @@ for (const hero of ['wanderer', 'codex', 'dan']) {
   if (!check(h.character === hero && read(h) === '1111', hero + ': one apiece, however often he slays them', h.deeds)) done();
   await enter(G);
   check(G.L.TWL.C?.deed === 'warden' && h.rigState.carryTrophy > .9 && !h.act, 'he is welcomed with both hands up, and free', h.rigState);
+  if (hero === 'wanderer') { await hold(G, 'chat'); await hold(G, 'smith'); }
   await enter(G, true);
   check(G.L.inside === 'tavern' && G.L.TRO_pegs?.length === 4, 'four places on the wall');
   at(G, h, 1); await G.step(55); await tap(G, h); await G.step(21);
+  await hold(G, 'pause');
   G.X.goTown({ arrive: 'door', from: 'tavern' });
   await G.until(() => !G.L.inside, 240); await G.step(10); check(read(h) === '1111', 'the party leaves during the lift: nothing lost or hung yet', read(h));
   await enter(G, true);
@@ -45,7 +56,7 @@ for (const hero of ['wanderer', 'codex', 'dan']) {
   fall(G, 15);
   for (const h of [a, b]) at(G, h, 2);
   const duo = [a, b].map(h => player(G, h));
-  await G.step(45); duo.forEach(f => f(true)); await G.step(2); duo.forEach(f => f(false)); await G.step(120);
+  await G.step(45); await hold(G, 'inventory'); duo.forEach(f => f(true)); await G.step(2); duo.forEach(f => f(false)); await G.step(120);
   check(read(a) === '2220' && read(b) === '0020', 'two presses on one step, a peg of their own each', [a.deeds, b.deeds]);
 }
 {

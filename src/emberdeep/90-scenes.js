@@ -512,10 +512,12 @@ function talkStep(dt) {
 function townLife(dt) {
   const L0 = ED.L, h = UI_hero(); for (const n of L0.npcs) updateNPC(n, dt); for (const b of L0.torches) b.t += dt; if (L0.theme && L0.theme.ambience) L0.theme.ambience(L0, dt);
   for (const t of L0.things) if (t.lives && !t.dead) t.update(dt);   // (a thing that lives behind a panel: an exhibit's diorama, 57-quarter.js)
-  const n = talk.open && L0.npcs.find(q => q.talking);
-  const to = n || L0.serving; if (to && !(h.act && (h.act.seated || h.act.keepsPose))) h.facing = E.approachAng(h.facing, angTo(h, to), dt * 8);   // the hero turns to whoever he talks to, or is served by
-  if (!(h.act && h.act.keepsPose)) { const does = heroWaits(h, dt); h.rig.update(dt, Object.assign({ x: h.x, y: h.y, facing: h.facing, pose: UI.modal || does ? null : 'hips' }, does)); }   // (he nods, listens, waits with his arms folded: 96-hero-manners.js)
-  for (const q of ED.heroes) if (q !== h && !(q.act && q.act.keepsPose)) q.rig.update(dt, { x: q.x, y: q.y, facing: q.facing });   // (his friends stand by)
+  const n = talk.open && L0.npcs.find(q => q.talking), held = q => q.act?.keepsPose || TRO_inHand(L0, q);
+  if (!held(h)) {
+    const to = n || L0.serving; if (to && !h.act?.seated) h.facing = E.approachAng(h.facing, angTo(h, to), dt * 8);   // the hero turns to whoever he talks to, or is served by
+    const does = heroWaits(h, dt); h.rig.update(dt, Object.assign({ x: h.x, y: h.y, facing: h.facing, pose: UI.modal || does ? null : 'hips' }, does));   // (he nods, listens, waits with his arms folded: 96-hero-manners.js)
+  }
+  for (const q of ED.heroes) if (q !== h && !held(q)) q.rig.update(dt, { x: q.x, y: q.y, facing: q.facing });   // (his friends stand by)
   if (n) {   // frame the two of them above the dialog box: look at their midpoint, slid toward the camera by ~34 px
     const v = game.view, fl = Math.hypot(v.fx || 0, v.fy === undefined ? 1 : v.fy) || 1, fx = (v.fx || 0) / fl, fy = (v.fy === undefined ? 1 : v.fy) / fl, mx = (h.x + n.x) / 2, my = (h.y + n.y) / 2;
     const a = v.p(mx, my, 0), b = v.p(mx + fx * 10, my + fy * 10, 0), s = (b[1] - a[1]) / 10, k = Math.abs(s) > .05 ? clamp(34 / s, -80, 80) : 0;

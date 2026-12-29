@@ -1,6 +1,22 @@
 // The forge yard (57d-forge.js). The same anvil and straw man on all three screens. Drive the presses which take the hammer and release the blow, and use the real skill slots on the post.
 // Usage: node tools/ed-hands-test.mjs forge
 import { game, tap, check, done, near } from './lib.mjs';
+{
+  // A skill and another hero's echo. Only blows shake the head loose; every tick belongs in the total.
+  const G = await game({ at: 'town', draw: 0, heroes: 3 }), { X, hs: [h, q, d] } = G, F = G.L.TRN, m = F.m;
+  const total = u => F.counts.get(u)?.dmg, strike = (src, el, status, amount, power, skill) => X.dealDamage(m, { src, el, status, statusChance: 1, statusPower: power, amount, skill, crit: false, var: 0 });
+  h.skills.blade = { rank: 5, mastery: 10, rune: 'rend' };
+  strike(h, 'fire', 'burn', 100, 24, 'blade');
+  const fire = m.numQ?.sum;
+  check(fire > 100 && near(total(h), fire), 'the total includes the mastery shown over the post', [fire, total(h)]);
+  strike({ owner: q }, 'phys', 'bleed', 50, 18);
+  await G.step(60);
+  check(near(total(h), fire + 12) && near(total(q), 59) && F.wear === 2 && !F.sack, 'burn and bleed count for their own strikers and leave the head alone', [total(h), total(q), F.wear]);
+  strike(d, 'venom', 'poison', 30, 16);
+  const sack = F.sack;
+  await G.step(60);
+  check(near(total(h), fire + 24) && near(total(q), 68) && near(total(d), 34) && sack && F.sack === sack, 'poison ticks too, with one sack for Pip to fetch', [total(h), total(q), total(d)]);
+}
 const G = await game({ at: 'town', draw: 0, heroes: 3 }), { X, ED, hs } = G, f = G.page.window.__edForge, F = f && f.yard;
 if (!check(!!(F && F.m && F.a && F.n), 'a straw man and a hammer in the forge yard')) done();
 X.party.split(true);
@@ -15,6 +31,11 @@ async function three(p, hot, key = 'interact') {
   const t = ED.t, off = [];
   for (let n = 0; n < 3; n++) {
     const now = await G.until(() => !a.swing && a.t > .14 * a.period && (hot[n] ? a.heat > .87 : a.heat < .3), 200); if (now < 0) { check(false, 'a next chance to strike'); break; }
+    if (!n && !swings.length) {
+      const grip = p.rig.hand('R'), t = a.t; X.UI.open('pause'); await G.step(42);
+      check(X.UI.isOpen('pause') && a.t === t && p.rig.hand('R').every((v, i) => near(v, grip[i])), 'pausing at white heat holds the hammer high', [grip, p.rig.hand('R')]);
+      X.UI.closeAll();
+    }
     await tap(G, p, key);
     const struck = await G.until(() => a.marks.length > n, 35);
     if (!check(struck > 6 && a.marks[n] === !!hot[n], p.character + ' blow ' + (n + 1) + ' takes its time and answers the heat he struck at', [struck, a.marks, hot])) break;

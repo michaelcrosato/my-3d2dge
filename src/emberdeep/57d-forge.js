@@ -39,7 +39,7 @@ function TRN_try(F, h, u) {
   const items = n.items; K.hush(n, true); n.items = []; n.greetT = n.waveT = 0; n.bubble = null; n.busy = (n0, dt, rs) => TRN_smith(F, W, n0, dt, rs); TWL_soft(n, true);
   if (ED.L.bellows) { ED.L.bellows.handle = null; ED.L.bellows.open = 1; }
   h.slotQ = null; h.facing = h.aim = ang + Math.PI; h.vx = h.vy = 0; MOV.applied = true;
-  const act = startAction(h, { name: 'TRN_iron' /* not words */, TRN: W, atUse: u, slots: true, moveK: 0, cancel: true, collide: false, placed: true, rig: {}, z: 0,
+  const act = startAction(h, { name: 'TRN_iron' /* not words */, TRN: W, atUse: u, keepsPose: true, slots: true, moveK: 0, cancel: true, collide: false, placed: true, rig: {}, z: 0,
     use: () => ['{key:interact} ' + TX('forge.white'), TX('forge.hit'), () => { W.tap = true; }],
     update(dt) {
       this.t += dt; const strike = !!(W.tap || h.slotQ); W.tap = false; h.slotQ = null;
@@ -197,15 +197,20 @@ function TRN_practice(h, e) {
 }
 BUS.on('skill', ({ h }) => { const F = ED.L && ED.L.TRN; if (F && TRN_gap(h, F.m) < 94) F.active.set(h, F.t + 4); }, 'global');
 const TRN_peg = m => [m.x + m.body.ax * 10.12, m.y + m.body.ay * 10.12, 23 - 2 * (m.body.ax ** 2 + m.body.ay ** 2)];
+/** A blow after all its powers have spoken (10-combat), or a tick of what it left behind (05-elements).
+ * Only a blow shakes the post, even when the same fire goes on burning for seconds. */
+function TRN_count(F, src, dmg) {
+  const h = heroOf(src); if (!h || !(dmg > 0)) return;
+  const n = F.counts.get(h);
+  if (n && n.at > F.t - 2.5) { n.at = F.t; n.dmg += dmg; }
+  else F.counts.set(h, { at: F.t, dmg });
+}
 function TRN_hit(F, hit) {
   const m = F.m, h = heroOf(hit.src), a = Number.isFinite(hit.ang) ? hit.ang : h ? angTo(h, m) : 0;
-  m.hp = m.maxHp; m.flash = hit.crit ? .08 : .04; MOV.applied = true;
+  m.flash = hit.crit ? .08 : .04; MOV.applied = true;
   m.body.hit(a, clamp(4 + (hit.kb || 0) * .034, 3, 12));
   TRN_straw(F, a, hit.crit ? 11 : 7); P.bits(m.x, m.y, 16, hit.crit ? 6 : 3, ['#f7d570', '#d79c43', '#ae782d']); sfxAt('thud', m, { vol: .36, pitch: 1.35 });
-  if (h) {
-    const n = F.counts.get(h); F.counts.set(h, { at: F.t, dmg: (n && n.at > F.t - 2.5 ? n.dmg : 0) + hit.dmg });
-    if (!hit.proc && !hit.cx) F.active.set(h, F.t + 4);
-  }
+  if (h && !hit.proc && !hit.cx) F.active.set(h, F.t + 4);
   if (F.sack || F.t < F.rest || ++F.wear < 3) return;
   const [x, y, z] = TRN_peg(m), v = Math.cos(a), w = Math.sin(a);
   F.wear = 0; F.sack = { x, y, z, vx: 41 * v, vy: 41 * w, vz: 72, spin: 0, dir: v < 0 ? -1 : 1, phase: 'loose', t: 0 };
@@ -313,7 +318,7 @@ function TRN_enter() {
   const a = L0.things.find(t => t.kind === 'anvil'), n = TWL_npc('harrow'); if (!a || !n) return;
   const m = spawnMonster('dummy', 268, 264, { instant: true, rng: RNG('straw') });
   const F = L0.TRN = { a, n, m, paid: new Map(), active: new Map(), counts: new Map(), chaff: [], t: 0, wear: 0, rest: 0 };
-  m.TRN_post = true; m.mass = 99; m.noLoot = true; m.xp = 0; m.homeX = m.x; m.homeY = m.y; m.react = hit => TRN_hit(F, hit); m.body.draw = (g, ox, oy, v) => TRN_post(F, g, ox, oy, v);
+  m.TRN_post = (src, dmg) => TRN_count(F, src, dmg); m.mass = 99; m.noLoot = true; m.xp = 0; m.homeX = m.x; m.homeY = m.y; m.react = hit => TRN_hit(F, hit); m.body.draw = (g, ox, oy, v) => TRN_post(F, g, ox, oy, v);
   F.use = addUse(L0, { thing: a, r: 15, text: h => TRN_offer(F, h), verb: TX('forge.hammer'),
     can: h => HND_hand(h) && !F.busy && !n.busy && !n.talking && !!TRN_due(F, h),
     press: h => serveNPC(n, h), hold: { secs: .11, bare: true, done: (h, u) => TRN_try(F, h, u) } });

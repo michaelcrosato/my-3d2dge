@@ -101,10 +101,13 @@ function TRO_paint(g, i, x, y, z, shadow = false) {
   box(-6, -3, 13, 4, ink); box(-5, -2, 11, 2, '#884429'); box(-5, -2, 11, 1, '#ffc878'); box(-2, -1, 5, 1, c);
   g.restore();
 }
+/** A panel holds the pose that carries it, even on another player's screen (townLife, 90-scenes). */
+const TRO_inHand = (L0, h) => h.rigState?.carryTrophy && L0.TRO?.get(h)?.i >= 0;
 BUS.on('draw', ({ r, L: L0 }) => {
   if (!L0.TRO || MOV.off) return;
   for (const h of ED.heroes) {
-    const a = L0.TRO.get(h); if (!a || a.i < 0 || !h.rig.hand || !h.rigState?.carryTrophy) continue;
+    if (!TRO_inHand(L0, h) || !h.rig.hand) continue;
+    const a = L0.TRO.get(h);
     const act = h.act, p = act && act.TRO_peg; if (p && act.set) continue;
     const z = r.view.zoom || 1, i = a.i, [l, b] = TRO_grip(h, r), x = (l[0] + b[0]) / 2, y = (l[1] + b[1]) / 2;
     const k = p ? E.ease.inOut(clamp((act.t - .50) / .07, 0, 1)) : 0, peg = p && TRO_at(r, p);
