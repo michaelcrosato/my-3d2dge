@@ -145,7 +145,7 @@ const HND_EVENTS = {
   landed: [['m', 'h'], { k: 'k' }],   // on his feet again out of the air: a leap, a line, a back
   felled: [['m', 'h'], { 'by?': 'any', 'lie?': ['face', 'left', 'right'] }],   // laid flat, alive (lie as the figure's own word: left out, on his back)
   risen: [['m', 'h'], { 'how?': ['roll', 'swing', 'hand', 'earth'] }],   // on his feet: got up, or rolled aside, up swinging, by a friend's hand, or out of the floor
-  parried: [['m', 'h'], { by: 'any', what: ['blow', 'bolt'] }],   // he met by's blow in time
+  parried: [['m', 'h'], { by: 'any', what: ['blow', 'bolt'], 'el?': 'id', 'ang?': 'n' }],   // by met the blow in time. A shot whose maker is gone: h alone
   guardBroken: [['m', 'h'], { 'by?': 'any' }],   // his guard is down, his arms wide
   opened: [[], { what: ['chest', 'coffer', 'coffin', 'door', 'gate', 'cell', 'wall'], how: ['hand', 'split', 'blast', 'key', 'lever', 'windlass', 'plate', 'deed', 'self'], 'by?': 'unit', 'thing?': 'any' }],   // it stands open (deed: by what the depth is about; self: at a touch)
   broke: [[], { what: ['barrel', 'crate', 'pot', 'bottle', 'table', 'door', 'shield', 'pillar', 'bridge', 'wall', 'cart', 'rope', 'net', 'web', 'egg', 'vein', 'crystal'], of: ['wood', 'clay', 'glass', 'stone', 'iron', 'bone', 'ice', 'rope', 'silk'], 'by?': 'any', 'thing?': 'any' }],   // once, as it gives
@@ -161,7 +161,9 @@ const HND_EVENTS = {
   rested: [['h'], { what: ['fire', 'seat', 'bed'], 'k?': 'k', 'thing?': 'any' }],   // he gets up from it, k of his life mended
   read: [['h'], { what: ['tome', 'page', 'sign', 'map'], 'id?': 'id', 'thing?': 'any' }],   // to its end (id: the art it taught)
   driven: [['h'], { what: ['rune', 'nest', 'pylon'], n: 'n', 'thing?': 'any' }],   // he has driven his blade into it with both hands, and it goes off (n: how many it had in it)
-  found: [['h'], { what: ['chest', 'mimic', 'passage', 'room', 'cache', 'captive', 'tome'], 'thing?': 'any' }]   // he has noticed what was hidden: once for each
+  found: [['h'], { what: ['chest', 'mimic', 'passage', 'room', 'cache', 'captive', 'tome'], 'thing?': 'any' }],   // he has noticed what was hidden: once for each
+  finished: [['m'], { by: 'unit', kind: ['finish', 'silent'], how: 'id' }],   // the blow has landed: each of the victims of execute, by its own place
+  vaulted: [['h'], { how: ['vault', 'kick'], ang: 'n' }]   // clear of a low wall, or the foot has left the high one
 };
 /** who or what says where an event is, or undefined */
 const HND_where = e => [e.m, e.thing, e.on, e.h, e.by].find(q => q && Number.isFinite(q.x) && Number.isFinite(q.y));
@@ -169,7 +171,7 @@ const HND_where = e => [e.m, e.thing, e.on, e.h, e.by].find(q => q && Number.isF
 function handsFault(name, e = {}) {   // (not words: the developer's, in the console)
   if (!HND_EVENTS[name]) return `no event of hands is called ${name}: ${Object.keys(HND_EVENTS).join(' ')}`;   // (not words)
   const [is, S] = HND_EVENTS[name], T = Object.assign({ 'm?': 'foe', 'h?': 'hero', 'x?': 'n', 'y?': 'n' }, is.includes('thing') ? { 'thing?': 'any' } : null, S);
-  if (is.length && (!is.some(k => e[k]) || (e.h && e.h === e.by && !e.m && !e.thing))) return `${name} wants ${is.join(' or ')}, whom it happens to`;   // (not words; h filled in from by is whose doing it was)
+  if (is.length && (!is.some(k => e[k]) || (e.h && e.h === e.by && !e.m && !e.thing && name !== 'parried'))) return `${name} wants ${is.join(' or ')}, whom it happens to`;   // (not words; h filled in from by is whose doing it was)
   for (const q in T) {
     const k = q.replace('?', ''), t = T[q], v = e[k]; if (v === undefined || v === null) { if (k === q) return `${name} wants ${k}`; continue; }   // (not words)
     if (Array.isArray(t) ? !t.includes(v) : !HND_KINDS[t](v)) return `${name}: ${k} is ${typeof v === 'object' ? 'something else' : v}, not ${Array.isArray(t) ? 'one of ' + t.join(', ') : t}`;   // (not words)
@@ -184,5 +186,8 @@ function handsEvent(name, e = {}) {
   const bad = handsFault(name, e); if (bad) E.warn('hands:' + bad, 'EMBERDEEP: handsEvent: ' + bad + ' (71-hands.js, HND_EVENTS)');
   return BUS.emit(name, e);
 }
+// One source for every finisher, including a last stab on a Brute or a heel on the lip. The old event keeps its own
+// listeners and shape. The hands that do it say how (the old takedown with the moves off does not).
+BUS.on('execute', e => { if (!MOV.off && e.how) handsEvent('finished', { m: e.m, by: e.h, kind: e.kind, how: e.how }); });
 /* for tests and tools: window.__edHands */
 window.__edHands = { EVENTS: HND_EVENTS, SMALL: HND_SMALL, event: handsEvent, fault: handsFault, at: sfxAt, body: sfxBody, run: sfxRun, ground: hndGround, near: hndNear, grip: rumbleGrip };
