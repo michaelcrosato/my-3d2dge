@@ -14,10 +14,10 @@ export default [
   { name: 'loaf', about: 'A hot crust from the new cook', at: 'town', size: '165x148', frames: 9, secs: 1.72,
     set(F) { visit(F, 'bar'); const s = F.ED.L.TVN.seats.find(s => s.id === 'loaf'); F.put(s.x, s.y + 8, -1.55); F.tick(6); },
     press: [[.11, 'interact']], each(F, t) { if (t > 1.55 && F.h.supper !== 'loaf') throw Error('No bread'); } },
-  { name: 'race', about: 'Tovi tries to keep up with Pip', at: 'town', size: '207x154', frames: 9, secs: 4.8,
+  { name: 'race', about: 'Tovi tries to keep up with Pip', at: 'town', size: '269x216', frames: 9, secs: 4.8,
     set(F) { visit(F, 'square', 32); F.put(390, 403, -1.55); },
-    look(F) { const n = F.ED.L.HME_house.folk.find(n => n.HME === 5); return [n.x, n.y, 0]; } },
-  { name: 'first', about: 'An arrow from behind and the glint of Vey’s lamp', at: 'town', size: '191x135', frames: 9, secs: .84,
+    look(F) { const n = F.ED.L.HME_house.folk.find(n => n.HME === 5); return [(n.x + F.h.x) / 2, (n.y + F.h.y) / 2, 0]; } },
+  { name: 'first', about: 'An arrow from behind and the glint of Vey’s lamp', at: 'town', size: '216x164', frames: 9, secs: .84,
     set(F) { visit(F, 'road'); F.clear(); F.open(6); F.quiet(); F.h.inv = 90; F.foe('husk', 74, 0, { hp: 250, mind: true }); },
     look(F) { return [F.h.x + 18, F.h.y, 0]; } }
 ];

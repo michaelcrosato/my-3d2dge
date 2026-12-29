@@ -77,7 +77,10 @@ function worldStep(dt, o = {}) {
   SPL_step(dt);   // (a split's cameras, one a view, by the same rule)
 }
 /** where the camera of hero h looks: a little ahead of him where he aims, and as high as he has it (camUp); and part of the way to a wall near him that is about to fall, or has just (RMS_eye: 48-rooms.js) */
-function lookFor(h) { const k = 16 * TUNE.camLead, x = h.x + Math.cos(h.aim) * k, y = h.y + Math.sin(h.aim) * k, e = RMS_eye(h); return WYS_look(h, [e ? lerp(x, e[0], e[2]) : x, e ? lerp(y, e[1], e[2]) : y, 8 + camUp(h)]); }
+function lookFor(h) {
+  const k = 16 * TUNE.camLead, x = h.x + Math.cos(h.aim) * k, y = h.y + Math.sin(h.aim) * k, e = RMS_eye(h);
+  return RSC_eye(h, WYS_look(h, [e ? lerp(x, e[0], e[2]) : x, e ? lerp(y, e[1], e[2]) : y, 8 + camUp(h)]));
+}
 function lookAfter(h) { game.focus(...lookFor(h)); }
 /** from the side: the line the world is cut open at (the engine's section 13g): under the hero whose view it is, or whoever of a party on one picture stands nearest the eye; where the camera looks at something else (a talk, a scene), there */
 function sideLine(r) { const own = r.viewport ? SPL_heroAt(r.viewport.i) : null, c = (r.viewport || game).cam.ty; let y = -1e9; for (const h of own ? [own] : ED.heroes.length ? ED.heroes : [ED.hero]) if (h && (h.alive || h === own || ED.heroes.length < 2)) y = Math.max(y, h.y); return Math.abs(y - c) < 60 ? y + 1 : c; }

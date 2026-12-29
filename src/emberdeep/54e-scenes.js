@@ -655,3 +655,23 @@ function RSC_iron(s) {
     DLV_hand(h.rig, j < 0 ? 'L' : 'R', grip, latch);
   }
 }
+
+/** At close zoom the person in the high cage can start behind the map, or above the screen. As the crank takes
+ * the weight, share the frame with that person. The working feet must stay in it too. A split follows only the one
+ * turning the crank. The leash of a party on one picture keeps the usual say over its frame. */
+function RSC_eye(h, at) {
+  const s = ED.L?.RSC;
+  if (!s || s.kind !== 'gibbet' || s.done || s.use.who !== h || !h.act || h.act.atUse !== s.use || (PTY.frame.length && !SPL.on) || MOV.off || game.reduceMotion) return at;
+  const n = s.person, k = s.person.cage.at, v = game.view, V = SPL.on && game.viewports[SPL_viewOf(h)];
+  const w = (V ? V.w : game.W) / 2, half = (V ? V.h : game.H) / 2;
+  const [dx, dy] = v.p(n.x - h.x, n.y - h.y, n.z + 32 * n.rig.o.size * MOV_tall(v));
+  const [ax, ay] = v.p(at[0] - h.x, at[1] - h.y, at[2]);
+  const need = Math.max(Math.abs(dx - ax) - w + 106, ay - dy - half + 60);
+  const share = RSC_ease(need, 0, 32) * RSC_ease(k, 0, .13) * (1 - RSC_ease(k, .48, .86));
+  if (!share || !v.bz) return at;
+  const f = clamp((w - 36) / (Math.abs(dx) || 1), 0, .54), x = lerp(h.x, n.x, f), y = lerp(h.y, n.y, f);
+  // A long horizontal reach leaves room for the feet beside the skill bar. In a narrow frame stay above it.
+  const margin = v.isSide && !TOUCH.el ? lerp(52, 10, RSC_ease(Math.abs(dx * f), 70, 98)) : 52;
+  const up = clamp(dy * .5, Math.min(-8, margin - half), -8), z = (up - v.p(x - h.x, y - h.y, 0)[1]) / v.bz;
+  return [lerp(at[0], x, share), lerp(at[1], y, share), lerp(at[2], z, share)];
+}

@@ -620,8 +620,9 @@ Half of a depth's rooms lie off the way. From the third depth on one or two of w
 The places change on return visits. If a particular room or a drop is missing, another rescue can take its place, even with side rooms turned off. Each use stands on an existing path to the stone. The rescue adds no wall, chasm, guard or obstacle.
 `L.RSC.person` is the same `RMB_captive` before and during the release. Its own `freed` event passes the body and the hero to `DLV_free` exactly once. This is still short of the stone. Nobody is credited with a return at the cell.
 
+In a close view the first turn of the handle shares the frame with the high cage. The rescuer's heels can come down beside the skills, both faces stay in view and the call is clear of the map. A split follows the crank only on the side using it. Let go and the usual look ahead returns. A wide view, reduced motion and a shared frame keep their own camera.
 The `delvers` placer stays out of the opening, rounds, races and versus. A show can ask for it. Physics & world → Rescues sets the time to lift, break free and untie quietly. The old windlass still has its own setting.
-`node tools/ed-hands-test.mjs rescue rescue-choices rescue-places rescue-keys rescue-next rescue-view rescue-show` plays the encounters and `node tools/move-film.mjs rescue --measure` shows the hands.
+`node tools/ed-hands-test.mjs rescue rescue-choices rescue-places rescue-keys rescue-next rescue-view rescue-show rescue-calls cage-frame` plays the encounters and `node tools/move-film.mjs rescue --measure` shows the hands.
 
 ### Hands: tables and doors
 
@@ -691,9 +692,11 @@ The waystone is enough. Carry them into its light once it works and `HME_home` r
 - A tap of Use brings them up by the hand or into an embrace. In the same movement an adult goes over the shoulder. Tovi takes a hand and runs. A second press sets them down where another hero can take their turn.
 - The free arm fights. Every basic attack works, including Quillshot and Reap. Ember Bolt leaves from that arm. A roll, a lunge or a two-handed skill waits for the player to put the passenger down and press again.
   A light or shield goes on the floor. An adult slows the bearer. The child stays with a sprint. A fall or an unexpected swim leaves the person on dry land.
+- A blow that fells a carrier or frees a captive leaves another body still moving. Unfold them while they drop, with the height of the head kept above the floor. Look for a landing that clears both the obstacle and the carrier. The next hand can reach them there.
 - A pack that sees its chance goes after them. The traveller on the shoulder swings at whoever comes up behind. On the ground Penn and Tovi seek cover. Sere, Ketta and Vey can throw a stone. Close up, an adult can fight a little.
   Put Kitt down at the barracks with a pack inside and the keeper can brace the real doors through the fuse while the hero fights.
 - The red arc buys time. A blow on the captor releases a lost traveller even after the lift. Someone carried off when the pack gets away or the party falls can be found deeper down. A town portal leaves the traveller in the saved depth.
+- A tap on the working stone is still a choice to bring somebody home. Keep the descent clock running, but finish an actual pickup before leaping. Simply standing there takes the party down as usual, even if a traveller is close enough to reach. `rescue-stone` checks both decisions.
 - Every local seat can do it. Only a show asks an autopilot to do it. Off in rounds, races, versus, ordinary staged scenes and with the moves off. The settings are under Physics & world, The road home.
   Use `node tools/ed-hands-test.mjs delvers pursuit delver-show` and `node tools/move-film.mjs delvers --measure` to check the journey.
 
@@ -1538,6 +1541,7 @@ The party leader's book tells who needs finding. The rescue belongs to everyone 
 - `54g-gifts.js` takes a copy for each hero on arrival at a new depth. A rescue never changes the battle they have just fought. A return by portal never refills the gifts.
   Ketta's fourth stool sells a crust for the price of a normal meal, with armor on the same terms. Penn chalks crosses on the map without revealing rooms or which chests bite. Gant saves a failing bridge, even for someone following, but a deliberate cut still works.
   Sere sends a single arrow down a clear line at the beginning of a fight, sparing packs at rest. Kitt trims the fuse on a door you brace. Tovi lends speed to the first steps, Vey a belt light, Tarn a bell that sends the pack back once when life runs low.
+  Sere shoots from nearer the shoulder if the space behind is occupied. In front she waits for a clear line. A travelling bolt can give `accepts` to stop harmlessly on the wrong person or thing, and `hit.noClatter` to leave sleepers alone. The test `covering-shot` puts powder and cursed chests in the way. A shot the player takes still lights the fuse.
   All eight gifts can be turned down to zero in **Loot & gold → Back in Emberhold**. The story stays in the save with moves off. None of it is needed to open a waystone.
 - `node tools/ed-hands-test.mjs home-again keepsakes` follows the return, visits, gifts and the next departure. `node tools/move-film.mjs keepsakes --measure` shows the cooks meeting, the fourth supper, the children and the covering shot.
 
@@ -1656,6 +1660,7 @@ A party's rules (H-1b; 86-party.js and a line each where the thing is; D188 to D
 - **A hand up** (`86a-friends.js`). The blow still decides how a hero falls. On the ground the hero crawls on elbows towards the nearest friend in sight, stops short of a gap or a wall, and holds up a hand.
   A friend within `PTY_REACH` holds interact. A fresh press takes the offered hand. Keep holding and they lean apart, then up comes the fallen one on a knee. A blow or roll breaks the grip.
   If the rescuer keeps holding after a hit the pull starts over. Let go and it takes another press. Of two who reach for the same hand together the first gets it.
+  If they had to step apart for the pull, its reach lasts through a fresh attempt from that spot. Only that pair and that fall retain it. They lose it if they separate, lose sight or a third helper takes over. Nobody gets a longer reach on a first press.
   `coopCrawl` sets the speed. The whole pull takes `coopRaise × coopPull`, .9 seconds by default. The other hero comes up with `coopRaiseLife` of their life and the potions they had (`PTY_raise`, BUS `heroRaise`).
   The old kneel and rise, lasting `coopRaise`, stay in place with `?moves=off`.
 - **A high five** after a boss. Stand beside a friend with empty hands and tap interact once. Both spring up for the clap. One per pair, so a group of four can celebrate together.
