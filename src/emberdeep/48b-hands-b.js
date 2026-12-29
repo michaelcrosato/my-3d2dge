@@ -183,10 +183,10 @@ function HNB_onIt(B) {
 /** a step of it where its rule runs */
 function HNB_bridgeStep(B, dt, L0) {
   if (B.st < 2) {
-    const load = HNB_onIt(B), S = B.S; if (B.must && !B.st) HNB_behind(B);
+    const load = HNB_onIt(B), S = B.S; if (B.must && !B.st && !B.HME_pin) HNB_behind(B);
     if (!B.st) {
-      const holds = TUNE.bridgeHolds * (B.side ? .7 : 1), over = load >= holds && TUNE.bridgeHolds > 0; B.strain = over ? B.strain + dt / HNB_BR.tell * Math.min(1.8, load / holds) : Math.max(0, B.strain - dt * .5);
-      if (B.strain >= 1) { const F = B.on.filter(u => u.team === 'foe'); HNB_snap(B, F.reduce((a, u) => a + HNB_along(S, u.x, u.y), 0) / Math.max(1, F.length), nearestHero(B.x, B.y)); }
+      const holds = TUNE.bridgeHolds * (B.side ? .7 : 1), over = !B.HME_pin && load >= holds && TUNE.bridgeHolds > 0; B.strain = over ? B.strain + dt / HNB_BR.tell * Math.min(1.8, load / holds) : Math.max(0, B.strain - dt * .5);
+      if (B.strain >= 1 && !HME_pins(B, nearestHero(B.x, B.y))) { const F = B.on.filter(u => u.team === 'foe'); HNB_snap(B, F.reduce((a, u) => a + HNB_along(S, u.x, u.y), 0) / Math.max(1, F.length), nearestHero(B.x, B.y)); }
     } else HNB_goes(B, dt, L0);
   }
   HNB_bridgeShow(B, dt);
@@ -198,7 +198,7 @@ function HNB_behind(B) {
   for (const h of H) {
     if (!B.on.includes(h)) { C.delete(h); continue; } if (!C.has(h)) C.set(h, went(h, 0) < S.len / 2 ? 0 : 1); const e = C.get(h), far = went(h, e);
     if (far < S.len * .34 || far > S.len * .8 || (h.vx * S.ux + h.vy * S.uy) * (e ? -1 : 1) < 20 || H.some(q => { if (q === h) return false; const w = went(q, e); return w < far && (B.on.includes(q) || (w > -150 && Math.hypot(q.x - S.ox - S.ux * (e ? S.len : 0), q.y - S.oy - S.uy * (e ? S.len : 0)) < 150)); })) continue;
-    HNB_snap(B, e ? S.len : 0, h); return;
+    if (!HME_pins(B, h)) HNB_snap(B, e ? S.len : 0, h); return;
   }
 }
 /** the break runs to either end: what it has passed falls, and whoever stands there. At the heels of a hero who runs it keeps to his own pace, so the last planks go as he leaves them */

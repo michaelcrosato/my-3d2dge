@@ -1,5 +1,7 @@
 {
   "lines": {
+    "tavern.loaf_offer": "Hearth loaf, {n} armor",
+    "tavern.loaf": "Hearth loaf",
     "tavern.name": "The Last Coal",
     "tavern.where": "The Last Coal",
     "tavern.enter": "Enter the Last Coal",
@@ -59,6 +61,8 @@
     "tavern.seal.dark": "Dark seal? Bring lantern light."
   },
   "notes": {
+    "tavern.loaf_offer": "The fourth dish on the meal prompt. {n} includes the plus sign. Armor is a flat increase until the end of the next depth.",
+    "tavern.loaf": "The fourth dish, after bringing Ketta home. A squat brown loaf baked on the hearth.",
     "tavern.name": "The tavern at the north-west corner of Emberhold, named for the coal the keeper never lets burn out.",
     "tavern.where": "The place name at the top of the screen when inside the tavern.",
     "tavern.enter": "At the open tavern door. The control is printed before the words.",

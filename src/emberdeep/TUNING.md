@@ -265,6 +265,17 @@ What drops and how good it is: drop chances, how often items roll magic, rare or
 | **Moon dumplings** (Tavern) | Advanced | 2 (0 to 25) | Ember the dumplings give back each second. |
 | **Trail cake** (Tavern) | Advanced | 1 (0 to 4) | Extra potion flasks the cake gives, already full. |
 | **A round for the house** (Tavern) | Advanced | 4 (0 to 200) | Gold to buy everybody in the tavern a drink. |
+| **Hearth loaf** (Back in Emberhold) | Advanced | 4 (0 to 50) | Extra armor for the next depth from the loaf Ketta bakes at the Last Coal. |
+| **Chalk marks** (Back in Emberhold) | Advanced | 3 (0 to 8) | How many unopened hoards Penn marks on your map even in unexplored rooms. |
+| **Reinforced bridges** (Back in Emberhold) | Advanced | 1 (0 to 4) | How many failing bridges Gant saves for you in a depth. You can still cut their ropes. |
+| **Covering shot** (Back in Emberhold) | Advanced | 0.4× (0× to 3×) | Damage of the arrow Sere sends at the start of a fight, in blows of your weapon. |
+| **Lull between fights** (Back in Emberhold) | Advanced | 1.5 s (0.25 s to 8 s) | How long you need to be out of a fight before Sere can shoot for you again. |
+| **Shorter fuse** (Back in Emberhold) | Advanced | 15% (0% to 50%) | How much sooner the powder goes off when you brace the oak doors with help from Kitt. |
+| **Head start** (Back in Emberhold) | Advanced | 8% (0% to 50%) | Extra running speed at the start of a depth once Tovi is home. |
+| **First strides** (Back in Emberhold) | Advanced | 6 s (1 s to 30 s) | How long the extra speed from Tovi lasts after you land. |
+| **Amber light** (Back in Emberhold) | Advanced | 68 u (0 to 180) | Reach of the little lamp Vey hangs at your belt. |
+| **Last bell** (Back in Emberhold) | Advanced | 110 u/s (0 to 350) | How hard Tarn’s bell drives the pack back the first time a blow leaves you low on life in a depth. |
+| **Bell threshold** (Back in Emberhold) | Advanced | 25% (1% to 90%) | Below this much life, a hit that leaves you standing will sound the bell once a depth. |
 
 ### Progression
 

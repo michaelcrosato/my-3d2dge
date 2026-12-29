@@ -71,7 +71,7 @@ function drawNPC(n, r) {
     n.rig.draw(g, ox, oy, r.view);
     if (held && !behind) heldItem(g, n.rig, ox, oy, r.view, held);
     if (S.drawExtra) S.drawExtra(g, ox, oy, r.view, n);
-  }, { outline: true, alpha: r.view.isSide && ED.L?.TRO_pegs ? TRO_clear(n, r) : 1 });
+  }, { outline: true, alpha: r.view.isSide ? Math.min(HME_clear(n, r), ED.L?.TRO_pegs ? TRO_clear(n, r) : 1) : 1 });
   if (S.after) S.after(n, r);
   if (!n.bubble?.news) drawNPCWords(n, r);
 }

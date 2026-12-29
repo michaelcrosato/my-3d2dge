@@ -72,6 +72,7 @@ The **core** files are:
 57c-arm.js          Varr's arm-wrestling table in the tavern (Hands: Emberhold)
 57d-forge.js        Harrow's tongs, the hero's three blows and the straw man by the forge (Hands: Harrow's yard)
 57e-trophies.js     the Warden’s token from the stone to its place in the tavern (Hands: Emberhold)
+57f-home.js         those who have come home for good, their work and their words (Hands: back in Emberhold)
 58-way-down.js      the leap into the waystone, how each theme lands a hero (def('landings')), the step through a portal, the line of light who blinks goes by (Hands: the way down, and in)
 59-opening.js       the first two depths of whoever begins: which levels they are, what is laid out in them, the signs that stand for words (Hands: the opening)
 60-ui-core.js       UI kit (UI.def/open/close, hot(), button, tipBox, panelBox, menuKeys), HUD, minimap, the pause,
@@ -1502,6 +1503,23 @@ Inside, Finch has taken his evening seat on a table and the cat sleeps by the fi
 - One shove a breath. Catch him as he draws air (`armOpen`). A hasty press spends the chance. Holding a key never repeats the shove. The cadence changes after each win so that it pays to watch. Press Use or the first attack while the hands are locked. The two share section 31's blade lock for the contest of strength.
   The clasp travels on a circle about the line through their two elbows, which fixes both forearms' lengths right down to the wood. The table and the bodies draw in one character projection so the two hands meet even from above. A panel holds the bout and its poses still (`keepsPose`).
 - `node tools/ed-hands-test.mjs arm` plays it, `node tools/move-film.mjs arm --measure` shows the catch and pin.
+
+### Hands: back in Emberhold
+
+Eight people, with the same faces and names in every depth and when they walk back into town. Reuse the look and the story, never a body left standing on another floor.
+The party leader's book tells who needs finding. The rescue belongs to everyone who made it. The gifts belong to the people who earned them.
+
+- `54e-lost.js` keeps two sets of eight bits per hero. A bit in `deeds.delvers` means safely through the stone. Its twin in `deeds.welcome` waits for the first word from a friend.
+  Missing or invalid records confer nothing. `deeds.below` remembers where someone was carried off. A retry must be deeper. Give each depth's own encounter first call, then a search party's next chance, then anyone still missing.
+  This leaves a way to find them all even after the planned depths. An exhibition can reach the stone without writing either outcome.
+- `57f-home.js` gives the cook a place by Mira, the other seven their own places in the square. Someone asks before a rescue, or calls out on seeing a familiar face. Only one welcome at a time so the other voices can be heard.
+  Nobody names Tarn before he is found. Mira leaves the stove to put her arms round Ketta, choosing a stretch of the bar away from a customer so the hug can be read in profile. Pip has someone to race.
+  Talk to any of the eight about their trade. The second line changes with the visit (`deeds.calls`). Doors within the town keep the same day. Hands draw the line of a bow and open a sheet between them. A tool gives way to a greeting.
+- `54g-gifts.js` takes a copy for each hero on arrival at a new depth. A rescue never changes the battle they have just fought. A return by portal never refills the gifts.
+  Ketta's fourth stool sells a crust for the price of a normal meal, with armor on the same terms. Penn chalks crosses on the map without revealing rooms or which chests bite. Gant saves a failing bridge, even for someone following, but a deliberate cut still works.
+  Sere sends a single arrow down a clear line at the beginning of a fight, sparing packs at rest. Kitt trims the fuse on a door you brace. Tovi lends speed to the first steps, Vey a belt light, Tarn a bell that sends the pack back once when life runs low.
+  All eight gifts can be turned down to zero in **Loot & gold → Back in Emberhold**. The story stays in the save with moves off. None of it is needed to open a waystone.
+- `node tools/ed-hands-test.mjs home-again keepsakes` follows the return, visits, gifts and the next departure. `node tools/move-film.mjs keepsakes --measure` shows the cooks meeting, the fourth supper, the children and the covering shot.
 
 ### Hands: Harrow's yard
 

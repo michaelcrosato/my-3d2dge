@@ -169,6 +169,17 @@ knob('loot', 'Tavern', 2, 'mealRegen', 'Pepper pot', 0.5, 0, 10, 0.1, '', 'Life 
 knob('loot', 'Tavern', 2, 'mealEmber', 'Moon dumplings', 2, 0, 25, 0.5, '', 'Ember the dumplings give back each second.', '57b-tavern.js');
 knob('loot', 'Tavern', 2, 'mealFlask', 'Trail cake', 1, 0, 4, 1, '', 'Extra potion flasks the cake gives, already full.', '57b-tavern.js');
 knob('loot', 'Tavern', 2, 'roundGold', 'A round for the house', 4, 0, 200, 1, '', 'Gold to buy everybody in the tavern a drink.', '57b-tavern.js');
+knob('loot', 'Back in Emberhold', 2, 'kettaLoaf', 'Hearth loaf', 4, 0, 50, 1, '', 'Extra armor for the next depth from the loaf Ketta bakes at the Last Coal.', '57b-tavern.js');
+knob('loot', 'Back in Emberhold', 2, 'pennMarks', 'Chalk marks', 3, 0, 8, 1, '', 'How many unopened hoards Penn marks on your map even in unexplored rooms.', '54g-gifts.js');
+knob('loot', 'Back in Emberhold', 2, 'gantSpans', 'Reinforced bridges', 1, 0, 4, 1, '', 'How many failing bridges Gant saves for you in a depth. You can still cut their ropes.', '54g-gifts.js');
+knob('loot', 'Back in Emberhold', 2, 'sereBolt', 'Covering shot', 0.4, 0, 3, 0.05, 'x', 'Damage of the arrow Sere sends at the start of a fight, in blows of your weapon.', '54g-gifts.js');
+knob('loot', 'Back in Emberhold', 2, 'serePause', 'Lull between fights', 1.5, 0.25, 8, 0.25, 's', 'How long you need to be out of a fight before Sere can shoot for you again.', '54g-gifts.js');
+knob('loot', 'Back in Emberhold', 2, 'kittFuse', 'Shorter fuse', 15, 0, 50, 1, '%', 'How much sooner the powder goes off when you brace the oak doors with help from Kitt.', '48e-heavy-doors.js');
+knob('loot', 'Back in Emberhold', 2, 'toviRun', 'Head start', 8, 0, 50, 1, '%', 'Extra running speed at the start of a depth once Tovi is home.', '54g-gifts.js');
+knob('loot', 'Back in Emberhold', 2, 'toviSecs', 'First strides', 6, 1, 30, 1, 's', 'How long the extra speed from Tovi lasts after you land.', '54g-gifts.js');
+knob('loot', 'Back in Emberhold', 2, 'veyLamp', 'Amber light', 68, 0, 180, 2, 'u', 'Reach of the little lamp Vey hangs at your belt.', '54g-gifts.js');
+knob('loot', 'Back in Emberhold', 2, 'tarnBell', 'Last bell', 110, 0, 350, 5, 'u/s', 'How hard Tarn’s bell drives the pack back the first time a blow leaves you low on life in a depth.', '54g-gifts.js');
+knob('loot', 'Back in Emberhold', 2, 'tarnLife', 'Bell threshold', 25, 1, 90, 1, '%', 'Below this much life, a hit that leaves you standing will sound the bell once a depth.', '54g-gifts.js');
 
 /* ---------- Progression ---------- */
 knob('progress', 'Experience', 1, 'xpCurve', 'XP needed per level', 1, .05, 10, .05, 'x', 'Scales the experience every hero level costs. 0.5 levels twice as fast.', '00-core.js (SCALE.xpNeed)');

@@ -45,10 +45,11 @@ function HME_missing(L0) {
   }
   return own.concat(lost, missed);
 }
+const HME_remember = h => !ED.staged && !(h?.bot?.show && !h.bot.manual);
 function HME_home(L0, id, h) {
-  if (!HME_ok() || !HME_cast[id] || L0.HME_returned) return false;
+  if (!HME_ok() || !Number.isInteger(id) || !HME_cast[id] || L0.HME_returned || L0.HME_taken) return false;
   L0.HME_returned = true;
-  if (!ED.staged) {
+  if (HME_remember(h)) {
     for (const q of ED.heroes) {
       if (HME_here(q, id)) continue;
       const D = TWL_deeds(q); D.delvers = HME_bits(q) | (1 << id);
@@ -60,9 +61,9 @@ function HME_home(L0, id, h) {
   BUS.emit('delverHome' /* not words */, { L: L0, id, h }); return true;
 }
 function HME_lost(L0, id, h) {
-  if (!HME_ok() || !HME_cast[id] || L0.HME_returned || L0.HME_taken) return false;
+  if (!HME_ok() || !Number.isInteger(id) || !HME_cast[id] || L0.HME_returned || L0.HME_taken) return false;
   L0.HME_taken = true;
-  if (!ED.staged) {
+  if (HME_remember(h)) {
     for (const q of ED.heroes) {
       if (HME_here(q, id)) continue;
       const D = TWL_deeds(q);
