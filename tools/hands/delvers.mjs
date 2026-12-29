@@ -44,6 +44,11 @@ for (const [i, h] of hs.entries()) {
 for (const h of hs) {
   const d = reset(5, h);
   await G.step(2); await tap(G, h); await G.step(120);
+  if (h === G.h) {
+    h.bot.input.lastDevice = 'touch'; G.press(h, 'dodge'); await G.step(2);
+    const line = X.party.promptOf(h), note = G.page.window.__edUI.feed.quick.at(-1)?.text;
+    check(/Tovi/i.test(note) && /wait/i.test(line) && !line.includes(note), 'the blocked roll explains why, without repeating the Wait prompt', [line, note]);
+  }
   let gap = 0, n = 0, run = 0;
   G.push(h, 1, 0); await G.step(138, k => {
     const v = both(h, d); if (v !== null) { gap = Math.max(gap, v); n++; }

@@ -10,6 +10,7 @@
     "escort.verb.down": "Set down",
     "escort.verb.wait": "Wait",
     "escort.full": "Set {name} down first",
+    "escort.hand": "Let go of {name} first",
     "escort.stop": "Hit the captor!",
     "escort.saved": "{name} is safe in Emberhold",
     "escort.lost": "They took {name} deeper"
@@ -25,6 +26,7 @@
     "escort.verb.down": "The touch command to set down a person, gently.",
     "escort.verb.wait": "The touch command asking a child to stay here.",
     "escort.full": "The hero tried to roll or fight with both hands while carrying someone.",
+    "escort.hand": "The hero tried to roll or use a skill while holding the child's hand. The Wait prompt is still visible.",
     "escort.stop": "A monster just picked somebody up. Striking that monster frees them.",
     "escort.saved": "A freed traveller has escaped to town through the waystone.",
     "escort.lost": "The monsters have got away with a traveller who can be found again later in the game."

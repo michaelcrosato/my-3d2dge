@@ -131,7 +131,7 @@ function DLV_take(L0, d, h, down) {
 const DLV_other = h => h.act && !h.act.skill && h.act.name !== 'portal';
 const DLV_one = S => S.kind === 'basic' || ['ember', 'cleave', 'uppercut', 'bladethrow', 'cx_seal', 'dan_frenzy'].includes(S.id);
 function DLV_busy(h, d) {
-  if (!(d.warn > 0) && HND_hand(h)) { d.warn = 1.4; heroNote(h, d.child ? TX('escort.wait', DLV_tag(d)) : TX('escort.full', DLV_tag(d)), DLV_color(d), 1.4); sfxAt('cancel', h, { vol: .32 }); }
+  if (!(d.warn > 0) && HND_hand(h)) { d.warn = 1.4; heroNote(h, d.child ? TX('escort.hand', DLV_tag(d)) : TX('escort.full', DLV_tag(d)), DLV_color(d), 1.4); sfxAt('cancel', h, { vol: .32 }); }
 }
 /** A pack that has seen the party can change its mark to the one protecting the traveller. Never call a sleeper off its post. */
 function DLV_mark(m, d) {
