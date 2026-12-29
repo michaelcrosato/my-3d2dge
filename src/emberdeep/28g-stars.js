@@ -29,7 +29,7 @@ function HST_chart(node, link) {
   ], fork);
   road('fortune', 'fo0', 'shards', [
     ['hiddenflask', 18, -76, () => TX('stars.hiddenflask.rule', { count: TUNE.hiddenPotions })],
-    ['deepspark', 20, -102, () => TX('stars.deepspark.rule', { n: NUM(TUNE.deepEmber) })],
+    ['deepspark', 20, -96, () => TX('stars.deepspark.rule', { n: NUM(TUNE.deepEmber) })],
     ['walltoll', 49, -50], ['giltedge', 74, -65]
   ], [[0, 1], [1, 2], [0, 3], [3, 4]]);
 }
@@ -103,12 +103,14 @@ BUS.on('crashed', ({ h, m, who, into }) => {
 /* GRACE. He may dodge through a blow in the very vault that carries him over a wall. Its one arc of
  * lightning belongs to the action, even where the two events come several steps apart. */
 const HST_struck = new WeakSet();
+BUS.on('dodge', ({ h }) => HST_struck.delete(h));   // a plain roll has no action of its own
 function HST_wing(h) {
-  if (!HST_has(h, 'ks_stormwing') || !(TUNE.wingHit > 0) || HST_struck.has(h.act)) return;
+  if (!HST_has(h, 'ks_stormwing') || !(TUNE.wingHit > 0)) return;
+  const leap = h.act || (h.dodgeT > 0 ? h : null); if (HST_struck.has(leap)) return;
   const path = [[h.x, h.y, (h.z || 0) + 10]], hit = new Set(), tags = ['spell', 'chain', 'proc'];
   for (let i = 0; i < TUNE.wingHops; i++) {
     const [x, y] = path[i], [m] = HST_near(x, y, TUNE.wingReach, q => !hit.has(q)); if (!m) break;
-    MOV.applied = true; hit.add(m); if (h.act) HST_struck.add(h.act);
+    MOV.applied = true; hit.add(m); if (leap) HST_struck.add(leap);
     path.push([m.x, m.y, (m.z || 0) + (m.head || 20) * .55]);
     dealDamage(m, LOT_hit(h, TUNE.wingHit, { el: 'storm', tags, extra: { ang: Math.atan2(m.y - y, m.x - x) } }));
   }
@@ -151,10 +153,23 @@ function HST_gilt(h, from) {
   for (const m of targets) {
     const p = FX.bolt({ team: 'hero', src: h, x, y, z: 11, ang: angTo(from, m), el: 'phys', tags, hitSet: new Set([from]),
       hit: LOT_hit(h, TUNE.giltHit, { tags, extra: { noClatter: true } }), look: { color: '#ffd36a', draw: HST_shard, trail: false },
-      accepts: u => u === m && HST_awake(u) });
+      accepts: u => u === m && HST_awake(u),
+      onHit(q, u) { if (u.lastHit === game.time && u.hitBy === h) P.glints(q.x, q.y, q.z, 4, '#ffeb87', 10); } });
     p.life = range / p.speed;
   }
   P.ring(x, y, 4, 22, '#ffd36a', .32); sfxAt('hnd_coins', from, { pitch: 1.32, vol: .55 });
+}
+/** An airborne label over the same patch of the picture can hide the whole flight of a dart, particularly
+ * from above. While one passes behind it wait a frame. Hover, Labels, loot at rest and other views win. */
+function HST_firing(r, keys, x, y, w, h) {
+  if (!ED.fx.length || !BLT_here()) return false;
+  const own = viewHeroes(r);
+  if (!own.some(q => q?.tree?.includes('ks_giltedge')) || (keys === undefined ? playerKeys().some(k => k.down('labels')) : keys?.down('labels'))) return false;
+  for (const p of ED.fx) if (p.look?.draw === HST_shard && own.includes(p.src) && r.visible(p.x, p.y, p.z, 14, 14, 14)) {
+    const [u, v] = r.w(p.x, p.y, p.z), s = 5 * (r.view.zoom || 1);
+    if (u + s > x && u - s < x + w && v + s > y && v - s < y + h) return true;
+  }
+  return false;
 }
 
 /* At the blow, the red line runs to the next pair of knees. A pair of chevrons drops, leaving the
@@ -173,6 +188,7 @@ function HST_red(x, y, m) {
         for (let i = 0; i < 6; i++) {
           const l = at(lerp(p, 1, i / 6)), q = at(lerp(p, 1, (i + 1) / 6));
           px.line(g, ...l, ...q, '#7a1b2c', 3); px.line(g, ...l, ...q, i < 3 ? '#ff835a' : '#ffdb83');
+          if (!i) { px.disc(g, ...l, 1.5 * s, '#ffa44a'); px.dot(g, ...l, '#fffbe1'); }
         }
       }
       for (const i of [-1, 1]) {
@@ -195,6 +211,12 @@ function HST_arc(h, path) {
     const t = MOV_tall(r.view), s = r.view.zoom || 1, fade = clamp(2 * (1 - u), 0, 1), a = path.map(([i, j, k]) => r.w(i, j, k * t));
     if (h?.alive) a[0] = r.w(h.x, h.y, MOV_drawZ(h, r.view) + 10 * t);
     r.queue(x, y, 36 * t, g => px.blend(g, fade, 'normal', () => {
+      // Three feathers fan out on the side away from the bolt. Leave the centre for his body.
+      const [cx, cy] = a[0], dir = a[1][0] < cx ? 1 : -1, k = E.ease.outQuad(u);
+      for (let i = 0; i < 3; i++) {
+        const at = j => [cx + dir * s * (6 + j + k * 9 - i), cy + s * (-2 - j * .5 + i * 3 - k * 7)];
+        px.line(g, ...at(0), ...at(8 - i * 2), '#2990a4', 3); px.line(g, ...at(0), ...at(8 - i * 2), '#c6ffe4');
+      }
       for (let i = 1; i < a.length; i++) {
         const [p, q] = a[i - 1], [v, w] = a[i];
         if (u < .65) {

@@ -16,6 +16,7 @@ export default [
       F.first = F.foe('husk', 19); F.first.hp *= .1; F.first.reelT = F.game.time + 9;
       F.next = F.foe('husk', -19, 0); F.next.hp *= .48;
       for (const [d, r] of [[46, -8], [24, -26], [-38, -13], [42, 18], [-32, 21], [4, 35]]) F.foe('husk', d, r);
+      for (const m of F.ED.foes) m.ai.aware = true;
       window.__edExe.EXE.force = { wanderer: 'pierce', codex: 'folio', dan: 'pounce' }[F.h.character]; F.tick(24);
     },
     press: [[.06, 'interact']], look: F => mid(F, 3),
@@ -26,7 +27,11 @@ export default [
       for (const [d, r] of [[-14, -10], [-24, 10], [-37, -6], [-42, 10]]) F.foe('husk', d, r);
       F.tick(8);
     },
-    press: [[.02, 'go', 1], [.04, 'dodge'], [.18, 'go']], look: F => { const p = mid(F, -25), v = F.game.view; p[2] = 24 * F.E.charView(v).bz / v.bz; return p; },
+    press: [[.02, 'go', 1], [.04, 'dodge'], [.18, 'go']],
+    look: F => {
+      const [x, y] = mid(F, -25), v = F.game.view;
+      return [x * .6 + F.h.x * .4, y * .6 + F.h.y * .4, (18 + F.h.z * .44) * F.E.charView(v).bz / v.bz];
+    },
     numbers: F => ({ charges: F.h.dodges, struck: F.ED.foes.filter(m => m.hp < m.maxHp).length, height: F.h.z }) },
   { name: 'giltedge', about: 'a kick scatters sharp gold in every direction', at: 'depth-1', secs: .85, size: '198x146',
     set(F) {

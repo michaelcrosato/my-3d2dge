@@ -29,7 +29,7 @@
     "stars.walltoll.name": "Wall Toll",
     "stars.walltoll.rule": "Slam a foe into a wall to knock gold loose once per foe.",
     "stars.giltedge.name": "Gilt Edge",
-    "stars.giltedge.rule": "Force a chest open, break a cracked wall or slam a foe into one to fire gold shards.",
+    "stars.giltedge.rule": "Force a chest open, break a cracked wall or slam a foe into any wall to fire gold shards.",
     "stars.optional": "Outside the {core} core stars.",
     "stars.count": "Core {core}  {extra}"
   },

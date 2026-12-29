@@ -657,8 +657,9 @@ function drawDrops(r) {
       let [x, y] = r.w(d.x, d.y, d.z + 16); const it = d.item, gs = !!(it.affixes && it.affixes.some(a => a.g)), w = E.font.width(it.name, nf) + 6 + (gs ? 6 : 0);   // a star marks greater lines (worth a look deep down)
       x = Math.round(x - w / 2); y = Math.round(y);
       for (let k = 0; k < 8; k++) { const p = placed.find(p => x < p[0] + p[2] && x + w > p[0] && y + lh > p[1] && y < p[1] + (p[3] || lh)); if (!p) break; y = p[3] ? p[1] - lh - 1 : y - lh; }
-      placed.push([x, y, w]); d.lab = [x, y, w, lh];
       const hov = over && UI.mouse.x >= x && UI.mouse.x < x + w && UI.mouse.y >= y && UI.mouse.y < y + lh;
+      if (!d.rest && !hov && HST_firing(r, I, x, y, w, lh)) continue;
+      placed.push([x, y, w]); d.lab = [x, y, w, lh];
       // under the depth's card a name is faint, so the card's words read (it can still be picked up, and shows whole under the mouse)
       const k = card && !hov && x < card.x1 && x + w > card.x0 && y < card.y1 && y + lh > card.y0 ? 1 - .85 * card.a : 1;
       px.blend(g, .8 * k, 'normal', () => px.rect(g, x, y, w, lh, hov ? '#2a2440' : '#0c0818'));

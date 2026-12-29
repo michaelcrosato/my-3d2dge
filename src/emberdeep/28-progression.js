@@ -778,7 +778,12 @@ function PRG_treeDraw(g, x0, y0, W, H) {
   const thumbs = PRG_thumb();
   for (const l of V.labels) hot(l.hr[0], l.hr[1], l.hr[2], l.hr[3], { click: thumbs ? null : () => { V.go = { x: l.go[0], y: l.go[1] }; V.anchor = null; sfx('select', { vol: .35 }); }, drag: thumbs ? (mx, my) => { pan(mx, my); if (V.drag && V.drag.label === undefined) V.drag.label = l; } : undefined, tip: [{ t: CAPS(l.name), c: l.color }, { t: l.about, c: '#c8c0d8' }, { t: TX('tree.tip.fly'), c: '#9a90b0' }] });
   PRG_treeChrome(g, x0, y0, W, H, h, set, pts, miniR, sumR, t, op);
-  if (hov && UI.keyNav) tipBox(g, PRG_treeTip(h, hov), V.ox + 8, V.oy + 8, { border: '#8a7aa8', maxW: V.sum && UI_tv() ? Math.max(120, x0 + W - V.ox - 20) : 0 });   // (a TV's totals take the left half: it keeps to the right of the reticle)
+  if (hov && UI.keyNav) {
+    // The road to Red Hand lies to its right. Keep it in view unless the totals have that half already.
+    const left = hov.hands && hov.x < 0 && !V.sum;
+    tipBox(g, PRG_treeTip(h, hov), left ? x0 - 4 : V.ox + 8, V.oy + 8,
+      { border: '#8a7aa8', maxW: left ? Math.max(120, V.ox - x0 - 28) : V.sum && UI_tv() ? Math.max(120, x0 + W - V.ox - 20) : 0 });
+  }
   PRG_touchPick(g, h, pick, pan);
   PRG_touchList(g, h, x0, y0, W, H, pan);
 }
@@ -800,7 +805,9 @@ function PRG_pickRow(x0, y0, W, H, h) {
  *  (PRG_lift) */
 function PRG_touchPick(g, h, P, pan) {
   const n = PRG_V.tsel && PRG_T.N[PRG_V.tsel]; if (!P || !n || n.sx === undefined) return;
-  tipBox(g, PRG_treeTip(h, n), n.sx + 6, n.sy + 6, { border: n.type === 'keystone' ? '#ff9a4a' : n.type === 'notable' ? GOLD : '#8a7aa8' });
+  // A pan can leave the chosen star just above Allocate. Keep the whole rule and its price clear of the buttons.
+  const y = n.hands ? Math.min(n.sy + 6, P.y - 11 * UI_lh(9) - 10) : n.sy + 6;
+  tipBox(g, PRG_treeTip(h, n), n.sx + 6, y, { border: n.type === 'keystone' ? '#ff9a4a' : n.type === 'notable' ? GOLD : '#8a7aa8' });
   let bx = P.x; for (const [label, fn, color] of P.list) { button(g, bx, P.y, P.w, P.h, label, fn, { color }); hot(bx, P.y, P.w, P.h, { label, drag: PRG_lift(pan, fn) }); bx += P.w + 6; }
 }
 /** a finger's tap on the tree (x, y: where it pressed), the stars within half a finger of it, nearest first: a second tap
@@ -925,8 +932,8 @@ function PRG_treeChrome(g, x0, y0, W, H, h, set, pts, miniR, sumR, t, op) {
   hot(mx, my, ms, ms, { drag: (qx, qy) => { V.cx = clamp((qx - mcx) / k, -span, span); V.cy = clamp((qy - mcy) / k, -span, span); V.anchor = null; V.go = null; }, tip: [{ t: TX('tree.overview.title'), c: GOLD }, { t: TX('tree.overview.about'), c: '#c8c0d8' }] });
   if (V.sum) PRG_drawTotals(g, sumR, h);
 }
-/** the totals (V.sum): every lit keystone and its rules, then what the lit stars add up to, one stat a row. On a TV
- *  (UI_tv) in the normal font, each stat's value in a column of its own, its name beside it and every other stat on a
+/** the totals (V.sum): every lit rule, then what the lit stars add up to, one stat a row. On a TV and where the new
+ *  rules on a phone need it, the normal font, each stat's value in a column of its own, its name beside it and every other stat on a
  *  faint band; elsewhere the tiny font. The wheel, a drag (a finger) and L1 R1 (a page: PRG_treeUpdate) scroll it */
 function PRG_drawTotals(g, [bx, by, bw, bh], h) {
   const V = PRG_V, tot = PRG_totals(h), lines = [], tv = UI_tv() || (PRG_thumb() > 22 && PRG_hands(h) && PRG_T.hands.some(n => PRG_has(h, n.id))), f = tv ? {} : { font: 'tiny' }, lh = tv ? 9 : 7, ww = bw - 14;
