@@ -741,7 +741,9 @@ function powerSpec(id) {
   const c = cxParse(id); if (!c) return null;
   const T = CX_T[c.t], X = CX_E[c.e], when = typeof T.when === 'function' ? T.when(c.el) : T.when, share = Math.round(X.k * T.k * c.k * 100);
   const desc = TX('item.cx.desc', { when, effect: X.say(T, c) }) + (X.k ? ' ' + TX(X.dmg || 'item.cx.damage', { pct: pct(share) }) : '');
-  return def('powers', id, { name: TX('item.cx.name', { root: TX('item.cx.root.' + c.el), word: X.word }), desc, slots: [], composed: true, hands: !!T.hands, rank: c.rank, el: c.el });
+  const word = TX('item.cx.name', { root: TX('item.cx.root.' + c.el), word: X.word });
+  const name = T.hands ? TX('item.cx.by_hand', { move: T.short, power: word }) : word;
+  return def('powers', id, { name, desc, slots: [], composed: true, hands: !!T.hands, rank: c.rank, el: c.el });
 }
 /** may power id sit on an item of this slot? (a composed one where its trigger may roll; a unique's own power nowhere else) */
 function powerFits(id, slot) {
@@ -763,7 +765,9 @@ function cxRunFor(ev, e, h) {
     const T = CX_T[c.t]; if (T.ev !== ev || (T.hands && (!BLT_live(h) || e.h !== h))) continue;
     const S = T.test(e, h, c); if (!S) continue;
     if (T.cd) { if ((c.ready || 0) > game.time) continue; c.ready = game.time + T.cd; }
-    try { CX_E[c.e].fire(h, S, c.el, T.k * c.k, c); } catch (err) { game.fail('power ' + c.id, err); }
+    // The host alone makes a second blow from a grip. A copy can predict the hand, never the proc.
+    const fire = () => CX_E[c.e].fire(h, S, c.el, T.k * c.k, c);
+    try { if (T.hands) asWorld(fire); else fire(); } catch (err) { game.fail('power ' + c.id, err); }
     P.glints(h.x, h.y, 18, 2, EL(c.el).light, 8);   // a spark on him: his gear did that
   }
 }

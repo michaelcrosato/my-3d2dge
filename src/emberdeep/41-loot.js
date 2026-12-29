@@ -17,6 +17,9 @@
  * item.power.<id>.* and item.unique.<id>.*, the tooltip's and the ground's own as pickup.*.
  * ============================================================================= */
 
+// Keep a carried power legible even when its trigger is switched off. Its saved name and rank stay the same.
+const LOT_powerText = p => p.hands && !BLT_here() ? TX('pickup.tip.asleep', { rule: p.desc }) : p.desc;
+
 /* ---------- more bases (the core's W / AR helpers and palettes) ---------- */
 W('dirk', 2, [3, 7], { bladeLen: 7, colors: { metal: '#e8ecf4', metalDk: '#6a7080', hilt: '#3a2a2a' } }, { implicit: { atkSpeed: 10, crit: 2 } });
 W('falchion', 3, [6, 12], { bladeLen: 10, colors: { metal: '#e0d8c8', metalDk: '#6a6258', hilt: '#8a3a2a' } }, { implicit: { dmgPct: 10 } });
@@ -985,7 +988,7 @@ function LOT_drawTip(g, it, ax, ay, o = {}, WT0) {
   const pw = powerSpec(it.power);
   if (pw) {
     body.push({ sep: true }); push(CAPS(pw.rank ? TX('pickup.tip.power_rank', { power: pw.name, rank: NUM(pw.rank) }) : pw.name), '#ffb070', 6, '#ff8a2a');
-    push(pw.desc, '#ff9a4a', 6);
+    push(LOT_powerText(pw), '#ff9a4a', 6);
   }
   const fl = itemFlavor(it); if (fl) { body.push({ sep: true }); push(fl, '#a89878'); }
   // the comparison block
