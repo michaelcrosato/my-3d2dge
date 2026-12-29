@@ -159,7 +159,7 @@ def('placers', 'delvers', { last: 2, dressed: true, place: RSC_place,
  *  Only the label moves. Even while the arms go up it can be read and clicked, in the usual order. */
 function RSC_prize(s, L0, r) {
   const d = L0.DLV;
-  if (!d || !d.first || d.dead || d.lost || UI_bare() || !r.visible(d.x, d.y, d.z, 40, 65, 35)) return;
+  if (!d || !d.first || d.gone || d.lost || UI_bare() || !r.visible(d.x, d.y, d.z, 40, 65, 35)) return;
   r.overlay(() => {
     const tl = MOV_tall(r.view), w = 15 * (r.view.zoom || 1);
     for (const b of [d, d.carrier || s.by]) {
