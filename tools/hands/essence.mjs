@@ -73,6 +73,28 @@ const u = rare(); stash.ess[newPower] = 1; MOV.off = true;
 await open('smith', u);
 check(!action('salvage') && !shop.imprint(u, newPower) && stash.ess[newPower] === 1, 'with moves off, neither shop offers a new binding');
 MOV.off = false; UI.closeAll();
+// Without a hover the player must see a power before spending, and tapping the explanation cannot
+// press another item through it. Even if the cursor was left over the panel, the price must remain visible.
+{
+  stash.ess = { [newPower]: 1 };
+  await open('mystic', u);
+  const input = X.party.UI_in(), device = input.lastDevice; input.lastDevice = 'touch'; await draw();
+  await press('imprint'); const funds = spent(); await press('ess0');
+  const offer = shop.ui.offer;
+  check(offer?.box && spent() === funds && !u.power && shop.ui.confirm?.it === u, 'a first tap only shows the power');
+  if (offer?.box) {
+    const [x, y, w, height] = offer.box, [l, t, width, size] = offer.at;
+    check(x + w <= l || l + width <= x || y + height <= t || t + size <= y, 'the quote clears both the price and the choice');
+    const found = UI.hot.slice().reverse().find(r => x + w / 2 >= r.x && x + w / 2 < r.x + r.w &&
+      y + height / 2 >= r.y && y + height / 2 < r.y + r.h);
+    check(found?.drag && found.x === x && found.y === y && found.w === w && found.h === height, 'the note takes the tap, even above another service');
+    if (found?.drag) { found.drag(x + 2, y + 3); await draw(); }
+    check(!shop.ui.confirm && !u.power && !shop.ui.offer && spent() === funds, 'the quoted price and the items survive dismissal');
+    await press('ess0'); await press('ess0');
+    check(u.power === newPower && !stash.ess[newPower], 'a deliberate second tap binds the chosen power');
+  }
+  input.lastDevice = device; UI.closeAll();
+}
 const byHand = Object.values(shop.cx.T).filter(t => t.hands);
 for (const t of byHand) {
   const id = 'cx.' + t.id + '.nova.fire.2', p = shop.powerSpec(id);
