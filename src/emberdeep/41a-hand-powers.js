@@ -84,10 +84,10 @@ function HPW_wave(h, x, y, ang, el, hit) {
   HPW_shows('guard', x + c * h.r, y + s * h.r, 12, 0, el);
   f.draw = r => {
     draw(r); const d = f.t * f.speed; if (d > f.len) return;
-    const X = x + d * c, Y = y + d * s, zm = r.view.zoom || 1;
+    const X = x + d * c, Y = y + d * s, zm = r.view.zoom || 1, rise = Math.min(1, d / 12);
     r.queue(X, Y, 8, g => {
       px.glow(g, 1);
-      const at = (dx, dy, z) => r.w(X + c * dx - s * dy, Y + s * dx + c * dy, z);
+      const at = (dx, dy, z) => r.w(X + (c * dx - s * dy) * rise, Y + (s * dx + c * dy) * rise, z * rise);
       for (const k of [-1, 1]) {
         const a = at(-10, 9 * k, 4), b = at(-5, 7 * k, 11), head = at(1, 0, 14);
         px.poly(g, [a, b, head, at(-5, 0, 5)], K.color); px.line(g, ...b, ...head, K.light, 2 * zm); px.line(g, ...head, ...at(-1, 0, 6), '#fffbe0');
@@ -132,7 +132,7 @@ def('powers', 'prismguard', { hands: true, name: TX('item.power.prismguard.name'
 const HPW_ready = new WeakMap();
 // The charge is visible before the first attack. Keep the two little wings clear of the figure, even in profile.
 function HPW_wings(h, r) {
-  if (HPW_ready.get(h) !== ED.L) return;
+  if (HPW_ready.get(h)?.L !== ED.L) return;
   const z = ((h.z || 0) + (h.head || 26) * .45) * MOV_tall(r.view), zm = r.view.zoom || 1;
   r.queue(h.x, h.y, z, g => {
     const [x, y] = r.w(h.x, h.y, z), up = game.reduceMotion ? 0 : Math.sin(ED.t * 8) * 1.8;
@@ -144,13 +144,14 @@ function HPW_wings(h, r) {
   }, { emissive: .85, bias: .8 });
 }
 function HPW_sweep(h) {
-  const L0 = HPW_ready.get(h); if (!L0) return; HPW_ready.delete(h);
-  const r = TUNE.wingshearReach * cxArea(h); if (ED.L !== L0 || !hasPower(h, 'wingshear') || !(r > 0 && TUNE.wingshearHit > 0)) return;
+  const wing = HPW_ready.get(h); if (!wing) return; HPW_ready.delete(h);
+  const r = TUNE.wingshearReach * cxArea(h); if (ED.L !== wing.L || !hasPower(h, 'wingshear') || !(r > 0 && TUNE.wingshearHit > 0)) return;
+  wing.act = h.act; wing.at = ED.t;
   asWorld(() => {
     let n = 0;
     eachAimed('hero', h.x, h.y, r, u => {
       if (!HNA_clear(h, u)) return;
-      const hit = cxHit(h, TUNE.wingshearHit, heroElement(h), { kb: 0, extra: { ang: angTo(h, u), heavy: true, stun: REG.statuses.stun.dur } });
+      const hit = cxHit(h, TUNE.wingshearHit, heroElement(h), { kb: 0, extra: { ang: angTo(h, u), heavy: true, stun: REG.statuses.stun.dur * TUNE.statusTime } });
       if (dealDamage(u, hit)) { n++; P.impact(u.x, u.y, (u.z || 0) + 9, 6, STB_BLUE); }
     });
     if (n) { shake(2); game.freeze(.035); } HPW_shows('wing', h.x, h.y, (h.z || 0) + 9, r, 'frost');
@@ -158,18 +159,24 @@ function HPW_sweep(h) {
 }
 def('powers', 'wingshear', { hands: true, name: TX('item.power.wingshear.name'), slots: ['weapon', 'boots', 'cloak'], desc: TX('item.power.wingshear.desc'),
   install() {
-    LOT_on('wingshear', 'vaulted', (e, h) => { if (HPW_own(e, h) && TUNE.wingshearHit > 0 && TUNE.wingshearReach > 0) HPW_ready.set(h, ED.L); });
+    LOT_on('wingshear', 'vaulted', (e, h) => { if (HPW_own(e, h) && TUNE.wingshearHit > 0 && TUNE.wingshearReach > 0) HPW_ready.set(h, { L: ED.L }); });
     LOT_drawFx('wingshear', HPW_wings);
     LOT_strike('wingshear', (h, a) => { if (a.skill) HPW_sweep(h); });
     LOT_on('wingshear', 'skill', (e, h) => {
       if (!HPW_ready.has(h) || !e.ctx) return;
       // A quill, spell or channel may have no rig strike. Wait for its first hit to be made, even if the shot
       // then flies wide. Nothing paid for a spell that he cancelled, or an old cast that is still in the air.
-      const a = h.act, own = e.ctx.hit;
-      e.ctx.hit = (...args) => { const hit = own(...args); if (h.act === a && !isProcHit(hit)) HPW_sweep(h); return hit; };
+      const a = h.act, wing = HPW_ready.get(h), own = e.ctx.hit;
+      e.ctx.hit = (...args) => {
+        const hit = own(...args); if (h.act !== a || isProcHit(hit) || !hasPower(h, 'wingshear')) return hit;
+        if (HPW_ready.get(h) === wing) HPW_sweep(h);
+        // Whatever of that first volley goes on beyond the circle staggers too, even after he is into his next cast.
+        if (wing.act === a && wing.at === ED.t) { hit.heavy = true; hit.stun = Math.max(hit.stun || 0, REG.statuses.stun.dur * TUNE.statusTime); }
+        return hit;
+      };
     });
     BUS.on('heroDie', e => HPW_ready.delete(e.h)); BUS.on('partyLeave', e => HPW_ready.delete(e.h));
-    BUS.on('step', () => { for (const h of ED.heroes) if (HPW_ready.has(h) && (HPW_ready.get(h) !== ED.L || !hasPower(h, 'wingshear'))) HPW_ready.delete(h); });
+    BUS.on('step', () => { for (const h of ED.heroes) if (HPW_ready.has(h) && (HPW_ready.get(h).L !== ED.L || !hasPower(h, 'wingshear'))) HPW_ready.delete(h); });
   } });
 
 /* ---- A lock and a saddle. The condition belongs only to the other bodies, never to the mount. */

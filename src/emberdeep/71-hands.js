@@ -171,7 +171,7 @@ const HND_where = e => [e.m, e.thing, e.on, e.h, e.by].find(q => q && Number.isF
 function handsFault(name, e = {}) {   // (not words: the developer's, in the console)
   if (!HND_EVENTS[name]) return `no event of hands is called ${name}: ${Object.keys(HND_EVENTS).join(' ')}`;   // (not words)
   const [is, S] = HND_EVENTS[name], T = Object.assign({ 'm?': 'foe', 'h?': 'hero', 'x?': 'n', 'y?': 'n' }, is.includes('thing') ? { 'thing?': 'any' } : null, S);
-  if (is.length && (!is.some(k => e[k]) || (e.h && e.h === e.by && !e.m && !e.thing && name !== 'parried'))) return `${name} wants ${is.join(' or ')}, whom it happens to`;   // (not words; h filled in from by is whose doing it was)
+  if (is.length && (!is.some(k => e[k]) || (e.h && e.h === e.by && !e.m && !e.thing && !(name === 'parried' && e.what === 'bolt')))) return `${name} wants ${is.join(' or ')}, whom it happens to`;   // (not words; h filled in from by is whose doing it was)
   for (const q in T) {
     const k = q.replace('?', ''), t = T[q], v = e[k]; if (v === undefined || v === null) { if (k === q) return `${name} wants ${k}`; continue; }   // (not words)
     if (Array.isArray(t) ? !t.includes(v) : !HND_KINDS[t](v)) return `${name}: ${k} is ${typeof v === 'object' ? 'something else' : v}, not ${Array.isArray(t) ? 'one of ' + t.join(', ') : t}`;   // (not words)

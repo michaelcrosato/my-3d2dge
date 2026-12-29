@@ -4,6 +4,7 @@
 import { game, check, tap, done, near } from './lib.mjs';
 const G = await game({ depth: 1, draw: 0 }), { X, ED, page } = G, W = page.window, M = G.L.map, [x, y] = G.open(5), events = [], key = (code, on = true) => page.key(on ? 'keydown' : 'keyup', code);
 const heroes = ['wanderer', 'codex', 'dan'];
+if (!check(['stonebound', 'slingfire', 'prismguard', 'wingshear', 'frostlock', 'dreadrider'].every(k => X.REG.powers[k]?.hands), 'the six named powers belong to the moves')) done();
 let h = G.h;
 for (const name of ['execute', 'dodge', 'strike', 'hit', 'kill', 'finished', 'hurled', 'crashed', 'vaulted', 'parried', 'opened', 'mounted']) {
   G.hear(name, e => events.push({ name, e, t: X.game.time, z: h.z, a: h.act?.name }));
@@ -80,6 +81,14 @@ for (const id of heroes) for (const tall of [false, true]) {
   wall(0, 0);
 }
 
+{
+  // The quill crosses the edge of the sweep before reaching a foe. The second shot is ordinary.
+  reset('codex', 'boots', 'wingshear'); wall(0, 3); G.put(h, x - 26, y, 0); const m = foe(75); h.bot.input.aimAt = [m.x, m.y];
+  await G.step(6); G.push(h, 1, 0); G.press(h, 'dodge'); await G.step(2); G.push(h, 0, 0);
+  await G.until(() => !h.act, 100); await tap(G, h, 's0'); await G.step(76); await tap(G, h, 's0'); await G.step(76);
+  const blows = heard('hit').filter(q => q.e.tgt === m && q.e.hit.skill === 'cx_quill');
+  check(blows.length === 2 && blows[0].e.hit.stun > 0 && !blows[1].e.hit.stun && !powers().length, 'only the first quill staggers a foe beyond the sweep', blows.map(q => [q.e.hit.stun, q.e.hit.skill])); wall(0, 0);
+}
 {
   reset('wanderer', 'ring', 'frostlock'); const ch = W.__edTreasure.put(x + 20, y, 'plain', Math.PI), near = foe(45), far = foe(-70); await G.step(8);
   await tap(G, h, 's0'); const at = await G.until(() => !!ch.st, 80), e = heard('opened');

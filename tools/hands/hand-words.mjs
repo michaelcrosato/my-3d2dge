@@ -17,6 +17,7 @@ const words = {
   opened: ['amulet', by => ({ by, what: 'gate', how: 'key', thing: box })],
   mounted: ['cloak', h => ({ h, on: foe })]
 };
+if (!check(Object.keys(words).every(k => Object.hasOwn(H.EVENTS, k)), 'the bus declares all seven moments')) done();
 const shots = () => ED.fx.filter(f => f.hit?.cx);
 for (const [ev, [slot, make]] of Object.entries(words)) {
   const id = 'cx.' + ev + '.nova.storm.3'; wear(h, slot, id); wear(q, slot, id);
@@ -62,10 +63,13 @@ check(!shots().length, 'no fallback to the lone player for an opening or a crash
   // First, an actual wall kick. Bars on the same level do not arm it.
   const was = G.L; h.visits = { 13: 0 }; X.game.go('level', { depth: 13 }, { fade: 0 }); await G.until(() => G.L !== was, 60); await G.step(8);
   ED.foes.length = ED.drops.length = ED.fx.length = 0; const rows = G.L.WYS, out = [];
+  wear(h, 'boots', 'wingshear'); const air = [];
   G.hear('vaulted', e => out.push([e, h.act?.beat]));
+  G.hear('hit', e => { if (e.src === h && e.hit.cx && e.hit.stun) air.push([h.act?.beat, h.z, e.tgt]); });
   for (const kind of ['bars', 'wall']) {
     const v = rows.find(r => r.kind === kind).ends[0]; G.hand(h); G.put(h, v.from.x, v.from.y, v.a); h.bot.input.aimAt = [v.to.x, v.to.y]; h.inv = 9;
-    await G.step(8); await tap(G, h); const act = h.act?.name; await G.until(() => !h.act, 420);
+    const m = kind === 'wall' && G.foe('husk', v.to.x, v.to.y); await G.step(8); await tap(G, h); const act = h.act?.name; await G.until(() => !h.act, 420);
+    if (m) check(air.length === 1 && air[0][0] === 'off' && air[0][1] > 0 && air[0][2] === m, 'the actual kick in the air carries the sweep', air.map(a => a.slice(0, 2)));
     check(act === (kind === 'wall' ? 'WYS_wall' : 'WYS_bars') && (kind === 'bars' ? out.length === 0 : out.length === 1 && out[0][0].how === 'kick' && out[0][1] === 'off' && near(out[0][0].ang, v.a)), kind === 'bars' ? 'the bars never report a kick' : 'the wall reports the kick off the last step', [act, out.length]);
   }
 }
