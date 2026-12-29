@@ -40,10 +40,11 @@ function DEP_maw(c, h, I) {
   if (!c.bend) { if (DEP_go(h, I, 435, 652) < 7) c.bend = true; return; }
   if (!c.high) { I.aimAt = [494, 621]; c.high = t.up >= 1; return; }
   if (!(c.wick.fuel > .1)) { DEP_go(h, I, c.wick.x - 7, c.wick.y + 10, 2); return; }
-  // Step clear as the lamps catch. Aim at the eyes on the far side of the rock.
+  // Step clear as the lamps catch. The Eyes can float over the pit. Keep the
+  // throw on their strip of rock (x 480–496) so that the glass has a floor to hit.
   DEP_go(h, I, 437, 520, 3);
   const m = ED.foes.find(q => q.alive && q.kind === 'eye' && d2(h.x, h.y, q.x, q.y) < 125 * 125);
-  I.aimAt = m ? [m.x, m.y] : [500, 441];
+  I.aimAt = m ? [clamp(m.x, 484, 492), clamp(m.y, 436, 464)] : [488, 456];
   if (t.cock < 0) I.press('interact'); if (t.cock < .39) I._d.interact = true;
 }
 
