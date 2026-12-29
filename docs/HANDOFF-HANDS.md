@@ -1,6 +1,6 @@
 # Handoff: hands
 
-> **Status (2026-12-28, UTC)** — Paused at the owner's request after step 3 of 9. The five reviews (#564), books (#565) and Silk Hook and crossings (#566) are on main. Resume with **step 4, B6, Emberhold inside and by hand**. The plan is still open.
+> **Status (2026-12-29, UTC)** — Step 4 of 9, Emberhold inside and by hand, is in #567. After its merge and the built files, continue with **step 5, B4c, what is heavy**. The plan is open.
 > Read `CLAUDE.md`, this handoff and [the builder notes](hands/builder.md) in full before working. Check the newest Tests run on main. A failure there comes first.
 
 ## The goal, in the owner's words
@@ -30,7 +30,6 @@ into a depth grew most in depth 8 (86 to 157 ms) and 12 (93 to 126): the placers
 
 ### Next, in this order
 
-4. **B6, Emberhold.**
 5. **B4c, what is heavy.**
 6. **A10g, lost delvers and friends.**
 7. **B8, powers and the constellation.**
@@ -39,9 +38,9 @@ into a depth grew most in depth 8 (86 to 157 ms) and 12 (93 to 126): the placers
 
 An open find goes best with whatever of these touches the same part. Two packages that share no file can be built side by side: one at a time on a foe's body, one on the hero's, a few on the levels, the yard and the town. When all of it is done, `docs/hands/` goes, this file says so in its status, and the second half is done. The owner requested updates to the existing 52in1 wall and Lab entry at milestones and completion. There is no release or version bump.
 
-### Starting again after #566
+### Continuing after #567
 
-- Fetch all branches and start `claude/hands-town` from the latest green main. B6 has no partial implementation to collect. Keep the fifteen original open finds and the later close-up check in [the critics' list](hands/open-finds.md) until each has been verified.
+- Fetch all branches and start `claude/hands-weights` from the latest green main. The first 52in1 milestone is live through michaelcrosato/52in1#53. The next update is after step 6. Keep the fifteen original open finds and the later close-up check in [the critics' list](hands/open-finds.md) until each has been verified.
 - An older branch, `claude/beautiful-heisenberg-i2lsbg`, preserved useful work that was missing from the earlier main. The first reviews and books have already been reconciled. For step 9 inspect `b14eb2df`, `51afe72e`, `f41f91df` and `40835416` on that history.
   They contain earlier attempts at the remaining finds. Reproduce each on current main, port only what still holds and keep newer work. Leave the old branch alone. Never merge its older handoff or generated files.
 - Each numbered step has one pull request. The owner requires a builder, a separate reviewer who looks at the pictures before the code and plays, and a separate mender. The coordinator also inspects the three heroes in iso, top-down and side.
@@ -247,7 +246,15 @@ Newest last. Pull requests are of `michaelcrosato/my-3d2dge`.
   A wall run in depths 3 and 13 and later chasms can end in a kick. Three bars over the void in depth 13 give a plunge into the pack. The old paths remain. A player can refuse an ally's line and the only hook in a round is the rescue of a friend hanging from a ledge. There is no hook in versus. A closed grate stops the line even if it falls during the pull.
   For the owner's first 52in1 milestone the game speaks the current 1.5.0 round protocol. The shared world fits one update in 1,100 bytes and an old packet cannot offer the same kick twice.
 
-## Specs of what is not built yet
+- **B6, Emberhold inside and by hand** (#567). Walk into the Last Coal. Pick a stool for the meal, stay for a line at a time about the next descent, buy the room a round or dance on the table. Mira reads the same visit as the stone. A seat is free until the first bite. A meal waits through the portal for a fresh depth and belongs to its buyer.
+  - At Varr’s table the chance to push is in his breath. A hasty press spends the chance. A second player may sit down before any money changes hands. Their grip turns around the line between planted elbows, and a clean win over Varr goes on the wall.
+  - Each hero brings home a crown, an egg, a tooth and, from beyond the planned depths, a horn. Set one in place with both hands. Older deeds hang already. The first lift takes the place of the automatic victory gesture, and a step aside leaves even Dan’s horns clear of the peg.
+  - Temper still works at the counter. Take the hammer for three blows on white steel, or walk on. After two pieces the weapon can go straight on the anvil. Harrow holds it with the tongs. Try the result on the straw man. Pip runs after its head and jumps to put it back. No kills, treasure or experience from practice.
+  - The independent playthrough caught a missed second press at Varr’s table, mastery and lingering damage absent from the straw man’s total, and a warning lost across a split. Keep a fresh press while the players sit down, count damage after modifiers, and bring an offscreen speaker’s line to the listener’s edge clear of the map.
+  - Dan draws his free arm in as he lifts his cup. The meal and the seat have separate poses, so that a hand released by one is still the other’s. Each body can brace for a shove before the elbows settle.
+  - Every local seat shares the room and yard. The online rounds have no way home. With the moves off the tavern stays closed and the smith keeps the hammer. The checks and films are `tavern`, `arm`, `trophies` and `forge`. The knobs are in the Tavern and Economy groups.
+
+## Package specifications
 
 As they would have been given to a builder. `maps/` is [`docs/hands/maps/`](hands/maps/); a prefix such as `TVN_` marks a part's private names.
 

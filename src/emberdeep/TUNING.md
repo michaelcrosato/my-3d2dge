@@ -240,6 +240,9 @@ What drops and how good it is: drop chances, how often items roll magic, rare or
 | **Rarity luck** (Rarity) | Simple | 0% (-100% to 1000%) | Extra Increased Item Rarity on every drop, as if your gear had it. Higher turns more drops magic, rare and legendary. |
 | **Item power growth** (Item power) | Advanced | 1.08× (1× to 1.3×) | Weapon damage, flat life and armor on items multiply by this every item level (the twin of monster growth). |
 | **Shop prices** (Economy) | Advanced | 1× (0.05× to 20×) | What the vendor, smith and mystic charge. |
+| **Arm-wrestling stake** (Economy) | Advanced | 6 (0 to 100) | Gold you put up against Varr in the tavern. Win it twice over or lose it. Below the stake you may practise for free. |
+| **Time to push** (Economy) | Advanced | 0.38 s (0.15 to 0.6) | How long Varr gives you to push as he draws breath, or when he signals in a friendly bout. |
+| **Hammer mark** (Economy) | Advanced | 0.5% (0% to 3%) | Increased damage per well-timed blow on a piece you wear. Only the best set of three blows counts on each piece. |
 | **Gold growth per depth** (Economy) | Advanced | 1.08× (1× to 1.4×) | Gold per pile multiplies by this every depth. |
 | **Treasure amount** (Treasure) | Simple | 1× (0× to 10×) | How much a depth's chests, barrels and pots hold: their items and their gold. |
 | **Gold more by hand** (Treasure) | Advanced | 1 (0 to 10) | Piles of gold a chest gives on top of its own when its lid is kicked open. A blow that splits it breaks the flask in it too, and scatters the coins. |
@@ -252,6 +255,11 @@ What drops and how good it is: drop chances, how often items roll magic, rare or
 | **Ember in a mote** (Treasure) | Advanced | 14 (0 to 100) | How much ember a mote out of a broken barrel gives back. |
 | **Depths with an altar** (Treasure) | Advanced | 0.8× (0× to 1×) | How many depths, from the second on, have an altar that answers: a boon for that depth, at a price. Never more than one. |
 | **Rest by a camp's fire** (Treasure) | Advanced | 1× (0× to 1×) | Share of your missing life and flasks a camp's fire gives back, once each time you go down. |
+| **Meal price** (Tavern) | Simple | 8 (0 to 500) | Gold for a meal in the tavern. One meal a hero, for the next new depth. |
+| **Pepper pot** (Tavern) | Advanced | 0.5 (0 to 10) | Life the hot stew gives back each second. |
+| **Moon dumplings** (Tavern) | Advanced | 2 (0 to 25) | Ember the dumplings give back each second. |
+| **Trail cake** (Tavern) | Advanced | 1 (0 to 4) | Extra potion flasks the cake gives, already full. |
+| **A round for the house** (Tavern) | Advanced | 4 (0 to 200) | Gold to buy everybody in the tavern a drink. |
 
 ### Progression
 

@@ -142,10 +142,13 @@ function dealDamage(tgt, hit) {
   BUS.emit('hit', { src, tgt, hit, dmg: amt });
   if (rival) tgt.hp = Math.max(tgt.hp, hp0 - tgt.maxHp * TUNE.vsCap);   // (what a listener adds to the blow, a mastery's share, is in the cap too)
   if (hit.leaves && tgt.alive) tgt.hp = Math.max(tgt.hp, hit.leaves);   // (nor may that share kill where the blow may not)
-  if (tgt.hp <= 0 && tgt.alive) killUnit(tgt, hit);
+  // The post counts the whole blow, mastery and all. Restore just this blow: a power may have struck again inside it.
+  if (tgt.TRN_post) { tgt.TRN_post(src, hp0 - tgt.hp); tgt.hp = hp0; }
+  else if (tgt.hp <= 0 && tgt.alive) killUnit(tgt, hit);
   return amt;
 }
 function killUnit(u, hit) {
+  if (u.TRN_post) { u.hp = u.maxHp; return; }   // (Harrow's straw man, even after a burn stronger than the post's whole life)
   if (!u.alive || ED.net === 'client') return;   // (the host's to say: 98-net.js)
   if (u.boss && BRD_stays(u, hit)) return;   // (a boss's last blow is a hero's own to give: 35a-boss-rides.js)
   const st = u.st; u.alive = false; u.hp = 0; u.deadT = 0; u.st = {};

@@ -242,7 +242,7 @@ function TWL_floor(L0, h) {
 
 /* ---------- 6. a homecoming ---------- */
 BUS.on('levelStart', ({ L: L1 }) => { if (L1 && L1.depth && !ED.demo) TWL_from = { depth: L1.depth, song: (L1.theme && L1.theme.music) || 'deep' }; }, 'global');
-BUS.on('bossDown', () => { if (ED.mode !== 'level' || ED.staged || ED.round || PTY.vs) return; const d = ED.depth; for (const h of ED.heroes) { const D = TWL_deeds(h); if (!D.b.includes(d) && !(h.best && h.best[d] !== undefined && D.old)) D.b.push(d); } }, 'global');
+BUS.on('bossDown', () => { if (ED.mode !== 'level' || ED.staged || ED.round || PTY.vs) return; const d = ED.depth; for (const h of ED.heroes) { const D = TWL_deeds(h); if (!MOV.off && !ED.demo) TRO_won(h, D, d); if (!D.b.includes(d) && !(h.best && h.best[d] !== undefined && D.old)) D.b.push(d); } }, 'global');
 let TWL_from = null;   // (the last depth he was in, and its song)
 /** what the town has heard of him: made whole where a save has none of it. old: a hero from before the town listened, whom it has heard all of already */
 function TWL_deeds(h) { let D = h.deeds; if (!D || typeof D !== 'object' || !Array.isArray(D.b)) { D = h.deeds = { d: h.newcomer ? 0 : h.maxDepth || 1, b: [], n: 0 }; if (!h.newcomer) D.old = true; } D.b = D.b.filter(x => Number.isFinite(x)); D.d = +D.d || 0; D.n = clamp(+D.n || 0, 0, D.b.length); return D; }

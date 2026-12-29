@@ -1303,7 +1303,7 @@ function LOT_temper(h, it, to) {
   if (to <= it.ilvl) return;
   rescaleItem(it, to);   // (40-loot-core: base, implicits and every line keep their tier position and roll, hybrids too)
   it.ilvl = to; it.value = itemValue(to, it.rarity);   // the same gold curve as a fresh drop of that level
-  LOT_refit(h, it);
+  LOT_refit(h, it); TRN_paid(h, it);   // (the price and the temper are his already, even if he passes the hammer by)
 }
 LOT_PANELS.smith = { get title() { return CAPS(TX('smith.title', { name: LOT_npcName('smith') })); }, hotkeyPanel: true, w: (W, H) => LOT_wide('smith', W, H) ? LOT_wideW(W) : Math.min(W - 8, 480), h: (W, H) => { const f = LOT_tallOf(LOT_NEED.smith, W, H); return f ? f.h : Math.min(H - 8, LOT_wide('smith', W, H) ? H : 262); },
   open() { LOT_SMITH.sel = null; LOT_SMITH.page = 0; LOT_UI.focus = null; LOT_UI.press = null; LOT_UI.sc = {}; LOT_SMITH.select = it => { if (!it) return; LOT_SMITH.sel = it; LOT_SMITH.flash = .15; sfx('select', { vol: .5 }); }; LOT_say('smith', 'greet'); },

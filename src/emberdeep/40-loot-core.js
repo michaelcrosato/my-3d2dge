@@ -705,7 +705,7 @@ function installPowers() { for (const p of Object.values(REG.powers)) if (p.inst
  * A composed power is a TRIGGER (a moment in a fight) x an EFFECT (an FX verb) x an ELEMENT, ranked by item level
  * (+10% per rank). Its id says everything ('cx.slay.nova.frost.4'), so a save stores only the id and powerSpec()
  * rebuilds the power the first time it meets it. cxTrigger / cxEffect are open: any module may add words.
- * Composed hits are marked cx and never set off composed powers (no chain reactions), and nothing fires in town.
+ * Composed hits are marked cx and never set off composed powers (no chain reactions), and in town only by the straw man in the forge yard.
  *   TRIGGER { ev (the BUS event), when (its clause: a line, or fn(el) -> a line), from / at (where it happens: lines
  *     the effects' clauses take as {from} and {at}), cd, k (rarer moments hit harder), slots (where it may roll),
  *     test(e, h, c) -> { x, y, tgt, ang } | null }
@@ -751,7 +751,7 @@ function cxRoll(slot, il, R, el) {
 }
 function cxRun(ev, e) { for (const h of eventHeroes(ev, e)) asHero(h, () => cxRunFor(ev, e, h)); }   // (the heroes the event is about: 19-heroes.js)
 function cxRunFor(ev, e, h) {
-  if (!h || !h.alive || !h._cx || !h._cx.length || (ED.L && ED.L.kind === 'town')) return;
+  if (!h || !h.alive || !h._cx || !h._cx.length || (ED.L && ED.L.kind === 'town' && !TRN_practice(h, e))) return;
   for (const c of h._cx) {
     const T = CX_T[c.t]; if (T.ev !== ev) continue;
     const S = T.test(e, h, c); if (!S) continue;

@@ -87,7 +87,7 @@ function LOT_rigPt(r, h, p) {
 }
 /** a joint of the hero's rig in world space (chest 'shC', feet 'footL' / 'footR'...) */
 const LOT_joint = (h, k) => { const rig = h.rig, J = rig.J[k]; if (!J) return [h.x, h.y, h.z + 12]; const w = rig.worldOffset(J); return [rig.x + w[0], rig.y + w[1], rig.z + w[2]]; };
-const LOT_town = () => !!(ED.L && ED.L.kind === 'town');
+const LOT_town = h => !!(ED.L && ED.L.kind === 'town' && !TRN_practice(h));
 
 /* the hero's strikes: the hero emits 'strike' as any action's rig attack enters its 'active' phase (a Blade Dance combo
    press emits no 'skill' event, so this is how powers see every swing). LOT_strike(id, fn(h, act, spec)) runs while power id is worn */
@@ -234,7 +234,7 @@ def('powers', 'cinderfall', { name: TX('item.power.cinderfall.name'), slots: ['b
   install() {
     LOT_tick('cinderfall', (h, dt) => {
       if (h.z > 1) { h._lotPeak = Math.max(h._lotPeak || 0, h.z); return; }
-      if ((h._lotPeak || 0) > 9 && !LOT_town()) {
+      if ((h._lotPeak || 0) > 9 && !LOT_town(h)) {
         const R = 26 * (1 + (h.stats.area || 0) / 100);
         FX.area({ team: 'hero', src: h, x: h.x, y: h.y, r: R, dur: 4, el: 'fire', tick: .4, light: false, tags: ['aoe', 'dot', 'proc'], hit: LOT_hit(h, .32, { el: 'fire', tags: ['aoe'], extra: { statusChance: .4, kb: 0 } }) });
         FX.nova({ team: 'hero', src: h, x: h.x, y: h.y, r0: 6, r1: R + 6, dur: .22, el: 'fire', tags: ['aoe', 'proc'], hit: LOT_hit(h, .9, { el: 'fire', kb: 140, extra: { up: 60 } }) });
@@ -473,7 +473,7 @@ function LOT_rift(x, y, dur) {
 }
 def('powers', 'riftblade', { name: TX('item.power.riftblade.name'), slots: ['weapon', 'gloves'], minIlvl: 22, desc: TX('item.power.riftblade.desc'),
   install() { LOT_strike('riftblade', (h, act) => {
-    if ((h._lotRift = (h._lotRift || 0) + 1) % 5 || LOT_town()) return;
+    if ((h._lotRift = (h._lotRift || 0) + 1) % 5 || LOT_town(h)) return;
     const a = h.facing, x = h.x + Math.cos(a) * 26, y = h.y + Math.sin(a) * 26, L0 = ED.L;
     LOT_rift(x, y, .75); const f = FX.pull({ team: 'hero', src: h, x, y, r: 48, force: 300, dur: .55, el: 'void' }); f.draw = null; sfx('whoosh', { vol: .5, pitch: .5 });
     game.after(.55, () => { if (ED.L !== L0 || !h.alive) return; FX.nova({ team: 'hero', src: h, x, y, r0: 3, r1: 30, dur: .2, el: 'void', tags: ['aoe', 'proc'], hit: LOT_hit(h, 2.5, { el: 'void', kb: 170, tags: ['aoe'] }) }); elBurst(x, y, 14, 'void', 18); P.ring(x, y, 12, 28, '#ecd8ff', .3); game.freeze(.04); shake(3); sfx('explode', { vol: .45, pitch: 1.5 }); });
@@ -482,7 +482,7 @@ def('powers', 'tempest', { name: TX('item.power.tempest.name'), slots: ['helm', 
   install() {
     const cloud = h => [h.x - 2, h.y - 2, h.z + 38 + Math.sin(game.time * 1.7) * 1.2];   // bobbing a hand above his head
     LOT_tick('tempest', (h, dt) => {
-      if (LOT_town() || h.ember < h.maxEmber * .5 || (h._lotStorm = (h._lotStorm || 0) - dt) > 0) return;
+      if (LOT_town(h) || h.ember < h.maxEmber * .5 || (h._lotStorm = (h._lotStorm || 0) - dt) > 0) return;
       const near = []; eachAimed('hero', h.x, h.y, 100, m => { if (!m.dormant) near.push(m); }); if (!near.length) return;
       h._lotStorm = .8; const m = near[(Math.random() * near.length) | 0], c = cloud(h), tz = (m.z || 0) + (m.head || 20) * .5, seed = (Math.random() * 99) | 0; h._lotZap = game.time + .15;
       dealDamage(m, LOT_hit(h, 1.2, { el: 'storm', tags: ['spell', 'aoe'], kb: 30, extra: { ang: angTo(h, m), statusChance: .4 } }));
@@ -490,7 +490,7 @@ def('powers', 'tempest', { name: TX('item.power.tempest.name'), slots: ['helm', 
       L.add(m.x, m.y, tz, 60, 1, { color: '#fff0a0' }); P.sparks(m.x, m.y, tz, 6, null, { color: '#ffe45a', hot: '#ffffff' }); sfx('zap', { vol: .35, pitch: 1.2 });
     });
     LOT_drawFx('tempest', (h, r) => {
-      if (LOT_town()) return;
+      if (LOT_town(h)) return;
       const c = cloud(h), t = game.time, lit = (h._lotZap || 0) > t, t0 = E.tones(lit ? '#9a9ac8' : '#3e3e5c');
       r.queue(c[0], c[1], c[2], g => {
         const [x, y] = r.w(c[0], c[1], c[2]), zm = r.view.zoom || 1;
@@ -516,7 +516,7 @@ def('powers', 'firstblade', { name: TX('item.power.firstblade.name'), noun: true
 def('powers', 'emberheart', { name: TX('item.power.emberheart.name'), noun: true, slots: [], desc: TX('item.power.emberheart.desc'),
   install() {
     LOT_tick('emberheart', (h, dt) => {
-      h._lotBeat = (h._lotBeat || 0) + dt; if (h._lotBeat < 4 || LOT_town()) return; h._lotBeat = 0;
+      h._lotBeat = (h._lotBeat || 0) + dt; if (h._lotBeat < 4 || LOT_town(h)) return; h._lotBeat = 0;
       FX.nova({ team: 'hero', src: h, x: h.x, y: h.y, r0: 5, r1: 44, dur: .32, el: 'fire', tags: ['aoe', 'proc'], hit: LOT_hit(h, .75, { el: 'fire', kb: 90, extra: { statusChance: .5 } }) });
       const c = LOT_joint(h, 'shC'); P.fire(c[0], c[1], c[2], 4, { size: 3, speed: 20 }); sfx('bloop', { vol: .5, pitch: .6 });
     });
@@ -970,7 +970,8 @@ function LOT_drawTip(g, it, ax, ay, o = {}, WT0) {
   const push = (t, c, x = 0, pip = null, q = {}) => { for (const l of E.font.wrap(q.tiny ? CAPS(t) : t, wrapW - x, q.tiny ? ft : undefined)) { body.push({ t: l, c, x, pip, star: q.star, tiny: q.tiny }); pip = null; } };
   if (it.dmg) push(dmgText(it), it.el && it.el !== 'phys' ? EL(it.el).light : '#ffffff');
   for (const a of it.implicit) push(statText(a.stat, a.v), '#c8c0d8');
-  if (it.implicit.length || it.dmg) body.push({ sep: true });
+  if (TRN_mark(it)) push(TX('forge.mark', { amount: statAmount(TRN_mark(it), true) }), '#ffd787');
+  if (it.implicit.length || it.dmg || TRN_mark(it)) body.push({ sep: true });
   // every rolled line: a pip for its roll (a star when greater), a hybrid's second stat under it, and with Alt its tier
   // number, its tier's name and the range that tier rolls at this item level
   let rolled = false, great = false;

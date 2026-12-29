@@ -640,12 +640,12 @@ function anvilThing() {
     onHit(hit) { P.sparks(this.x, this.y, 14, 10, hit.ang, { color: '#ffd070', hot: '#ffffff' }); P.impact(this.x, this.y, 14, 6, '#ffe070'); sfx('clang', { vol: .7, pitch: .9 + Math.random() * .2 }); shake(1.5); game.freeze(.03); },
     draw(r) {
       if (!r.visible(this.x, this.y, 0, 50, 60, 40)) return;
-      const x = this.x, y = this.y, a = -Math.PI / 4;
+      const x = this.x, y = this.y, a = -Math.PI / 4, up = ED.L && ED.L.TRN ? MOV_tall(r.view) : 1;   // (like the smith's hands above it, when he can offer the hammer)
       r.queue(x, y, 0, g => {
-        cyl(r, g, x, y, 0, 6, 6.5, '#6a4a30', { n: 10, top: '#8a6a48', bands: [1.5] });                                       // the stump
-        obox(r, g, x, y, 6, 8.5, 5.5, 3.5, a, '#4a4a58', '#3a3a48'); obox(r, g, x, y, 8.5, 11, 2.6, 2, a, '#4a4a58', '#3a3a48');   // foot and waist
-        obox(r, g, x, y, 11, 14, 6, 2.8, a, '#5e5e6e', '#3a3a48');                                                            // the face
-        const c = Math.cos(a), s = Math.sin(a), P = (u, v, z) => [x + u * c - v * s, y + u * s + v * c, z];
+        cyl(r, g, x, y, 0, 6 * up, 6.5, '#6a4a30', { n: 10, top: '#8a6a48', bands: [1.5] });                                       // the stump
+        obox(r, g, x, y, 6 * up, 8.5 * up, 5.5, 3.5, a, '#4a4a58', '#3a3a48'); obox(r, g, x, y, 8.5 * up, 11 * up, 2.6, 2, a, '#4a4a58', '#3a3a48');   // foot and waist
+        obox(r, g, x, y, 11 * up, 14 * up, 6, 2.8, a, '#5e5e6e', '#3a3a48');                                                            // the face
+        const c = Math.cos(a), s = Math.sin(a), P = (u, v, z) => [x + u * c - v * s, y + u * s + v * c, z * up];
         quad(r, g, [P(6, -2.2, 14), P(12, 0, 13.4), P(6, 2.2, 14)], '#56566a'); quad(r, g, [P(6, 2.2, 14), P(12, 0, 13.4), P(6, 2.2, 11.5)], '#3e3e4e');   // the horn
         line3(r, g, P(-6, -2.8, 14), P(6, -2.8, 14), '#9a9aac');
         if (TWN.heat > .25) { const q = W3(r, P(0, 0, 14.2)); px.blend(g, .25 + TWN.heat * .2, 'add', () => px.ell(g, q[0], q[1], 3.2 * r.view.scale, 1.1 * r.view.scale, '#ff6a1a')); }
@@ -787,7 +787,7 @@ function stashThing() {
 }
 /* ---------- small set pieces: barrels, crates, sacks, tables, stools, the well, benches, hay, the coop, stones ---------- */
 /** one static piece: kind, position, a collision radius, a painter (r, g, x, y), and o.light(r) for any glow it gives */
-const piece = (kind, x, y, rr, paint, o = {}) => ({ kind, x, y, r: rr, solid: rr > 0, keep: true, draw(r) { if (!r.visible(x, y, 0, 60, 80, 50)) return; r.queue(x, y, 0, g => paint(r, g, x, y)); if (o.light) o.light(r); } });
+const piece = (kind, x, y, rr, paint, o = {}) => ({ kind, x, y, r: rr, solid: rr > 0, keep: true, draw(r) { if (!r.visible(x, y, 0, 60, 80, 50)) return; r.queue(x, y, 0, g => paint(r, g, x, y), r.view.isSide && (ED.L?.inside === 'tavern' || (kind === 'bush' && ED.L?.TRN)) ? { gives: true } : undefined); if (o.light) o.light(r); } });
 /** a still piece drawn as a shape (docs/ASSETS.md: a core id or an entry): r.shape's placement in o; the piece's circle
  *  is still its collision, so the town plays as it did */
 const shapePiece = (kind, id, x, y, rr, o = {}) => ({ kind, x, y, r: rr, solid: rr > 0, keep: true, draw(r) { r.shape(id, x, y, o.z || 0, o); } });
@@ -1686,7 +1686,7 @@ function buildTown(o = {}) {
   Lv.randomFloor = (R, o) => randomFloor(Lv, R, o);
   for (const Hs of HOUSES) { if (!Hs.planes) houseParts(Hs); Hs.smoke.length = 0; addThing(Lv, houseThing(Hs)); }
   // back out of a house of the quarter (o.arrive 'door', o.from its id): on its step, facing out (townScene.enter turns him)
-  const out = o.arrive === 'door' && HOUSES.find(Hs => Hs.id === o.from && Hs.room);
+  const out = o.arrive === 'door' && HOUSES.find(Hs => Hs.id === o.from && (Hs.room || (!MOV.off && Hs.id === 'tavern')));
   if (out) { const D = out.door, n = FN[D.face], p = onFace(out, D.face, D.at, 0, 22); Lv.start = { x: p[0], y: p[1], facing: Math.atan2(n[1], n[0]) }; }   // (a pace past its use: no prompt to step straight back in)
   if (o.arrive === 'quarter') Lv.start = { x: ARCH.x - 24, y: (ARCH.y0 + ARCH.y1) / 2, facing: 0 };   // (#quarter: in the archway's mouth on the town's side, facing up the lane)
   addThing(Lv, waystoneThing()); addThing(Lv, towerThing()); Lv.drawWaystone = true;
@@ -2000,6 +2000,9 @@ function dressTown(Lv) {
   add(barrel(222, 268, '#7a5232')); add(crate(206, 342, .3));
   // the stall's stock: barrels, crates, sacks round the counter
   add(barrel(334, 110)); add(barrel(338, 128, '#7a4a2a')); add(crate(482, 112, .15)); add(crate(482, 112, .4, .8, 10)); add(crate(486, 132, -.2, .9)); add(sack(474, 150)); add(sack(482, 158, '#b8a078')); add(sack(330, 148, '#c8b890'));
+  // A door in the old square. It already has a sign and a light (the Quarter's houses have their own).
+  if (!MOV.off) { const Hs = HOUSES.find(q => q.id === 'tavern'), D = Hs.door, p = onFace(Hs, D.face, D.at, 0, 6);
+    Lv.uses.push({ x: p[0], y: p[1], r: 14, label: '{key:interact} ' + TX('tavern.enter'), verb: E.t('quarter.verb.enter'), house: Hs.id, use: () => enterHouse(Hs) }); }
   // the tavern terrace: tables with mugs, stools, barrels by the door, fire bowls at its corners
   add(table(78, 164)); add(table(184, 150)); if (!MOV.off) { add(table(SUP.table[0], SUP.table[1])); add(supperThing()); } for (const [x, y] of [[66, 156], [90, 172], [70, 178], [196, 142], ...(MOV.off ? [[194, 164]] : [SUP.bram, SUP.finch])]) add(stool(x, y));
   add(barrel(60, 136, '#7a4a2a')); add(barrel(72, 134)); add(crate(200, 134, .1, .8));
@@ -2109,6 +2112,6 @@ TOWN.build = buildTown;
  * houses by id (a room's door and size follow its house's), and its people's step machine (npc: a townsperson's def;
  * person: one standing in a place; cue: a step's marks) */
 TOWN.kit = { U, FC, FN, rgb, hs, nz, W3, quad, line3, lerp3, zw, faces, glowAt, LIT, tone4, obox, cyl, frustum, crystal, flame, piece, shapePiece, recolor, turned,
-  barrel, crate, sack, table, stool, bench, planter, bushThing, lanternThing, candles, fireBowl, rugAt, snd: TWN_SFX, tsfx, house: id => HOUSES.find(Hs => Hs.id === id && Hs.room) || null,
+  catThing, barrel, crate, sack, table, stool, bench, planter, bushThing, lanternThing, candles, fireBowl, rugAt, snd: TWN_SFX, tsfx, house: id => HOUSES.find(Hs => Hs.id === id && Hs.room) || null,
   npc: townNPC, person: townsfolk, cue, signs, hush, tells, talks, upright, words: Object.keys(TELLS), pictures: Object.keys(GLYPHS), stepTo, setIK, pushOut, note: spawnNote, lute: luteIK, iron: beatsIron, picture: serenPicture, falls: drawnFalls, glad: v => { TWN.glad = v; } };
 }

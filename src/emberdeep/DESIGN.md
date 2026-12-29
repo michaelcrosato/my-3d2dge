@@ -65,6 +65,10 @@ The **core** files are:
 54c-hound.js        the stray in the deep, and his hound from then on; 54d-banner.js a pack's banner; 56a-animals.js the town's hen and cat in somebody's hands (Hands: beasts)
 55-town-core.js     heldItem(), NPC framework (makeNPC/updateNPC/drawNPC/say), TOWN.build hook + fallback, the Waykeeper
 56b-town-life.js    what Emberhold does for whoever comes home: a welcome, what is bought handed over, seats, a dance (56-town.js: its people, one by one) (Hands: Emberhold)
+57b-tavern.js       the Last Coal, its suppers, stories and dancing (Hands: Emberhold)
+57c-arm.js          Varr's arm-wrestling table in the tavern (Hands: Emberhold)
+57d-forge.js        Harrow's tongs, the hero's three blows and the straw man by the forge (Hands: Harrow's yard)
+57e-trophies.js     the Warden’s token from the stone to its place in the tavern (Hands: Emberhold)
 58-way-down.js      the leap into the waystone, how each theme lands a hero (def('landings')), the step through a portal, the line of light who blinks goes by (Hands: the way down, and in)
 59-opening.js       the first two depths of whoever begins: which levels they are, what is laid out in them, the signs that stand for words (Hands: the opening)
 60-ui-core.js       UI kit (UI.def/open/close, hot(), button, tipBox, panelBox, menuKeys), HUD, minimap, the pause,
@@ -123,7 +127,7 @@ Converting a core file's words is allowed: the core is closed to new content, no
     `18-characters` character, characters; `20-hero` hero; `21-codex` codex; `22-char-dan` dan; `23-executions` execution; `23b-throw` hurl; `24-moves` move; `25-skills-core` slot; `26-skills-melee` melee;
     `28-progression` tree (passives, P), skills (the skills panel, K); `29-codex-skills` codex_skills; `30-monsters-core` monsters; `31-monsters` bestiary; `32-wardens` warden; `33-beasts` beast; `33a-at-rest` rest; `35-bosses-core` bosses;
     `36-bosses` arena; `40-loot-core` item (rarity, slot, grade, deep, name), loot; `41-loot` pickup; `42-inventory` bag, smith, vendor, mystic, stash; `45-mechanics-core` mechanics; `48a-hands-a` light; `48c-room-book` chamber; `48d-gates` gate; `50-levels-core` depth;
-    `53-scenes` room; `54-treasure` treasure; `54b-altars` altar; `54c-braziers` brazier; `54c-hound` hound; `54d-banner` banner; `55-town-core` npc; `56-town` town; `56a-animals` animals; `56b-town-life` home; `57-quarter` quarter; `60-ui-core` hud, ui, pause, death, waystone, card; `60a-rows` rows;
+    `53-scenes` room; `54-treasure` treasure; `54b-altars` altar; `54c-braziers` brazier; `54c-hound` hound; `54d-banner` banner; `55-town-core` npc; `56-town` town; `56a-animals` animals; `56b-town-life` home; `57-quarter` quarter; `57b-tavern` tavern; `57c-arm` arm; `57d-forge` forge; `57e-trophies` prize; `60-ui-core` hud, ui, pause, death, waystone, card; `60a-rows` rows;
     `61-controls` controls, action (the engine reads `action.<action>` itself for its controls screen and touch buttons); `63-character-menu` chooser; `64-menu` menu;
     `85-join` join (the lobby, a player's card, his pause's way out, his Controls page); `86-party` party; `87-versus` versus; `89-feelings` feel; `90-scenes` title, scene; `91-reel` moment (a moment's goal and progress:
     `moment.<id with _>.goal`); `92-gallery` gallery; `93-autopilot` autopilot; `93-door` door; `93-playground` playground; `95-perf` perf; `96-hero-manners` manners; `97-rumble` rumble; `98-hub-card` lineup; `98-net` net; `98-hub` round;
@@ -1404,6 +1408,9 @@ The town's people talk with their hands and use what stands there, whoever comes
 - **Two who do something together** (`E.together`) are `TWL.pairs`, which the town steps to the end. A hero's own action steps his pair till he parts from it (`pair.part()`) and then pushes it there: any press may end his action, and nobody else would finish the other's half.
 - **Where people wait for a hero** is `TWL_ring`'s to say: each at his own place on the picture, or as little off it as keeps him clear of every hero of a party, of the others, the stone, the title, the map and the thumb's buttons, and further off than his prompt reaches.
 - **A homecoming** is once for each deed: `h.deeds`, saved (`SAVE_KEYS`), `{ d: the deepest the town has heard of, b: [the depths whose Warden he has felled], n: how many of those it has heard of }`. A save from before is heard of already. `TWL_from`, the last depth he was in and its song, is what Finch plays of it.
+- **On the wall of the tavern**, one peg for each planned Warden (the King's crown, the Mother's egg and the Wyrm's tooth), and the horn for the first one slain past the plan. These are four little places in `deeds.wall` (0 empty, 1 won, 2 hung).
+  Old deeds and bests go straight on the wall. The party sees all its trophies. Each hero sets their own in place. The lift replaces the victory gesture if they came straight home, and gives up both hands to anything they do.
+  The picture follows the two palms to the lip of the shelf. Only when it rests there does the wall remember it and the room cheer. Thus a roll out of it loses nothing. The peg names the piece and its depth in the prompt so that the writing stays clear of the hands.
 - **A use of the town's** (`addUse`: a seat, a job at a counter) comes after its people, its stone and its stash (`townUse`), and takes `can(h)`: for what would hold him, only once he has stopped (`TWL_rests`), for people tap the use key all the way to a shop. Somebody who offers a hand (`n.offers(h)`) comes last of all, so no merchant's prompt gives way to it.
 - **`feel(h, id)`** is what the wheel does, for anything else that wants a hero to show something; BUS `feel` `{ h, id }` says he has. The words `act` and `actN` of his state carry it to every other screen; a client's word of it is looked up in `FLS_KNOWN`.
   `FLS_BIG` has a person's gesture for a word whose own is lost at 30 pixels (a nod, a shake of the head); one hand speaks with the left, for the right has the blade. In company `FLS_says` stands the wheel's picture over whoever shows one (his state says `shown`).
@@ -1411,6 +1418,43 @@ The town's people talk with their hands and use what stands there, whoever comes
   A use of rank -5 or under (`FLS_K.low`: what is offered whenever nothing else is, as a hound's that has sat down at his heel) has the tap alone: held on, the press is the wheel's.
 - **`heroManner`, `heroWaits`** (96) lay a gesture over a hero who has nothing in hand: a new moment is a row of `MAN_SET` and whoever calls `MAN_play(h, id)`.
 - **Tests:** `node tools/ed-hands-test.mjs townsfolk homecoming home-played feelings feelings-wire` (home-played: as people play it, the stick held and the key tapped), `node tools/ed-manners-test.mjs`. `window.__edTown`, `window.__edFeel` are their handles.
+
+### The Last Coal
+
+The open door under the mug in the north-west corner of Emberhold is a house of `57-quarter.js`, entered from the square or by `#tavern`. The party goes in as one and comes out on that doorstep. With `?moves=off` the door only shines, as it did. The square is still a straight run from the stone to the smith. The windows of the town are always at dusk.
+Inside, Finch has taken his evening seat on a table and the cat sleeps by the fire.
+
+- A dish hangs on the seat before it. At the first bite of the pepper pot, the moon dumplings or the trail cake (`addUse`, `TVN_dine`), that seat's hero pays `mealGold` and remembers one word, `h.supper`, in his own save. The stick or a tap gets him up, and before the bite the coin is still his. Listening is free, even to a guest who has already eaten.
+  Codex puts a spoon to its mask and Dan comes down to the bowl, scythes curled out of the way. The engine's `eat` and `toast` and the two gestures of the other bodies keep the same beats.
+- Mira names the first destination on the party leader's waystone. `TVN_road` reads the visit about to be made without counting it, including the two chosen openings. Lope names its elements. Ness tells who holds the stone shut or whether it is open. Wilk tells how to work a seal **if** there is one.
+  The powers in the party, the other rooms and the floor available will still have their say when that vault is laid out.
+- The meal is kept through a trip back down a portal. The next **new** depth spends it at the landing. Stew mends life, dumplings restore ember and the cake adds full flasks (`mealRegen`, `mealEmber`, `mealFlask`). Each is a buff of that depth alone. It waits behind a portal for the hero who bought it. Nobody in a round or a moment goes to the tavern.
+  All who walk in on one machine see the same hands, tables and talk, each with his own stool and bill.
+- The tavern puts a real cup in Codex’s gauntlet or Dan’s claw. `needsProp` keeps those gestures off their wheels elsewhere, where there would be no cup.
+- At the bar's end one press buys everybody a drink (`roundGold`). Wilk and Ness put their mugs together. One turn on the low table is for one or two, the button again changes the step, the attack is a stamp and a direction carries him off it. Finch answers the stamps as he does outside. `TOWN.cheer` brings the room round to the arm table.
+- Try `node tools/ed-hands-test.mjs tavern` and `node tools/move-film.mjs tavern`. In the page `window.__edTavern` has the dishes, the road and the table.
+
+### Varr's table
+
+- Take the west stool with Use. The next press puts down the stake. Leave before that press for free. Leave after it and Varr keeps the stake. Win both stakes or lose yours (`armStake`). Without the gold the bout is practice. The roll of honour on the east wall remembers each winner over Varr (`h.deeds.arm`, how many, absent on older saves).
+  With the stake switched off it still remembers.
+- A second player's Use takes the opposite stool before the stake goes down. Between friends, no money or marks. Varr stands up to call the beats. Both players get their press on the same step. An even match ends in a draw. As elsewhere in Emberhold, local parties share it in all their views. The town is outside shared-world rounds, races and versus.
+- One shove a breath. Catch him as he draws air (`armOpen`). A hasty press spends the chance. Holding a key never repeats the shove. The cadence changes after each win so that it pays to watch. Press Use or the first attack while the hands are locked. The two share section 31's blade lock for the contest of strength.
+  The clasp travels on a circle about the line through their two elbows, which fixes both forearms' lengths right down to the wood. The table and the bodies draw in one character projection so the two hands meet even from above. A panel holds the bout and its poses still (`keepsPose`).
+- `node tools/ed-hands-test.mjs arm` plays it, `node tools/move-film.mjs arm --measure` shows the catch and pin.
+
+### Hands: Harrow's yard
+
+The anvil and the man of straw are the square's (`57d-forge.js`, `TRN_enter`). Both players see the same hammer and the same post, even on separate halves of the screen. Each pays for and wears their own piece. A shared-world round has no portal home (`98-hub.js`), so no money is spent there.
+With `?moves=off` the smith carries on working as before, and a piece with hammer marks keeps them in its save and gives no bonus for them.
+
+- **The last piece he tempered** is his at once as ever (`LOT_temper`). The chance to finish it by hand waits at the anvil. A tap still opens the shop. Hold to take up the hammer, then strike as the iron turns white. He may use any attack or the same button he took it up with. A roll or a step leaves it to Harrow.
+  A press belongs to the heat he saw when he pressed it, the sound and the sparks to the impact. The smith keeps the tongs on the tang and answers with his other hand. The blade draws out with every stroke.
+- **What he keeps.** Each good blow of the three gives its wearer `TUNE.forgeMark` increased damage, written on the piece (`it.marks`, best of any one set so he can never spoil it or build a stack on the same blade). After two pieces (`deeds.iron`) he can take his weapon straight to the anvil. The price stands there, and the first blow pays it.
+  Each time he has more practice he is quicker.
+- **The post** has the Gallery dummy's spring and takes real hits. Each hero's running total stays close to it until there is a break in their blows. The powers that wait for play below can answer the player here too, close to it, so he can try them on a target that gives no kills, drops or experience. With the third hit the sack on its head comes off.
+  Pip runs after it and jumps to fit it back on the peg. The fight can go on all the while.
+- **Checks.** `node tools/ed-hands-test.mjs forge` and `node tools/move-film.mjs forge --measure` use `window.__edForge`.
 
 ## Beasts, tools and heavy things: the yard
 

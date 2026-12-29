@@ -18,6 +18,7 @@
  *                   another skill may go off out of (a guard, a shield ridden): slot i's does so now, true if it has
  *   use(h)          what the use button does in it: [the prompt's line, its word, the press (null: it is held)], or null: nothing now
  *   holds           what he has in his hands (a keg, a foe); aims(h): where it would go: [x, y]
+ *   keepsPose: true a panel in town holds him where he was, even through a change of clothes (his hands on a hammer, a mug or another's hand)
  *   takes(hit, amt) what a blow on him meets first (a foe held up before a bone, a guard): what is left of amt for him, 0 for nothing
  *   tall: true      he is on or over another body: in a steep view he is drawn as high off the floor as figures are tall there (MOV_drawZ; foeTall is a monster's)
  *   clear: true     whoever stands before him and what he holds, as the screen has it, is seen through meanwhile (a finisher, a throw: EXE_clears, 23-executions.js)
@@ -68,11 +69,20 @@ function heroLook(h) {
   const w = h.gear.weapon; L0.el = w && w.el || 'phys';
   return L0;
 }
+/** What must keep its grip through a talk, a panel or a change of clothes in town (townLife, 90-scenes). */
+function heroKeepsPose(h) { return ED.mode === 'town' && !MOV.off && ED.heroes.includes(h) && (h.act?.keepsPose || (ED.L && TRO_inHand(ED.L, h))); }
 function dressHero(h) {
   const lk = heroLook(h), old = h.rig;
   h.look = lk;
-  h.rig = charRig(h, lk);   // the character's body (18-characters.js): a Humanoid dressed from his gear by default
-  if (old) { h.rig.update(0, { x: h.x, y: h.y, z: h.z, facing: h.facing }); }
+  const rig = charRig(h, lk);   // the character's body (18-characters.js): a Humanoid dressed from his gear by default
+  if (old && old.constructor === rig.constructor && heroKeepsPose(h)) {
+    // A temper or a swap in the bag: put the new clothes on the posed body. The weapon stays at his hip if it was there.
+    const hidden = h.act?.sheath; if (hidden) MOV_sheathe(h, h.act, false);
+    old.o = rig.o; old.C = rig.C;
+    if (hidden) MOV_sheathe(h, h.act, true);
+  } else {
+    h.rig = rig; if (old) rig.update(0, { x: h.x, y: h.y, z: h.z, facing: h.facing });
+  }
   const w = h.gear.weapon; h.smear = (w && w.look && w.look.smear) || EL(lk.el).smear;
 }
 
@@ -385,8 +395,9 @@ function updateHero(h, dt, o = {}) {
   h.rig.o.hunch = low * .3; h.rig.o.lean = low * .12;
   if (!act && !town && h.idleT > 5 && h.idleT % 9 < 1.4 && !rs.pose) { rs.pose = 'block'; rs.expr = null; }
   RST_creeps(h, rs);   // (near a pack at rest that has not heard him he goes low: 33a-at-rest.js)
-  heroManner(h, rs, dt, !!act || h.dodgeT > 0);   // (a nod, a fist for a level, loot put away: 96-hero-manners.js)
-  MOV_lively(h, rs, dt, town, mlen, !!act || h.dodgeT > 0 || !!h.MAN);   // idles, an edge, a beam, out of breath: keys for his body only (24-moves.js; none while an action or a roll has him)
+  if (town && !MOV.off && (ED.L.emberhold || ED.L.inside === 'tavern')) TRO_carry(h, rs, dt);   // (a Warden’s token goes up as he comes out of the stone, 57e)
+  heroManner(h, rs, dt, !!act || h.dodgeT > 0 || !!rs.carryTrophy);   // (a nod, a fist for a level, loot put away: 96-hero-manners.js)
+  MOV_lively(h, rs, dt, town, mlen, !!act || h.dodgeT > 0 || !!h.MAN || !!rs.carryTrophy);   // idles, an edge, a beam, out of breath: keys for his body only (24-moves.js; none while an action or a roll has him)
   heroAils(h, rs, dt, md, mlen);   // (what ails him, and what the place does to him: 24e-hero-ails.js)
   // the dodge is the rig's forward roll (state flip: a somersault about the hips, the cape and hair turned with it)
   if (h.dodgeT > 0 && !profile.ownLayers) rs.flip = 1 - h.dodgeT / dodgeTime;
@@ -502,7 +513,7 @@ function actGhost(h, dodging) {
   return null;
 }
 function drawHero(h, r) {
-  if (!h.rig) return;
+  if (!h.rig || (h.act && h.act.armSeat && ED.L.arm && ED.L.arm.match === h.act.armSeat)) return;   // (Varr's table is drawn together, 57c-arm.js)
   const t = game.time, view = r.view, gz = ED.L && ED.L.map ? ED.L.map.groundAt(h.x, h.y, h.r, h.z) : 0, flat = !!(h.act ? h.act.noShadow : h.rigState && h.rigState.swim) || ((h.holdK > .5 ? h.holdZ : h.lipZ) > gz + 1 && MOV_tall(view) > 1.01);   // (flat: no shadow under him, lying in deep water: 24-moves.js, and the gallery's swim; nor hanging from a lip in a steep view, his figure drawn down from it: MOV_drawZ)
   const lean = h.rigState && (h.rigState.push || h.rigState.pull) && h.rig.J && h.rig.J.hipC ? h.rig.worldOffset([h.rig.J.hipC[0], h.rig.J.hipC[1], 0]) : null, sx = h.x + (lean ? lean[0] : 0), sy = h.y + (lean ? lean[1] : 0);   // (leaning into a block or back from it, his shadow under his hips: the playground's crates)
   const W = DWN_look(h, view, r);   // (half in the light, or gone into it: the way down, a portal, the line whoever blinks goes by: 58-way-down.js)

@@ -9,7 +9,7 @@ function setupGPU(map) {
   gpu.map = map;
 }
 /* ---------- save / load ---------- */
-const SAVE_KEYS = ['character', 'level', 'xp', 'gold', 'pts', 'gear', 'bag', 'skills', 'slots', 'tree', 'potions', 'maxDepth', 'seenMech', 'kills', 'visits', 'stash', 'best', 'tips', 'newcomer', 'arts', 'deeds', 'hound'];   // (arts: what tomes have taught him, 28a-arts.js; deeds: what the town has heard of him, 56b-town-life.js; hound: the dog that comes with him, 54c-hound.js)
+const SAVE_KEYS = ['character', 'level', 'xp', 'gold', 'pts', 'gear', 'bag', 'skills', 'slots', 'tree', 'potions', 'maxDepth', 'seenMech', 'kills', 'visits', 'stash', 'best', 'tips', 'newcomer', 'arts', 'deeds', 'hound', 'supper'];   // (arts: what tomes have taught him, 28a-arts.js; deeds: what the town has heard of him, 56b-town-life.js; hound: the dog that comes with him, 54c-hound.js; supper: a meal for his next descent, 57b-tavern.js)
 function saveGame() { const h = ED.hero; if (!h || ED.demo || ED.mode === 'gallery' || ED.mode === 'playground' || HUB.active || PTY.vs) return;   // (a 52in1 round saves nothing: its storage is the hub's, empty; nor do versus' trial heroes, nor the Gallery's and the playground's copies)
   saveHero(h); for (const q of ED.heroes) if (q !== h && q.saveKey) saveHero(q, q.saveKey); }   // (each player's hero under his own key, kept from his joining: 85-join.js; a bot's has none)
 function saveHero(h, key = characterSaveKey(h.character)) { const o = {}; for (const k of SAVE_KEYS) if (h[k] !== undefined) o[k] = h[k]; o.v = 1; E.store.set(key, o); }
@@ -134,6 +134,9 @@ function worldDraw(r) {
   if (L0.drawOver) L0.drawOver(r);
   BUS.emit('draw', { r, L: L0 });
   if (!UI.hideHud && !L0.noHud) { sideMarks(r); drawFoeBars(r); drawHUD(r); }   // (noHud: a world whose own band is its HUD, the playground's new version)
+  // On a split screen the arrow to a friend and the tags on twins may cross the story as they move.
+  // Keep the one line of news legible in each view. The tavern has no drops to lay out around it.
+  if (L0.TVN) for (const n of L0.npcs) if (n.bubble?.news) drawNPCWords(n, r);
   if (r.viewport) { devDraw(r); SPL_end(r); } else worldOver(r);   // (a split: once over every view, SPL_hud)
 }
 /** over the world and its HUD, once a frame: the developer's lines, the talk, the panels, the notices and the tooltip */
@@ -419,6 +422,7 @@ const townScene = {
     else if (o.arrive === 'portal') { h.facing = h.aim = Math.PI / 2; h.inv = 1; P.ring(at.x, at.y - 22, 3, 22, '#8ab4ff', .45); P.dust(h.x, h.y, 0, 8, { speed: 34 }); P.glints(h.x, h.y, 12, 10, '#bff6ff', 16); }   // he steps out of the portal
     game.cam.snap = true; playSong(L0.music || 'town'); if (L0.mix) L0.mix(); if (L0.TWL && o.arrive !== 'door' && o.arrive !== 'quarter') TWL_welcome(L0, first, fell); saveGame();   // (mix: the town's song as heard here, muffled in a house; the welcome: 56b-town-life.js)
     if (first) { const tells = () => { notify(CAPS(TX('scene.intro.waystone')), '#bff6ff', 5); notify(CAPS(TX('scene.intro.quarter')), '#ffd27a', 5); }; const met = L0.TWL && L0.TWL.C; showCard(TX('scene.intro.title'), CAPS(TX('scene.intro.sub')), null, met ? 3 : 4); if (met) { met.tells = tells; UI.card.top = TWL_titleAt(); } else game.after(4.5, tells); }   // (not over the faces of those who cheer him: the title at the top edge, and the rest once he goes his way, or they have had their moment)
+    if (L0.emberhold) TRN_enter();   // (the straw man and Harrow's anvil belong to the square he is in, never the one drawn ahead on the title)
     if (L0.arrived) L0.arrived(o);   // (a room of the quarter, once he stands in it: #at/<key> opens its exhibit's panel, 57-quarter.js)
   },
   update(dt) {
@@ -512,9 +516,11 @@ function townLife(dt) {
   const L0 = ED.L, h = UI_hero(); for (const n of L0.npcs) updateNPC(n, dt); for (const b of L0.torches) b.t += dt; if (L0.theme && L0.theme.ambience) L0.theme.ambience(L0, dt);
   for (const t of L0.things) if (t.lives && !t.dead) t.update(dt);   // (a thing that lives behind a panel: an exhibit's diorama, 57-quarter.js)
   const n = talk.open && L0.npcs.find(q => q.talking);
-  const to = n || L0.serving; if (to && !(h.act && h.act.seated)) h.facing = E.approachAng(h.facing, angTo(h, to), dt * 8);   // the hero turns to whoever he talks to, or is served by
-  const does = heroWaits(h, dt); h.rig.update(dt, Object.assign({ x: h.x, y: h.y, facing: h.facing, pose: UI.modal || does ? null : 'hips' }, does));   // (he nods, listens, waits with his arms folded: 96-hero-manners.js)
-  for (const q of ED.heroes) if (q !== h) q.rig.update(dt, { x: q.x, y: q.y, facing: q.facing });   // (his friends stand by)
+  if (!heroKeepsPose(h)) {
+    const to = n || L0.serving; if (to && !h.act?.seated) h.facing = E.approachAng(h.facing, angTo(h, to), dt * 8);   // the hero turns to whoever he talks to, or is served by
+    const does = heroWaits(h, dt); h.rig.update(dt, Object.assign({ x: h.x, y: h.y, facing: h.facing, pose: UI.modal || does ? null : 'hips' }, does));   // (he nods, listens, waits with his arms folded: 96-hero-manners.js)
+  }
+  for (const q of ED.heroes) if (q !== h && !heroKeepsPose(q)) q.rig.update(dt, { x: q.x, y: q.y, facing: q.facing });   // (his friends stand by)
   if (n) {   // frame the two of them above the dialog box: look at their midpoint, slid toward the camera by ~34 px
     const v = game.view, fl = Math.hypot(v.fx || 0, v.fy === undefined ? 1 : v.fy) || 1, fx = (v.fx || 0) / fl, fy = (v.fy === undefined ? 1 : v.fy) / fl, mx = (h.x + n.x) / 2, my = (h.y + n.y) / 2;
     const a = v.p(mx, my, 0), b = v.p(mx + fx * 10, my + fy * 10, 0), s = (b[1] - a[1]) / 10, k = Math.abs(s) > .05 ? clamp(34 / s, -80, 80) : 0;

@@ -159,6 +159,8 @@ def('characters', 'wanderer', {
  *             'none': nothing, the hands hold something and stay on it. A thing in both hands (hold) has them as a blow does; the flask has the hand that
  *             lifts it (Dan's both) at the drink's own pace
  *   instead   ['hurt', 'down']: words of the state the body is not told while it shows this in their place, or (v, s, t) => such a list (t: the seconds since it came)
+ *   needsProp true for a gesture whose caller draws something in the hand (a ladle or mug in the tavern).
+ *             FEL_can (24b) keeps it off a free gesture wheel for bodies which cannot supply that prop themselves.
  *   still     true: it is held as it was caught, and only trembles (rowStill)
  *   step      (rig, s, dt) => what a body must remember of it whether it shows or not
  * THE NAMES. Both bodies (world units from its feet, radians; heights as it stands at rest, its hover and its breath go on under them):
@@ -194,7 +196,7 @@ def('characters', 'wanderer', {
  *             number; holds(h, act) => how high over the ground what his hands hold is, or null
  * ------------------------------------------------------------------------------------------------ */
 const ROWS = [];   // every row, the lowest rank first: as they are laid
-const ROW_FIELDS = new Set('id word when not of side state secs vs look sunk below grip entry like much rate rank gives instead still step ghost held gallery stage move head'.split(' '));
+const ROW_FIELDS = new Set('id word when not of side state secs vs look sunk below grip entry like much rate rank gives instead needsProp still step ghost held gallery stage move head'.split(' '));
 REG_ON.moves = M => {
   const was = ROWS.findIndex(q => q.id === M.id), st = CHAR_STATES.findIndex(q => q[3] && q[3].id === M.id); if (was >= 0) ROWS.splice(was, 1); if (st >= 0) CHAR_STATES.splice(st, 1);   // (registered again: the last one is the row)
   if (M.rank === undefined) M.rank = 1; M.move = !M.look; let i = ROWS.length; while (i > 0 && ROWS[i - 1].rank > M.rank) i--; ROWS.splice(i, 0, M);
