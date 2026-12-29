@@ -22,6 +22,9 @@ const botDid = what => { BOT_SHOW.did[what] = (BOT_SHOW.did[what] || 0) + 1; };
 function botOn(h, on = true) {
   if (!h) return;
   h.bot = on ? { input: makeBotInput(), flow: null, ft: [-1, -1], t: 0, stuck: 0, stuckSum: 0, side: 1, lx: h.x, ly: h.y, goal: null, think: 0, log: [], ignore: new Map(), tgt: null, tgtT: 0, lastHit: 0, L: null, total: 1, holdT: 0, retreat: 0, show: BOT_SHOW.on } : null;
+  // On either side of GO the scene must have the first press. A thought from the ordinary bot can
+  // use up a kneeling foe first. A real player's moment never calls botOn.
+  if (on && ED.staged?.S?.clip?.plan === 'hands') h.bot.manual = h.bot.show = true;
 }
 /* ---------- the ground: what the bot may walk or roll onto ---------- */
 const BOT_BAD_FLOOR = { pit: 1, deep: 1, lava: 1 };

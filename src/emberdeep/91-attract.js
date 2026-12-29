@@ -9,9 +9,11 @@
  *     (the hero saved first, from a place he plays in) and put back as the next scene enters (game.hook('enter')),
  *     never saved: a staged run is pristine (the shipped tuning, no overrides, the default difficulty and look, no test
  *     mixes, no scars, the iso view) and saves nothing (ED.demo);
- *   - the cheats of a clip: invulnerable (DEV.god), unlimited resources, life refilled under half (damage over time
+ *   - the cheats of a clip: invulnerable (DEV.god, unless clip.takesHits), unlimited resources, life refilled under half (damage over time
  *     goes round DEV.god), a hop past what blocks him (SCN_cheats), a boss's life paced to fall at 22 to 27 s (SCN_pace);
- *     and a show: he stands at his place from the first frame (no drop-in: the camera would open on the dark above
+ *     a clip with plan 'hands' directs the bot from the first step and never hops the hero through a contact.
+ *     Each spec asks only for the placers it needs (hands, 17-hands.js). Nothing else is added to a staged depth.
+ *     In a show he stands at his place from the first frame (no drop-in: the camera would open on the dark above
  *     it), and the autopilot casts round all he has (h.bot.show, 93-autopilot.js);
  *   - the net: while a scene plays, a game.go to another scene that is not the runner's own is held and warned (the
  *     waystone, the doors, the town portal can't take a staged hero away; ED.L.leaving keeps the first two quiet too).
@@ -90,7 +92,7 @@ function SCN_pristine(c) {
   for (const k in TUNE_OVR) ovrWrite(k, undefined);   // the registries' own numbers again (TUNE_OVR and its storage untouched)
   tuneApply(TUNE.windUp !== windUp ? undefined : 'scene');
   Object.assign(DIFF, DIFF_DEFAULT, S.diff || null);
-  Object.assign(DEV, DEV_DEFAULT, c.moment ? null : { god: true, resources: true });
+  Object.assign(DEV, DEV_DEFAULT, c.moment ? null : { god: !S.clip?.takesHits, resources: true });
   for (const k in BOSS_SCARS) delete BOSS_SCARS[k];
   for (const k of SCN_LOOK) OPT[k] = OPT_DEFAULT[k];
   OPT.zoom = S.zoom || OPT_DEFAULT.zoom;
@@ -288,6 +290,7 @@ function SCN_path(c, h, dt) {
 function SCN_cheats(c, h, dt) {
   if (!h || !h.alive || h.dead) return;
   if (h.hp < h.maxHp * .5) h.hp = h.maxHp;
+  if (c.S.clip.plan === 'hands') return;   // keep the grip or the run intact, even if an earlier goal is behind a door
   const B = h.bot, goal = c.goal || (B && B.goal); if (!goal) return;
   const W = c.watch, d = Math.hypot(goal[0] - h.x, goal[1] - h.y);
   if (!W.g || Math.hypot(W.g[0] - goal[0], W.g[1] - goal[1]) > 24) { W.g = goal.slice(); W.best = d; W.t = 0; return; }
