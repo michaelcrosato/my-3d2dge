@@ -138,7 +138,7 @@ function BRD_way(m, a) {
 /** it goes down, all of its length, and he rides it to the floor and stands on it. way: which way, as another copy has it */
 function BRD_topples(p, way = BRD_way(p.m, p.m.facing)) {
   const { h, m } = p, at = [h.x, h.y, h.z]; if (ED.net === 'client') netDid('BRD_topples' /* not words */, h, way, [p.off || 'on' /* not words */, NET.idOf(m), netR1(m.x), netR1(m.y), netR2(p.way), netR2(way)]); HLD_ends(p, 'felled' /* not words */); h.x = at[0]; h.y = at[1]; h.z = at[2];
-  const Q = { kind: 'atop' /* not words */, h, m, his: true, over: null, act: null, its: null, far: p.far }, a = foeAct(m, { name: 'toppled', by: h, pair: Q, way, s: 0, rig: {} }); if (!a) return; Q.its = a; m.BRD_h = 0; BRD_atop(Q, at); handsEvent('toppled', { m, by: h });
+  const Q = { kind: 'atop' /* not words */, h, m, his: true, over: null, act: null, its: null, far: p.far }, a = foeAct(m, { name: 'toppled', by: h, pair: Q, way, s: 0, rig: {} }); if (!a) return; Q.its = a; m.BRD_h = 0; BRD_atop(Q, at, p.t - (p.useT || 0)); handsEvent('toppled', { m, by: h });
   BRD_breaks(m, h);
 }
 /** what comes off it as it goes down, once (or before that, where stabs alone have it off: the Brood Mother's sac): G.part { off(m, h): the picture of it, pattern: what it can no longer do, gold: how much it leaves } */
@@ -176,10 +176,13 @@ function BRD_lands(m, a) {
 function BRD_back(m, k) { const R = m.rig, J = R && R.J, G = BRD_row(m); if (!J || !J.shC) return G && G.top ? G.top(m) : [m.x, m.y, 8]; const o = R.o, q = E.V3.lerp(J.hipC, J.shC, k), p = R.worldOffset(q); return [m.x + p[0], m.y + p[1], (m.z || 0) + p[2] + o.torsoW * .5 * (o.size || 1)]; }
 const BRD_STAB = .4;   // (how long one of his blows takes, down on it)
 /** hero Q.h on boss Q.m, from where he sat (at) down to the floor on its back, and there for as long as it lies: he stabs down into it, held down or pressed; a roll, the use button or another skill takes him off it, and so does it, as it gets up */
-function BRD_atop(Q, at) {
-  const { h, m } = Q, me = { shaken: false, gone: false }; let st = -1, struck = false, off = null, pressed = 0;
+function BRD_atop(Q, at, since) {
+  const { h, m } = Q, me = { shaken: false, gone: false }; let st = -1, struck = false, off = false, pressed = -since;
+  // A topple is part of the ride. Carry the time since the actual press across it.
+  // One early tap waits for the landing. A run of taps still keeps him aboard.
+  const ready = () => act.t - pressed >= HLD_K.again, leap = () => { off = ready(); pressed = act.t; };
   const act = Q.act = startAction(h, Object.assign({}, HLD_ACT, { name: 'BRD_atop' /* not words */, tall: !!m.rig, pair: Q, holds: m, BRD: me, face: m.facing, z: at[2], rig: { air: true }, t: 0,
-    use: () => ['{key:interact} ' + TX('holds.prompt.leap'), TX('holds.verb.leap'), () => { if (act.t - pressed >= HLD_K.again) off = 'leap' /* not words */; pressed = act.t; }],   // (not a press that is one of a run: HLD_used, 34a-holds.js. Whoever hammers the key was off it the moment it lay)
+    use: () => !off && ready() ? ['{key:interact} ' + TX('holds.prompt.leap'), TX('holds.verb.leap'), leap] : [null, null, leap],
     takes: (hit, amt) => ((hit.tags || []).includes('proj') ? amt * .5 : 0),
     update(dt) {
       this.t += dt; h.inv = Math.max(h.inv, .05); const a = Q.its; if (!a || m.act !== a || me.gone || me.shaken || !ED.foes.includes(m)) { BRD_hops(Q, null); return h.act !== this; }
