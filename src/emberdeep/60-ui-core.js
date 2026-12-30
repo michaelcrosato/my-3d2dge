@@ -869,6 +869,11 @@ function drawLevelCard(g, W, H, cx, c, clear = 1) {
  * Long lines wrap to the column; the column ghosts while the mouse is over it (a loot label under it stays readable). */
 const NT = { top: [], quick: [], picks: [], named: [], holdT: 0, drawAt: 0 };
 const NT_TOP = 4;
+/** A hero's news, coins and collar stay with the game they came from. */
+function NT_title() {
+  notes.length = NT.top.length = NT.quick.length = NT.picks.length = NT.named.length = 0;
+  NT.rect = NT.qRect = null; NT.holdT = NT.shown = 0;
+}
 BUS.on('pickup', e => { if (e && e.item && !heroSeat(e.h)) NT.named.push({ name: e.item.name, it: e.item, t: game.real }); });
 BUS.on('bossWake', () => { NT.holdT = game.real + 3.9; });   // the boss's name card (36-bosses draws it for 3.8 s)
 BUS.on('heroDie', e => { if (!PTY_lastDown(e && e.h)) return; NT.top.length = 0; NT.quick.length = 0; });   // nothing stale greets him in town (a party's last fall: while a friend stands the notices go on)

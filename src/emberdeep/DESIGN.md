@@ -2205,6 +2205,8 @@ On the bridge the far bank was too dark to see what fell. Use the east bank on v
 In the Maw throw at stone under the Eyes. An Eye can float over the pit, where the lamp would sink instead of lighting the pack.
 The big card naming the depth covered the first kick. Keep the little name at the corner and the key that leaves a demo.
 A demo or a Gallery rehearsal may run the action that teaches a player to finish. Only a player doing it in the game can spend a lesson or advance the three finishes that open up the throw tip (`EXE_learns`). Keep set-up, full contact and return in each shot. For the wall show the Wanderer's blade, Dan releasing the husk and the Codex above the Wyrm.
+The first three finishes belong to this hero’s save. Keep the first mark (`did:finish`) and the next two with the tips, so switching heroes, playing a guest or resetting the lessons cannot spend a different hero’s chances. Empty panel names store nothing. Clear notices on returning to the title so they cannot cross the character picker.
+
 
 ### The Gallery's own moves
 

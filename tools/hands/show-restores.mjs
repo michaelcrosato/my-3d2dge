@@ -3,11 +3,12 @@
 import { game, check, done, player } from './lib.mjs';
 
 const G = await game({ at: 'title', draw: 0 }), { X, ED, page } = G, { game: g } = X;
-const { attract, __edExe: { EXE }, __edTips: T } = page.window;
+const { attract, __edTips: T } = page.window;
 const owner = ED.hero = X.loadHeroOrNew();
 X.party.saveHero(owner, X.characterSaveKey(owner.character));
 const saved = () => JSON.stringify([...page.store].filter(([k]) => k.includes('save'))), before = saved();
-const fresh = () => !EXE.done && !Object.keys(EXE.told).length;
+const lessons = who => (who?.tips || []).filter(id => /^(did:)?(finish|hurl|silent)(:|$)/.test(id));
+const fresh = () => !lessons(owner).length && !lessons(G.h).length && !T.S.q.some(q => ['finish', 'hurl', 'silent'].includes(q.id));
 const play = async id => {
   let end;
   attract.play(id).then(r => { end = r.how; });
@@ -24,7 +25,7 @@ await G.until(() => ED.mode === 'gallery', 120);
 let landed = 0;
 G.hear('execute', e => { if (e.h === G.h) landed++; });
 await G.until(() => landed === 2, 250);
-check(landed === 2 && fresh(), 'both heads meet in the Gallery without counting as his', [landed, EXE.done, EXE.told]);
+check(landed === 2 && fresh(), 'both heads meet in the Gallery without counting as his', [landed, lessons(owner), lessons(G.h)]);
 X.galOpen('moves', 'ride-cinderking'); X.galReset();
 const up = await G.until(() => G.h.act?.pair?.E0.phase === 'on', 420);
 const first = await play('three-judgments');
@@ -32,11 +33,11 @@ check(up > 0 && ED.demo && !page.window.__edHold.HLD.pairs.size, 'the next clip 
 landed = 0;
 G.hear('execute', e => { if (e.h === G.h) landed++; });
 await G.until(() => landed >= 3, 780);
-check(landed >= 3 && fresh(), 'the first three finishes in the show teach nothing', [landed, EXE.done, EXE.told]);
+check(landed >= 3 && fresh(), 'the first three finishes in the show teach nothing', [landed, lessons(owner), lessons(G.h)]);
 const next = await play('over-the-brink');
 const lift = await G.until(() => G.h.act?.part === 'up', 720);
 await stop();
-check(first() === 'replaced' && next() === 'input' && lift > 0 && fresh(), 'a replacement and a key mid-lift leave both tips unspent', [first(), next(), lift, EXE.done, EXE.told]);
+check(first() === 'replaced' && next() === 'input' && lift > 0 && fresh(), 'a replacement and a key mid-lift leave both tips unspent', [first(), next(), lift, lessons(owner), lessons(G.h)]);
 check(before.length > 2 && saved() === before && ED.mode === 'title' && !ED.demo, 'the original save is still at the title');
 
 // Now play. Take the first lesson and make three finishes with the use key.
@@ -62,13 +63,13 @@ for (let i = 1; i <= 3; i++) {
   if (i > 1) m = await offer(at);
   use(true); await G.step(5); use(false);
   await G.until(() => !m.alive && !h.act, 320);
-  check(!m.alive && EXE.done === i && !EXE.told.hurl && h.tips.includes('did:finish'), 'finish ' + i + ' counts once by hand', [m.alive, EXE.done, EXE.told]);
+  check(!m.alive && T.finishes(h) === i && !h.tips.includes('hurl') && h.tips.includes('did:finish'), 'finish ' + i + ' counts once by hand', [m.alive, lessons(owner), lessons(G.h)]);
 }
 
 // With three real finishes behind him, even a single directed lift could spend the throw lesson.
-const again = await play('over-the-brink'), carried = await G.until(() => G.h.act?.part === 'up', 720);
+const learned = lessons(h).join(), again = await play('over-the-brink'), carried = await G.until(() => G.h.act?.part === 'up', 720);
 await stop();
-check(carried > 0 && again() === 'input' && EXE.done === 3 && EXE.told.finish && !EXE.told.hurl, 'a later show keeps what he knows and costs no throw tip', [carried, EXE.done, EXE.told]);
+check(carried > 0 && again() === 'input' && T.finishes(h) === 3 && T.knows(h, 'finish') && lessons(h).join() === learned && !h.tips.includes('hurl') && !T.knows(h, 'hurl'), 'a later show keeps what he knows and costs no throw tip', [carried, lessons(owner), lessons(G.h)]);
 await offer(await enter(), true);
 check(G.h.tips.includes('did:finish') && T.S.q.some(q => q.id === 'hurl'), 'his next pack gets the throw lesson on the same save', [G.h.tips, T.S.q.map(q => q.id)]);
 done();
