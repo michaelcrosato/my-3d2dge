@@ -561,7 +561,7 @@ The waystone remains reachable without crossing the new chamber.
 
 Every local player reads separately, including a guest whose companion already knows the art. The first reading rouses the watch or the rank once for the party. The book stays lit for the others.
 A loose item at the reader's feet can wait for the next tap, even with a full bag. A guest's small plate shows the new skill's own key above its slot until first use. Choosing a slot in Skills moves the sign with it.
-If all six slots are full, the next direct visit to Skills selects the newly learned art. An explicit choice on the skill bar still opens that slot. Each hero remembers a separate selection.
+If all six slots are full, the next direct visit to Skills selects the newly learned art. Outside a fight an explicit choice on the skill bar opens that slot. In combat a mouse click there attacks the foe behind the bar. Each hero remembers a separate selection.
 The notice waits until the sign has cleared. Assigning the art dismisses just its notice. The guest's key follows it if its slot changes.
 When everyone already knows an art, the rock and the ice have a chest instead. If someone then joins who missed that book, the panel tells them to return. The King and the Mother still drop their own chests.
 
@@ -1013,6 +1013,13 @@ A part plays and tells these, and makes none of its own while one here says it. 
   An item name notified right after BUS `'pickup'` goes to the pickup log.
   Level-up lines merge. Everything else goes to the top column, which waits for level and boss cards.
   Buffs may carry `icon(g, x, y, s)`, a `glyph` ('sword', 'shield', 'flame', 'bolt', 'up', 'right', 'heart', 'drop', 'stars'...) or `mech` for their HUD icon.
+- **The fight takes precedence.** Let the hero read the depth card until an aware foe comes within 100 units or lands a hit. Keep the reach of all actions, the opening’s short card and the clocks of timed scenes.
+  In a shared world keep the card on a copy where its player is still reading. As soon as the Brute lets go, let the reminder to struggle fade too.
+- **Space for signs.** On a sideways phone the title, rules and notices use the space between the depth and Menu. When a long rule needs more room, use the space beside the map and let the place at the left name the depth. In profile the title follows the falling hero through that strip.
+  Wrap an altar’s whole price clear of either thumb. Show the touch button on the first frame of the offer. A change of verb refreshes the button without taking another press.
+  A guest with a small plate has a key and grip bar of their own. Keep extra words off those signs. Fit longer offers between the other players’ lines and the map. Show the result of the depth once at the foot of the screen for everyone.
+- **What killed the hero.** Keep the last blow and its owner. If another foe struck at least twice as hard just before that, make room for the strongest such blow and its owner among the numbers. It may have been three scratches ago.
+  See `tools/ed-hud-test.mjs` and the `hud` files in `tools/hands/` for actual presses, the first frame, the different screens in a party and the death panel.
 - **Stash and crafting** (42-inventory.js): `UI.open('stash')` (the chest in Emberhold).
   `h.stash = { tabs: [4 x 40], mats: { scrap, dust, core }, ess: { powerId: n } }`.
   Crafting costs gold plus materials. Salvaging returns materials. Seren can imprint any fitting essence. Harrow can set a hands power in a worn rare.
@@ -1295,7 +1302,7 @@ The edge cases are in `wing-spells`, `throw-powers`, `fuses`, `ice-credit`, `rol
 One thing at a time has a monster's body, and one place says what it wears. `30-foe-acts.js` holds both, with hands, throws and the crash; its header is the manual.
 
 - **A wisp over a drop.** At the first waystone of depth 3 a sword could hardly reach the rare one in a whole minute. Leave all nine, their fire and their health alone. Give the swordsman a chance to answer.
-  A wisp that sees him from above the void for `TUNE.wispBank` seconds dips in to charge over stone, pulls up with its bolt and circles out again. It aims a tile to his side if the near edge has no floor. Give up the chase after two shot intervals.
+  A wisp that watches him from above the void for `TUNE.wispBank` seconds dips in to charge over stone, pulls up with its bolt and circles out again. It aims a tile to his side if the near edge has no floor. Give up the chase after two shot intervals.
   Leave a bolt that is already forming alone. On clear floor keep the ordinary orbit. Set the wait to 0 to keep it everywhere. The host flies it in a shared world. Leave races, versus, staged scenes and `?moves=off` alone.
   `tools/hands/wisps.mjs` watches a whole pack, then answers one wisp with the starter blade.
 - **An act** (`m.act`) is for a monster what `startAction` is for a hero: `foeAct(m, { name, dur, update, end(why, m) })`, the kind filed once with `def('foeActs', id, { rank, flags, wear })`.
@@ -1375,6 +1382,12 @@ The moment a player sees every few seconds. `23-executions.js` (the reel, the ch
 
 - **The offer is in its body.** On its knees, swaying, the key as a cap over the head of the one the button would take. No line at the foot of the screen (an action or an offer that says itself where it is has `unsaid: true`, or is `h.exeCur`);
   the touch Use button has the word.
+- **Time to read it.** One more swing or a bolt already on the way could kill the foe while the player was deciding. On the ground let ordinary blows, burns and aim pass it by for `TUNE.exeGrace` seconds. A body thrown into it still lands the blow.
+  If the first offer comes later, give the same time once on that offer. The original reel still ends on time. A second player, a return to the same foe or a new aim buys no further time. Leave the opening’s own protection alone. Zero disables this grace.
+  Let the key follow its head down and put the number off the other shoulder. Hold the key steady when two foes slide past each other. Honour a change of aim, the fallen friend and whatever has a prior claim on Use.
+  In a shared world the host sends the key with the protected pose (bit 2048 in the foe flags). Allow one trip there and back and the display delay for a guest close enough to answer. A shot that passes by earns no flash or ember on either copy.
+- **Reach.** Codex meets a staggered foe where the quill strikes. A hero’s `finishes` is 40 unless its row says otherwise, 95 for Codex. The extra ground must be clear all the way. From the opposite bank the quill can still hit it, but a grab would catch the lip instead.
+  Check the lane on the host too. Keep the separate reaches for a sleeping foe, a boss and the pilot. See `read-knee`, `knee-sign`, `codex-reach`, `codex-bank` and `knee-wire` in `tools/hands/`, and `tools/films/read-knee.mjs`.
 - **One grab, two ends.** The press begins it (`THR_grab`, a `tapOrHold`): let go by its end he finishes it, still down it goes up over his head; let go of in the first beat of that, with only its collar in his hand, it was a slow tap and he finishes it too. A bar under the key that fills
   says so without a word, where there is something to throw it at; a tip, once, from the third depth. It stays on its knees till his hand has it, and comes up with that (`knees: true`, the engine's section 26; a beast sags till then: the act `collared`).
 - **A finisher is a row**: `def('finishers', id, { pair, fits(h, m, at), place, kicks, who, bodies, strike, ... })`. `fits` answers how well it goes here (`k`) by what is about the two (`at`: the wall, the edge, the thing, the other that reels, its back, his blade); never the last one again.
@@ -1455,6 +1468,9 @@ What they add to a boss's fight is written there, and nothing of it costs one wh
 - **It is seen from across the room**: on a knee, its light gone out, slow motion, the green line and the arrow of every ride. The King's fire says how long one has: it comes back as the grip goes.
 - **Keep him in the picture.** The camera follows the rider's motion in the chosen view. In a top-down view the long flip back from the Brood Mother can cross the life bar just as a high leap can in the side view.
   The Wyrm's rearing neck leads its rider up. A close-up keeps room for the face and both hands. In a party on one screen, use the group's positions for the zoom and the rider's path to aim the camera.
+- **A close view.** The head can be inside the screen but outside the image the engine draws first. `WYS_actor` asks for a larger image for a close view of a humanoid boss and when it carries another body. Even at ordinary zoom the King’s sword needs that room as he falls.
+  The renderer shares one larger image on demand. The pair still sorts at the giant’s feet. Keep the grip and attack key together beside the head where the boss bar would cover them. Place a displaced climb key clear of the hero coming for it.
+  `tools/hands/boss-ink.mjs` checks the bodies, `boss-signs.mjs` the signs and `tools/ed-rider-test.mjs` the paint that reaches the screen.
 - **A back near the ground.** A grip at arm's length under a low neck would put the rider through the floor. `HLD_lowBack` takes him straight to the moving handholds on the Brood Mother and the Wyrm. He vaults up, plants both hands and settles into the same seat on the same beat.
 - **A reason of its own** for each to stay up there (`mounted`, `rides`, `wounded`, `walled`), and something that is off it for good once it has been down (`part`, `m.BRD_x`, drawn by its own part), with the pattern that went with it.
 - **Its last** is held in `killUnit` (`BRD_stays`): 1 life, on its knees, the finisher's key over it. The use button or a fresh press of his attack is the last blow; a held key is not (it carries him somewhere), it merely slays it a second later. A blow that must kill a boss outright says `tags: ['execute']`.
