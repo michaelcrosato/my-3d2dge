@@ -72,8 +72,21 @@ check(R.archetypes.wolf.noPack && R.archetypes.boar.noPack, 'no depth deals them
 // ---------- had by him: with the finishers in the page ----------
 if (R.finishers) {
   const Q = G.page.window.__edExe, out = []; for (const [id, how] of [['wolf', 'scruff'], ['wolf', 'under'], ['boar', 'tusks']]) for (const long of [false, true]) {
-    fresh(); Q.EXE.force = how; const m = G.foe(id, x + 26, y, { mind: true, hp: 100 }); if (!long) (L.EXE_seen = new Set()).add(id); else L.EXE_seen = new Set(); await G.step(2); m.hp = 20; X.dealDamage(m, { src: h, amount: 5, var: 0, el: 'phys', kb: 60, ang: 0, tags: ['melee'] }); m.hp = Math.max(1, m.hp); m.reelT = X.game.time + 3; await G.until(() => m.act && m.act.name === 'reeling', 120); const reels = !!m.act; h.inv = 0; G.press(h, 'interact'); await G.step(1); h.bot.input._p.interact = false; const pair = []; await G.step(300, () => { const s = h.rigState && h.act && h.act.name === 'execute' && h.act.x.F.id; if (s && !pair.includes(s)) pair.push(s); return m.alive || G.X.ED.t < 0; }); await G.step(120); const flat = m.fngLies; out.push([id, how, long, reels, pair.join(), !m.alive, !!flat, h.act && h.act.name]); }
-  Q.EXE.force = null; check(out.every(o => o[3] && o[4] === o[1] && o[5] && o[6]), 'each goes down near its end, is felled by a finisher of its own, long and short, and lies as it left it', out);
+    fresh(); Q.EXE.force = how; const m = G.foe(id, x + 26, y, { mind: true, hp: 100 }); if (!long) (L.EXE_seen = new Set()).add(id); else L.EXE_seen = new Set(); await G.step(2); m.hp = 20; X.dealDamage(m, { src: h, amount: 5, var: 0, el: 'phys', kb: 60, ang: 0, tags: ['melee'] }); m.hp = Math.max(1, m.hp); m.reelT = X.game.time + 3;
+    // The lighter wolf can already be on its knees while the blow still carries it away. Tap on the first step its own finish key is up.
+    const offered = await G.until(() => m.act?.name === 'reeling' && h.exeCur?.m === m && h.exeCur.kind === 'finish', 120), reels = m.act?.name === 'reeling';
+    h.inv = 0; if (offered >= 0) G.press(h, 'interact'); await G.step(1); h.bot.input._p.interact = false;
+    const pair = []; let whole;
+    await G.step(300, () => {
+      const a = h.rigState && h.act?.name === 'execute' && h.act.x;
+      if (a && !pair.includes(a.F.id)) { pair.push(a.F.id); whole = a.long; }
+      return m.alive || G.X.ED.t < 0;
+    });
+    await G.step(120);
+    out.push({ id, how, long, reels, offered, played: pair.join(), whole, dead: !m.alive, flat: !!m.fngLies, act: h.act && h.act.name });
+  }
+  Q.EXE.force = null;
+  check(out.every(o => o.reels && o.offered >= 0 && o.played === o.how && o.whole === o.long && o.dead && o.flat), 'each goes down near its end, is felled by a finisher of its own, long and short, and lies as it left it', out);
   const fl = []; for (const id of ['wolf', 'boar']) { fresh(); const m = G.foe(id, x + 24, y, { mind: true, hp: 100 }), by = G.foe('husk', x + (id === 'wolf' ? 80 : 52), y, { hp: 1e5 }); m.hp = 10; m.reelT = X.game.time + 9; await G.until(() => m.act && m.act.name === 'reeling', 60); G.hold(h, 'interact'); h.aim = h.facing = 0; await G.until(() => h.act && h.act.part === 'up', 240); const up = m.z, act = m.act && m.act.name; h.bot.input._d.interact = false; h.bot.input._p.interact = false; await G.until(() => !m.alive, 400); fl.push([id, act, up, !m.alive, by.hp < 1e5]); } check(fl.every(f => f[1] === 'aloft' && f[2] > 14 && f[3]) && fl[0][4], 'the button held, each goes up over his head, and dies where it is hurled', fl);
 } else note('no finishers in this page: the rows for them are tested where they are');
 done();
