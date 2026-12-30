@@ -338,6 +338,9 @@ function HNB_hang(L0, m, to, then, o = {}) {
   const depth = Math.max(head * (chin ? MOV_LIP.chin : .96), sh + S), low = o.from ? sh + (O.armUpper + O.armLower) * .94 * S : depth, hx = E0.x + nx * m.r * .8, hy = E0.y + ny * m.r * .8, x0 = m.x, y0 = m.y, z0 = o.from ? -low - o.from : Math.min(0, m.z || 0);   // (low: how far under it he hangs by straight arms)
   const rise = o.from ? K.rise : K.up, up = rise + (o.from ? K.show + K.pull : 0), secs = o.secs || 2, hand = m.ph > 3.14 ? 1 : -1; let climb = null, t = 0;
   m.vx = m.vy = m.vz = 0; m.air = false; m.kbT = 0; m.fallT = 0; m.facing = Math.atan2(-ny, -nx); if (o.from) { m.x = hx; m.y = hy; m.z = z0; }
+  // A throw protects it on the way into the dark. Catching the lip ends that fall.
+  // A blow must reach the hands, and an elite that gets up must be fair game.
+  if (m.THR_void) { m.untargetable = false; delete m.THR_void; }
   return foeAct(m, { name: 'fingers', to, lip: E0, then, rig: { air: true, expr: 'shout' },
     update(dt) {
       t += dt; const u = Math.min(1, t / rise); if (climb) { const on = climb.update(dt), s = climb.rigState(); for (const k of ['x', 'y', 'z', 'vx', 'vy', 'facing']) delete s[k]; if (climb.beat !== 'stand') s.stow = true; this.rig = s; this.u = 1; if (on) return true; m.x = to.x; m.y = to.y; m.z = 0; return false; }   // (u 1: he climbs, on every copy: the kind's wear, below, has him hang no more)
@@ -363,7 +366,7 @@ function HNB_pays(m, by, x, y) {
   by.dodges = Math.min(by.maxDodge, by.dodges + 1); by.hp = Math.min(by.maxHp, by.hp + by.maxHp * TUNE.exeHeal); if (PTY.vs) return;
   const n = Math.max(1, Math.round((3 + rnd() * 7) * TUNE.goldDrop * SCALE.gold(m.level || ED.depth || 1) * (1 + (by.stats.goldFind || 0) / 100) * HNB_FG.pay)); for (let i = 0; i < 4; i++) dropLoot('gold', x, y, { n: Math.ceil(n / 4) }, by);
 }
-def('foeActs', 'fingers', { rank: 5, noMind: true, noPush: true, noFall: true, noFlinch: true, noTarget: true, placed: true, top: 16, wear: { rig: (m, u) => (u < 1 ? { hang: true, hurt: false, stow: true } : { hurt: false }) },   // (u 1: he comes up over it, by the climb's own words; top: his hands are on the lip, and a shot over it meets them: 10-combat.js)
+def('foeActs', 'fingers', { rank: 5, waitAtPortal: true, noMind: true, noPush: true, noFall: true, noFlinch: true, noTarget: true, placed: true, top: 16, wear: { rig: (m, u) => (u < 1 ? { hang: true, hurt: false, stow: true } : { hurt: false }) },   // (u 1: he comes up over it, by the climb's own words; top: his hands are on the lip, and a shot over it meets them: 10-combat.js)
   struck(hit, m) { m.hp = Math.max(1, m.hp); if (heroOf(hit.src) && !(hit.tags || []).includes('dot')) HNB_loose(m, heroOf(hit.src)); },   // (whatever strikes him, it is the dark that has him; what burns on him already looses no finger)
   /** on every copy: the floor hides what hangs under it, grit comes down, he cries out, and the use button has him */
   show(dt, m, a) {

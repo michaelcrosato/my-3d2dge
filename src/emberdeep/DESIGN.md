@@ -469,12 +469,13 @@ What hands find in a chasm, a mine, and wherever chains hang: `48b-hands-b.js`, 
   The long one over a gulf (`plan.causeway`) goes by itself once he is a third of the way over it, always just behind his heels (`HNB_behind`); of several friends it is the last who has it there.
 - **Fingers on the edge** (`fingers`): whatever part sends a monster over the side need do nothing. `HNB_catches` is asked in the one place each fall begins, and one with a person's body may catch the lip.
   It falls by itself after two seconds (the fall stays won, paid once); a heel on its fingers or a blow pays more; only a champion or a rare climbs back. One shoved to the brink totters, and any touch sends it over.
+  A throw’s protection in a fall ends when a hand catches the stone. An elite that climbs back can be hurt. Taking a portal keeps the grip and its remaining time on this depth. Dropping that action left a live attacker under the floor.
   For a part of your own: `HNB_hang(L, m, to, 'falls' | 'climbs')`, `HNB_loose(m, by)`, and the foe acts `fingers` and `totters` to ask for by name.
 - **The ore cart** (`carts`): ridden along the mine's rails (`L._wrd`), through whoever stands on them; he strikes left and right from it (section 30's seat that `fights`), turns it on a turntable, leaps off or is thrown at the end.
   Nothing touches him on it, so one ride is one round: at the station of a ring it brakes and he steps down (`HNB_arrives`), and its brakes cool for three seconds; a push is good for once round, wherever he steers it.
   In a shared world his own copy says where he comes down (`hnb_off`). For whoever leaps off a thing of your own: `HNB_down`, `HNB_touches`, the words `hnbFly` and `hnbSkid`.
 - **Chains and cages** (`chains`): he swings round a chain that hangs to his hands, boots out, and flies on boots first as he lets go; a blow at a ring brings a cage down and shuts in whoever lives under it (the foe act `caged`).
-- **Tests:** `node tools/ed-hands-test.mjs edge-bridges edge-fingers edge-carts edge-chains edge-net` (no browser).
+- **Tests:** `node tools/ed-hands-test.mjs edge-bridges edge-fingers lip-return edge-carts edge-chains edge-net` (no browser).
 
 ### Hands: pillars and silk
 

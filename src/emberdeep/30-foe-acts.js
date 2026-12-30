@@ -119,7 +119,12 @@ function foeActStep(m, dt) {
   if (S.update) says(S.update(own, m, a, dt)); if (on && a.update && m.act === a) says(a.update(own, m));
   if (!on && m.act === a) endFoeAct(m, 'done'); else if (S.show && m.act === a) S.show(own, m, a);
 }
-BUS.on('levelEnd', () => { for (const m of ED.foes) if (m.act) endFoeAct(m, 'level'); }, 'global');
+// A portal sets this same depth aside. An independent grip on its lip can wait there.
+// Releasing it with the others left a live foe walking and attacking below the floor.
+BUS.on('levelEnd', ({ L: L0 }) => {
+  const away = ED.savedLevel?.L === L0;
+  for (const m of ED.foes) if (m.act && !(away && m.act.spec.waitAtPortal)) endFoeAct(m, 'level');
+}, 'global');
 /** a BUS event about foe m: with where it was, and h, the hero whose doing it is (e.by, or whose e.by is), or null */
 const foeTold = (ev, e) => handsEvent(ev, Object.assign({ h: heroOf(e.by), x: e.m.x, y: e.m.y }, e));   // (71-hands.js: held to its table)
 /** may a hero's aim, the autopilot or a power that looks for a foe pick m */

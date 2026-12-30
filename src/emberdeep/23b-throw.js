@@ -138,7 +138,7 @@ const THR_flies = () => REG.foeActs.thrown;
  *  before it came anywhere; a foe's throw his blade may meet (struck, below). (And while he holds it up, what is shot at him) */
 function THR_meeting(a, fn) { const was = a.noHit; a.noHit = false; try { return fn(); } finally { a.noHit = was; } }
 def('foeActs', 'hurled', { rank: 4, noMind: true, noTarget: true,
-  end(why, m, a) { THR_flies().end(why, m, a); if (why === 'fell' && a.noHit) m.untargetable = true; if (why !== 'fell' && why !== 'dead') m.lies = null; else if (a.ice && !m.gone) shatterFoe(ED.L, m); else if (why === 'dead') EXE_bursts(m); },   // (what has gone over the edge is the dark's: his next swing has it no more. One that was solid ice flies apart where it strikes, and a slime is a splat there)
+  end(why, m, a) { THR_flies().end(why, m, a); if (why === 'fell' && a.noHit && !m.untargetable) m.untargetable = m.THR_void = true; if (why !== 'fell' && why !== 'dead') m.lies = null; else if (a.ice && !m.gone) shatterFoe(ED.L, m); else if (why === 'dead') EXE_bursts(m); },   // (what has gone over the edge is the dark's: his next swing has it no more. One that was solid ice flies apart where it strikes, and a slime is a splat there)
   update(dt, m, a) {
     if (a.RTN && RTN_step(a.RTN, dt)) return true;
     if (!a.down) { if (m.build === 'rig') { m.facing = E.lerpAng(a.f0, a.f1, Math.min(1, a.u * 1.4)); a.rig = { paired: a.pair, pairedU: lerp(a.from, THR_LAID[a.pair] || .74, a.u) }; } else m.facing += dt * 15; }
