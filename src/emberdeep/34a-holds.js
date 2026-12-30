@@ -542,16 +542,20 @@ BUS.on('draw', e => {
   for (const h of viewHeroes(r)) { const u = h && h.HND_u, m = u && u.id === 'ride' /* not words */ && u.of; if (m && m.alive && !h.dead && !h.exeCur && !(h.act && !h.act.free && !h.act.skill)) { const s = HLD_key(h); if (s) near.set(m, (near.get(m) || []).concat({ h, s, col: HLD_RIDE })); } }
   for (const m of ED.foes) {
     if (!m.HLD_use || (m.act && m.act.name === 'reeling') || !HLD_open(m) || !r.visible(m.x, m.y, m.z, 20, 20, 90)) continue; const top = foeCrown(m, r.view), C = near.get(m), bar = OPT.bars && (m.elite || m.hp < m.maxHp) ? 0 : 3;
-    r.overlay(g => { const [x, y0] = r.w(m.x, m.y, top + 5), y = y0 + bar, b = game.reduceMotion ? 0 : Math.round(Math.abs(Math.sin(game.time * 5)) * 3), Y = Math.round(y) - (!C ? 5 : C.length > 1 ? 20 : 17) - b; px.poly(g, [[x - 6, Y + 1], [x + 6, Y + 1], [x, Y - 7]], '#0c0818'); px.poly(g, [[x - 4, Y], [x + 4, Y], [x, Y - 5]], HLD_RIDE); if (C) EXE_caps(g, x, y - 8, C); });
+    r.overlay(g => { const [a, d] = r.w(m.x, m.y, top + 5), [x, y] = m.BRD ? BRD_climbSign(r, a, d + bar, C) : [a, d + bar], b = game.reduceMotion ? 0 : Math.round(Math.abs(Math.sin(game.time * 5)) * 3), Y = Math.round(y) - (!C ? 5 : C.length > 1 ? 20 : 17) - b; px.poly(g, [[x - 6, Y + 1], [x + 6, Y + 1], [x, Y - 7]], '#0c0818'); px.poly(g, [[x - 4, Y], [x + 4, Y], [x, Y - 5]], HLD_RIDE); if (C) EXE_caps(g, x, y - 8, C); });
   }
-  for (const p of HLD.pairs) if (p.kind === 'ride' && !p.over && r.visible(p.m.x, p.m.y, p.m.z, 20, 20, 90)) { if (p.fist && p.its && p.m.rig && p.m.rig.drawSmear) p.m.rig.drawSmear(r, CLAW_SMEAR); if (p.his && p.E0.phase === 'on') HLD_ridesign(r, p); }
+  for (const p of HLD.pairs) if (p.kind === 'ride' && !p.over) {
+    const seen = r.visible(p.m.x, p.m.y, p.m.z, 20, 20, 90);
+    if (seen && p.fist && p.its && p.m.rig && p.m.rig.drawSmear) p.m.rig.drawSmear(r, CLAW_SMEAR);
+    if (p.his && p.E0.phase === 'on' && (p.m.BRD ? BRD_inView(r, p) : seen)) HLD_ridesign(r, p);
+  }
 });
 /** what he sees of his own hold on it: the notches, and which way to lean */
 function HLD_ridesign(r, p) {
-  const { h, m, E0: R } = p, F = p.fist, z = foeCrown(m, r.view) + (OPT.bars && (m.elite || m.hp < m.maxHp) ? 13 : 6), n = Math.ceil(R.grip * 3 - .02);
+  const { h, m, E0: R } = p, F = p.fist, z = m.BRD ? 0 : foeCrown(m, r.view) + (OPT.bars && (m.elite || m.hp < m.maxHp) ? 13 : 6), n = Math.ceil(R.grip * 3 - .02);
   const bound = p.RTN && RTN_bound(p); if (bound) RTN_knot(r, p);
   r.overlay(g => {
-    const [x, y] = r.w(m.x, m.y, z), X = Math.round(x), Y = Math.round(y); for (let i = 0; i < 3; i++) { const x0 = X - 8 + i * 6, on = i < n, part = clamp(R.grip * 3 - i, 0, 1); px.rect(g, x0 - 1, Y - 5, 6, 6, '#0c0818'); px.rect(g, x0, Y - 4, 4, 4, on ? (part < .5 && Math.sin(game.time * 22) > 0 ? '#ffffff' : HLD_RIDE) : '#4a3a3a'); }
+    const [x, y] = m.BRD ? BRD_sign(g, r, p) : r.w(m.x, m.y, z), X = Math.round(x), Y = Math.round(y); for (let i = 0; i < 3; i++) { const x0 = X - 8 + i * 6, on = i < n, part = clamp(R.grip * 3 - i, 0, 1); px.rect(g, x0 - 1, Y - 5, 6, 6, '#0c0818'); px.rect(g, x0, Y - 4, 4, 4, on ? (part < .5 && Math.sin(game.time * 22) > 0 ? '#ffffff' : HLD_RIDE) : '#4a3a3a'); }
     if (bound && viewHeroes(r).includes(h)) RTN_stitch(g, X, Y, p);
     if ((F && F.t / F.T < .84) || p.brink > 0) { const edge = !F, a = edge ? p.way + Math.PI : p.way + F.side * Math.PI / 2, d = r.view.p(Math.cos(a), Math.sin(a), 0), l = Math.hypot(d[0], d[1]) || 1, ux = d[0] / l, uy = d[1] / l, [cx, cy] = r.w(m.x, m.y, (m.head || 40) * .7 * MOV_tall(r.view)), k = 22 + (game.reduceMotion ? 0 : 3 * Math.sin(game.time * 18)), good = edge ? Math.sin(game.time * 26) > 0 : (R.lean * F.side) > .4, c = good ? '#ffffff' : edge ? '#ff6a5a' : HLD_RIDE;
       const top = uy < -.6, by = Math.abs(ux) > .35 ? ux : -r.view.p(Math.cos(p.way), Math.sin(p.way), 0)[0], ax = cx + (top ? (by < 0 ? -26 : 26) + ux * (k - 22) : ux * (k + 5)), ay = cy + (top ? uy * (k - 22) - 12 : uy * (k + 5)), v = (s, t) => [ax + ux * s - uy * t, ay + uy * s + ux * t]; px.poly(g, [v(10, 0), v(-7, 6), v(-3.4, 0), v(-7, -6)], '#0c0818'); px.poly(g, [v(7.4, 0), v(-5, 4), v(-2, 0), v(-5, -4)], c); }   // (one, longer than it is wide: two short ones pointed nowhere along a slanting axis of the floor. Up the screen it stands beside him, behind the giant's back, not across his face)

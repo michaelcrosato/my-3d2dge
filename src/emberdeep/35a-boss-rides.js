@@ -292,13 +292,45 @@ function BRD_bar(g, x, y, w, m) {
 }
 /** the slot his attack is in, or 0 */
 const BRD_slot = h => { const i = SLOT_ACTS.findIndex((q, k) => BRD_basic(h, k)); return i < 0 ? 0 : i; };
-/** what there is to do up there, without a word: the cap of his attack's key over the two of them, a blade by touch, between two lurches, until he has struck; and the same as it lies under him */
+/** The feet can be well out of frame while the rider fills it. In a split the signs belong in his view. */
+const BRD_inView = (r, p) => (!r.viewport || viewHeroes(r).includes(p.h)) && r.visible(p.h.x, p.h.y, MOV_drawZ(p.h, r.view), 24, 24, 90);
+// The cap, arrow and grip are screen pixels. Leave the name and both bars their first 28 pixels under the touch buttons,
+// a little air, then room for the whole sign at the top of its bounce. If it will not fit above, move it to one side.
+function BRD_place(r, x, above, beside, half, rise, climb = false) {
+  const F = UI.frame, S = r.viewport && SPL_size(r.viewport), left = S ? S.x : F.l, width = S ? S.w : r.W - F.l - F.r, top = S ? S.y : F.t;
+  const under = top + HUD_under() + UI_up() + 32 + rise, bottom = top + (S ? S.h : r.H - F.t - F.b) - 36;
+  const side = above < under, Y = Math.round(clamp(side ? beside : above, under, Math.max(under, bottom))), M = (!S || S.map) && HUD_map(width);
+  const low = left + half + 3, high = left + (M && M[2] && Y - rise < top + M[1] + M[3] + 3 ? M[0] : width) - half - 3, gap = 11 * r.view.scale + half;
+  let X = side ? (x - gap >= low ? x - gap : x + gap) : x;
+  if (climb && side) {   // (the one looking for the climb key may be standing just where it would go)
+    const feet = viewHeroes(r).filter(h => h && !h.dead).map(h => r.w(h.x, h.y)[0]);
+    X = [X, x, x + gap].find(q => q >= low && q <= high && feet.every(t => Math.abs(t - q) >= gap)) ?? X;
+  }
+  return [Math.round(clamp(X, low, high)), Y];
+}
+/** The arrow and every nearby player's climb key, before he has hold of it. */
+function BRD_climbSign(r, x, y, C) {
+  const w = C ? C.reduce((n, c) => n + Math.max(9, E.font.width(c.s) + 4) + 6, -6) : 12;
+  return BRD_place(r, x, y, y, Math.ceil(w / 2) + 3, C ? 31 : 16, true);
+}
+/** Keep the grip and attack key together. The pair is one picture on a giant. Even the offset from the giant's feet
+ *  is in the view for figures (HLD_one). Stay beside him throughout a close-up so the signs don't jump with each buck. */
+function BRD_sign(g, r, p) {
+  const { m, h } = p, ride = p.kind === 'ride' /* not words */, ready = m.alive && !h.net && !(h.bot && !h.bot.manual) && (!ride || (!p.fist && !(p.brink > 0) && !p.wounds));
+  const I = heroKeys(h), key = !I || ctlDevice(I) === 'touch' ? '' : keyLabel(SLOT_ACTS[BRD_slot(h)], true, undefined, I), half = Math.max(12, Math.ceil(E.font.width(key) / 2) + 3);
+  const v = r.view, V = E.charView(v), R = m.rig || h.rig, head = h.rig.head(), d = V.p(head[0] - R.x, head[1] - R.y, head[2] - (R.z || 0));
+  const root = m.rig ? r.w(m.x, m.y, m.z) : r.w(h.x, h.y, MOV_drawZ(h, v)), x = root[0] + d[0], y = root[1] + d[1];
+  const above = v.zoom >= 1.5 ? 0 : Math.min(y - 8 * v.scale - (ride ? 0 : 8), ride ? r.w(m.x, m.y, foeCrown(m, v) + 4)[1] : Infinity);
+  const [X, Y] = BRD_place(r, x, above, y + (ride ? 5 : -4), half, ride ? 31 : 15);
+  if (ready) { const b = game.reduceMotion ? 0 : Math.round(Math.abs(Math.sin(game.time * 6)) * 2); EXE_key(g, X, Y - (ride ? 16 : 0) - b, key, '#ff8a4a'); }
+  return [X, Y];
+}
+/** The same attack shown again as it lies under him. On the way up HLD_ridesign draws both marks. */
 BUS.on('draw', ({ r }) => {
   if (MOV.off || UI_bare()) return;
   for (const h of viewHeroes(r)) {
-    const a = h && h.act, p = a && a.pair, m = p && p.m; if (!m || !m.alive || !m.BRD || h.net || (h.bot && !h.bot.manual) || !(p.kind === 'ride' /* not words */ ? !p.over && p.E0.phase === 'on' && !p.fist && !(p.brink > 0) && !p.wounds : p.kind === 'atop' /* not words */ && a.landed && !p.struck) || !r.visible(m.x, m.y, m.z, 20, 20, 90)) continue;
-    const I = heroKeys(h), key = !I || ctlDevice(I) === 'touch' ? '' : keyLabel(SLOT_ACTS[BRD_slot(h)], true, undefined, I), z = p.kind === 'ride' /* not words */ ? foeCrown(m, r.view) + 6 : (h.z || 0) * (m.rig ? MOV_tall(r.view) : 1) + ((h.head || 26) + 4) * MOV_tall(r.view);
-    r.overlay(g => { const [x, y] = r.w(p.kind === 'ride' /* not words */ ? m.x : h.x, p.kind === 'ride' /* not words */ ? m.y : h.y, z), b = game.reduceMotion ? 0 : Math.round(Math.abs(Math.sin(game.time * 6)) * 2); EXE_key(g, x, y - 13 - b, key, '#ff8a4a'); });
+    const a = h && h.act, p = a && a.pair, m = p && p.m;
+    if (m && m.alive && m.BRD && p.kind === 'atop' /* not words */ && a.landed && !p.struck && BRD_inView(r, p)) r.overlay(g => BRD_sign(g, r, p));
   }
 });
 /** how much of its fire a boss has, 1 all, 0 none: it goes out as it is spent, and comes back while somebody rides it (each copy's own, eased) */
