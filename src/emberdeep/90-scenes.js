@@ -188,7 +188,8 @@ function enterWorld(L0) {
     // The side view normally rests the floor near the bottom edge. The title has its own stage.
     if (L0.kind === 'title' && v.isSide) { b.y0 = -tall; b.y1 = tall; return b; }
     if (L0.arm && !MOV.off) ARM_frame(L0.arm, v, b);
-    if (!MOV.off && !SPL.on && (ED.heroes.length === 1 || ED.net)) BRD_inFrame(ED.net ? netOwn() : viewHeroes(game.r)[0], v, tall);
+    const own = MOV.off ? null : port ? SPL_heroAt(port.i) : ED.net ? netOwn() : ED.heroes.length === 1 ? viewHeroes(game.r)[0] : null;
+    if (!SPL.on && own) BRD_inFrame(own, v, tall);
     // A shared camera may zoom to fit a rider high over his friends. Its old corner is in pixels at the old zoom: keep the same centre as it widens and settles back.
     if (!MOV.off && !ED.net && PTY.frame.length && !SPL.on) {
       const rider = ED.heroes.find(h => h.act && h.act.BRD_cam), k = game.zoom / zoom, c = game.cam;
@@ -202,10 +203,8 @@ function enterWorld(L0) {
     zoom = game.zoom;
     // At the closest side view the boss bar already covers the halo while the player is lining up the climb.
     // Settle the floor under that player's standing height. Leave room at the feet even on the smallest split.
-    if (!MOV.off && v.isSide && ED.boss?.alive && !ED.boss.dormant && !ED.staged && !UI.hideHud) {
-      const h = port ? SPL_heroAt(port.i) : ED.net ? netOwn() : ED.heroes.length === 1 ? ED.hero : null;
-      if (h) b.y1 = Math.min(b.y1, Math.max(40, tall - 32 + (characterOf(h).aloft || h.head || 26) * v.bz));
-    }
+    if (own && v.isSide && ED.boss?.alive && !ED.boss.dormant && !ED.staged && !UI.hideHud)
+      b.y1 = Math.min(b.y1, Math.max(40, tall - 32 + (characterOf(own).aloft || own.head || 26) * v.bz));
     // Each split needs room over its own giant. His ascent must not lift the floor in the other views.
     if (!MOV.off && v.id === 'side') for (const h of ED.heroes) {
       const a = h.act; if (!a || (port && h !== SPL_heroAt(port.i))) continue;
