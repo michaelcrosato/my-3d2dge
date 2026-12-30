@@ -274,7 +274,12 @@ function HVY_landed(m) {
   if (UI.card && UI.cardT > .35) UI.cardT = .35;
 }
 // A stroke already waiting yields to the newer press. Do it as he takes hold, never as another copy asks how he holds it (netStub).
-BUS.on('use', ({ h, u, what }) => { if (what === 'hold' && u.thing && u.thing.kind === 'HVY_silk') h.slotQ = null; }, 'global');
+BUS.on('use', ({ h, u, what }) => {
+  if (what !== 'hold' || u.thing?.kind !== 'HVY_silk') return;
+  h.slotQ = null;
+  // The first pull can happen while the depth is still introducing itself.
+  if (HUD_reading()) UI.cardT = 0;
+}, 'global');
 // The landing replaced her own entrance. A viewer who receives the wake before the thing's record must not play a second roar over the rider.
 BUS.on('bossWake', ({ m }) => {
   if (ED.net === 'client' && m.kind === 'broodmother' && m.act && m.act.name === 'spent' && ED.L.HVY_silk) HVY_landed(m);
@@ -380,7 +385,20 @@ function HVY_draw(t, r) {
     if (apart > t.r && (HVY_body(t, q) || t.st && q.act && q.act.name === 'HVY_after')) bias = v.order(q.x, q.y) - at - .04;
     else cover = Math.max(cover, .34 * (1 - HVY_rise(apart, 11, 18)));
   }
-  r.queue(u, onLine(w), 0, g => HVY_stone(g, r, t, cover), { gives: true, solid: true, hides: cover > 0, bias, top: t.tall });
+  // A player knocked back well out of pushing range can vanish behind the upper
+  // drums. Project the whole height and keep the figure clear on both screens.
+  let back = 0;
+  if (!t.st && !v.isSide) for (const q of ED.heroes) {
+    if (!q.alive || q.dead || HVY_near(t, q, 32) || v.order(q.x, q.y) >= at + bias) continue;
+    const [dx, dy] = v.p(q.x - u, q.y - w, 0), apart = Math.abs(dx) / v.scale;
+    const above = (q.z || 0) + dy / (v.bz * MOV_tall(v));
+    if (apart >= 18 || above > t.tall + 8) continue;
+    back = Math.max(back, (1 - HVY_rise(apart, 11, 18)) * (1 - HVY_rise(above, t.tall, t.tall + 8)));
+    bias = v.order(q.x, q.y) - at - .04;
+  }
+  const paint = g => HVY_stone(g, r, t, cover);
+  r.queue(u, onLine(w), 0, back ? g => px.blend(g, 1 - .65 * back, 'normal' /* not words */, () => paint(g)) : paint,
+    { gives: true, solid: true, hides: cover > 0, bias, top: t.tall });
   if (!t.st) { L.add(x, y, 11, 28, .42, { color: '#ffae44' }); HNB_glint(r, x, y, t.tall * MOV_tall(r.view), game.time + x); }
 }
 /** The loop at rest. Pulled, the strand runs through the actual gauntlets or claws, up through a fork of the web and on to her sac. */

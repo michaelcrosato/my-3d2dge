@@ -485,6 +485,7 @@ It stays out of the opening, races and versus, and respects `?moves=off` and `?p
 - **A road on end.** The cracks of a pillar shine and its shadow points the way it will fall. Take two heaves at it or draw a charge through it. The first heave wakes the pack. The charge still gives a chance to ride and carries the stone on along its line.
   The Brute can take his own pillar on his head, as can whoever lured him there. At a gap, both banks have to be within the pillar’s reach before `changeFloor` opens even one cell. Nobody needs that crossing.
 - **The loose end.** Two pulls at her silk from outside the Brood Mother’s wake distance. If he lets go early or a friend enters her nest, she climbs back up and drops as before. Finish both and she lands spent and on her back.
+  The first pull clears the depth card so both catches and the slip are in view. At the far side of a pillar a knockback can hide someone well outside pushing range. Use its projected height to part the upper drums for them on both screens.
   While the nest is quiet a press can take the silk in the middle of a swing. A stroke already waiting gives way to the press. A fresh blow or a roll lets go.
   After a successful pull the life bar alone gives her name. A second title would hide the first climb as the view comes down with her. Letting go early leaves the old entrance and its title.
   Her name, her opening, her ride and her life are the boss’s own. She cannot be shot down. The thread is there only where a ride is possible. The Hook art still lies with her chest after the fight.

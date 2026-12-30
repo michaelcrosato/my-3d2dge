@@ -15,7 +15,9 @@ const cap = picture(shroom, 'side').calls;
 check(cap.length >= 2 && cap.every(q => q.o.gives), 'the mushroom and its halo in another hall give way to the side cut');
 G.ED.foes = [G.ED.boss]; await G.until(() => h.HND_u === silk.use, 20);
 const over = () => picture(silk, 'side').calls.some(q => q.o.gives && q.order > g.view.order(h.x, h.y));
+X.UI.cardT = 3;
 const loop = over(); G.hold(h, 'interact'); await G.step(36);
+check(X.UI.cardT <= 0, 'the first pull has already cleared the entrance card', X.UI.cardT);
 check(loop && h.act?.atUse === silk.use && over(), 'the loose loop and then the grip are visible edge on');
 G.hold(h, 'interact', false); await G.step(6);
 G.clear(); const t = H.pillar(L, x, y);
@@ -30,6 +32,16 @@ function thins(seat, zoom) {
   return thin;
 }
 for (const z of [1.25, 2.5]) check(thins(0, z) && !thins(1, z), 'only the view from behind the stone sees through it at ' + z + '×');
+// Knocked back in the last hall. Though too far to push, the guest can disappear
+// behind the capital as well as the lower drums in the isometric view.
+G.put(other, x - 47.17, y - 43.36, 0);
+for (const z of [1.25, 1.5, 2.5]) {
+  const behind = picture(t, 'iso', 1, z).post;
+  check(behind.order < g.view.order(other.x, other.y), 'the tall pillar leaves a distant guest visible at ' + z + '×', behind.order);
+}
+G.put(other, x - 106, y - 106, 0);
+check(picture(t, 'iso', 1).post.order > g.view.order(other.x, other.y), 'the pillar keeps its place when he clears the top');
+G.put(other, x + 16, y, Math.PI);
 G.hold(h, 'interact'); await G.step(36);
 const pusher = picture(t, 'iso').post, watcher = picture(t, 'iso', 1).post;
 check(h.act?.atUse === t.use && pusher.order < g.view.order(h.x, h.y) && watcher.order > g.view.order(h.x, h.y), 'the near knuckles read over the edge in the pusher’s view alone');
