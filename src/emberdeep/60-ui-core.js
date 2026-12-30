@@ -1034,6 +1034,11 @@ function drawPanels(r) {
 }
 /** the level card for dur seconds; after: its rules come only so long after its name (a depth's: once he has landed, so that they do not lie over his fall) */
 function showCard(title, sub, mech, dur = 5, after = 0) { UI.card = { title, sub, mech, dur, after }; UI.cardT = dur; }
+/** A reader keeps the whole time. A fight or a blow on this screen clears the depth's card at once. The opening's short
+ *  title, the shows and the timed rounds have their own clocks. In a shared world each player looks after their own card. */
+const HUD_reading = () => UI.cardT > 0 && ED.mode === 'level' && !ED.L?.rec?.stage && !ED.staged && !ED.round;
+BUS.on('step', () => { if (HUD_reading() && ED.heroes.some(h => h.alive && !h.net && inFight(h, 100))) UI.cardT = 0; }, 'global');
+BUS.on('hurt', e => { if (HUD_reading() && isHero(e.tgt) && !e.tgt.net) UI.cardT = 0; }, 'global');
 
 /* ---------- panels: pause, death, waystone (Settings, the window for everything, is 64-menu.js) ---------- */
 function pauseItems() {
@@ -1185,10 +1190,19 @@ UI.def('death', { title: CAPS(TX('death.title')), w: W => Math.min(W - 8, UI_tal
     const bl = E.font.width(blow, f) <= tw - 8 ? [blow] : (bp.length > 1 ? bp : [blow]).flatMap(p => E.font.width(p, f) <= tw - 8 || (!big && E.font.width(p, tiny) <= tw - 8) ? [p] : E.font.wrap(p, tw - 8, f));
     const chx = rtl ? tx + tw - 5 : tx; px.rect(g, chx, ly + 1 + UI_mid(f), 5, 5, e.dark); px.rect(g, chx, ly + 1 + UI_mid(f), 5, 1, e.light); px.rect(g, chx + 1, ly + 2 + UI_mid(f), 3, 3, e.color);   // the element chip
     for (const l of bl) { R(l, tx + 8, ly + (big ? 0 : 1), e.light, fit(l, tw - 8)); ly += UI_lh(9, f); }
-    const prev = RUN.hits.slice(-3).reverse();
+    // The last three before the final blow. Keep the hardest of another's blows even if it came a little earlier. Give
+    // it the space of an older number or two if need be. The name and portrait above still show who finished the fight.
+    const prev = RUN.hits.slice(-3).reverse(), heavy = K.dmg > 0 && RUN.hits.reduce((a, q) => q.name !== K.name && q.dmg >= K.dmg * 2 && (!a || q.dmg >= a.dmg) ? q : a, null);
+    if (heavy && !prev.includes(heavy)) prev[prev.length - 1] = heavy;
     if (prev.length && ly < py0 + PS - (big ? 6 : 0) + (tall ? 18 : 0)) {
       const bf = CAPS(TX('death.before')); let hx = tx; R(bf, hx, ly, '#6a6488', f); hx += E.font.width(bf, f) + (big ? 5 : 3);
-      for (const q of prev) { const s = TX('death.before.hit', { amount: fmt(Math.round(q.dmg)), element: EL(q.el).short }), sw = E.font.width(s, f); if (hx + sw > x + w - 8) break; R(s, hx, ly, EL(q.el).color, f); hx += sw + (big ? 9 : 7); }
+      const gap = big ? 9 : 7, end = x + w - 8, named = heavy && CAPS(TX('death.before.by', { amount: fmt(Math.round(heavy.dmg)), name: heavy.name })), nf = named && fit(named, end - hx);
+      let keep = named ? E.font.width(named, nf) + gap : 0;
+      for (const q of prev) {
+        const who = q === heavy, sf = who ? nf : f, s = who ? UI_fit(named, end - hx, sf) : TX('death.before.hit', { amount: fmt(Math.round(q.dmg)), element: EL(q.el).short }), sw = E.font.width(s, sf);
+        if (who) keep = 0; else if (hx + sw + keep > end) continue;
+        R(s, hx, ly, EL(q.el).color, sf); hx += sw + gap;
+      }
       ly += UI_lh(step, f);
     }
     // the descent in numbers: three across, the name over the number and what it means beside it (upright: under it)
