@@ -10,7 +10,8 @@
  *      - it still holds: ok(h) (life low and a flask left; he stands at the rope). One that does not waits until it does, and those after it go before it. Of those that hold the lowest rank goes first, the bag's before all
  *    A fight that comes takes it away, and if he can hardly have read it by then it is said again another time.
  * 2. AT ONCE. One with now(h) is about this very moment: a Warden is about to ring, ice has him, arms hold him, he hangs by the edge. It waits for a title at most, stands first and alone (60-ui-core.js, NT), over a fight too, and
- *    goes when its moment has passed and it has stood long enough to be read. One whose moment passes before it can be said is not spent. With those there are never more than TIP_K.most in a minute.
+ *    goes when its moment has passed and it has stood long enough to be read. With onlyNow it goes as soon as the moment ends: do not tell someone to mash buttons when a press would already roll or swing.
+ *    One whose moment passes before it can be said is not spent. With those there are never more than TIP_K.most in a minute.
  * 3. NEVER WHAT HE KNOWS. TIP_did(h, what) keeps what player 1 has done by his own hand, with his save ('did:...' in h.tips), in the two depths of the opening too, where no tip is said (tipHush). did names the deed that makes
  *    a tip needless: it is not said after it, and goes if it stands. too: another tip that this one says as well.
  * TIPS says all that of each tip by its id. A part that comes later gives its own as tip's last argument ({ rank, ok, now, did }); one that says nothing of when it holds is said within TIP_K.late seconds, or unspent not this time.
@@ -29,7 +30,7 @@ let TIP_hold = 0;   // game.real until which tips wait (a boss's roar and name c
 const TIP_at = (h, id) => !!(h.HND_u && h.HND_u.tip && h.HND_u.tip[0] === id);
 /** the tips of the game, each by its id (its save key): the header, 1 to 3 */
 const TIPS = {
-  warden: { now: () => ED.foes.some(TIP_rings) }, ice: { now: h => !!h.st.freeze }, held: { did: 'free', now: h => !!h.act && h.act.name === 'HLD_held' /* not words */ }, ride: { did: 'ride', now: h => TIP_at(h, 'ride') },
+  warden: { now: () => ED.foes.some(TIP_rings) }, ice: { now: h => !!h.st.freeze }, held: { did: 'free', onlyNow: true, now: h => !!h.act && h.act.name === 'HLD_held' /* not words */ }, ride: { did: 'ride', now: h => TIP_at(h, 'ride') },
   ledge: { now: h => !!h.act && h.act.name === 'MOV_hang' /* not words */ && h.act.part !== 'climb' }, swim: { now: h => !!(h.act && h.act.swims) },
   'lot:legend': { rank: 0, too: 'lot:bag', ok: h => LOT_betters(h).some(it => it.rarity >= 3) }, 'lot:bag': { rank: 0, did: 'bag', ok: h => LOT_betters(h).length > 0 },
   potion: { rank: 1, did: 'potion', ok: h => h.potions > 0 && !(h.potionT > 0) && h.hp < h.maxHp * .45 }, points: { rank: 1, did: 'skills', ok: h => HUD_points(h).some(n => n > 0) },
@@ -82,7 +83,7 @@ BUS.on('step', ({ dt }) => {
   const h = ED.hero; TIP_whose(h); if (!TIP_may(h) || (ED.mode !== 'level' && ED.mode !== 'proving')) return; TIP.t += dt; TIP_sees(h);
   if (TIP.up) {
     const { n, q } = TIP.up, S = q.S; if (!NT.top.includes(n)) { TIP.up = null; TIP.free = TIP.t + TIP_K.gap; }   // (its time was up, or a flick swept it away: read)
-    else if (TIP_knows(h, S.did)) TIP_ends(); else if (S.now) { if (n.t > TIP_K.read && !S.now(h)) TIP_ends(); } else if (TIP_busy(h) || TIP_fight()) TIP_ends(true);
+    else if (TIP_knows(h, S.did)) TIP_ends(); else if (S.now) { if ((S.onlyNow || n.t > TIP_K.read) && !S.now(h)) TIP_ends(); } else if (TIP_busy(h) || TIP_fight()) TIP_ends(true);
   }
   if (!TIP.q.length) return; while (TIP.said.length && TIP.said[0] < TIP.t - 60) TIP.said.shift();
   TIP.q = TIP.q.filter(q => !h.tips.includes(q.id) && !TIP_knows(h, q.S.did) && !(q.S.until < TIP.t) && !(q.S.now && !q.S.now(h))); const title = TIP_title() > 0, most = TIP.said.length;
