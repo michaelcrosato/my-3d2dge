@@ -208,13 +208,14 @@ function SFG_ride(c, h, I, dt) {
   if (p?.kind === 'ride') {
     if (p.E0.phase !== 'on') return;
     c.astride = (c.astride || 0) + dt;
-    // Cross the open floor in a wide hook. A straight run on the Wyrm is over at the nearest wall.
-    let a = p.way - .5;
-    if (p.fist) a = p.way + p.fist.side * Math.PI / 2;
-    else if (b.kind === 'wyrm') a = c.astride < .55 ? Math.PI - .28 : Math.atan2(c.home.y + 70 - b.y, c.home.x + 74 - b.x);
-    else if (!c.moment) a = angTo(b, c.home) - .8;
+    // The King cuts through his own men. On the Wyrm turn hard right, thrust twice, and
+    // hold on against the lurch. One last stab if its head missed the pillar.
+    const worm = b.kind === 'wyrm';
+    let a = c.moment ? p.way - .5 : angTo(b, c.home) - .8;
+    if (p.fist || worm) a = p.way + Math.PI / 2 * (p.fist?.side || 1);
     I.worldMove = [Math.cos(a), Math.sin(a)];
-    if (c.moment || c.astride > .48 + 1.18 * b.BRD_n) I._d.s0 = true; return;
+    if (c.moment || (worm ? b.BRD_n < 2 || c.astride > 1.65 : c.astride > .48 + 1.18 * b.BRD_n)) I._d.s0 = true;
+    return;
   }
   if (p?.kind === 'atop') { I._d.s0 = true; return; }
   if (b.act?.name === 'spent' || b.act?.name === 'last') {
@@ -285,6 +286,6 @@ if (!MOV.off) {
   def('scene', 'break-the-crown', { at: 'level', depth: 5, shot: 11, zoom: 1.5, hands: ['giants'],
     hero: REEL_W(16, 10), stand: SFG_flanks, prep: SFG_giant, botStep: SFG_ride, clip: { secs: 31, plan: 'hands' },
     moment: { verb: 'climb', secs: 15, win: 'topple', zoom: 1, frame: SFG_duel, hero: REEL_W(7, 5) } });
-  def('scene', 'wyrm-rider', { at: 'level', depth: 15, shot: 9.8, zoom: 1.5, hands: ['giants'],
+  def('scene', 'wyrm-rider', { at: 'level', depth: 15, shot: 10.5, zoom: 1.5, hands: ['giants'],
     hero: { character: 'codex', level: 30, ilvl: 20, rarity: [2, 3] }, stand: SFG_flanks, prep: SFG_giant, botStep: SFG_ride, clip: { secs: 31, plan: 'hands' } });
 }
