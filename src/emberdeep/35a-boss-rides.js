@@ -260,6 +260,8 @@ function BRD_look(h, dt) {
   const v = game.view, tall = MOV_tall(v), k = a.tall ? tall : 1, p = a.BRD_cam || (a.x && a.x.A.start) || h, q = a.BRD_cam || (a.BRD_cam = {});
   const rise = v.p(h.x - p.x, h.y - p.y, (h.z - p.z) * k)[1] / v.bz, head = (h.head || 26) * tall, height = Math.max(0, h.z) * k;
   const port = SPL.on && game.viewports[SPL_viewOf(h)], room = port ? port.h : game.H;
+  // Open the extra room for a tall crown over the first tenth of the approach. A cut of twenty pixels on the first step reads as a hit.
+  q.room = a.name === 'BRD_atop' ? 1 : Math.min(1, (q.room || 0) + dt * 10);
   q.close = port && a.name === 'execute' ? clamp((76 - Math.min(port.w / v.scale, room / (-v.bz * tall)) / 2) / 30, 0, 1) : 0;
   const short = Math.max(q.close * .3, clamp((240 - room) / 60, 0, 1));
   q.x = h.x; q.y = h.y; q.z = h.z; q.snap = game.cam.snap; q.smooth = Math.min(game.cam.smooth, SPL.on ? lerp(.2, .04, Math.max(short, q.close * .68)) : .2);
@@ -315,7 +317,10 @@ function BRD_map(h, v, port) {
 function BRD_inFrame(h, v, H) {
   const c = game.cam, a = h && h.act; if (!a || !a.holds || !a.holds.boss || !(a.BRD_cam || a.BRD || a.name === 'HLD_rides') || c.snap || c.y === undefined) return;
   const R = h.rig, V = E.charView(v), foot = v.p(h.x, h.y, MOV_drawZ(h, v))[1], dy = p => V.p(p[0] - R.x, p[1] - R.y, p[2] - R.z)[1];
-  const top = foot + Math.min(dy(R.head()) - 48, dy(R.hand('L')) - 37, dy(R.hand('R')) - 37), y = Math.min(top, Math.max(foot + 26 - H, c.y));
+  // At full zoom the halo reaches another 36 pixels above the mask. Its ticks and Dan's tallest horn must clear the bar too.
+  const head = dy(R.head()), rim = R.haloR ? (R.haloR + 2) * V.scale : R.J?.crest ? head - V.p(...R.worldOffset(R.J.crest))[1] : 0;
+  const above = 48 + Math.max(0, rim - 16) * (a.BRD_cam ? a.BRD_cam.room : 1);
+  const top = foot + Math.min(head - above, dy(R.hand('L')) - 37, dy(R.hand('R')) - 37), y = Math.min(top, Math.max(foot + 26 - H, c.y));
   if ((y - c.y) * c.vy < 0) c.vy = 0;
   c.y = y; BRD_map(h, v);
 }

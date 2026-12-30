@@ -1497,6 +1497,10 @@ What they add to a boss's fight is written there, and nothing of it costs one wh
   `tools/hands/boss-ink.mjs` checks the bodies, `boss-signs.mjs` the signs and `tools/ed-rider-test.mjs` the paint that reaches the screen.
   For the last blow, look up the King's blade before the jump. The camera cannot catch up once the hero has left the hilt. In a split, make room in that window alone.
   Keep the hands in frame, the face clear of the map and the fallen King in the same large drawing area through the impact. Let the news wait for the landing. See `boss-last-view.mjs`.
+  At the closest side view leave room for the whole crown as the player takes aim. At the leap, ease in the last of that room. A camera cut on the first step looks like a hit.
+- **A sword for a counterweight.** The Cinder King reaches for the climber with his empty hand. Keep the blade out to the other side, let it swing as he bucks and take the push of a departing rider in the direction of the leap.
+  The engine's `armedMount` option uses the ordinary climb's beats and grip points. Sit back on the hands and bring up a knee. Hold both figures to the same turn, or the nearer shoulder sweeps across the rider and the grips part.
+  Until the rider sits, sort the folio and the beast by the middle of the body. At the seat the crown should hide the lower legs again. See `tools/moves/holds.mjs` and the King in `tools/films/bosses.mjs`.
 - **A back near the ground.** A grip at arm's length under a low neck would put the rider through the floor. `HLD_lowBack` takes him straight to the moving handholds on the Brood Mother and the Wyrm. He vaults up, plants both hands and settles into the same seat on the same beat.
 - **A reason of its own** for each to stay up there (`mounted`, `rides`, `wounded`, `walled`), and something that is off it for good once it has been down (`part`, `m.BRD_x`, drawn by its own part), with the pattern that went with it.
 - **Its last** is held in `killUnit` (`BRD_stays`): 1 life, on its knees, the finisher's key over it. The use button or a fresh press of his attack is the last blow; a held key is not (it carries him somewhere), it merely slays it a second later. A blow that must kill a boss outright says `tags: ['execute']`.
@@ -2230,7 +2234,7 @@ For each of seven giants show the last strike from the ground, from the saddle a
 `raise-friend` and `take-hand` show both roles without taking an extra seat. `shoulder` and `lead` keep a delver on the far end of the grip.
 In Poses let all 21 ailments run to their release. Follow a fall into the landing or recovery. Keep the hands, the feet and the high point of a leap between the bands, including during slow motion.
 
-On a throw the tumbling husk rises above the hands, highest from the folio. Give each hero enough room for the whole arc from the start. Leave the landing in view so the throw reads as one motion.
+On a throw the tumbling husk rises above the hands, highest from the folio. Give each hero enough room for the whole arc from the start. Leave the landing in view so the throw reads as one motion. On a phone also allow for the extra row above and the feet of the nearest foe.
 
 `92a-gallery-hands.js` stages the pair, the ground and the action. Play the game’s movement rules with the shipped timings just during the step that needs them, restoring custom settings even on interruption. A companion here has no save.
 Replay, turn, move on or leave halfway through a ride. Clear grips, presses and calls to the hero. The `tools/hands/gallery-*.mjs` suites exercise these changes and the original selection with moves off.

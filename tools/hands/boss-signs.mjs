@@ -3,6 +3,7 @@
 import { game, check, done, tap } from './lib.mjs';
 
 for (const [hero, view, zoom, party, device] of [
+  ['codex', 'side', 2.5, 1, 'keyboard'], ['codex', 'side', 2.5, 2, 'gamepad'], ['dan', 'side', 2.5, 1, 'keyboard'],
   ['wanderer', 'side', 2.5, 1, 'keyboard'], ['dan', 'iso', 2.5, 1, 'keyboard'],
   ['dan', 'iso', 1.25, 1, 'touch'], ['codex', 'topdown', 2.5, 2, 'gamepad']
 ]) {
@@ -32,6 +33,12 @@ for (const [hero, view, zoom, party, device] of [
     try { I.lastDevice = device; g.advance(0, { draw: true }); } finally { E.px.rect = rect; r.overlay = overlay; }
     const v = party === 1 ? { x: 0, y: 0, w: g.W, h: g.H } : g.viewports[party - 1], top = Math.max(...bars);
     const R = h.rig, at = R.head(), [x0, y0] = r.w(h.x, h.y, h.z), [dx, dy] = E.charView(r.view).p(at[0] - R.x, at[1] - R.y, at[2] - R.z);
+    // The centre of the mask alone can clear the bar while it covers the halo and clips a horn.
+    if (view === 'side' && (R.haloR || R.J.crest)) {
+      const V = E.charView(g.view), c = v.cam || g.cam, head = g.view.p(h.x, h.y, h.z)[1] - c.y + v.y + dy;
+      const rim = R.haloR ? (R.haloR + 1.7) * V.scale : dy - V.p(...R.worldOffset(R.J.crest))[1];
+      check(head - rim > top, desc + ' ' + name + ' leaves the crown below the bar', { head, rim, top });
+    }
     const away = name !== 'climb' || keys.every(([a, b, c, d]) => Math.hypot(Math.max(a - x0 - dx, x0 + dx - c, 0), Math.max(b - y0 - dy, y0 + dy - d, 0)) > 4 * r.view.scale);
     const clear = ([a, b, c, d]) => a >= v.x && c <= v.x + v.w && b > top && d < v.y + v.h;
     const gap = keys.every(k => pips.every(p => k[3] < p[1] || p[3] < k[1] || k[2] < p[0] || p[2] < k[0]));

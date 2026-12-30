@@ -200,6 +200,12 @@ function enterWorld(L0) {
       framing = !!rider || (framing && k !== 1);
     }
     zoom = game.zoom;
+    // At the closest side view the boss bar already covers the halo while the player is lining up the climb.
+    // Settle the floor under that player's standing height. Leave room at the feet even on the smallest split.
+    if (!MOV.off && v.isSide && ED.boss?.alive && !ED.boss.dormant && !ED.staged && !UI.hideHud) {
+      const h = port ? SPL_heroAt(port.i) : ED.net ? netOwn() : ED.heroes.length === 1 ? ED.hero : null;
+      if (h) b.y1 = Math.min(b.y1, Math.max(40, tall - 32 + (characterOf(h).aloft || h.head || 26) * v.bz));
+    }
     // Each split needs room over its own giant. His ascent must not lift the floor in the other views.
     if (!MOV.off && v.id === 'side') for (const h of ED.heroes) {
       const a = h.act; if (!a || (port && h !== SPL_heroAt(port.i))) continue;
