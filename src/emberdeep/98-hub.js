@@ -139,7 +139,8 @@ function hubLevel(S0, name = null) {
       if (R0.done) for (const a of ROUND_DONE_ACTS) inp.suppress(a);   // (the result is sent: no skill, dodge, potion or use; Esc still closes a panel)
       S0.update(dt); hubFallen();
       const L0 = ED.L, h = ED.hero; R0.game += dt;
-      if (R0.done && L0 && L0.leaving && L0.exit && h && Math.hypot(L0.exit.x - h.x, L0.exit.y - h.y) < 12) UI.prompt = null;   // (a waystone that takes him nowhere says nothing)
+      if (R0.done && R0.moment) momentNoUse(h);
+      else if (R0.done && L0 && L0.leaving && L0.exit && h && Math.hypot(L0.exit.x - h.x, L0.exit.y - h.y) < 12) UI.prompt = null;   // (a waystone that takes him nowhere says nothing)
     }
   });
 }
@@ -626,12 +627,19 @@ function momentResult(won) {
   }
   return { won, score: won ? target : clamp(best || 0, 0, Math.max(0, target - 1)), target, label };
 }
+/** Use has no effect after the result. Drop the key over a knee, the line and the touch button at once
+ *  and after each further step of the world, which can offer the next foe or a leap off the King. */
+function momentNoUse(h) {
+  if (h) h.exeCur = h.HND_u = null;
+  UI.prompt = UI.promptVerb = UI.promptFn = null;
+}
 /** this copy's moment is over: cleared or failed, its result sent once (E.Hub puts the hub's clock in as
  *  its time), the hero untouchable and the clock stopped; the world runs on, the presses that act in it dropped (hubLevel),
  *  and the waystone of a boss he slew wakes with no word (as at the Descent's finish: the band says it all) */
 function momentEnd(won) {
   const R0 = ED.round, h = ED.hero, L0 = ED.L; if (!R0 || R0.done) return;
   R0.done = true; R0.won = !!won; R0.at = R0.stop = Math.max(0, HUB.limit > 0 ? Math.min(HUB.now, HUB.limit) : HUB.now);
+  momentNoUse(h); touchLook();   // (the touch buttons were last updated before the winning blow)
   HUB.result(momentResult(R0.won));
   if (h) h.inv = 1e9;
   if (R0.won && L0 && L0.exit && L0.rec && L0.rec.boss) L0.exit.open = true;
