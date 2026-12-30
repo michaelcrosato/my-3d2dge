@@ -19,7 +19,7 @@
  * 91-reel.js with a moment), and it opens straight into it (sceneStart, 91-attract.js): its depth as a fresh hero's first
  * visit (ED.seedTag ''), its foes and the spec's hero built from the scene's own seed, the same every round, his stand
  * chosen among the vetted by HUB.rng(id) (the same on every copy), ready once he stands. momentStep holds its rules each step (a fall fails it; the waystone, the boss's fall or the
- * blasts clear it; at the limit a survive moment is cleared, the rest failed), momentEnd reports the result and the best progress once, and
+ * blasts, a throw through the pack or a giant toppled from his shoulders clear it; at the limit a survive moment is cleared, the rest failed), momentEnd reports the result and the best progress once, and
  * momentHud draws the 3-2-1, its goal, the time left, a count's progress and CLEARED or FAILED.
  * Its words are lines (98-hub.lines.json: round.*; a moment's goal and progress, 91-reel.lines.json: moment.*).
  * DESIGN.md, Sessions (52in1); TUNING.md, The round and Moments.
@@ -139,7 +139,8 @@ function hubLevel(S0, name = null) {
       if (R0.done) for (const a of ROUND_DONE_ACTS) inp.suppress(a);   // (the result is sent: no skill, dodge, potion or use; Esc still closes a panel)
       S0.update(dt); hubFallen();
       const L0 = ED.L, h = ED.hero; R0.game += dt;
-      if (R0.done && L0 && L0.leaving && L0.exit && h && Math.hypot(L0.exit.x - h.x, L0.exit.y - h.y) < 12) UI.prompt = null;   // (a waystone that takes him nowhere says nothing)
+      if (R0.done && R0.moment) momentNoUse(h);
+      else if (R0.done && L0 && L0.leaving && L0.exit && h && Math.hypot(L0.exit.x - h.x, L0.exit.y - h.y) < 12) UI.prompt = null;   // (a waystone that takes him nowhere says nothing)
     }
   });
 }
@@ -513,12 +514,12 @@ function hubMarks() {
 /** the 3-2-1 (a number a second), then GO for most of a second, huge in the middle of the screen; where its foot would
  *  pass room (a moment's goal goes under it, clear of the skill bar) a little higher, then smaller; narrower than the
  *  screen. Returns the bottom of where it is drawn (what is under it goes there, drawn or not) */
-function hubCount(g, r, room = Infinity, y1 = Math.round(r.H * .56)) {
-  const now = HUB.now, W = r.W, cx = Math.round(W / 2), B = UI.card && UI.cardT > 0 && !UI.hideHud && UI.cardBox, low = !!B && (E.lang.big || B.y1 > y1), y0 = low ? Math.max(y1, B.y1 + 3) : y1;   // (under the depth's card, where its rules reach that far)
+function hubCount(g, r, room = Infinity, y1 = Math.round(r.H * .56), lift = 16, cx = Math.round(r.W / 2)) {
+  const now = HUB.now, W = r.W, B = UI.card && UI.cardT > 0 && !UI.hideHud && UI.cardBox, low = !!B && (E.lang.big || B.y1 > y1), y0 = low ? Math.max(y1, B.y1 + 3) : y1;   // (under the depth's card, where its rules reach that far)
   const cd = HUB.phase === 'countdown' && now < 0 && now > -3.5, go = !cd && now >= 0 && now < .8, s = go ? CAPS(TX('round.go')) : NUM(cd ? Math.ceil(-now) : 3);
   const tall = k => HUD_numH(s, k);
   let k = 6, y = y0; while (k > 2 && E.font.width(s, { scale: k }) > W - 16) k--;
-  if (y + tall(k) > room) y = Math.max(y0 - (low ? 0 : 16), Math.round(room - tall(k)));
+  if (y + tall(k) > room) y = Math.max(y0 - (low ? 0 : lift), Math.round(room - tall(k)));
   while (k > 2 && y + tall(k) > room) k--;
   if (cd || go) E.font.title(g, s, cx, y - UI_nm(s, { scale: k }), { scale: k, colors: go ? ['#e8fff0', '#8fe3a0', '#2a9a5a'] : ['#fff6c8', '#ffd36a', '#e07a2a'], outline: '#1a0c10', depth: Math.ceil(k / 2), depthColor: go ? '#14402a' : '#6a2a1a', align: 'center' });
   return y + tall(k);
@@ -591,7 +592,7 @@ function hubVersusHud(g, r) {
 /** a moment each step (91-attract.js sceneScene.update, after the world's): nothing before GO or once this copy's result
  *  is in; a fall fails it; the waystone (0.7 s on it), its boss's fall, its blasts (foes slain by kegs he set off:
  *  91-reel.js) or its tosses (foes slain by kegs he threw and by those they set off: 24-moves.js) clear it as the spec's
- *  win says; at the limit a moment to survive is cleared, any other failed */
+ *  win says. A thrown foe hitting the pack and a giant brought down from above count in 91a-show-fights.js. At the limit a moment to survive is cleared, any other failed */
 function momentStep(c) {
   const R0 = ED.round, h = ED.hero; if (!R0 || !R0.moment || R0.done || !HUB.playing || !c || !c.S.moment) return;
   const M = c.S.moment, win = String(M.win || ''), L0 = ED.L;
@@ -606,6 +607,8 @@ function momentStep(c) {
   if (win === 'boss' && c.bossAt) return momentEnd(true);
   if (win.startsWith('blasts:') && c.blasts >= +win.slice(7)) return momentEnd(true);
   if (win.startsWith('tosses:') && MOV.tossKills >= +win.slice(7)) return momentEnd(true);   // (foes slain by the kegs he threw: 24-moves.js)
+  if (win.startsWith('bowled:') && c.bowled >= +win.slice(7)) return momentEnd(true);
+  if (win === 'topple' && c.climb >= 1 + TUNE.bossStabs) return momentEnd(true);
   if (HUB.limit > 0 && HUB.now >= HUB.limit) return momentEnd(M.verb === 'survive');
 }
 // The hub ranks even a failed attempt. A player who reached the stone still has to stay there, and the boss must fall.
@@ -614,11 +617,21 @@ function momentResult(won) {
   let target = 100, best = r.best, label = TX(win === 'boss' ? 'round.damage' : 'round.approach');
   if (win.startsWith('blasts:') || win.startsWith('tosses:')) {
     best = win.startsWith('tosses:') ? MOV.tossKills : c?.blasts; target = +win.slice(7); label = TX('round.stat.kills');
+  } else if (win.startsWith('bowled:')) {
+    best = c?.bowled; target = +win.slice(7); label = TX('moment.over_the_brink.label');
+  } else if (win === 'topple') {
+    best = c?.climb; target = TUNE.bossStabs + 1; label = TX('moment.break_the_crown.label');
   } else if (M?.verb === 'survive') {
     target = HUB.limit > 0 ? HUB.limit : M.secs; best = Math.floor(Math.max(0, HUB.now)); label = TX('round.seconds');
     if (won) return { won, score: Math.min(target, best), target, label };   // (the hub may call time early: held out, but only for the seconds played)
   }
   return { won, score: won ? target : clamp(best || 0, 0, Math.max(0, target - 1)), target, label };
+}
+/** Use has no effect after the result. Drop the key over a knee, the line and the touch button at once
+ *  and after each further step of the world, which can offer the next foe or a leap off the King. */
+function momentNoUse(h) {
+  if (h) h.exeCur = h.HND_u = null;
+  UI.prompt = UI.promptVerb = UI.promptFn = null;
 }
 /** this copy's moment is over: cleared or failed, its result sent once (E.Hub puts the hub's clock in as
  *  its time), the hero untouchable and the clock stopped; the world runs on, the presses that act in it dropped (hubLevel),
@@ -626,16 +639,17 @@ function momentResult(won) {
 function momentEnd(won) {
   const R0 = ED.round, h = ED.hero, L0 = ED.L; if (!R0 || R0.done) return;
   R0.done = true; R0.won = !!won; R0.at = R0.stop = Math.max(0, HUB.limit > 0 ? Math.min(HUB.now, HUB.limit) : HUB.now);
+  momentNoUse(h); touchLook();   // (the touch buttons were last updated before the winning blow)
   HUB.result(momentResult(R0.won));
   if (h) h.inv = 1e9;
   if (R0.won && L0 && L0.exit && L0.rec && L0.rec.boss) L0.exit.open = true;
   sfx(R0.won ? 'chime' : 'blip');
 }
 /** a moment's goal in the player's language (moment.<id with _>.goal, 91-reel.lines.json; in English its hub:moment
- *  tag's GOAL word for word): its {count} the blasts or tosses it asks for, or its seconds */
+ *  tag's GOAL word for word): its {count} the number of foes it asks for, or its seconds */
 function momentGoal(id) {
   const M = REG.scene[id] && REG.scene[id].moment, w = String((M && M.win) || '');
-  return TX('moment.' + id.replace(/-/g, '_') + '.goal', { count: w.startsWith('blasts:') || w.startsWith('tosses:') ? +w.slice(7) : M ? M.secs : 0 });
+  return TX('moment.' + id.replace(/-/g, '_') + '.goal', { count: w.startsWith('blasts:') || w.startsWith('tosses:') || w.startsWith('bowled:') ? +w.slice(7) : M ? M.secs : 0 });
 }
 /** the seconds of a moment as its clock shows them, counting down (0:24.3) */
 const momentLeft = () => Math.max(0, HUB.limit - Math.max(0, HUB.now));
@@ -652,7 +666,19 @@ function momentHud(g, r) {
   // low (it names him, where the goal would be)
   const show = M && now < 2 && !R0.done, goal = show ? CAPS(momentGoal(R0.moment)) : '', gh = show ? E.font.wrap(goal, W - 24).length * E.font.lineHeight() : 0;
   const pr = UI.overBar !== undefined && (String((M && M.win) || '').startsWith('tosses:') || (!MOV.off && !!UI.prompt));   // (the prompt's line kept clear: the keg toss's Lift the keg shows from its first second, and a prompt may show in any moment; with ?moves=off only in a moment won by throws, the others as before Part G)
-  const foot = low ? hubCount(g, r, C.top - 3, Math.round(H * .22)) : hubCount(g, r, Math.min(UI.barTop !== undefined ? UI.barTop : H - 24, pr ? UI.overBar - 1 : Infinity) - 3 - gh);
+  // The three short starts put a hand, a knee or a turn directly under GO. Give the countdown the open space
+  // below the clock and its hint instead. Keep the goal below the action and above the controls.
+  const quick = c && (c.S.take || c.S.clip?.plan === 'hands');
+  // On a short picture the King's head is just under the clock. Give his cue a line with the goal.
+  const below = M?.win === 'topple' && H < 300;
+  const room = Math.min(UI.barTop ?? H - 24, pr ? UI.overBar - 1 : Infinity) - 3 - gh - (below ? lh : 0);
+  let foot;
+  if (quick) {
+    // On a wide picture the King rises from the left, through the middle of the count.
+    const x = M.win === 'topple' && W > H && W >= 320 ? cx + Math.min(120, Math.round(W * .21)) : cx;
+    hubCount(g, r, Math.round(H * .29), Math.max(top + 2 * lh + 3, Math.round(H * .15)), 0, x);
+    foot = Math.min(room, Math.round(H * .75));
+  } else foot = low ? hubCount(g, r, C.top - 3, Math.round(H * .22)) : hubCount(g, r, room);
   if (show && !low) { const a = now < 1.5 ? 1 : clamp((2 - now) / .5, 0, 1); px.blend(g, a, 'normal', () => E.font.text(g, goal, cx, foot, '#fff2c4', Object.assign({ wrap: W - 24 }, O))); }
   // the time left, counting down from the moment's seconds; frozen once done
   let y = top;
@@ -664,6 +690,13 @@ function momentHud(g, r) {
   const win = String((M && M.win) || '');
   const tossed = win.startsWith('tosses:');
   if (M && (win.startsWith('blasts:') || tossed) && now >= 0) { const N = +win.slice(7), k = Math.min((tossed ? MOV.tossKills : c.blasts) || 0, N); UI_say(g, CAPS(TX(tossed ? 'moment.keg_toss.progress' : 'moment.powder_vaults.progress', { count: k, goal: NUM(N) })), cx, y, k >= N ? '#8fe3a0' : '#ffd36a', O); y += lh; }   // (one keg's blast may slay more than he still needs: the count stops at its goal)
+  if (M && now >= 0 && (win.startsWith('bowled:') || win === 'topple')) {
+    const line = SFG_hint(c, win, R0.done);
+    if (line) {
+      UI_say(g, CAPS(line), cx, below ? foot + gh + 1 : y, R0.won ? '#8fe3a0' : '#ffd36a', O);
+      if (!below) y += lh;
+    }
+  }
   HUB_G.band = (UI.frame.t || 0) + y + 1;
   // this copy is done: CLEARED or FAILED, and that the others still play
   if (R0.done) {

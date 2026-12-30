@@ -8,16 +8,20 @@
  *     hero: { character, level, ilvl, rarity: [lo, hi], skills: [ids] (slotted in order at rank), rank, potions, depth },
  *     stand: (L, h) => [{ x, y, facing }] vetted places, best first (REEL_band); none: where the base put him,
  *     prep: (L, h, c) => {} after he stands (packs made aware, a wave number),
+ *     frame: (c, h, [x,y,z]) => [x,y,z] or nothing. In a clip only, lead the camera towards the other end of the action.
  *     botStep: (c, h, I, dt) => {} each step after the autopilot's thinking: a plan's own presses on its input I,
  *     seed (default hashStr('scene:' + id)), shot: seconds into the clip for a picture of it,
  *     hands: ['chests'] or true: what hands find in a depth stands here too, by its name or all of it (17-hands.js mayPlace; left out: none),
- *     clip: { secs (15 to 32), plan: 'fight' | 'exit' | 'path', path: L => [[x, y, pause, faceX, faceY]],
+ *     clip: { secs (15 to 32), plan: 'fight' | 'exit' | 'path' | 'hands', path: L => [[x, y, pause, faceX, faceY]],
+ *             'hands' gives botStep the first press (h.bot.manual, also in a moment played by the bot). Give the ordinary
+ *             pilot control again with h.bot.manual = false. takesHits lets a bite or other blow land in a clip.
  *             pace: [[t0, 1], [t1, 0]] (a boss's life over the clip), visit (the clip's own, its moment at the scene's) },
  *     moment: { verb, secs, win, hero, stand, prep, botStep, card } (Part F: a 52in1 moment, below) })
  * The heroes' numbers are TUNING.md's ("Clips"). Part G appends its clips at the end, so the takes' numbers stay.
- * A MOMENT (52in1's round of moments; 98-hub.js plays it): verb (the protocol's: reach, defeat, destroy, survive, throw),
+ * A MOMENT (52in1's round of moments; 98-hub.js plays it): verb (the protocol's: reach, defeat, destroy, survive, throw, climb),
  * secs (3 to 15; the eleven older ones keep their times as short challenges), win: 'waystone' (0.7 s on it), 'boss' (its fall), 'blasts:N' (N foes slain by kegs he set off),
- * 'tosses:N' (N foes slain by the blasts of kegs he threw and of those they set off: 24-moves.js MOV.tossKills) or
+ * 'tosses:N' (N foes slain by the blasts of kegs he threw and of those they set off: 24-moves.js MOV.tossKills),
+ * 'bowled:N' (different foes struck by a thrown one), 'topple' (bring the King down from his back), or
  * 'survive' (standing at the end); its own hero, stand, prep and botStep in place of the clip's; card: true keeps the
  * depth's card its whole time from the 3-2-1 (its tip is how the moment is won), else it is gone by GO. Its id is its
  * hub:moment tag's (the head, in this order), its goal the line moment.<id with _>.goal (91-reel.lines.json), the tag's
@@ -710,3 +714,10 @@ def('scene', 'spire-lines', { at: 'level', depth: 13, visit: 5,
   moment: { verb: 'reach', secs: 35, win: 'waystone', hero: REEL_W(17, 9), botStep: REEL_lines,
     stand: L0 => REEL_isle(L0),
     prep(L0, h, c) { if (!MOV.off) REEL_spires(L0); REEL_way(L0, h, c); } } });   // (?moves=off: no line, the bridges stand)
+
+// A round of moments deals three distinct challenges of 15 s or less. The previous eleven are longer and
+// dealt singly. Keep each intact. Give the two hands challenges the Rime Deep run as their third, on a shorter clock.
+if (!MOV.off) {
+  const frost = REG.scene['rime-deep'];
+  def('scene', 'rime-sprint', { at: frost.at, depth: frost.depth, take: 'rime-deep', moment: { ...frost.moment, secs: 15 } });
+}

@@ -51,6 +51,9 @@
 REG.finishers = {};   // (this part's registry: def('finishers', ...))
 /** range, noise: by kind; told: the tips asked for; force: a finisher's id tests and films want; kept: how many of the last ones are held back; wait: how long a press made in the middle of a swing waits for its end (s) */
 const EXE = { range: { finish: 40, silent: 22 }, noise: { finish: 110, silent: 40 }, told: {}, force: null, kept: 3, wait: .3 };
+/** A clip's pilot presses the keys himself. Neither that nor the Gallery's rehearsal spends a lesson or
+ *  counts toward the three finishes before the throw tip. A player's own finishes count even in the quiet opening. */
+const EXE_learns = h => !ED.demo && ED.mode !== 'gallery' && !HUB.active && HND_hand(h);
 /** the bodies that are no person's and can reel (their words: 30-foe-acts.js, 2) */
 const EXE_BEASTS = { blob: true, crawler: true, worm: true, eye: true, wisp: true }, EXE_RIG = ['rig'];
 /** how foe m's body is built, where it is one that can reel and be finished ('rig': a person's), else null: a flame, a swarm's small fry, a straw dummy. With the moves off a person's alone */
@@ -381,7 +384,7 @@ function EXE_step(h) {
   const t = h.exeCur = exeTarget(h); if (!t) return;
   if (h.bot && !h.bot.manual) { if (THR_show(h, t)) return; exeStart(h, t.m, t.kind); h.exeCur = null; return; }   // the autopilot takes every one it can
   THR_offer(h, t.m); const silent = t.kind === 'silent', named = t.m.elite === 2 || !!t.m.boss;   // (a rare elite's name is its own, and so is a boss's: no article before it)
-  if (!EXE.told[t.kind] && !PTY.vs && !tipHush() && !(silent && (ED.depth || 1) < 3)) {   // (one asleep is had from the first depth on, and nobody is told so: the key over its head says it)
+  if (!EXE.told[t.kind] && EXE_learns(h) && !PTY.vs && !tipHush() && !(silent && (ED.depth || 1) < 3)) {   // (one asleep is had from the first depth on, and nobody is told so: the key over its head says it)
     EXE.told[t.kind] = true; if (silent || !EXE.done) tip(t.kind, silent ? CAPS(TX('tip.silent.behind')) : CAPS(TXS('tip.finish.reels', 'tip.finish.execute')), '#ffb04a'); }
   heroPrompt(h, '{key:interact} ' + TX(silent ? (named ? 'execution.prompt.silent_named' : 'execution.prompt.silent') : named ? 'execution.prompt.finish_named' : 'execution.prompt.finish', { monster: t.m.name }),
     TX(silent ? 'execution.verb.silent' : 'execution.verb.finish'), null);   // (the touch Use button says it; no promptFn: the press is handled here. The line itself is not drawn: the key is over its head, 60-ui-core.js HUD_prompt)

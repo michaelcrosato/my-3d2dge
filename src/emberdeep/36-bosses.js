@@ -765,6 +765,9 @@ let BOS_card = null;
 /** one name on screen at a time: the level's card (it names the depth) gives way to the boss's, and the boss's card
  *  takes the half of the screen the boss is not in, so its entrance plays in the open */
 function BOS_showCard(m) {
+  // The climb already names the King on the boss bar. Keep the approach and the two staged rides visible.
+  const c = ED.staged;
+  if (c && (c.moment ? c.S.moment?.win === 'topple' : c.S.clip?.plan === 'hands')) return;
   if (UI.card && UI.cardT > .35) UI.cardT = .35;
   const s = game.view.p(m.x, m.y, (m.z || 0) + (m.head || 28) * (m.scale || 1) * .5), sy = s[1] - game.cam.y;
   BOS_card = { name: CAPS(m.name || TX('arena.nameless')), title: m.title || '', el: m.el || 'fire', t0: game.real, low: sy < game.screen.H * .52 };

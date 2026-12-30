@@ -16,14 +16,14 @@
 //      of its hero's skills twice, the Powder Vaults lit two kegs or more with an Ember Bolt and threw one into a pack
 //      (Part G: a keg lifted and thrown, 24-moves.js), the Drowned Aqueduct's storm ran through the water and he swam its
 //      canal, a second and a half at least, and out, the Sundered Bridges' hero swung a rope and hung at a lip, the Leaping
-//      Spires' was thrown by a pad, rolled out of the landing and rode a zip line; never dead; no go held
+//      Spires' was thrown by a pad, rolled out of the landing and rode a zip line; the staged hands do their moves (and the bosses come down under a rider); never dead; no go held
 //      (the net), no error, and no word drawn in an overlay from its first second on
 //   4. the borrow puts everything back: on the title, the hero's save, DEV, DIFF, TUNE, every overridden field, the boss
 //      scars, OPT, the view, the yaw, the zoom, the hidden HUD, the portal home and every storage key, the same after
 //      10 s idle started the loop and a key ended it as before it, and ED.hero the same object
 //   5. the moments (Part F; 52in1's round of moments, ?moment=ID&seed=S&limit=SECONDS, a round played offline): each a
 //      scene at a level, its verb the protocol's, 3 to 15 s (the original eleven keep their times), its win one the runner knows (waystone, boss, survive,
-//      blasts:N, and Part G's tosses:N: foes slain by thrown kegs); the head's hub:moment tags
+//      blasts:N, tosses:N, bowled:N and topple); the head's hub:moment tags
 //      read as 52in1 reads them (vendor/hub/round.js parseMoments) are the specs one for one and in order (id, verb,
 //      seconds), each GOAL its line moment.<id>.goal word for word in English, at least 5, and hub:multiplayer names
 //      moments 1-4; at seeds 1, 2 and 3 its layout (the depth, its foes and things) the same, the hero on one of its
@@ -51,6 +51,7 @@ import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import { open } from './page.mjs';
 import { planned } from './ed-page.mjs';
+import { depthWitness } from './show-depths.mjs';
 import { parseMoments, resultProblems, MOMENTS as LENGTHS, VERBS } from '../vendor/hub/round.js';
 
 const self = fileURLToPath(import.meta.url), root = join(dirname(self), '..');
@@ -95,7 +96,7 @@ const fnv = s => { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^=
 const layoutOf = X => X.hub.fingerprint(false) + ':' + fnv(JSON.stringify((X.ED.L.things || []).filter(t => !t.dead).map(t => [t.kind, t.x | 0, t.y | 0].join(',')).sort()));
 /** A fall after making some headway: what was done still counts after a monster heals or the hero retreats. */
 async function partial({ P, X, c }, bad) {
-  const want = { 'molten-throne': [50, 100], 'sundered-bridges': [50, 100], 'powder-vaults': [4, 6], 'keg-toss': [2, 6], 'brood-warrens': [1, 30] };
+  const want = { 'over-the-brink': [2, 3], 'break-the-crown': [2, 4], 'molten-throne': [50, 100], 'sundered-bridges': [50, 100], 'powder-vaults': [4, 6], 'keg-toss': [2, 6], 'brood-warrens': [1, 30] };
   if (!Object.hasOwn(want, c.id)) return;
   for (let i = 0; i < 800 && !(X.HUB.now >= .2); i++) await P.step(1, 0);
   const h = X.ED.hero, exit = X.ED.L.exit, [score, target] = want[c.id];
@@ -103,9 +104,37 @@ async function partial({ P, X, c }, bad) {
   if (c.id === 'sundered-bridges') { h.x = (exit.x + c.stand.x) / 2; h.y = (exit.y + c.stand.y) / 2; await P.step(2, 0); h.x = c.stand.x; h.y = c.stand.y; }
   if (c.id === 'powder-vaults') c.blasts = score;
   if (c.id === 'keg-toss') X.MOV.tossKills = score;
+  if (c.id === 'over-the-brink') c.bowled = score;
+  if (c.id === 'break-the-crown') c.climb = score;
   if (c.id === 'brood-warrens') await P.step(175, 0);
   h.hp = 0; h.alive = false; h.dead = true; await P.step(4, 0);
   const r = X.HUB.outcome; if (!r || r.won !== false || r.score !== score || r.target !== target || resultProblems(r).length) bad(`a fall with ${score} of ${target}: ${JSON.stringify(r)}`);
+}
+/** Follow the real bodies. A name in a plan, a high score or a falling boss alone won't show these actions. */
+function fightWitness(X, c) {
+  const h = X.ED.hero, throws = new Map(), met = new Set(), places = new Set();
+  let mounted = false, toppled = false, over = 0, landing = null;
+  const on = (name, f) => X.BUS.on(name, e => { if (X.ED.staged === c) f(e); }, 'level');
+  on('hurled', e => {
+    if (e.m && e.by === h && h.act?.name === 'THR_carry') {
+      throws.set(e.m, new Set()); landing = { m: e.m, flight: e.m.act };
+    }
+  });
+  // The shock of the landing is part of the throw too. The moving body's own hit never counts.
+  on('hit', e => {
+    if (landing?.flight?.down && landing.m !== e.tgt && e.src === h && e.tgt?.team === 'foe' &&
+      e.hit.tags?.includes('body') && e.hit.tags.includes('aoe')) met.add(e.tgt);
+  });
+  on('crashed', e => {
+    if (e.into !== 'foe' && landing?.m === e.m) landing = null;
+    if (e.into !== 'foe' || !throws.has(e.m) || e.who?.team !== 'foe') return;
+    throws.get(e.m).add(e.who); met.add(e.who);
+  });
+  on('kill', e => { if (throws.has(e.tgt) && e.hit?.tags?.includes('fall')) over = Math.max(over, throws.get(e.tgt).size); });
+  on('execute', e => { if (e.h === h && e.kind === 'finish') places.add(e.how); });
+  on('mounted', e => { if (e.h === h && e.on && e.on === c.boss) mounted = true; });
+  on('toppled', e => { if (mounted && e.by === h && e.m === c.boss) toppled = true; });
+  return () => ({ over, met: met.size, places: [...places], mounted, toppled });
 }
 if (opt('moment')) {
   const id = opt('moment'), seed = +opt('seed') || 1, how = opt('how') || 'setup', out = { id, seed, how, problems: [] }, bad = s => out.problems.push(s), t0 = Date.now();
@@ -136,6 +165,7 @@ if (opt('moment')) {
       if (runs.some(r => r.stands < 2)) bad('fewer than two vetted stands: ' + runs.map(r => r.stands).join(' '));
     } else {   // a run: the autopilot's (bot) or a hero left alone (idle); --full plays on to the round's end (one result)
       const M = await momentPage(id, seed, { secs, rseed: seed, bot: how === 'bot' }), X = M.X, h = X.ED.hero, R0 = X.ED.round, full = args.includes('--full');
+      const fight = fightWitness(X, M.c);
       let moved = 0, lx = h.x, ly = h.y, n = 0, low = 1, swum = 0, rides = 0, riding = false;   // (low: his lowest life while the moment plays; swum: seconds afloat; rides: zip lines ridden)
       const trace = args.includes('--trace'), L0 = X.ED.L; let sec = -1;   // (--trace: a line a second on stderr, to look at a run)
       while (n++ < (secs + 12) * 120 && X.HUB.phase !== 'over' && (full || !R0.done)) {
@@ -145,6 +175,8 @@ if (opt('moment')) {
       }
       const o = X.HUB.outcome;
       Object.assign(out, { won: o ? o.won : null, at: o ? +(o.time / 1000).toFixed(2) : null, dead: !!h.dead, hp: Math.round(h.hp / h.maxHp * 100), low: Math.round(Math.max(0, low) * 100), moved: Math.round(moved), blasts: M.c.blasts, tosses: X.MOV ? X.MOV.tossKills : 0, throws: M.c.throws || 0, swum: +swum.toFixed(1), rides, results: M.results, phase: X.HUB.phase, boss: M.c.boss ? Math.round(M.c.boss.hp / M.c.boss.maxHp * 100) : null });
+      if (id === 'over-the-brink' && o?.won && (fight().met < 3 || o.score !== 3 || o.target !== 3)) bad('winning throw: ' + JSON.stringify([fight(), o]));
+      if (id === 'break-the-crown' && o?.won && (!fight().toppled || o.score !== 4 || o.target !== 4)) bad('winning climb: ' + JSON.stringify([fight(), o]));
       if (id === 'drowned-aqueduct' && o && o.won && !(swum > 2.2)) bad('won with ' + swum.toFixed(1) + ' s afloat: its canals are crossed some other way');   // (three of them, three cells wide)
       if (id === 'spire-lines' && o && o.won && rides < 2) bad('won with ' + rides + ' line(s) ridden: there is another way across');
       if (!o || typeof o.won !== 'boolean') bad('no result with won: ' + JSON.stringify(o));
@@ -209,6 +241,7 @@ if (opt('one')) {
       r.overlay = fn => ov((...q) => { words.on++; try { return fn(...q); } finally { words.on--; } });
       F.text = (...q) => { if (words.on && A.X.ED.staged && A.X.ED.staged.t >= words.from) words.n++; return t0.apply(F, q); }; F.title = (...q) => { if (words.on && A.X.ED.staged && A.X.ED.staged.t >= words.from) words.n++; return t1.apply(F, q); }; }
     const a = await start(A, id), fpA = a.c.fp, h = A.X.ED.hero; words.from = 1;
+    const fight = fightWitness(A.X, a.c), depths = depthWitness(A.X, a.c);
     if (!A.X.botWalkable(A.X.ED.L, h.x, h.y)) bad('the hero stands where the autopilot would not walk (' + (h.x | 0) + ', ' + (h.y | 0) + ')');
     if (h.z || (h.act && h.act.name === 'dropin')) bad('the hero is not on the ground at its first step (z ' + (+h.z).toFixed(1) + ', ' + (h.act && h.act.name) + ')');
     const casts = {}, lit = new Set(); let kegs = 0, thrown = 0, swum = 0, arcs = 0;
@@ -247,6 +280,17 @@ if (opt('one')) {
     if (id === 'leaping-spires' && !(acts.MKB_launch > 1 && acts.MOV_roll > .3 && acts.MOV_cable > 1)) bad('no launch, landing roll and zip line (Part G): ' + JSON.stringify(acts));
     if (id === 'drowned-aqueduct' && arcs < 10) bad(arcs + ' storm arcs through the water, not ten');
     if (clip.plan === 'fight' && kills < 3 && !(B0 && bossHit >= B0.maxHp * .3)) bad('a fight with ' + kills + ' kills' + (B0 ? ' and ' + Math.round(bossHit / B0.maxHp * 100) + '% of its boss by his blows' : ''));
+    for (const problem of depths()) bad(problem);
+    if (clip.plan === 'hands') {
+      const f = out.fight = fight();
+      if (out.hops) bad('the pilot hopped through the action');
+      if (id === 'over-the-brink' && f.over < 2) bad('one body must hit the pack and go over the edge: ' + f.over + ' hit');
+      if (id === 'three-judgments' && !['wall', 'heads', 'edge'].every(k => f.places.includes(k))) bad('missing place finishes: ' + f.places);
+      if (id === 'break-the-crown' || id === 'wyrm-rider') {
+        if (!f.mounted || !f.toppled || !down) bad('no climb, topple and boss fall: ' + JSON.stringify([f, down]));
+        if (!B0 || bossHit < B0.maxHp * .3) bad('the rider did too little of the fighting');
+      }
+    }
     if (clip.pace && !down) bad('its boss never fell');
     if (dead) bad('the hero fell');
     if (A.X.SCN.held) bad(A.X.SCN.held + ' stray go(s) held');
@@ -283,10 +327,10 @@ if (opt('one')) {
     if (!['level', 'town', 'proving'].includes(S.at)) bad1.push(id + ': at ' + S.at);
     if (S.at === 'level' && !(S.depth >= 1 && S.depth <= last)) bad1.push(id + ': depth ' + S.depth + ' is not a planned depth (1 to ' + last + ')');
     if (S.clip && !(S.clip.secs >= 15 && S.clip.secs <= 32)) bad1.push(id + ': a clip of ' + S.clip.secs + ' s');
-    if (S.clip && !['fight', 'exit', 'path'].includes(S.clip.plan)) bad1.push(id + ': plan ' + S.clip.plan);
+    if (S.clip && !['fight', 'exit', 'path', 'hands'].includes(S.clip.plan)) bad1.push(id + ': plan ' + S.clip.plan);
     if (S.moment && S.at !== 'level') bad1.push(id + ': a moment not at a level');
     const M = S.moment;
-    if (M && (!VERBS.includes(M.verb) || !(Number.isInteger(M.secs) && M.secs >= LENGTHS.shortest && (Object.hasOwn(ORIGINAL, id) ? M.secs === ORIGINAL[id] : M.secs <= LENGTHS.longest)) || !/^(waystone|boss|survive|blasts:\d+|tosses:\d+)$/.test(M.win) || (M.verb === 'survive') !== (M.win === 'survive'))) bad1.push(id + ': a moment ' + JSON.stringify([M.verb, M.secs, M.win]));
+    if (M && (!VERBS.includes(M.verb) || !(Number.isInteger(M.secs) && M.secs >= LENGTHS.shortest && (Object.hasOwn(ORIGINAL, id) ? M.secs === ORIGINAL[id] : M.secs <= LENGTHS.longest)) || !/^(waystone|boss|survive|blasts:\d+|tosses:\d+|bowled:\d+|topple)$/.test(M.win) || (M.verb === 'survive') !== (M.win === 'survive'))) bad1.push(id + ': a moment ' + JSON.stringify([M.verb, M.secs, M.win]));
   }
   const A = P.W.attract, order = ids.filter(id => REG.scene[id].clip);
   check(!bad1.length, 'the specs: ' + ids.length + ' scenes, ids, places, depths and lengths', bad1.join('; '));
@@ -334,6 +378,10 @@ if (opt('one')) {
     for (const id of mids) {
       const M = REG.scene[id].moment, { setup: Su, bot: Bo, idle: Id } = res[id], survive = M.verb === 'survive', one = r => r && (r.results || []).filter(x => x[1]).length === 1;
       const probs = [Su, Bo, Id].flatMap(r => (r && r.problems || []).map(p => (r.how || '?') + ': ' + p));
+      if (REG.scene[id].take) {
+        const original = res[REG.scene[id].take]?.setup?.runs;
+        if (!original || !Su?.runs || original.some((q, i) => q.fp !== Su.runs[i]?.fp)) probs.push('the shorter clock changed the start');
+      }
       if (Bo && !Bo.won) probs.push('the autopilot did not ' + (survive ? 'survive it' : 'clear it') + ' (' + JSON.stringify([Bo.at, Bo.dead]) + ')');
       if (Id && !survive && Id.won !== false) probs.push('a hero left alone cleared it');
       if (!one(Bo) || !one(Id)) probs.push('not exactly one result each: ' + JSON.stringify([Bo && Bo.results, Id && Id.results]));

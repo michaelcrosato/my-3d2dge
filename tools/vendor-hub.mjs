@@ -25,7 +25,7 @@ export const HUB = {
     'bridge.js': 'c6dd12fad2df37baab39c9cda234560cb80382a8edb8d8299e8ea7706b390c35',
     'round.js': '8670adebe700d0ab7b4a515ac2130c67bc51c3028777e689990496305fc9678a',
     'smooth.js': '3c9f100e0968c2611c28cde54790d5353b04c1e7dede0437fe13f51738a570d3',
-    'catalogue-check.mjs': '603caf8087301b66c6b3297553822c1e40c99e3daeabca85def5d67ce0e8fcb0',
+    'catalogue-check.mjs': '63fb38704d74cc6d3eb8657fabb37f99bd237a862f5a079f6148507899ba163e',
     LICENSE: '8cef5e5cd1e7e5310ae7ed27b245d5abc3f8e8e4bc05e1731dcfa710d58d2d53'
   }
 };

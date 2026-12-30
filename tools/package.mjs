@@ -13,12 +13,9 @@
 // The covers (Playwright, Chromium): a 960 x 720 window at device scale 2, a baseline JPEG at quality 90 (1920 x 1440),
 // in English (?lang=en, locale en-US), outside a session, a fresh context each (no storage), on tools/filmstrip.mjs's
 // repeatable clock (seed 1: two runs give the same frames), served from the package (each page from games/, as 52in1
-// serves it): 0.jpg the title as it opens, 3.6 s in (before the attract mode's 10 s); then moments of play: a staged
-// scene under ?noui (only the picture: src/emberdeep/91-attract.js), opened by its deep link #scene/<id> and taken at
-// the second GAMES names (at: read off the frames around the clip's own shot, REG.scene[id].shot, where the subject
-// stands clear, not behind a pillar or in a flash), or a place of the Lantern Quarter by its route (#museum) with the
-// HUD hidden by the player's own key (H), 2 s after the boot: the Hall of the Road (the museum of the games that led to
-// Emberdeep, the engine's own place) and the Codex at depth 9 (the play file passes #scene/ and #museum on to its home).
+// serves it). First the Wanderer's sword extended, 4.8 s into the title. For the two gameplay frames take the
+// shots in GAMES from the real clips, under ?noui and #scene/<id>. Dan has just let go. The whole rank and the
+// lip are in view. The Codex opens above the Wyrm after its first buck and before the pillar can hide its jaws.
 // When a clip changes, read its frames again and choose its second anew.
 // Each is taken once the boot screen is gone, its boot settled with no error, and no error in the console; then each
 // strip is held to 52in1's checker (stripProblems: 1920 x 1440, baseline, quality 90 exactly, three different, and
@@ -97,10 +94,10 @@ const MiB = 1024 * 1024, KB = n => (n / 1024).toFixed(1) + ' KB';
  *  own shot), or a house of the Lantern Quarter by its route (#museum), the HUD hidden by the player's key (H) */
 const GAMES = [
   { slug: 'my-3d2dge', from: 'index.html', shots: [{ title: true },
-    { route: 'museum', hide: 'KeyH' },      // (the Hall of the Road: its exhibits and Wren, the curator; the place that is the engine's own)
-    { scene: 'codex', at: 7 }] }            // (the Codex clear before the clock, his spell on the crowd that has come up to him: at 5 the middle is empty, at 12 the lower half)
+    { scene: 'over-the-brink', at: 3.88 },
+    { scene: 'wyrm-rider', at: 10.55 }] }
 ].map(G => ({ ...G, file: `${G.slug}-v${VERSION}.html` }));
-const TITLE_FRAMES = 216, ROUTE_FRAMES = 120;   // (3.6 s on the title: its fade-in done, before the attract mode's 10 s; 2 s in a room)
+const TITLE_FRAMES = 288, ROUTE_FRAMES = 120;   // (4.8 s on the title: its fade-in done, before the attract mode's 10 s; 2 s in a room)
 
 /* ---------- 1. where, and whether the build is the one to package ---------- */
 if (TEST && CHECK) stop('--test or --check, not both');

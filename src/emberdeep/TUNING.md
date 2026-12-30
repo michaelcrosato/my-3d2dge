@@ -648,13 +648,10 @@ moment it begins (`--react 0`) wins 9 of 12 as the host: he alone sees it in tim
 
 ## Clips
 
-The attract mode's clips (`src/emberdeep/91-reel.js`, `91-attract.js`; DESIGN.md, "Scenes and the attract mode") are
-not tuned through these pages: a staged run starts from the shipped numbers whatever this browser changed, and its hero
-is the clip's own. Tune a clip's hero (its spec in `91-reel.js`), never the game. Each clip's hero below (the Wanderer unless named; gear of
-seven pieces at that item level and rarity, the same kit every take; skills not named spent as the autopilot spends
-them; named ones at rank 5), and how the clip ran in `node tools/ed-reel-test.mjs` (Node, seed 1, under `?noui`: its
-end, on its clock, how far the hero walked, the kills). A clip's own clock counts real seconds stepped; a wall-clock cap
-ends any clip at its secs + 4. Every take opens on the hero at his place, the depth lit (no drop-in).
+A staged run starts at the shipped settings. Choose the hero and the stand in `91-reel.js`, `91a-show-fights.js` or `91b-show-depths.js`. The game keeps its numbers.
+The Wanderer plays unless named. The hero has seven pieces of gear at the level and rarity in the table, the same kit every take. Named skills are rank 5. The pilot spends any spare points.
+The measurements come from `node tools/ed-reel-test.mjs` at seed 1, under `?noui`. The clock starts with the hero already on the ground. Distance and kills count from the end of the first second.
+A clip has a wall clock limit of its length plus four seconds. See **Scenes and the attract mode** in `DESIGN.md` for the runner.
 
 | # | Clip | Place | Hero (level, item level, rarity) | Plan | Secs | Measured |
 |---|---|---|---|---|---|---|
@@ -672,16 +669,24 @@ ends any clip at its secs + 4. Every take opens on the hero at his place, the de
 | 12 | `shuddering-descent` | depth 15, 7-8 cells from the Deep Wyrm | 30, 16, 2-3 | fight; paced | 32 | boss at 29.5 s |
 | 13 | `drowned-aqueduct` | depth 14's third visit (the clip's own), 1-3 cells from the canal without a bridge, on the bank with more foes, two packs aware (Part G) | 18, 9, 1-2; blade, chain lightning, cleave, frost nova, uppercut, whirlwind | fight; from its 11th second the canal's length swum, then the fight again | 25 | time; 1,193 units, 26 kills, 5.4 s swum, 34 storm arcs through the water |
 | 14 | `leaping-spires` | depth 13's seventh visit (the clip's own), 1-3 cells from a launch pad whose long flight ends in a roll near a zip line's high post (`REEL_flight`), the landing's packs aware (Part G) | 18, 9, 1-2 | onto the pad; fight where it lands; from its 12th second to the line and down it, then fight | 28 | time; 1,647 units, 45 kills, 1.4 s thrown, .9 s of rolls, 2.1 s down the line |
+| 15 | `over-the-brink` | depth 3, west of the spears at the lip | Dan 9, 4, 1–2 | counter, lift a husk and throw it through the pack | 20 | time at 20.0 s, 1199 units, 22 kills |
+| 16 | `three-judgments` | depth 14, first lock | 18, 9, 1–2 | a wall, two heads, the edge of the canal | 19 | time at 19.0 s, 879 units, 13 kills |
+| 17 | `break-the-crown` | depth 5, level with the throne | 16, 10, 1–2 | reach the flank, mount, ride and topple the King | 31 | boss at 23.5 s, 841 units, 4 kills, 98% by the hero |
+| 18 | `wyrm-rider` | depth 15, in the Wyrm’s path | Codex 30, 20, 2–3 | sidestep its eruption, climb its neck and turn it across the floor | 31 | boss at 19.6 s, 591 units, 1 kill, 94% by the hero |
+| 19 | `maw-light` | depth 11, west towards the lit post | 20, 11, 1–2 | carry the lamp into the dark and throw it at the feet of the pack | 17 | time at 17.0 s, 1252 units, 19 kills |
+| 20 | `hoard` | depth 6, visit 6, between the two hoards | Codex 12, 6, 1–2 | open both and meet the curse with Frost Nova | 16 | time at 16.0 s, 1163 units, 33 kills |
+| 21 | `hungry-chest` | depth 7, east of the mimic | 14, 7, 1–2 | kick, take a bite, rise and sweep the mimic away | 16 | time at 16.0 s, 839 units, 8 kills |
+| 22 | `falling-bridge` | depth 3, visit 10, east bank | 10, 5, 1–2 | cut the post under three Shocking skeletons | 17 | time at 17.0 s, 1057 units, 28 kills |
+| 23 | `mine-cart` | depth 8, facing along the rails | Dan 16, 8, 1–2 | take a full circuit, hit the pack, get off at the station | 20 | time at 20.0 s, 2877 units, 53 kills |
+| 24 | `shut-ring` | depth 4, outside the gate | Codex 14, 7, 1–2 | strike the gong, survive three waves and open the gate | 20 | time at 20.0 s, 916 units, 43 kills |
 
-The two fungal depths (the Brood Warrens, the Webbed Lair) are three clips apart, so the loop never shows one cave twice
-in a row. **The pace** (a boss clip, `pace: [[4, 1], [24, 0]]`): the boss's share of life is kept within .12 of the line
-from 1 at 4 s to 0 at 24 s, up when the hero is quick, down when he is slow; at 27 s the last blow lands. Its fall comes
-at 22 to 27 s, and the clip ends 3 s later. **The cheats**: invulnerable, unlimited resources, life back to full under
-half, a hop of up to 40 units toward a goal he hasn't come 12 closer to in 4 s. **The show** (the autopilot's
-`h.bot.show`): an AoE for 2 foes, an ultimate for 3 (4 round him), and of the slots it wants, the basic attack in reach
-among them, only the one cast longest ago (each fight casts 3 skills or more; with unlimited ember the top spender won
-every choice). A clip whose hero would still spend it all on one bolt names its skills (the Proving Grounds, the Brood
-Warrens, the Webbed Lair).
+In the first fourteen takes, the two fungal depths are three clips apart. A clip marked `pace` holds the boss within 0.12 of a line from full life at 4 s to none at 24 s and lands the last blow at 27 s if needed.
+The boss falls between 22 and 27 s. The scene ends three seconds later. The two rides in takes 17 and 18 leave boss life to the fight. The time in the table includes the three seconds after the fall.
+
+The ordinary pilot can hop toward a blocked goal after four seconds. Takes 15–24 give the first press to `botStep` and disable that hop. A clip grants unlimited resources and refills life below half.
+Take 21 allows actual hits. The bite knocks the hero flat and the next attack comes from the rising sweep. The other clips use `DEV.god`.
+The show pilot (`h.bot.show`) uses an area attack at two foes and an ultimate at three or at four around the hero. It rotates its skills, so a single expensive spell cannot claim every cast.
+Moments are played on their own terms below.
 
 ## Moments
 
@@ -705,8 +710,13 @@ autopilot spends them).
 | `keg-toss` | throw, 25 | depth 1; the densest keg cluster made a compact pile of four, him in front of it facing the first wave (every keg of it behind him), in reach of a keg (its prompt at GO), three kegs more off the waves' way, the depth cleared within 360; three waves of four husks from three sides 80-115 from the pile in sight of the kegs, coming, at GO, 6 s and 12 s (Part G) | 3 (starting kit) | 12 of 12, 12 within 18.8 s | 7.0 s, 7.0 s | 100% | 12 of 12 fail (9 fall at 15-22 s) |
 | `drowned-aqueduct` | reach, 40 | depth 14; its bridges gone under, so that there is no dry way over any of its three canals; in the first lock, 190 at least from the foes of the second, which keeps them, while the third has none; its circle clear within 90 (Part G) | 18, ilvl 9 | 12 of 12, 12 within 30 s | 18.6 s, 29.3 s | 89.5% | 12 of 12 fail |
 | `spire-lines` | reach, 35 | depth 13, its fifth visit; the bridges of his island and of the next fallen, no launch pad, two zip lines in a row the only way to the waystone's island; on his own, which is quiet, 4 cells at least from the first line's post, facing it, 190 at least from the foes of the other two, who keep them; its circle clear within 90 (Part G) | 17, ilvl 9 | 12 of 12, 12 within 26.3 s | 12.7 s, 14.2 s | 100% | 12 of 12 fail |
+| `rime-sprint` | reach, 15 | depth 6, same crossing and stands as `rime-deep` | 12, ilvl 6 | 12 of 12 within 11.3 s | 6.4 s, 7.0 s | 100% | 12 of 12 fail |
+| `over-the-brink` | throw, 12 | depth 3, six starts on the bank facing a kneeling husk, two more available for a retry | 7, ilvl 4 | 12 of 12 within 9 s | 1.7 s, 1.8 s | 100% | 12 of 12 fail |
+| `break-the-crown` | climb, 15 | depth 5, six clear starts along the King's flank, he has 67% life left | 7, ilvl 5 | 12 of 12 within 11.3 s | 7.2 s, 7.5 s | 100% | 12 of 12 fail, 6 fall |
 
-At 24 seeds (`--seeds 24`) every moment meets its bars too: the Powder Vaults 20 of 24 cleared (19 within 22.5 s), the
+For the last three rows play the short rounds at twelve seeds with `node tools/ed-reel-test.mjs --measure --seeds 12 --moments-only rime-sprint,over-the-brink,break-the-crown`. A throw or a climb must clear in three quarters of the time in at least two runs out of three. A hero left alone must never clear either.
+
+At 24 seeds (`--seeds 24`) each of the first eleven moments meets its bars too: the Powder Vaults 20 of 24 cleared (19 within 22.5 s), the
 Brood Mother 24 of 24 (23 within 45 s, the autopilot's lowest life 82% in median), the Deep Wyrm survived in 24 of 24
 (73.5%) and 23 heroes of 24 left alone falling, the rest as at 12. Measured again for Part G-2 (D175): its knock (the
 hop and the mercy after a get-up) moved the Molten Throne's autopilot from 20.4 s and 24.8 s to 20.6 s and 25.3 s and a
