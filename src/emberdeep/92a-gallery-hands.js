@@ -161,8 +161,14 @@ function GAL_play(h, I, dt) {
   if (!h.act && GAL.fired && t > (k === 'hug' ? 1.4 : .8)) { if (GAL.doneT === null) GAL.doneT = t; if (t - GAL.doneT > S.wait) galReset(); }
 }
 function GAL_zoom(S) {
-  const room = game.H - 84 - (TOUCH.el ? UI_finger() * (GAL.rows || 1) : 0), height = Math.abs(E.charView(game.view).bz) / game.view.zoom;
-  return Math.min(S.zoom, Math.max(.75, room / ((S.high || 48) * height)), game.W / ((S.wide || 124) * game.view.scale / game.view.zoom));
+  const v = game.view, touch = TOUCH.el ? UI_finger() * (GAL.rows || 1) : 0, height = Math.abs(E.charView(v).bz) / v.zoom;
+  let room = game.H - 84 - touch, high = (S.high || 48) * height;
+  if (touch && S.k === 'hurl' && !MOV.off) {
+    // On a phone the menu stands above the reels. The nearest of the pack stands nine units towards the eye.
+    room -= Math.max(0, HUD_under() + UI.frame.t + UI.frame.b - 10);
+    high += Math.abs(v.p(-S.sr[1] * 9, S.sr[0] * 9)[1]) / v.zoom;
+  }
+  return Math.min(S.zoom, Math.max(.75, room / high), game.W / ((S.wide || 124) * v.scale / v.zoom));
 }
 function GAL_look(h, m, S) {
   if (S.trip) {
@@ -183,7 +189,7 @@ function GAL_look(h, m, S) {
   const riding = GAL_rides(S.k), sent = m && m.act && m.act.name === 'hurled';
   if (S.k === 'hurl' && !MOV.off) {
     // Leave the pack in sight. Rise with the lift, ahead of the flight, only where it would cross the title.
-    const v = game.view, above = (game.H / 2 - (GAL.roof || 32)) / -E.charView(v).bz;
+    const v = game.view, above = (game.H / 2 + (game.cam.offset?.[1] || 0) - (GAL.roof || 32)) / -E.charView(v).bz;
     return [S.c.x, S.c.y, Math.max(16, foeTall(m) ? S.high - above : 0) * MOV_tall(v)];
   }
   if (S.hold) return [lerp(S.c.x, h.x, .48), lerp(S.c.y, h.y, .48), 17 * MOV_tall(game.view) + MOV_drawZ(h, game.view) * .64];
