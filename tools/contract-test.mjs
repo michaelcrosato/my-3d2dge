@@ -2123,6 +2123,23 @@ const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PAT
   check('types[id].decorate(face) is called for each face with its side, u0..u1, z1, at and quad, and paints it', D.faces.length >= 4 && new Set(D.faces.map(f => f.side)).size >= 2 && D.faces.every(f => f.du === 16 && f.z1 === 60 && f.fns === 'functionfunction') && D.green > 20, JSON.stringify(D.faces.slice(0, 2)) + ' green ' + D.green);
   check('a footprint sorts a canopy over every block under it', D.footprint > D.plain + 20, D.plain + ' -> ' + D.footprint);
   check('r.sightCone stops at a wall (with map)', D.coneMap > 0 && D.coneMap < D.coneOpen / 4, D.coneOpen + ' -> ' + D.coneMap);
+  // Two pending frames, no physical adapter required. The completion promises can
+  // both reject when the device is lost. Chromium must have no unhandled rejection.
+  const lost = await run(async () => {
+    const game = new My3D2dge.Game({ canvas: 'screen', loop: false });
+    let calls = 0, draws = 0;
+    game.start({ update() {}, draw(r) { draws++; r.sky(['#000', '#000']); } });
+    const lamp = game.enableGPU({ enabled: false, onStatus() { calls++; } });
+    lamp.ready = true;
+    const queue = { onSubmittedWorkDone: () => Promise.reject(new Error('lost in flight')) };
+    const first = lamp._submitted(queue), second = lamp._submitted(queue), pending = lamp._inflight;
+    await Promise.all([first, second]);
+    lamp._fail(new Error('device lost'));
+    game.advance(1 / 60, { draw: true });
+    const state = { pending, free: lamp._inflight, calls, reason: lamp.failed, active: lamp.ready, draws };
+    game.dispose(); return state;
+  });
+  check('two rejected GPU submissions free both slots and report one failure', lost.pending === 2 && !lost.free && lost.calls === 1 && lost.reason === 'lost in flight' && !lost.active && lost.draws > 0, JSON.stringify(lost));
   const X = await run(XRAY);
   console.log('  x-ray:', JSON.stringify(X));
   check('x-ray: a tall wall or a tall prop in front shows the hero through it; a cut-down wall or low grass doesn\'t', X.tall > 20 && X.pillar > 20 && X.low === 0 && X.grass === 0, JSON.stringify(X));

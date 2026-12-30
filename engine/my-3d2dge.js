@@ -31048,8 +31048,9 @@ class GPULighting {
     return c.toDataURL('image/png');
   }
   /** give up on the GPU (an error): the canvas lighting takes over */
-  _fail(e) { this.failed = (e && e.message) || String(e); this.ready = false; this._loading = false; this._show(false); if (this.onStatus) this.onStatus(this); console.warn('my-3D2dge GPU lighting disabled:', this.failed); }
+  _fail(e) { if (this.failed) return; this.failed = (e && e.message) || String(e); this.ready = false; this._loading = false; this._show(false); if (this.onStatus) this.onStatus(this); console.warn('my-3D2dge GPU lighting disabled:', this.failed); }
   async _init() {
+    this.failed = null;
     try {
       if (!navigator.gpu) throw new Error('WebGPU is not available in this browser');
       const ad = await navigator.gpu.requestAdapter();
@@ -31068,8 +31069,9 @@ class GPULighting {
       const pipe = (m, fs, format) => dev.createRenderPipeline({ layout: 'auto', vertex: { module: m, entryPoint: 'vs' }, fragment: { module: m, entryPoint: fs, targets: [{ format }] }, primitive: { topology: 'triangle-list' } });
       this._pLight = pipe(m1, 'fsLight', 'rgba8unorm'); this._pFinal = pipe(m2, 'fsFinal', this._fmt);
       const err = await dev.popErrorScope(); if (err) throw new Error(err.message);
+      if (this.failed) return;   // lost during compilation
       this.ready = true;
-    } catch (e) { this.failed = e.message || String(e); console.warn('my-3D2dge GPU lighting unavailable:', this.failed); }
+    } catch (e) { if (this.failed) return; this.failed = e.message || String(e); console.warn('my-3D2dge GPU lighting unavailable:', this.failed); }
     this._loading = false;
     if (this.onStatus) this.onStatus(this);
   }
@@ -31172,8 +31174,16 @@ class GPULighting {
     pass.setPipeline(this._pFinal); pass.setBindGroup(0, this._bgF); pass.draw(3); pass.end();
     dev.queue.submit([enc.finish()]);
     /** frames: frames it has lit */
-    this._inflight = (this._inflight || 0) + 1; this._frames = (this._frames || 0) + 1;
-    dev.queue.onSubmittedWorkDone().then(() => { this._inflight--; });
+    this._frames = (this._frames || 0) + 1;
+    this._submitted(dev.queue);
+  }
+  // Device loss may reject both pending frames as well as notifying dev.lost.
+  // Release each slot and switch to the canvas once, whichever arrives first.
+  async _submitted(queue) {
+    this._inflight = (this._inflight || 0) + 1;
+    try { await queue.onSubmittedWorkDone(); }
+    catch (e) { this._fail(e); }
+    finally { this._inflight--; }
   }
 }
 
