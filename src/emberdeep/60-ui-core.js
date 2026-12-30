@@ -189,10 +189,10 @@ function mouseHUD() { const p = UI_hud(UI.mouse.cx, UI.mouse.cy); UI.mouse.x = p
  *  The engine's tap (input.clicked()), but its own finger's alone: another finger landing, steering or lifting meanwhile
  *  changes nothing, and a flick, however quick, is never one */
 const UI_tapped = id => UI.mouse.id === id && !UI.mouse.down && UI.mouse.far < 12;
-/** register a hot rectangle (inside draw). o: { click, rclick, tip: lines | () => lines, drag(mx, my), key } */
+/** register a hot rectangle (inside draw). o: { click, rclick, tip: lines | () => lines, drag(mx, my), key, aiming() } */
 function hot(x, y, w, h, o) { if ((UI.hudPass || UI.underPass) && UI.modal) return false;   // under a modal panel the HUD and the panels below it are display only
   if (UI.hotO) { x += UI.hotO[0]; y += UI.hotO[1]; }   // drawn inside the HUD's frame: the rectangle in screen pixels
-  const V = SPL.on && game.r.viewport; if (V) { const x1 = Math.min(x + w, V.x + V.w), y1 = Math.min(y + h, V.y + V.h); x = Math.max(x, V.x); y = Math.max(y, V.y); w = x1 - x; h = y1 - y; if (w <= 0 || h <= 0) return false; if (heroSeat(SPL_heroAt(V.i))) { if (!o.tip) return false; o = { tip: o.tip, label: o.label }; } }   // (a split's view: what it shows of it. Over another player's the mouse, which is player 1's, reads and presses nothing: he aims there)
+  const V = SPL.on && game.r.viewport; if (V) { const x1 = Math.min(x + w, V.x + V.w), y1 = Math.min(y + h, V.y + V.h); x = Math.max(x, V.x); y = Math.max(y, V.y); w = x1 - x; h = y1 - y; if (w <= 0 || h <= 0) return false; if (heroSeat(SPL_heroAt(V.i))) { if (!o.tip) return false; o = { tip: o.tip, label: o.label, aiming: o.aiming }; } }   // (a split's view: what it shows of it. Over another player's the mouse, which is player 1's, reads and presses nothing: he aims there)
   UI.nextHot.push(Object.assign({ x, y, w, h }, o)); const m = UI.mouse; return m.x >= x && m.x < x + w && m.y >= y && m.y < y + h; }
 /** the screen is held upright (a phone in portrait): panels lay out for it */
 const UI_tall = () => game.H > game.W * 1.3;
@@ -220,6 +220,9 @@ function UI_keyFonts(keys, mid, x0, x1) {
 /** how many game pixels make a finger's target (44 CSS pixels) on this screen */
 const UI_finger = () => { const sc = game.screen; return Math.ceil(44 * (sc.dpr || 1) / (sc.S || 1)); };
 const inRect = (m, r0) => m.x >= r0.x && m.x < r0.x + r0.w && m.y >= r0.y && m.y < r0.y + r0.h;
+/** A mouse aims through a skill slot in a fight. Ask at both hover and press: a foe may wake between two draws.
+ *  A finger still has its tap, including the first tap after using the mouse or a controller. */
+const UI_overHot = (m, r) => inRect(m, r) && (m.finger || !r.aiming || !r.aiming());
 /** run every step before the world: clicks, drags, Esc, the panel's own update. Returns true when the world should wait */
 function updateUI(dt) {
   const inp = game.input, K = UI_in(), m = mouseHUD();   // (inp: player 1's pointer, touch and swipes; K: the panel owner's keys)
@@ -229,7 +232,7 @@ function updateUI(dt) {
   NT_pull(); NT_age(dt); RUN_step(dt);
   // a hero's stash is fitted once (an old save's, or none): its items' uids stay above every new item's (42-inventory)
   for (let k = 0; k < ED.heroes.length; k++) { const h0 = ED.heroes[k], seen = k ? h0.stashSeen : UI.stashSeen; if (h0.stash !== seen && typeof LOT_stash === 'function' && !ED.demo) { LOT_stash(h0); if (k) h0.stashSeen = h0.stash; else UI.stashSeen = h0.stash; } }
-  let over = null; for (let i = UI.hot.length - 1; i >= 0; i--) if (inRect(m, UI.hot[i])) { over = UI.hot[i]; break; }   // the topmost rect (panels draw after the HUD)
+  let over = null; for (let i = UI.hot.length - 1; i >= 0; i--) if (UI_overHot(m, UI.hot[i])) { over = UI.hot[i]; break; }   // the topmost rect (panels draw after the HUD)
   if (UI.drag && UI.mouse.down) UI.drag(m.x, m.y);
   // a rect that acts (click, drag, right click) takes the mouse buttons; one that only shows a tooltip (the orbs, the minimap,
   // buff and element icons) lets the swing through, so aiming at a monster behind the HUD still attacks
@@ -528,7 +531,7 @@ function HUD_vitals(g, r, h, c) {
     // the slots' keys: a badge in a slot's corner, tiny (on a TV too narrow for kb the normal font when every badge fits a
     // corner: a pad's □ R1 R2); on a TV (kb) a line under the slots, each key centred under its slot in the normal font
     // (UI_keyFonts), clear of the LV and the gold beside the bar
-    const bf = cbf, bh = bf.font ? 7 : 9;
+    const bf = cbf, bh = bf.font ? 7 : 9, aiming = () => inFight(h) || (heroSeat(h) && inFight(ED.heroes[0]));   // (the mouse is player one's, even over a second player's bar)
     for (let i = 0; i < n; i++) {
       const x = bx + i * (SW + gap) + (i >= 2 ? 4 : 0), y = by, id = h.slots[i], S = id && REG.skills[id];
       E.ui.box(g, x - 1, y - 1, SW + 2, SW + 2, { bg: '#141020', border: h.cdWarn && h.cdWarn.slot === i && h.cdWarn.t > 0 ? '#ff5a5a' : h.act && h.act.slot === i ? GOLD : '#5a4a70', shadow: false, gradient: false });
@@ -541,7 +544,7 @@ function HUD_vitals(g, r, h, c) {
       if (kb) UI_say(g, keys[i], km(i), y + SW + 2 + (kf[i].font ? 1 : 0) + krow[i] * UI_lh(9), '#c8c0d8', Object.assign({ align: 'center', outline: '#0c0818' }, kf[i]));
       else if (!touch && I) { const slotLabel = keys[i], kw = E.font.width(slotLabel, bf) + 3; px.rect(g, x + SW - kw, y + SW - bh + 1, kw + 1, bh, '#0c0818'); UI_say(g, slotLabel, x + SW - kw + 2, y + SW - bh + 2, '#c8c0d8', Object.assign({ outline: false }, bf)); }   // (a touch button names its skill)
       ART_sign(g, r, h, i, x, y, SW, touch || !I ? '' : keys[i]);   // (an art he has just read, until he has used it: 28a-arts.js)
-      hot(x, y, SW, SW, { tip: S ? () => skillTip(h, id) : () => [{ t: TX('hud.slot.empty'), c: '#9a90b0' }, { t: TX('hud.slot.assign'), c: '#c8c0d8' }], click: touch ? null : () => { if (UI.panels.skills) UI_openFor(h, 'skills', { slot: i }); } });
+      hot(x, y, SW, SW, { aiming, tip: S ? () => skillTip(h, id) : () => [{ t: TX('hud.slot.empty'), c: '#9a90b0' }, { t: TX('hud.slot.assign'), c: '#c8c0d8' }], click: touch ? null : () => { if (UI.panels.skills) UI_openFor(h, 'skills', { slot: i }); } });
     }
     // on touch the bar is ONE target a finger's height (44 CSS px), not six 18 px squares: a tap opens the Skills panel for
     // the slot nearest it (a near miss arms the next slot, which the panel changes in a tap). Its top (t0) is where the
@@ -549,7 +552,7 @@ function HUD_vitals(g, r, h, c) {
     const t0 = touch ? Math.min(by - 1, H - Math.max(UI_finger(), SW + 2)) : by - 1;
     if (touch) {
       const ox = UI.hotO ? UI.hotO[0] : 0, mid = i => bx + i * (SW + gap) + (i >= 2 ? 4 : 0) + SW / 2;
-      hot(bx - 2, t0, bw + 4, H - t0, { label: 'SKILL BAR' /* not words: the tests' handle on it, never shown */, click: () => { if (!UI.panels.skills) return; const mx = UI.mouse.x - ox; let k = 0; for (let i = 1; i < n; i++) if (Math.abs(mid(i) - mx) < Math.abs(mid(k) - mx)) k = i; UI.open('skills', { slot: k }); } });
+      hot(bx - 2, t0, bw + 4, H - t0, { aiming, label: 'SKILL BAR' /* not words: the tests' handle on it, never shown */, click: () => { if (!UI.panels.skills) return; const mx = UI.mouse.x - ox; let k = 0; for (let i = 1; i < n; i++) if (Math.abs(mid(i) - mx) < Math.abs(mid(k) - mx)) k = i; UI.open('skills', { slot: k }); } });
     }
     if (h.cdWarn) h.cdWarn.t -= 1 / 60;
     // dodge charges over the bar, xp bar under it
@@ -1055,7 +1058,7 @@ function drawPanels(r) {
     if (rect || !UI.hideHud) { const f = !rect && UI.hudDrawn ? HUD_in(g, r) : r; try { drawNoticeFeed(g, f.W, f.H, rect, UI.hudDrawn); } finally { if (f !== r) HUD_out(g); } } UI.hudDrawn = false;
     // tooltip: the hovered hot rect's tip (last registered wins: the topmost)
     const m = UI.mouse; let tipR = null;
-    for (const r0 of UI.nextHot) if (r0.tip && inRect(m, r0)) tipR = r0;
+    for (const r0 of UI.nextHot) if (r0.tip && UI_overHot(m, r0)) tipR = r0;
     if (tipR) tipBox(g, typeof tipR.tip === 'function' ? tipR.tip() : tipR.tip, m.x, m.y, { border: tipR.tipBorder });
     UI.hot = UI.nextHot; UI.nextHot = [];
   });
