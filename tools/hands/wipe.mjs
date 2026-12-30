@@ -21,7 +21,7 @@ for (const [at, heroes, retry, coins, search] of [['depth-15', 2, false, 95, '']
   if (!check(await G.until(() => X.UI.isOpen('death'), 900) >= 0, label + ' opens the report')) continue;
   const entered = []; X.game.hook('enter', name => entered.push(name));
   const key = async k => { G.page.key('keydown', k); await G.step(1); G.page.key('keyup', k); await G.step(1); };
-  if (retry) await key('ArrowRight');
+  if (retry && heroes > 1) await key('ArrowRight');
   for (const q of hs) X.FX.area({ team: 'foe', src: from, x: q.x, y: q.y, r: 9, el: 'fire', dur: 2, tick: .5, hit: { amount: 20, kb: 0, statusChance: 1 } });
   let hits = 0, thaws = 0;
   X.BUS.on('hurt', e => { if (hs.includes(e.tgt)) hits++; }, 'global');
@@ -32,17 +32,18 @@ for (const [at, heroes, retry, coins, search] of [['depth-15', 2, false, 95, '']
     try { X.game.advance(0, { draw: true }); } finally { G.E.font.text = say; }
     return lines.join(' ').match(/YOU DROP (\d+) GOLD/)?.[1];
   };
-  // Click Return and press Enter together. Click once more while the buttons of the last frame still stand.
-  const click = () => {
-    const { S, OX, OY, dpr } = X.game.screen, r = X.UI.hot.find(b => b.click && b.label === 'RETURN TO EMBERHOLD');
+  // A pointer can pick either button without hovering first. Click once more before the old buttons are repainted.
+  const click = (back = true) => {
+    const { S, OX, OY, dpr } = X.game.screen, r = X.UI.hot.find(b => b.click && (back ? b.label === 'RETURN TO EMBERHOLD' : b.label?.startsWith('WAYSTONE TO')));
     if (!r) return false;
     Object.assign(X.UI.mouse, { active: true, cx: (OX + (r.x + r.w / 2) * S) / dpr, cy: (OY + (r.y + r.h / 2) * S) / dpr });
     X.game.input.tap('click'); return true;
   };
   const choose = async back => {
     const n = hs[0].gold, due = n - Math.floor(n * .9), before = price();
-    if (back) check(click(), 'the Return button takes a click on the same step as Enter');
+    if (back || heroes === 1) check(click(back), 'the button takes a click on the same step as Enter');
     await key('Enter'); await key('Enter');
+    check(G.page.window.__edUI.run.focus === (back ? 0 : 1), 'the chosen button stays lit through the fade');
     const after = price();
     check(+before === due && +after === due, 'with ' + n + ' gold the panel shows the loss of ' + due + ' through the fade', [before, after]);
   };

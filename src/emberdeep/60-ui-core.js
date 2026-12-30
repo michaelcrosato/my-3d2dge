@@ -1237,6 +1237,7 @@ const RUN_kept = gold => Math.floor(gold * .9);
 function RUN_leave(retry) {
   // The destination closes the panel and raises the party. Closing it here gives the old fight one more step to strike them.
   if (RUN.paid != null) return;   // (one choice per fall, even if the click and the key come together)
+  RUN.focus = retry ? 1 : 0;   // (a finger has no hover to light its button before the fade)
   const h = ED.hero, before = h.gold; for (const q of ED.heroes) q.gold = RUN_kept(q.gold);
   RUN.paid = before - h.gold;   // (player 1's loss stays on the report as it fades, even when it is zero)
   if (!retry) goTown(); else if (ED.mode === 'proving') game.go('proving'); else descend(RUN_retryDepth(h));
