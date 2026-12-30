@@ -24,16 +24,16 @@ const stay = (F, [id, name, over]) => {
   if (over.run) { F.put(p.x - 60, p.y, 0).tick(4).zero(); F.go(1, 0).tick(80).go().tick(30); } else { F.put(p.x + 1, p.y + 1, -Math.PI / 2).zero(); F.tick(Math.round(60 * over.secs)); } seen();
   return { id, on, off, had: [...had], z, words: F.words, x: h.x - p.x, hearts: F.PG.inYard.hp && F.PG.inYard.hp.n, now: h.ailing && h.ailing.name };
 };
-const R = (await Promise.all(HEROES.map(async hero => (await Promise.all(PLATES.map(([id, name], i) => S[id].visit({ hero }, stay, [id, HUNG(id, name, hero), { n: i + 1, secs: 2.2 }])))).map(r => Object.assign({ hero }, r))))).flat();
+const R = (await Promise.all(HEROES.map(async hero => (await Promise.all(PLATES.map(([id, name], i) => S[id].visit({ hero }, stay, [id, HUNG(id, name, hero), { n: i + 1, secs: 2.2 }])))).map((r, i) => Object.assign({ hero, id: PLATES[i][0] }, r))))).flat();
 every(R, r => r.on > .2 && r.on < 1.6, 'who stays on a plate has what its thing gives, and not at once: ' + R.slice(0, 14).map(r => r.id + ' ' + secs(r.on)).join(', '));
-every(R, r => r.words.length > 0, 'and a word for it rises');
-every(R, r => r.hearts === undefined || r.hearts === 3, 'none costs a heart');
+every(R, r => r.words?.length > 0, 'and a word for it rises');
+every(R, r => !!r.words && (r.hearts === undefined || r.hearts === 3), 'none costs a heart');
 const ALONG = await Promise.all(PLATES.flatMap(([id, name], i) => [1, -1].map(way => S[id].visit({}, (F, [id, name, n, way]) => { const p = F.PG.ground('row').plates[n], h = F.h; F.put(p.x - 38 * way, p.y, way > 0 ? 0 : Math.PI).tick(6); F.go(way, 0); F.until(() => Math.abs(h.x - p.x) < 4, 3); F.go(); return { id, way, on: F.until(() => h.ails(name) > 0, 2.4) }; }, [id, HUNG(id, name), i, way]))));
 every(ALONG, r => r && r.on >= 0, 'and who comes along the row, from the west or the east, and stops on it has it as well');
 
 console.log('3. run over'); const O = await Promise.all(PLATES.map(([id, name], i) => S[id].visit({}, stay, [id, HUNG(id, name), { n: i + 1, run: true }])));
-every(O, r => r.on < 0, 'who runs across is past it');
-every(O, r => r.x > 40, 'and none of them stops him');
+every(O, r => r && r.on < 0, 'who runs across is past it');
+every(O, r => r && r.x > 40, 'and none of them stops him');
 
 console.log('4. how he gets out');
 const at = (F, n) => { const p = F.PG.ground('row').plates[n - 1]; F.put(p.x + 1, p.y + 1, -Math.PI / 2).zero(); return p; };

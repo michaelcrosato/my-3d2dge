@@ -46,9 +46,12 @@ let fails = 0, told = [], browser = null;
 const say = v => v === undefined ? '' : ': ' + (typeof v === 'string' ? v : JSON.stringify(v, (k, x) => typeof x === 'number' ? +x.toFixed(3) : x));
 export function check(ok, what, detail) { if (!ok) fails++; console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${what}${ok ? '' : say(detail)}`); return !!ok; }
 export function every(rows, test, what) { const bad = rows.filter(r => !test(r)); return check(rows.length > 0 && !bad.length, `${what} (${rows.length - bad.length} of ${rows.length})`, bad.length ? bad.slice(0, 4) : 'no row to look at'); }
-export const note = text => console.log('       ' + text), secs = v => v >= 0 ? v.toFixed(2) + ' s' : 'never';
+export const note = text => console.log('       ' + text), secs = v => Number.isFinite(v) && v >= 0 ? v.toFixed(2) + ' s' : 'never';
 /** the file's end: what the pages reported (an error, a warning, a line that is none) fails it. The runner takes the exit for the file's turn */
 export function report() { if (told.length) check(false, 'nothing went wrong in the pages', [...new Set(told)].slice(0, 6).join(' | ')); const n = fails; fails = 0; told = []; return n; }
+// A directly run suite can throw while inspecting a missing result, before it calls done().
+// The grouped runner drains this report after each suite. Print any remainder at exit.
+process.once('exit', () => { if (told.length && report()) process.exitCode = 1; });
 export function done() { process.exit(report() ? 1 : 0); }
 /** the runner's: the browser every file shares, shut */
 export const close = async () => { if (browser) await (await browser).close(); browser = null; };
