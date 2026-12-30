@@ -602,8 +602,12 @@ function drawFoeBars(r, signs) {
           y = clear(x, y, w / 2 + 1, 3);
         }
       }
+      // The crowd in front gives way to a grip. Its bars and rare names must give way with it.
+      const alpha = g.globalAlpha, veil = EXE_veil(m);
+      if (veil < 1) g.globalAlpha = alpha * veil;
       px.rect(g, x - w / 2 - 1, y - 1, w + 2, 4, '#0c0818'); px.rect(g, x - w / 2, y, w, 2, '#3a1a26'); px.rect(g, x - w / 2, y, Math.max(0, Math.round(w * m.hp / m.maxHp)), 2, m.elite === 2 ? '#ffb040' : m.elite ? '#6a9aff' : '#e0463c');
-      if (named) names.push({ m, x, y: y - 9 });   // rares only (a champion pack reads by its blue bars; its names crowded the fight), and not where the use button's key hangs over it, or his hold on it who is up there: it lay across them
+      if (veil < 1) g.globalAlpha = alpha;
+      if (named) names.push({ m, x, y: y - 9, veil });   // rares only (a champion pack reads by its blue bars; its names crowded the fight), and not where the use button's key hangs over it, or his hold on it who is up there: it lay across them
     }
     // names never pile up: bottom to top on screen, a name that would overlap one already placed moves up a line (a few
     // at most), and a copy of a name already shown there (an illusionist's decoys) is left out: one name per group. Tiny,
@@ -614,7 +618,9 @@ function drawFoeBars(r, signs) {
       let y = n.y - (nf.font ? 0 : 2), p = hit(y); if (p && p.name === n.m.name) continue;
       for (let k = 0; k < 3 && p; k++) { y = clear(n.x, p.y - ls, hw, ls); p = hit(y); }
       placed.push({ x: n.x, y, hw, name: n.m.name });
+      const alpha = g.globalAlpha; if (n.veil < 1) g.globalAlpha = alpha * n.veil;
       E.font.text(g, n.m.name, n.x, y, n.m.elite === 2 ? '#ffd36a' : '#9ab8ff', nf);
+      if (n.veil < 1) g.globalAlpha = alpha;
     }
   });
 }

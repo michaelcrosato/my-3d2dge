@@ -1979,13 +1979,15 @@ const DRAW3P = () => {
 // outline is on by default and outline: false leaves it out
 const XRAY = () => {
   const E = My3D2dge, out = {}, mode = {}, T = 16, C = 3.5 * T, trans = E.style.trans;
+  const box = { mats: { w: 'oak' }, parts: [['box', 'w', [0, 0, 0], [18, 18, 30]]] };
   const map = new E.TileMap({ rows: ['.......', '.......', '.......', '.......', '.......', '.......', '.......'], legend: {}, types: { 2: { h: 48 }, 3: { h: 6 } } });
   const game = new E.Game({ canvas: 'screen', res: 'snes', view: 'iso', loop: false });
   const count = hex => { const c = game.screen.buf, d = c.getContext('2d').getImageData(0, 0, game.screen.W, game.screen.H).data, [R, G, B] = E.hex(hex); let n = 0;
     for (let i = 0; i < d.length; i += 4) if (d[i] === R && d[i + 1] === G && d[i + 2] === B) n++; return n; };
   game.start({ update() {}, draw(r) {
     r.sky(['#000', '#000']); map.drawFloor(r); map.queueWalls(r);
-    r.actor(C, C, 0, (g, ox, oy) => E.px.rect(g, ox - 4, oy - 30, 8, 30, '#00ff00'), { xray: { color: '#ff00ff', outline: mode.ol } });
+    r.actor(C, C, 0, (g, ox, oy) => E.px.rect(g, ox - 4, oy - 30, 8, 30, '#00ff00'), { xray: { color: '#ff00ff', outline: mode.ol, actors: !!mode.box } });
+    if (mode.box) r.shape(box, C + 8, C + 8, 0, mode.box);
     if (mode.prop) r.prop(mode.prop, C + 9, C + 9, 0, Object.assign({ size: 2 }, mode.po));
   } });
   game.follow({ x: C, y: C, z: 0 }, { z: 16 });
@@ -1996,6 +1998,8 @@ const XRAY = () => {
   frame(0, { prop: 'grass' }); out.grass = count('#ff00ff');
   frame(0, { prop: 'grass', po: { hides: true } }); out.grassHides = count('#ff00ff');
   frame(0, { prop: 'pillar', po: { size: 1 } }); out.pillar = count('#ff00ff');
+  frame(0, { box: { alpha: .4, hides: true } }); out.solid = count('#ff00ff');
+  frame(0, { box: { alpha: .4, hides: false } }); out.seen = count('#ff00ff');
   frame(2, { ol: undefined }); out.outline = count('#e8fdff');
   frame(2, { ol: false }); out.noOutline = count('#e8fdff');
   E.style.trans = trans; game.dispose();
@@ -2122,6 +2126,7 @@ const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PAT
   const X = await run(XRAY);
   console.log('  x-ray:', JSON.stringify(X));
   check('x-ray: a tall wall or a tall prop in front shows the hero through it; a cut-down wall or low grass doesn\'t', X.tall > 20 && X.pillar > 20 && X.low === 0 && X.grass === 0, JSON.stringify(X));
+  check('x-ray: a translucent shape in front of a crowd respects hides', X.solid > 20 && X.seen === 0, JSON.stringify(X));
   check('x-ray: hides: true makes a low prop hide; the outline is on by default, outline: false leaves it out', X.grassHides > 0 && X.outline > 10 && X.noOutline === 0, JSON.stringify(X));
   const CODE = FENCED('docs/ASSETS.md').map(x => x.code), K = await run(CARD, CODE);
   console.log('  the asset card:', JSON.stringify(Object.assign({}, K, { warns: K.warns.length })));

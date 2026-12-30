@@ -27851,7 +27851,9 @@ Renderer.prototype.shape = function (id, x, y, z = 0, o = {}) {
   const hides = o.hides !== undefined ? !!o.hides : B[5] * k >= HEIGHTS.chest, top = z + B[5] * k;   // (low things hide no x-ray: a barrel, a crate)
   const big = comp && !(r.w <= AS - 8 && r.oy <= AOY - 4 && r.h - r.oy <= AS - AOY - 4 && r.ox <= AOX - 4 && r.w - r.ox <= AS - AOX - 4), b2 = big ? shapeRaster(id, rv, Object.assign({}, o, { outline: this.outline }), true) : r;   // (b2: one bigger than an actor's scratch image is drawn as it is, flash or not)
   if (!b2 || AHEAD.on) { if (AHEAD.made !== was) { touch(r.cv); if (b2 && b2 !== r) touch(b2.cv); if (r.lit) touch(r.lit.cv); } return; }
-  if (comp && !big) this.actor(x, y, z, (g, ox, oy) => g.drawImage(r.cv, ox - r.ox, oy - r.oy), { rim: false, gives: true, hides, top, bias: o.bias, flash: o.flash, alpha: o.alpha, xray: o.xray, margin: r.w });
+  // A translucent shape uses the actor compositor but is still scenery. A crowd x-ray
+  // must respect the same hides choice as the opaque shape in the queue below.
+  if (comp && !big) this.actor(x, y, z, (g, ox, oy) => g.drawImage(r.cv, ox - r.ox, oy - r.oy), { rim: false, gives: true, hides, top: hides ? top : -Infinity, bias: o.bias, flash: o.flash, alpha: o.alpha, xray: o.xray, margin: r.w });
   else {
     const b = b2, lit = b.lit && { cv: b.lit.cv, runs: b.lit.runs, ox: b.ox, oy: b.oy };
     const fill = (gI, p, c) => {   // GPU lighting's pass: its pixels in one color (the height gradient, as r.actor's composite gives them)
