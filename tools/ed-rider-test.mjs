@@ -63,20 +63,32 @@ function firstGrip(F, hook) {
   window.__film.tick = () => { now += 1000 / 60; g.advance(1 / 60); };
   F.until(() => !F.act && !h.z, 8); F.tick(48); g.setZoom(2.5); spec.set(F); X.UI.hideHud = false; X.UI.cardT = 0; g.cam.snap = true; F.zero();
   const m = F.ED.boss, samples = hook ? [78, 88, 104] : [88, 98, 108], frames = [];
+  const visible = read => {
+    const full = read(), draw = R.draw; let bare, count = 0;
+    try { R.draw = () => {}; bare = read(); } finally { R.draw = draw; }
+    for (let j = 0; j < full.length; j += 4) if ([0, 1, 2].some(c => Math.abs(full[j + c] - bare[j + c]) > 4)) count++;
+    return count;
+  };
+  const offset = v => { const a = R.head(); return E.charView(v).p(a[0] - m.rig.x, a[1] - m.rig.y, a[2] - m.rig.z); };
   for (const [t, act, ...args] of spec.press) F.at(t, () => act === 'go' ? F.go(...F.way(...args)) : F.press(act));
   for (let i = 1; i <= samples.at(-1); i++) {
     F.tick(); spec.each?.(F, F.t); if (!samples.includes(i)) continue;
     const p = h.act?.pair; if (!p || p.m !== m || !!p.hooked !== hook) throw Error('missed the climb at ' + [i, F.act, p?.kind, p?.E0?.phase, p?.hooked, m.act?.name].join(' '));
-    const draw = R.draw, read = () => {
+    const face = visible(() => {
       g.advance(0, { draw: true });
-      const a = R.head(), d = E.charView(g.view).p(a[0] - m.rig.x, a[1] - m.rig.y, a[2] - m.rig.z), [x, y] = g.r.w(m.x, m.y, m.z);
+      const d = offset(g.view), [x, y] = g.r.w(m.x, m.y, m.z);
       return g.screen.ctx.getImageData(Math.round(x + d[0]) - 10, Math.round(y + d[1]) - 10, 21, 21).data;
-    };
-    const full = read(); let bare, face = 0;
-    try { R.draw = () => {}; bare = read(); } finally { R.draw = draw; }
-    for (let j = 0; j < full.length; j += 4) if ([0, 1, 2].some(c => Math.abs(full[j + c] - bare[j + c]) > 4)) face++;
-    const J = m.rig.J;
-    frames.push({ i, phase: p.E0.phase, face, clear: J.handR[2] < J.shR[2] + 2.5 && J.bladeDir[2] < .35 });
+    });
+    const J = m.rig.J, frame = { i, phase: p.E0.phase, face, clear: J.handR[2] < J.shR[2] + 2.5 && J.bladeDir[2] < .35 };
+    if (hook && i === 78) {   // The same pose from behind the shoulder. The cape must be under the book while it hangs.
+      const v = new E.View('rear', 'Rear', -45 - m.facing * 180 / Math.PI, 48, 1.45 * 2.5, 1.18), d = offset(v);
+      const c = new OffscreenCanvas(64, 64).getContext('2d');
+      frame.rear = visible(() => {
+        c.clearRect(0, 0, 64, 64); window.__edHold.pic(m, c, Math.round(32 - d[0]), Math.round(32 - d[1]), v);
+        return c.getImageData(22, 22, 21, 21).data;
+      });
+    }
+    frames.push(frame);
   }
   return frames;
 }
@@ -132,7 +144,7 @@ try {
     try {
       await v.load(readFileSync(join(root, 'tools/films/bosses.mjs'), 'utf8'));
       const frames = await v.run(firstGrip, hook), errors = v.problems();
-      const ok = !errors.length && frames.length === 3 && frames[0].phase === 'leap' && frames[2].phase === 'on' && frames.every(f => f.face > 220 && f.clear);
+      const ok = !errors.length && frames.length === 3 && frames[0].phase === 'leap' && frames[2].phase === 'on' && (!hook || frames[0].rear > 220) && frames.every(f => f.face > 220 && f.clear);
       console.log(ok ? 'ok' : 'FAIL', 'Codex on the King', hook ? 'by the hook' : 'by hand', JSON.stringify(frames), ...errors); if (!ok) bad++;
     } finally { await v.close(); }
   }

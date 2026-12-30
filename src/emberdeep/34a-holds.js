@@ -512,9 +512,9 @@ function HLD_one(m, g, ox, oy, view) {
   const h = m.act && m.rig ? HLD_whom(m) : undefined; if (!h || HLD_apart(m.act.pair, view)) return false; const part = (u, near, draw) => ({ x: u.x, y: u.y, z: u.z || 0, near, draw }), cv = E.charView(view), deep = j => (m.rig && m.rig.J && m.rig.J[j] ? cv.depth(...m.rig.worldOffset(m.rig.J[j])) : 0);
   const X = m.drawExtra, own = !X ? [] : X.length < 5 ? [part(m, deep('head') + 1, X)] : [part(m, deep('head') + 1, (c, x, y, v) => X(c, x, y, v, 'head')), part(m, Math.max(deep('handL'), deep('handR'), deep('elbowL'), deep('elbowR')) + 1, (c, x, y, v) => X(c, x, y, v, 'arms'))];   // (what it wears goes with the part of it that wears it)
   const W = m.rig.bosWorn; if (W) { if (W[0]) own.push(part(m, -99, W[0])); if (W[1]) own.push(part(m, deep('head') + 1, W[1])); }   // (a boss's dress, 36-bosses.js)
-  // A folio and a beast each paint in one piece. Sort that piece by its middle while it hangs behind the cape, then by the feet as they come up to the seat.
+  // A folio and a beast each paint in one piece. The shoulders hold its weight outside the cape. Sort it there, then by the feet as they come up to the seat.
   const R = h.rig, man = R instanceof E.Humanoid, armed = m.rig.o?.armedMount, J = R.J, s = h.rigState?.pair ? h.rigState : h.act?.rig || {};
-  const near = armed && !man && s.pair === 'mount.armed' && J?.hipC && J.shC && R.worldOffset ? cv.depth(...R.worldOffset(E.V3.lerp(J.hipC, J.shC, .5))) * (1 - HLB_lift(s, .76)) : 0;
+  const near = armed && !man && s.pair === 'mount.armed' && J?.shC && R.worldOffset ? cv.depth(...R.worldOffset(J.shC)) * (1 - HLB_lift(s, .76)) : 0;
   const rider = man ? R : part(h, near, (c, x, y, v) => R.draw(c, x, y, v)), pair = [m.rig, ...own, rider, h.drawExtra && part(h, near + 1, h.drawExtra)];
   if (!armed) { E.drawTogether(g, ox, oy, view, pair); return true; }
   // Turning the two separately towards the eye parts a grip and whips the sword across the rider as the giant turns through profile.
