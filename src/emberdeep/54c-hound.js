@@ -423,19 +423,62 @@ const HOU_veiled = (wards, x, y, c, s) => wards.some(w => { const dx = w.x - x, 
  *  lies in such a place anyway: they have it at bay, and the depth has nobody more than it was dealt (pack); where there is none, three come with it. Not the pack at the first circle on his way, though: it is there that the Warded Halls show him what a circle is for. Every cell
  *  is weighed by what costs little, and the likeliest looked at closely. { x, y, pack }, or null */
 function HOU_place(L0, W) {
-  const m = L0.map, far = (q, x, y) => Math.hypot(q.x - x, q.y - y), wards = L0.things.filter(t => t.kind === 'ward'), packs = new Map(), list = []; for (const q of ED.foes) if (q.pack) { if (!packs.has(q.pack)) packs.set(q.pack, []); packs.get(q.pack).push(q); }
-  const first = wards.filter(w => W.off(w.x, w.y) >= 0 && W.off(w.x, w.y) < 11).sort((a, b) => W.at(a.x, a.y) - W.at(b.x, b.y))[0], dead = [...packs.values()].filter(q => q.length > 2 && q.every(u => HOU_DEAD.includes(u.kind) && !u.elite && !u.act) && !(first && q.some(u => far(first, u.x, u.y) < 72))), foes = ED.foes.map(u => [u, W.at(u.x, u.y)]), near = (q, x, y) => { const dx = q.x - x, dy = q.y - y; return dx > 165 || dx < -165 || dy > 165 || dy < -165 ? 0 : clamp((165 - Math.hypot(dx, dy)) / 70, 0, 1); };   // (near: how much another foe is in the picture: all of it at 95, nothing at 165)
+  const { floor, hypot } = Math, m = L0.map, wards = L0.things.filter(t => t.kind === 'ward'), packs = new Map(), list = [];
+  for (const q of ED.foes) if (q.pack) { if (!packs.has(q.pack)) packs.set(q.pack, []); packs.get(q.pack).push(q); }
+  const first = wards.filter(w => W.off(w.x, w.y) >= 0 && W.off(w.x, w.y) < 11).sort((a, b) => W.at(a.x, a.y) - W.at(b.x, b.y))[0];
+  const dead = [...packs.values()].filter(q => q.length > 2 && q.every(u => HOU_DEAD.includes(u.kind) && !u.elite && !u.act) && !(first && q.some(u => HND_within(first.x - u.x, first.y - u.y, 72)))).sort((a, b) => a.length - b.length);
+  // All the places in a square of five cells share a short list of possible neighbours. Fill it in
+  // the depth's order so that two almost equal sums still compare as they did over the whole crowd.
+  const side = 5 * T16, cols = Math.ceil(L0.w / 5), rows = Math.ceil(L0.h / 5), squares = Array.from({ length: cols * rows }, () => []);
+  for (const u of ED.foes) {
+    const foe = { u, x: u.x, y: u.y, on: W.at(u.x, u.y) }, left = Math.max(0, floor((u.x - 165) / side)), right = Math.min(cols - 1, floor((u.x + 165) / side)), end = Math.min(rows - 1, floor((u.y + 165) / side));
+    for (let j = Math.max(0, floor((u.y - 165) / side)); j <= end; j++) for (let i = left; i <= right; i++) squares[j * cols + i].push(foe);
+  }
+  // A place needs 18 of the 25 cells around it. Neighbouring places share 20 of those cells.
+  // Count the open floor in the rectangle from the corner to each cell once for the whole search.
+  const stride = L0.w + 1, open = new Uint32Array(stride * (L0.h + 1));
+  for (let y = 0; y < L0.h; y++) {
+    let row = 0;
+    for (let x = 0; x < L0.w; x++) {
+      if (m.walkable(x, y) && !BOT_BAD_FLOOR[m.floorTags[y * L0.w + x]]) row++;
+      const i = (y + 1) * stride + x + 1; open[i] = open[i - stride] + row;
+    }
+  }
+  // Another foe is all in the picture at 95, out of it at 165. Measure the band and its two edges.
+  const near = (u, x, y) => { const dx = u.x - x, dy = u.y - y, d = dx * dx + dy * dy; return d > 165 * 165 + 1 ? 0 : d < 95 * 95 - 1 ? 1 : clamp((165 - hypot(dx, dy)) / 70, 0, 1); };
   for (let cy = 3; cy < L0.h - 3; cy++) for (let cx = 3; cx < L0.w - 3; cx++) {
-    if (!m.walkable(cx, cy)) continue; const x = (cx + .5) * T16, y = (cy + .5) * T16, off = W.off(x, y), al = W.along(x, y), at = W.at(x, y); if (off < 0 || off > 40 || al > .85 || at < 14 || far(L0.start, x, y) < 130 || wards.some(w => far(w, x, y) < 54) || TRS_titled(L0, x, y)) continue;
-    let room = 0; for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) if (m.walkable(cx + i, cy + j) && !BOT_BAD_FLOOR[m.floorTags[(cy + j) * L0.w + cx + i]]) room++; if (room < 18) continue;
-    const pack = dead.filter(q => q.every(u => far(u, x, y) < 84)).sort((a, b) => a.length - b.length)[0] || null, k = clamp(.15 + (at - 14) / 26, 0, 1) * (al < .55 ? 1 : 1 - (al - .55) * 1.8) * (off < 14 ? 1 : off < 30 ? .7 : .4) * (W.lane(x, y) ? .6 : 1) * (room < 22 ? .85 : 1) * (HOU_veiled(wards, x + 4, y + 11, Math.SQRT1_2, Math.SQRT1_2) ? .15 : 1) * (HOU_veiled(wards, x + 4, y + 11, 0, 1) ? .6 : 1);
-    let crowd = 0; for (const [u, on] of foes) { const w = near(u, x, y); if (w > 0 && !(pack && pack.includes(u))) crowd += w * (on < at - 6 ? .6 : 1.3); } list.push({ x, y, k, at, pack, most: k * (pack ? 1.2 : 1) / (1 + crowd * .24) });   // (most: were they all behind walls)
+    if (!m.walkable(cx, cy) || m.floorTags[cy * L0.w + cx]) continue;
+    const i = (cy - 2) * stride + cx - 2, j = i + 5 * stride;
+    const room = open[j + 5] - open[j] - open[i + 5] + open[i]; if (room < 18) continue;
+    const x = (cx + .5) * T16, y = (cy + .5) * T16, off = W.off(x, y);
+    if (off < 0 || off > 40) continue;
+    const at = W.at(x, y), al = W.along(x, y);
+    if (al > .85 || at < 14 || HND_within(L0.start.x - x, L0.start.y - y, 130) || wards.some(w => HND_within(w.x - x, w.y - y, 54)) || TRS_titled(L0, x, y)) continue;
+    const pack = dead.find(q => q.every(u => HND_within(u.x - x, u.y - y, 84))) || null, k = clamp(.15 + (at - 14) / 26, 0, 1) * (al < .55 ? 1 : 1 - (al - .55) * 1.8) * (off < 14 ? 1 : off < 30 ? .7 : .4) * (W.lane(x, y) ? .6 : 1) * (room < 22 ? .85 : 1) * (HOU_veiled(wards, x + 4, y + 11, Math.SQRT1_2, Math.SQRT1_2) ? .15 : 1) * (HOU_veiled(wards, x + 4, y + 11, 0, 1) ? .6 : 1);
+    const foes = squares[floor(cy / 5) * cols + floor(cx / 5)];
+    let crowd = 0; for (const f of foes) { const w = near(f, x, y); if (w > 0 && !(pack && pack.includes(f.u))) crowd += w * (f.on < at - 6 ? .6 : 1.3); }
+    list.push({ x, y, k, at, pack, foes, crowd, most: k * (pack ? 1.2 : 1) / (1 + crowd * .24) });   // (most: were they all behind walls)
   }
   const hung = (L0.HND ? L0.HND.uses : []).map(u => u.thing).filter(o => o && o.solid === false && !o.dead);   // (a chain to swing on: in nobody's way, and it would hang into the sword)
-  let best = null, bs = 0; for (const q of list.sort((a, b) => b.most - a.most)) {
-    if (q.most <= bs) break; if (!TRS_free(L0, q.x, q.y, 9) || hung.some(o => far(o, q.x, q.y) < 28)) continue; const { x, y } = q, pack = q.pack && q.pack.every(u => m.los(u.x, u.y, x, y)) ? q.pack : null, worth = q.k * (pack ? 1.2 - Math.max(0, pack.length - 5) * .12 : 1), bears = bs > 0 ? (worth / bs - 1) / .6 : 1e9; let crowd = 0; for (const [u, on] of foes) { if (crowd > bears) break; const w = near(u, x, y); if (w > 0 && !(pack && pack.includes(u))) crowd += w * (m.los(x + 4, y + 11, u.x, u.y) ? 1 : .4) * (on < q.at - 6 ? .6 : 1.3); }   // (behind a wall it is half out of it; and those whom he has come by already are less in the way than those ahead. bears: with more about it than that it is beaten already)
+  let best = null, bs = 0;
+  places: for (const q of list.sort((a, b) => b.most - a.most)) {
+    if (q.most <= bs) break;
+    const { x, y } = q;
+    if (!TRS_free(L0, x, y, 9) || hung.some(o => HND_within(o.x - x, o.y - y, 28))) continue;
+    const pack = q.pack && q.pack.every(u => m.los(u.x, u.y, x, y)) ? q.pack : null;
+    const worth = q.k * (pack ? 1.2 - Math.max(0, pack.length - 5) * .12 : 1), bears = bs > 0 ? (worth / bs - 1) / .6 : 1e9;
+    // Even the foes behind walls count for two fifths. Add the other three for each one in sight.
+    // As soon as that alone would lose, skip the remaining rays. Leave close calls to the exact sum.
+    let crowd = 0, least = q.crowd * .4;
+    for (const f of q.foes) {
+      const w = near(f, x, y); if (!w || (pack && pack.includes(f.u))) continue;
+      const ahead = f.on < q.at - 6 ? .6 : 1.3, seen = m.los(x + 4, y + 11, f.x, f.y);
+      if (seen && (least += w * .6 * ahead) > bears + 1e-6) continue places;
+      crowd += w * (seen ? 1 : .4) * ahead;
+    }
     let s = worth / (1 + crowd * .6); if (s <= bs) continue; s *= TRS_shows(L0, x, y, W.seen); if (s > bs) { bs = s; best = { x, y, pack }; }
-  } return best;
+  }
+  return best;
 }
 /** the stray, its master's grave and those who have it at bay, at (x, y): the pack that lies there, or three who come with it */
 function HOU_scene(L0, R, x, y, pack = null) {

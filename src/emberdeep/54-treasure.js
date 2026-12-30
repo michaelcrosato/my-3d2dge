@@ -346,7 +346,7 @@ function TRS_way(L0) {
 /** may something of ours, r wide, stand at (x, y): true, or a word that says why not. Open floor under it and on five sides of it at the least, nothing but walls on the others (no drop and no water: whoever
  *  is caught at a lip must find room to come up), off the circles, clear of what is there (but the prop it takes the place of) and of the others' things; what only dresses the floor may lie under it */
 function TRS_room(L0, x, y, r, but = null) {
-  const m = L0.map, cx = Math.floor(x / T16), cy = Math.floor(y / T16), near = (q, d) => Math.hypot(q.x - x, q.y - y) < d;
+  const m = L0.map, cx = Math.floor(x / T16), cy = Math.floor(y / T16), near = (q, d) => HND_within(q.x - x, q.y - y, d);
   let open = 0; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if (m.walkable(cx + i, cy + j)) open++; else if (!(m.cell(cx + i, cy + j) > 0)) return 'lip'; if (!m.walkable(cx, cy) || open < 6) return 'edge';
   if (m.floorTags[cy * L0.w + cx]) return 'floor'; if (near(L0.start, 36 + r) || near(L0.exit, 40 + r) || L0.runes.some(q => near(q, q.r + 3 + r))) return 'circle';
   if (L0.props.some(p => p !== but && !p.hidden && !(p.z > 0) && near(p, r + 6))) return 'prop'; if (L0.torches.some(b => near(b, r + 9))) return 'light';

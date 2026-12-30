@@ -124,6 +124,9 @@ const HND_KNEEL = Object.freeze({ pose: 'kneel', expr: null });
 const HND_of = L0 => L0.HND || (L0.HND = { uses: [], n: 0, placed: [], ended: [], gone: [], log: null });
 
 /* ---------- 1. where new things may stand ---------- */
+/** Many places, a long list of things that might be near. Only measure those inside the square.
+ * Keep Math.hypot for the answer, even at a boundary. A tie can change the whole depth. */
+const HND_within = (dx, dy, r) => dx < r && -dx < r && dy < r && -dy < r && Math.hypot(dx, dy) < r;
 function mayPlace(id) {
   if (MOV.off || MOV.noPlace) return false; const only = ED.L && ED.L.rec && ED.L.rec.only; if (only && !only.includes(id)) return false;
   if (REG.placers[id] && REG.placers[id].anywhere) return true;

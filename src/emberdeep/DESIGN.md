@@ -371,6 +371,9 @@ What a part puts into a depth for hands to find (a chest, a crank, a lantern, a 
   The packs at rest and the crossings go after the first pass with `last: true`. A second pass after both (`last: 2`) leaves a choice of banks for a pillar without moving the wall or rings that were there already.
   A prop it makes real is hidden (`p.hidden`) and a thing put in its place, never taken out of `L.props`.
   Whatever waits for something to happen puts its `'level'` listeners on in `start`, which is told again when he comes back through the town portal; `levelStart` is not.
+- **Cost on entry.** These searches run in one frame. The hound counts open floor once and groups the crowd by squares of five cells, keeping the original order within each. Even a foe behind a wall counts for two fifths of its weight. Stop testing sight as soon as the place cannot win.
+  The sluice searches from the west or north bank to the other, stopping there. On a flat map all the crossings share one picture of the floor. Keep the engine’s field when a step, slope or solid could change the walk.
+  Bound distances before measuring them. Keep the same ties, down to the order of points along the path. See `tools/hands/banks.mjs` for the searches and `levels.mjs` for where everything stands.
 - **A use** is something the use button works: `addUse(L, { thing, text, verb, can(h), press(h), hold: { secs, tick, done }, rank, fight })`; `u.dead = true` takes it away.
   Set `saysHold` on an order that already says to hold. The reminder after a short tap will leave it alone.
   A hero sees one offer at a time. Within `PTY_REACH` the fallen friend comes first, unless the stick or the cursor points at a foe that can be had. The press takes that very foe, even with another nearer.
