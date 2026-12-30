@@ -197,10 +197,10 @@ const sceneScene = {
         c.stand = p; c.stands = opts; const prep = c.moment && S.moment.prep || S.prep; if (prep) prep(ED.L, h, c);
       });
       const h = ED.hero;
+      // Keep the small name in its corner. The full card hid the lamp, the first kick and the King on the countdown.
+      if (S.clip?.plan === 'hands' || S.take) { UI.card = null; UI.cardT = 0; }
       if (!c.moment) {
         const plan = S.clip.plan || 'fight';
-        // The name stays in its corner. The full card hid a lit lantern, a chest and its first kick.
-        if (plan === 'hands') { UI.card = null; UI.cardT = 0; }
         botOn(h, true); h.bot.show = true; if (plan === 'exit') h.bot.leave = true; if (plan === 'path') h.bot.manual = true;
         if (S.botStep) BUS.on('step', e => { if (ED.staged === c && !c.done && h.bot) S.botStep(c, h, h.bot.input, e.dt); }, 'level');   // (after the autopilot's own thinking: its presses win)
         SCN_cap(c);

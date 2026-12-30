@@ -513,8 +513,8 @@ function hubMarks() {
 /** the 3-2-1 (a number a second), then GO for most of a second, huge in the middle of the screen; where its foot would
  *  pass room (a moment's goal goes under it, clear of the skill bar) a little higher, then smaller; narrower than the
  *  screen. Returns the bottom of where it is drawn (what is under it goes there, drawn or not) */
-function hubCount(g, r, room = Infinity, y1 = Math.round(r.H * .56), lift = 16) {
-  const now = HUB.now, W = r.W, cx = Math.round(W / 2), B = UI.card && UI.cardT > 0 && !UI.hideHud && UI.cardBox, low = !!B && (E.lang.big || B.y1 > y1), y0 = low ? Math.max(y1, B.y1 + 3) : y1;   // (under the depth's card, where its rules reach that far)
+function hubCount(g, r, room = Infinity, y1 = Math.round(r.H * .56), lift = 16, cx = Math.round(r.W / 2)) {
+  const now = HUB.now, W = r.W, B = UI.card && UI.cardT > 0 && !UI.hideHud && UI.cardBox, low = !!B && (E.lang.big || B.y1 > y1), y0 = low ? Math.max(y1, B.y1 + 3) : y1;   // (under the depth's card, where its rules reach that far)
   const cd = HUB.phase === 'countdown' && now < 0 && now > -3.5, go = !cd && now >= 0 && now < .8, s = go ? CAPS(TX('round.go')) : NUM(cd ? Math.ceil(-now) : 3);
   const tall = k => HUD_numH(s, k);
   let k = 6, y = y0; while (k > 2 && E.font.width(s, { scale: k }) > W - 16) k--;
@@ -666,7 +666,9 @@ function momentHud(g, r) {
   const room = Math.min(UI.barTop ?? H - 24, pr ? UI.overBar - 1 : Infinity) - 3 - gh - (below ? lh : 0);
   let foot;
   if (quick) {
-    hubCount(g, r, Math.round(H * .29), Math.max(top + 2 * lh + 3, Math.round(H * .15)), 0);
+    // On a wide picture the King rises from the left, through the middle of the count.
+    const x = M.win === 'topple' && W > H && W >= 320 ? cx + Math.min(120, Math.round(W * .21)) : cx;
+    hubCount(g, r, Math.round(H * .29), Math.max(top + 2 * lh + 3, Math.round(H * .15)), 0, x);
     foot = Math.min(room, Math.round(H * .75));
   } else foot = low ? hubCount(g, r, C.top - 3, Math.round(H * .22)) : hubCount(g, r, room);
   if (show && !low) { const a = now < 1.5 ? 1 : clamp((2 - now) / .5, 0, 1); px.blend(g, a, 'normal', () => E.font.text(g, goal, cx, foot, '#fff2c4', Object.assign({ wrap: W - 24 }, O))); }
