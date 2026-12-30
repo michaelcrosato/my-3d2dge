@@ -96,7 +96,10 @@ function ARM_award(a, m) {
     P.glints(a.x - 4, a.y, 16, 12, GOLD, 14); if (m.paid) sfxAt('pickup', h, { vol: .7 });
   }
   const result = !m.won ? TX('arm.draw') : m.p[1] ? TX('arm.take', { name: seatName(q) }) : win ? m.practice ? TX('arm.practice_won') : m.paid ? TX('arm.won', { gold: '+' + m.paid }) : TX('arm.won_free') : TX('arm.lost');
-  heroNote(h, result, q ? GOLD : '#ffd59c', 2); if (m.p[1]) heroNote(m.p[1], result, GOLD, 2);
+  // Two at the table share one verdict. During a story put it by the controls,
+  // out of the way of both the speaking guest and the players' hands.
+  if (m.p[1]) notify(result, GOLD, ED.L.TVN?.news ? 1.6 : 2);
+  else heroNote(h, result, q ? GOLD : '#ffd59c', 2);
   if (m.won) {
     a.hop = .44; sfxAt('hnd_body_wood', a, { pitch: .74 }); sfxAt('ppl_cheer', a, { vol: .66 }); shake(1.3); game.freeze(.033);
     for (const p of m.p) if (p) ARM_nudge(p, true);

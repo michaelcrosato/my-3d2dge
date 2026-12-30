@@ -1601,6 +1601,8 @@ The town's people talk with their hands and use what stands there, whoever comes
 
 ### The Last Coal
 
+The road story owns the top of the room until its last line. Earlier controls and directions keep their reading time for afterwards. Both players share a verdict at the table. A guest’s rescue goes to the party’s notice feed so standing loot cannot cover it. Keep labels off a grip and seat markers outside a call from the cage.
+
 The open door under the mug in the north-west corner of Emberhold is a house of `57-quarter.js`, entered from the square or by `#tavern`. The party goes in as one and comes out on that doorstep. With `?moves=off` the door only shines, as it did. The square is still a straight run from the stone to the smith. The windows of the town are always at dusk.
 At the steep pitch, paint the roof in the order of the front wall. Raise the little gable over the open entrance and cast its light across the boards. The hero stays in front of the eaves at the first prompt.
 

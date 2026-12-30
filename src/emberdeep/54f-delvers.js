@@ -174,7 +174,11 @@ function DLV_walk(L0, d, h, dt) {
   if (e.open && DLV_far(h, e) <= 13 && L0.map.los(h.x, h.y, e.x, e.y)) {
     if (HME_home(L0, d.id, h)) {
       d.phase = 'home'; d.use.dead = true; d.carrier = d.use.by = null; d.t = 0; d.from = [d.x, d.y, d.z]; d.blow = null;
-      heroNote(h, TX('escort.saved', DLV_tag(d)), DLV_color(d), 3); sfxAt('chime', e); P.ring(e.x, e.y, 2, 21, DLV_color(d), .45); P.glints(e.x, e.y, 16, 12, DLV_color(d), 20);
+      // The whole local party brought them here. Let everyone read the result, even
+      // when a guest delivered them in the middle of the last pack's loot.
+      const name = TX('escort.saved', DLV_tag(d));
+      if (ED.net) heroNote(h, name, DLV_color(d), 3); else notify(name, DLV_color(d), 3);
+      sfxAt('chime', e); P.ring(e.x, e.y, 2, 21, DLV_color(d), .45); P.glints(e.x, e.y, 16, 12, DLV_color(d), 20);
     }
     return;
   }

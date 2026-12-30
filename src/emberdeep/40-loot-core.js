@@ -654,7 +654,16 @@ function drawDrops(r) {
   // none under ?noui in a scene (the beams stay: they are the picture)
   if (!UI_bare()) r.overlay(g => {
     const placed = LOT_bubbles.splice(0), nf = UI_tf({ outline: false }), lh = nf.font ? 9 : 11, so = nf.font ? 0 : 1;   // (so: the star keeps to the taller line's middle)
-    const card = UI.card && UI.cardT > 0 && !UI.modal && !UI.hideHud && !r.viewport ? UI.cardBox : null, over = viewOver(r);   // (the depth's card, where the frame before drew it)
+    const card = UI.card && UI.cardT > 0 && !UI.modal && !UI.hideHud && !r.viewport ? UI.cardBox : null, over = viewOver(r);
+    // Even a resting label can hide the blow on a crowded stone. Lay names around the
+    // grip in this view unless the player is deliberately looking at the loot.
+    if (waits && labels.length && !(I === undefined ? playerKeys().some(k => k.down('labels')) : I?.down('labels'))) {
+      const s = r.view.zoom || 1, tall = MOV_tall(r.view);
+      for (const q of viewHeroes(r)) if (q?.act?.clear) {
+        const [x, y] = r.w(q.x, q.y, MOV_drawZ(q, r.view)), top = r.w(q.x, q.y, MOV_drawZ(q, r.view) + ((q.head || 26) + 8) * tall)[1];
+        placed.push([x - 16 * s, top, 32 * s, y + 6 * s - top]);
+      }
+    }   // (the depth's card, where the frame before drew it)
     for (const d of labels) {
       let [x, y] = r.w(d.x, d.y, d.z + 16); const it = d.item, gs = !!(it.affixes && it.affixes.some(a => a.g)), w = E.font.width(it.name, nf) + 6 + (gs ? 6 : 0);   // a star marks greater lines (worth a look deep down)
       x = Math.round(x - w / 2); y = Math.round(y);

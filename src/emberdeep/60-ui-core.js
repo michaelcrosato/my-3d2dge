@@ -906,8 +906,9 @@ function NT_route(n) {
     else if (e.first) NT.top.unshift(e); else { NT.top.push(e); if (NT.top.length > 12) NT.top.splice(NT.top[0].first ? 1 : 0, 1); }
   }
 }
-/** a level card or a boss's name card is up (and no panel: over a panel the band shows everything) */
-const NT_card = () => !UI.modal && (UI.cardT > 0 || game.real < NT.holdT);
+/** The top notices wait during a title or the tavern's conversation. On a fast first trip
+ * home the whole controls legend would otherwise sit across Mira's first lines. */
+const NT_card = () => !UI.modal && (UI.cardT > 0 || game.real < NT.holdT || !!ED.L?.TVN?.news);
 /** how much of the notices shows as somebody leaps into a waystone's ring (58-way-down.js), who turns over right where they stand: they are gone by the time he is up there */
 const NT_clear = () => { const h = ED.heroes.find(q => q.act && q.act.name === 'leapin'); return h && !UI.modal ? clamp(1 - h.act.t / .15, 0, .99) : 1; };
 /** do they wait, their clocks stopped: under a card, and while somebody leaps (what is said as he does is first seen when he is down) */

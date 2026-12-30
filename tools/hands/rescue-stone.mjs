@@ -22,6 +22,7 @@ for (const mode of ['first', 'again', 'past']) {
   const offered = X.hands.useOf(h) === d.use;
   await tap(G, h); const began = d.phase === 'lift' && h.act?.delver === d;
   const took = await G.until(() => L.leaving, 200);
+  if (pair) check(G.page.window.__edUI.feed.top.some(n => n.text.includes('is safe in Emberhold')), 'both screens get the guest’s safe return in the notice feed');
   check(offered && began && took > 18 && events.join() === 'home,clear' && hs.every(q => G.page.window.__edLost.here(q, id)),
     pair ? 'a last press to take the child’s hand counts for both players' : 'the greeting and first lift count before the descent',
     [offered, began, took, events, d.phase, h.x - x, d.x - x]);

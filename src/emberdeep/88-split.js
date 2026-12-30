@@ -184,7 +184,14 @@ function SPL_friends(g, f, h, S) {
   const F = UI.frame, T = ED.mode === 'proving' && S.y <= F.t ? SPL_feed(game.W - F.l - F.r) : null, under = x => Math.max(S.map && x > f.W - 90 ? 66 + HUD_under() : 0, T && Math.abs(S.x - F.l + x - T.x) < T.w / 2 ? T.y + 6 : 0); const put = [];   // (put: where the arrows before stand: one that would cover another goes under it)
   for (const q of ED.heroes) {
     const [x, y] = f.w(q.x, q.y, (q.z || 0) + 12); if (q === h || (x > 0 && x < f.W && y > 0 && y < f.H)) continue;
-    const cx = f.W / 2, cy = (top + f.H - foot) / 2, dx = x - cx, dy = y - cy, k = Math.min((cx - 9) / Math.abs(dx || 1e-3), (f.H - foot - top) / 2 / Math.abs(dy || 1e-3)), K = SPL_clear(S), ax = K && cy + dy * k > UI.frame.actT - S.y - 12 ? clamp(cx + dx * k, K[0] + 9, K[1] - 9) : cx + dx * k, ay = put.reduce((y, p) => Math.abs(ax - p[0]) < 24 && Math.abs(y - p[1]) < 9 ? p[1] + 10 : y, Math.max(cy + dy * k, under(ax))), a = Math.atan2(dy, dx), c = q.dead ? '#ff6a5a' : seatColor(q), o = UI_tf({ align: 'center', outline: '#0c0818' });
+    const cx = f.W / 2, cy = (top + f.H - foot) / 2, dx = x - cx, dy = y - cy, k = Math.min((cx - 9) / Math.abs(dx || 1e-3), (f.H - foot - top) / 2 / Math.abs(dy || 1e-3)), K = SPL_clear(S), ax = K && cy + dy * k > UI.frame.actT - S.y - 12 ? clamp(cx + dx * k, K[0] + 9, K[1] - 9) : cx + dx * k, a = Math.atan2(dy, dx), c = q.dead ? '#ff6a5a' : seatColor(q), o = UI_tf({ align: 'center', outline: '#0c0818' });
+    let ay = put.reduce((y, p) => Math.abs(ax - p[0]) < 24 && Math.abs(y - p[1]) < 9 ? p[1] + 10 : y, Math.max(cy + dy * k, under(ax)));
+    // Keep the arrow and its trailing seat name outside the cage call in this view.
+    const b = ED.L?.RSC?.person?.bubble?.callBox;
+    if (b && b.frame === SPL.frame && b.i === S.i && Math.abs(S.x + ax - b.x - b.w / 2) < b.w / 2 + 24 && Math.abs(S.y + ay - b.y - b.h / 2) < b.h / 2 + 21) {
+      const up = b.y - S.y - 21, down = b.y - S.y + b.h + 21;
+      ay = up >= Math.max(top, under(ax)) && (ay - up < down - ay || down > f.H - foot) ? up : down;
+    }
     put.push([ax, ay]); const tri = (s, col) => px.poly(g, [[ax + Math.cos(a) * 6 * s, ay + Math.sin(a) * 6 * s], [ax + Math.cos(a + 2.4) * 5 * s, ay + Math.sin(a + 2.4) * 5 * s], [ax + Math.cos(a - 2.4) * 5 * s, ay + Math.sin(a - 2.4) * 5 * s]], col);
     tri(1.35, '#0c0818'); tri(1, c); UI_say(g, seatName(q), clamp(ax - Math.cos(a) * 12, 8, f.W - 8), ay - Math.sin(a) * 12 - 3 - UI_nm(seatName(q), o), c, o);
   }
