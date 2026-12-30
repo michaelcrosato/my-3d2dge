@@ -270,6 +270,7 @@ split screen   game.splitScreen(2, { follow: [h1, h2], layout: 'auto', views: ['
 r.sky(['#top', '#mid', '#bottom']); r.starfield({ count, speed, dir: 'down' | 'left' }); const bg = new E.Backdrop('castle-night'); bg.draw(r) (21b)
 r.actor(x, y, z, (g, ox, oy) => rig.draw(g, ox, oy, r.view), { flash: '#ffffff', flashMix: .5, alpha, outline: true, xray: true, ghost: { color, life }, emissive, every: 2, key })
     (ox, oy) is the pixel where (x, y, z) lands. xray: seen through what hides it. every: 2 with key: a background figure redrawn every other frame (a crowd: 3)
+    large: true gives a giant and rider 512 pixels above their feet in a 768 × 768 image (normally 200 in 256 × 256)
 r.sprite(x, y, z, sprite, { flip, anchor: 'bottom' | 'center', rot, scale, flash, outline, alpha, world: true, t, wrap: [W, H] })
 r.queue(x, y, z, g => {...}, { bias, emissive, solid, footprint: [x0, y0, x1, y1] })   any drawing, sorted at that point; emissive: darkness never dims it
 r.prop(name, x, y, z, { size, color, light: true }) (21c); r.shape(id, x, y, z, { facing, scale }) (21e; a long solid, given its own `o`, sorts all along itself); r.box(g, x0, y0, z0, x1, y1, z1, top, side) inside a queue

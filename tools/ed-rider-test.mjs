@@ -1,0 +1,105 @@
+// The real actor and the game frame at the top of the wheel. A head can be well inside the screen
+// and gone from its drawing. Read the ink there, then draw the very same frame without the pair.
+// Their pixels round the face must have made it all the way to the player.
+// Usage: node tools/ed-rider-test.mjs [--file examples/emberdeep.html]
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { launch, root, visit } from './ed-page.mjs';
+import { options } from './asked.mjs';
+
+options(['file']);
+
+function ride(F, { hook, outlines }) {
+  const { game: g, X, E, h } = F, r = g.r, R = h.rig, spec = F.spec.find(s => s.name === (hook ? 'ride' : 'ride_king'));
+  // Step on the film clock, drawing just the frames we read. The spent boss's slow motion ends on that same clock.
+  const start = performance.now(), t = F.t;
+  performance.now = () => start + 1000 * (F.t - t);
+  window.__film.tick = () => g.advance(1 / 60);
+  F.until(() => !F.act && !h.z, 8); F.tick(48); X.OPT.outlines = outlines; g.setZoom(2.5); spec.set(F); X.UI.hideHud = false; X.UI.cardT = 0; g.cam.snap = true;
+  for (let i = 0; i < 180; i++) {
+    if (i === (hook ? 5 : 30)) F.press(hook ? 's2' : 'interact');
+    F.tick(); spec.each?.(F, (i + 1) / 60);
+    if (h.act?.pair?.E0?.phase === 'on') break;
+  }
+  const p = h.act?.pair, m = p?.m;
+  if (p?.E0?.phase !== 'on' || !!p.hooked !== hook) throw Error('did not get onto the mount ' + [F.act, p?.kind, p?.E0?.phase, p?.hooked].join(' '));
+  const actor = r.actor, frames = [];
+  for (let k = 0; k < (hook ? 3 : 4); k++) {
+    // The King's arm and blade stretch out to the side even at the ordinary zoom.
+    if (k === 3) { g.setZoom(1.25); window.__edGiants.topples(p, 0); if (F.until(() => h.act?.landed, 4) < 0) throw Error('did not ride him down'); }
+    F.tick(12);
+    // drawTogether projects the whole offset from the giant's root in the view for figures.
+    const V = E.charView(g.view), at = R.head(), d = V.p(at[0] - m.rig.x, at[1] - m.rig.y, at[2] - (m.rig.z || 0));
+    let omit = false, ink = 0, edge = 0, head;
+    const patch = (c, x, y) => c.getImageData(Math.round(x) - 5, Math.round(y) - 5, 11, 11).data;
+    const count = a => a.reduce((n, b, i) => n + (i % 4 === 3 && b > 0 ? 1 : 0), 0);
+    r.actor = function (x, y, z, draw, o) {
+      if (o?.key !== m) return actor.apply(this, arguments);
+      if (omit) return;
+      const root = r.w(m.x, m.y, m.z), base = r.w(x, y, z);
+      head = [root[0] + d[0], root[1] + d[1]];
+      return actor.call(this, x, y, z, (c, a, b) => {
+        draw(c, a, b);
+        ink = count(patch(c, a + head[0] - base[0], b + head[1] - base[1]));
+        const { width: w, height: h } = c.canvas, strip = (...box) => count(c.getImageData(...box).data);
+        edge = strip(0, 0, w, 1) + strip(0, h - 1, w, 1) + strip(0, 0, 1, h) + strip(w - 1, 0, 1, h);
+      }, o);
+    };
+    const frame = () => { g.advance(0, { draw: true }); return head && patch(g.screen.ctx, ...head); };
+    let withPair, bare;
+    try { withPair = frame(); omit = true; bare = frame(); } finally { r.actor = actor; }
+    let changed = 0;
+    if (withPair && bare) for (let i = 0; i < bare.length; i += 4) if ([0, 1, 2].some(c => Math.abs(bare[i + c] - withPair[i + c]) > 4)) changed++;
+    frames.push({ y: Math.round(head?.[1]), ink, edge, changed });
+  }
+  return frames;
+}
+
+// Draw twins in the same frame. The one on the right has its feet 260 pixels lower (off the screen)
+// and its ink raised by that much. The whole picture, including the hidden part, must be identical.
+function layers(F) {
+  const g = F.game, scene = g.scene, was = scene.draw, keys = [{}, {}], light = g.lights.on, dust = g.particles.draw, bad = [];
+  let mode = '', plain;
+  g.lights.on = false; g.particles.draw = () => {};
+  scene.draw = r => {
+    const v = r.view;
+    r.ctx.fillStyle = '#183458'; r.ctx.fillRect(0, 0, r.bw, r.bh);
+    if (mode === 'trail') return;
+    for (const i of [0, 1]) {
+      const t = (100 + 200 * i + r.ix) / (v.ax ** 2 + v.ay ** 2), x = t * v.ax, y = t * v.ay;
+      const z = (126 - r.w(x, y)[1]) / v.bz, dy = i * 260, low = z + dy / v.bz;
+      r.actor(x, y, low, (c, a, b) => {
+        b -= dy; c.fillStyle = '#da8234'; c.fillRect(a - 14, b - 42, 27, 26);
+        c.fillStyle = '#fa58c5'; c.fillRect(a + 6, b - 36, 10, 40);
+      }, { large: !!i, own: true, outline: mode !== 'bare', rim: mode !== 'bare', every: mode === 'kept' ? 9 : 0, key: keys[i],
+        xray: mode === 'xray' && { actors: true }, flash: mode === 'flash', ghost: mode === 'ghost' && { life: .1 } });
+      r.actor(x, y, z, (c, a, b) => { c.fillStyle = '#30353b'; c.fillRect(a - 18, b - 47, 16, 51); }, { bias: 1e4 });
+    }
+  };
+  const read = x => g.screen.ctx.getImageData(x - 32, 76, 64, 64).data;
+  try {
+    for (mode of ['rim', 'bare', 'flash', 'kept', 'kept', 'xray', 'ghost', 'trail']) {
+      g.advance(0, { draw: true });
+      const left = read(100), right = read(300);
+      if (left.some((c, i) => c !== right[i]) || !left.some((c, i) => c !== left[i % 4])) bad.push(mode);
+      if (mode === 'rim') plain = left;
+      if (['bare', 'xray', 'flash'].includes(mode) && left.every((c, i) => c === plain[i])) bad.push(mode + ' did nothing');
+    }
+  } finally { scene.draw = was; g.lights.on = light; g.particles.draw = dust; }
+  return bad;
+}
+
+const at = process.argv.indexOf('--file'), page = at < 0 ? undefined : process.argv[at + 1], browser = await launch();
+let bad = 0;
+try {
+  for (const [hero, view, outlines, hook] of [['wanderer', 'side', true, false], ['dan', 'iso', false, false], ['codex', 'side', false, true]]) {
+    const v = await visit(browser, { page, into: .1, hero, view, at: hook ? 'depth-1' : 'depth-5', query: outlines ? '' : 'memory=off' });
+    try {
+      await v.load(readFileSync(join(root, 'tools/films', hook ? 'hook.mjs' : 'bosses.mjs'), 'utf8'));
+      const frames = await v.run(ride, { outlines, hook }), masks = await v.run(layers), errors = v.problems();
+      const ok = !errors.length && !masks.length && frames.every(f => f.y > 28 && f.y < 220 && f.ink > 60 && !f.edge && f.changed > 60);
+      console.log(ok ? 'ok' : 'FAIL', hero, view, hook ? 'hook' : 'King', JSON.stringify(frames), ...masks, ...errors); if (!ok) bad++;
+    } finally { await v.close(); }
+  }
+} finally { await browser.close(); }
+if (bad) process.exitCode = 1;

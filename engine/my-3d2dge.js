@@ -2834,6 +2834,9 @@ E.Particles = Particles;
  *                    y0, x1, y1] } lifts a canopy or a cart over every block under it (r.prop and r.sprite take it too)
  *      3. lighting   darkens the picture; what is emissive is drawn again over it, behind what stands in front of it
  *      4. overlays   unlit, in screen pixels: r.overlay, r.text, r.textAt, dialogs, menus, damage numbers
+ *    LARGE FIGURES  r.actor fits 200 pixels above the feet in a 256 by 256 image. For a giant with a rider, or a beast up close,
+ *    { large: true } gives it a 768 by 768 image with 512 pixels above the feet, still sorted by the feet. The renderer makes one such scratch
+ *    image the first time it is needed, and shares it among the large figures, as it shares the small one among the others.
  *    A CROWD  Pose every figure every step, seen or not, and queue every one every frame: r.actor leaves out what is off the screen (on a
  *    split screen, off the viewport being drawn), and a figure that is drawn costs ten times what posing it does, or more. Where dozens are on the
  *    screen at once, have those that matter least drawn anew every third frame only; they move every frame all the same, and take turns:
@@ -2841,7 +2844,8 @@ E.Particles = Particles;
  *    THE NEXT PLACE  A place's first frame makes every picture it shows, the floor under it, its walls, its trees, and stands still for it: a fifth of a second and more on a phone. A scene with time to spare
  *    before it (a title, a menu, a shop) can have them made ahead, a few milliseconds a frame, by its own drawing: ready = ready || r.ahead(r => { town.drawFloor(r); town.queueWalls(r); }, { x, y })
  * ============================================================================= */
-const AS = 256, AOX = 128, AOY = 200;  // scratch image per character: room for bosses up to about 250 px, capes, lying bodies
+const AS = 256, AOX = 128, AOY = 200, BIG_AS = 768, BIG_AOY = 512;   // actor scratch images, the feet centred across each
+const actorVisible = (r, x, y, z, o) => o.large ? r.visible(x, y, z, o.margin || BIG_AS / 2, BIG_AS - BIG_AOY, BIG_AOY) : r.visible(x, y, z, o.margin || 60);
 /** a prop's options: r.prop's, then those some props take (section 21c) */
 const PROP = ['size', 'color', 'flip', 'light', 'anchor', 'halo', 'haloR', 'haloColor', 'cone', 'lightColor', 'lightRadius', 'lightIntensity', 'shadow', 'bias', 'hides', 'footprint', 'color2', 'colors', 'open', 'broken', 'variant', 'emblem', 'flame', 'flameOut', 'berries', 'blossom'];
 /* in order of depth: a queue by k, a figure's parts by d (by comparing, not by the difference: a fraction handed to a sort is a thing to clear away, ten thousand a frame) */
@@ -2880,25 +2884,27 @@ class Renderer {
   // x-ray's layers, the glow mask, the afterimages
   _surfaces(mem) {
     const mk = mem ? memCanvas : plainCanvas; this._mem = mem;
-    this._aCv = mk(AS, AS); this._aG = ctx2d(this._aCv);
-    // track what each actor actually draws, so outlines, tints and rim light only touch that rectangle
-    const aG = this._aG, bb = this._bb = [AS, AS, 0, 0];
-    if (mem) aG._bb = bb; else this._track(aG, bb);
-    this._R = [0, 0, AS, AS];
-    this._mCv = mk(AS, AS); this._mG = ctx2d(this._mCv);
+    this._small = this._scratch(AS, AOY); this._large = null; this._aCv = this._small.cv;
     this._xCv = mk(8, 8); this._xG = ctx2d(this._xCv); this._xoCv = mk(8, 8); this._xoG = ctx2d(this._xoCv);   // x-ray silhouettes (checkered fill) and their solid outlines
     this._oCv = mk(8, 8); this._oG = ctx2d(this._oCv);
     this._eCv = mk(8, 8); this._eG = ctx2d(this._eCv); this._sCv = mk(8, 8); this._sG = ctx2d(this._sCv);   // canvas lighting: the glow mask, a scratch layer
-    this._kCv = mem ? mk(AS + 2, AS + 2) : null;   // (in memory: an actor's finished picture, where it can't go straight into the frame)
     this._ghostPool = Array.from({ length: 10 }, () => { const c = mk(AS, AS); return { cv: c, g: ctx2d(c) }; }); this._ghosts = [];
     this._sheets = null; this._kept = null; this._xrPrev = null; if (this._stamps) this._stamps.clear();
+  }
+  // Each size remembers the rectangle it drew into last, the only part to clear. m: a tint of it; k: in memory, the finished
+  // picture where it can't go straight into the frame. The same origin and stride apply all the way through the masks.
+  _scratch(n, y) {
+    const mk = this._mem ? memCanvas : plainCanvas, cv = mk(n, n), g = ctx2d(cv), bb = [n, n, 0, 0], m = mk(n, n);
+    if (n > AS) g._largeActor = true;   // (a beast may rub out a part of its own image, never of a frame that happens to be the same size)
+    if (this._mem) g._bb = bb; else this._track(g, bb);
+    return { n, x: n / 2, y, cv, g, bb, R: [0, 0, n, n], m, tint: ctx2d(m), k: this._mem ? mk(n + 2, n + 2) : null };
   }
   _track(aG, bb) {
     const fr = aG.fillRect.bind(aG), di = aG.drawImage.bind(aG);
     const grow = (x, y, w, h) => { if (x < bb[0]) bb[0] = x; if (y < bb[1]) bb[1] = y; if (x + w > bb[2]) bb[2] = x + w; if (y + h > bb[3]) bb[3] = y + h; };
     aG.fillRect = (x, y, w, h) => { grow(x, y, w, h); fr(x, y, w, h); };
     aG.drawImage = (img, ...a) => { if (a.length >= 8) grow(a[4], a[5], a[6], a[7]); else if (a.length >= 4) grow(a[0], a[1], a[2], a[3]); else grow(a[0], a[1], img.width, img.height); di(img, ...a); };
-    for (const m of ['fill', 'stroke', 'fillText', 'strokeText', 'putImageData']) { const f = aG[m].bind(aG); aG[m] = (...a) => { grow(0, 0, AS, AS); return f(...a); }; }
+    for (const m of ['fill', 'stroke', 'fillText', 'strokeText', 'putImageData']) { const f = aG[m].bind(aG); aG[m] = (...a) => { grow(0, 0, aG.canvas.width, aG.canvas.height); return f(...a); }; }
   }
   /** current draw target for ground helpers (switches during GPU info and overlay passes) */
   get tgt() { return this._tg || this.ctx; }
@@ -3182,10 +3188,10 @@ class Renderer {
     return gr;
   }
   _actorInfo(gI, x, y, z, o) {
-    const [sx, sy] = this.w(x, y, z), bx = Math.round(sx) - AOX, by = Math.round(sy) - AOY;
-    const R = this._R; if (!R[2]) return;
-    this._tint(this._mG, this._aCv, this._infoVert(this._mG, 0, 0, z, 10, o.emissive || 0, AOY), R);
-    gI.drawImage(this._mCv, R[0], R[1], R[2], R[3], bx + R[0], by + R[1], R[2], R[3]);
+    const a = o.large ? this._large : this._small, R = a.R; if (!R[2]) return;
+    const [sx, sy] = this.w(x, y, z), bx = Math.round(sx) - a.x, by = Math.round(sy) - a.y;
+    this._tint(a.tint, a.cv, this._infoVert(a.tint, 0, 0, z, 10, o.emissive || 0, a.y), R);
+    gI.drawImage(a.m, R[0], R[1], R[2], R[3], bx + R[0], by + R[1], R[2], R[3]);
   }
   /**
    * pictures made ahead: r.ahead(fn, { x, y, z, zoom, ms }) runs fn(r), the drawing of a place the player is about to come to, or of a part of it, for the pictures that needs and for nothing else: the floor's
@@ -3219,7 +3225,7 @@ class Renderer {
    * Queue a character. drawFn(g, ox, oy) must draw with (ox, oy) as the projected
    * position of world point (x, y, z). The engine adds outline, rim light, hit flash,
    * afterimages and x-ray silhouettes.
-   * opts: {outline=true, rim=true, flash=false, alpha=1, xray=false, ghost:{color, life, alpha, owner}, hides, top, bias, every, key, own,
+   * opts: {outline=true, rim=true, flash=false, alpha=1, xray=false, ghost:{color, life, alpha, owner}, hides, top, bias, every, key, own, large,
    *   emissive (it stays bright under lighting, as r.queue's)}
    * - xray: true shows the actor's hidden part (a translucent tint with a 1-px outline, r.xrayColor and r.xrayOutline; a
    *     checker in E.style.trans 'dither') wherever a wall, a prop or shape at least chest high, or anything queued with
@@ -3237,6 +3243,8 @@ class Renderer {
    * - own: true: its drawing rubs out or tints what it finds (clearRect, 'source-atop', pixels read and put back), so g is always a
    *     picture of its own. Left out, one with no outline, no rim and nothing else to be made of it is handed the frame itself, which
    *     is quicker: what it rubbed out there would be the floor, and whoever stands behind it
+   * - large: true gives it a 768 by 768 image of its own with 512 pixels above the feet. Its feet may
+   *     be that much farther out of the frame, without moving its place in the queue (a rider up on a giant at close zoom)
    * - wrap: [w, h], as r.sprite's: a world that wraps round shows the actor across each edge it crosses
    * - footprint: [x0, y0, x1, y1], as r.sprite's: the ground under one wider than a cell, up on wall blocks or on a hill: the next
    *     block would cover an end of it (rig.footprint: a rider's board, a man flat on his belly)
@@ -3245,10 +3253,10 @@ class Renderer {
     if (BUILDING) advise('r.actor', o, Renderer); if (AHEAD.on) return;   // (nothing of an actor is kept)
     if (o.wrap) { const [ww, wh] = Array.isArray(o.wrap) ? o.wrap : [o.wrap, 0], q = Object.assign({}, o, { wrap: null }); for (const i of [-1, 0, 1]) for (const j of wh ? [-1, 0, 1] : [0]) this.actor(x + i * ww, y + j * wh, z, drawFn, q); return; }
     const st = this.game.stats;
-    if (!this.visible(x, y, z, o.margin || 60)) { st.culled++; return; }
+    if (!actorVisible(this, x, y, z, o)) { st.culled++; return; }
     st.actors++;
     // fast path: nothing needs the offscreen composite, so draw straight into the frame (but for one whose picture is to be its own, or kept)
-    if (o.outline === false && !o.own && !o.flash && !o.ghost && !o.xray && (o.rim === false || this.gpu) && (o.alpha === undefined || o.alpha >= 1) && !(o.every > 1 && o.key && !this.gpu)) {
+    if (o.outline === false && !o.own && !o.large && !o.flash && !o.ghost && !o.xray && (o.rim === false || this.gpu) && (o.alpha === undefined || o.alpha >= 1) && !(o.every > 1 && o.key && !this.gpu)) {
       const info = o.emissive ? gI => { gI._mat = this._infoCol(z, 10, o.emissive); gI._c = null; const [a, b] = this.w(x, y, z); drawFn(gI, Math.round(a), Math.round(b)); } : undefined;
       this.queue(x, y, z, g => { const [a, b] = this.w(x, y, z); drawFn(g, Math.round(a), Math.round(b)); }, { bias: o.bias, info, solid: true, actor: true, gives: !!o.gives, hides: o.hides, footprint: o.footprint });
       return;
@@ -3258,11 +3266,11 @@ class Renderer {
   /** draw an actor at once, over what is drawn so far, not sorted by depth (a pass of the game's own: a body falling into
    *  a void painted over the level), with r.actor's options (outline, flash, alpha, ...) */
   actorNow(x, y, z, drawFn, o = {}) { if (!AHEAD.on) this._composite(this.ctx, x, y, z, drawFn, o); }
-  _tint(dst, src, color, R = [0, 0, AS, AS]) {
+  _tint(dst, src, color, R) {
     const [x0, y0, w, h] = R, M = src._mem;
     if (M && dst instanceof Mem2D && !dst._out && !M._out) {   // (in memory: the colour by the shape's own alpha)
       const s = M._pix, d = dst._pix, C = _ink(color) || _INK0, c = C.a === 255 ? C.i : _ink1(C, Math.round(C.a * 256 / 255)); dst._v++;
-      for (let y = y0; y < y0 + h; y++) for (let i = y * AS + x0, e = i + w; i < e; i++) { const a = s[i] >>> 24; d[i] = a === 255 ? c : a === 0 ? 0 : _part(c, a); }
+      for (let y = y0; y < y0 + h; y++) for (let i = y * M._w + x0, e = i + w, j = y * dst._w + x0; i < e; i++, j++) { const a = s[i] >>> 24; d[j] = a === 255 ? c : a === 0 ? 0 : _part(c, a); }
       return;
     }
     dst.globalCompositeOperation = 'source-over'; dst.clearRect(x0, y0, w, h); dst.drawImage(src, x0, y0, w, h, x0, y0, w, h);
@@ -3272,41 +3280,43 @@ class Renderer {
   // the images kept for a view (with its zoom and turn): another viewport's, or the last zoom's, is another picture
   _keptIn(view) { const M = this._kept || (this._kept = new WeakMap()); let m = M.get(view); if (!m) M.set(view, m = new WeakMap()); return m; }
   _composite(g, x, y, z, drawFn, o) {
+    const a = o.large ? this._large || (this._large = this._scratch(BIG_AS, BIG_AOY)) : this._small, { n: AS, x: AOX, y: AOY } = a;
+    this._aCv = a.cv;   // (the actor just drawn, for the glow and x-ray masks)
     const keep = o.every > 1 && o.key && g === this.ctx && !this.gpu && !o.flash && !o.ghost && !o.xray ? this._keptIn(this.view) : null;
     let K = keep && keep.get(o.key);
-    if (K && (this._frameNo === K.n || (this._frameNo - K.n < o.every && (this._frameNo + K.turn) % o.every))) {   // its kept image, where it stands now (turn: not all of a crowd's on the same frame)
+    if (K && K.size === AS && (this._frameNo === K.n || (this._frameNo - K.n < o.every && (this._frameNo + K.turn) % o.every))) {   // its kept image, where it stands now (turn: not all of a crowd's on the same frame)
       const [sx, sy] = this.w(x, y, z); g.globalAlpha = o.alpha === undefined ? 1 : o.alpha;
       const X = Math.round(sx) - AOX + K.x0, Y = Math.round(sy) - AOY + K.y0; g.drawImage(_shown(g, K.cv), 0, 0, K.w, K.h, X, Y, K.w, K.h); g.globalAlpha = 1; this._comp = g === this.ctx ? { cv: K.cv, x0: 0, y0: 0, w: K.w, h: K.h, bx: X, by: Y, ol: false, all: false } : null; return;   // (its shape for the masks below is that image's, its outline with it: the body is not drawn again for them)
     }
-    const aG = this._aG, bb = this._bb, P = this._R;
+    const aG = a.g, bb = a.bb, P = a.R;
     if (this._mem) { aG._fresh(); aG._pix.fill(0, P[1] * AS, (P[1] + P[3]) * AS); } else aG.clearRect(P[0], P[1], P[2], P[3]); aG._c = null;   // (nothing else is on those rows)
     bb[0] = AS; bb[1] = AS; bb[2] = 0; bb[3] = 0;
     drawFn(aG, AOX, AOY); const went = !!(aG._went || aG._wide), mem = this._mem && !aG._back()._out;   // (went: the browser drew some of it, which counted as all of its scratch for the masks below, as it did)
     if (aG._wide) { aG._wide = false; if (mem) { const s = aG._pix; let a = AS, b = AS, c = 0, e = 0; for (let y = 0, i = 0; y < AS; y++) for (let x = 0; x < AS; x++, i++) if (s[i] !== 0) { if (x < a) a = x; if (x >= c) c = x + 1; if (y < b) b = y; e = y + 1; } bb[0] = a; bb[1] = b; bb[2] = c; bb[3] = e; } }   // (the browser drew it over all its scratch: where it really drew)
     const x0 = Math.max(0, Math.floor(bb[0]) - 2), y0 = Math.max(0, Math.floor(bb[1]) - 2), x1 = Math.min(AS, Math.ceil(bb[2]) + 2), y1 = Math.min(AS, Math.ceil(bb[3]) + 2);
-    if (x1 <= x0 || y1 <= y0) { this._R = [0, 0, 0, 0]; return; }
-    const R = this._R = [x0, y0, x1 - x0, y1 - y0], w = R[2], h = R[3];
+    if (x1 <= x0 || y1 <= y0) { a.R = [0, 0, 0, 0]; return; }
+    const R = a.R = [x0, y0, x1 - x0, y1 - y0], w = R[2], h = R[3];
     const [sx, sy] = this.w(x, y, z), bx = Math.round(sx) - AOX, by = Math.round(sy) - AOY, al = o.alpha === undefined ? 1 : o.alpha;
     if (g === this.ctx) this._comp = { x0, y0, w, h, bx, by, ol: o.outline !== false, all: went };
     let T = g, tx = bx, ty = by, ta = al;   // where the layers go: the frame, or the kept image (a pixel of margin for the outline), drawn into it after
     if (keep) {
       if (!K) keep.set(o.key, K = { cv: (mem ? memCanvas : plainCanvas)(8, 8), turn: this._turn = (this._turn || 0) + 1 });
       if (!K.g || K.cv.width < w + 2 || K.cv.height < h + 2) { K.cv.width = Math.max(K.cv.width, w + 2); K.cv.height = Math.max(K.cv.height, h + 2); K.g = ctx2d(K.cv); }
-      Object.assign(K, { n: this._frameNo, w: w + 2, h: h + 2, x0: x0 - 1, y0: y0 - 1 }); K.g.clearRect(0, 0, K.w, K.h);
+      Object.assign(K, { n: this._frameNo, size: AS, w: w + 2, h: h + 2, x0: x0 - 1, y0: y0 - 1 }); K.g.clearRect(0, 0, K.w, K.h);
       T = K.g; tx = 1 - x0; ty = 1 - y0; ta = 1;
     }
     if (g === this.ctx && !keep && !o.ghost && !o.xray) { const v = this.viewport, X = bx + x0, Y = by + y0; if (X + w < (v ? v.x : 0) || Y + h < (v ? v.y : 0) || X > (v ? v.x + v.w : this.bw) || Y > (v ? v.y + v.h : this.bh)) return; }   // (near the frame, and none of it inside)
     if (mem) {   // in one pass, straight into the frame where that is in memory too and plainly drawn on; else as a finished picture
-      const M = T instanceof Mem2D && !T._out && T._no === 0 && T._op === 0 && !T._tf ? T : null, k = M ? null : this._kCv, G = M || ctx2d(k), cut = M && M === this.ctx && this._cut && (went ? this._cut(bx, by, bx + AS, by + AS) : this._cut(bx + x0, by + y0, bx + x0 + w, by + y0 + h)) ? this._eG : null;   // (its shape goes into the glow mask with it, where it goes straight into the frame: _flush)
+      const M = T instanceof Mem2D && !T._out && T._no === 0 && T._op === 0 && !T._tf ? T : null, k = M ? null : a.k, G = M || ctx2d(k), cut = M && M === this.ctx && this._cut && (went ? this._cut(bx, by, bx + AS, by + AS) : this._cut(bx + x0, by + y0, bx + x0 + w, by + y0 + h)) ? this._eG : null;   // (its shape goes into the glow mask with it, where it goes straight into the frame: _flush)
       if (!M) G.clearRect(0, 0, AS + 2, AS + 2);
-      this._dress(G, M ? tx : 1 - x0, M ? ty : 1 - y0, R, o, ta, al, cut); if (cut) this._cutDid = true;
+      this._dress(a, G, M ? tx : 1 - x0, M ? ty : 1 - y0, R, o, ta, al, cut); if (cut) this._cutDid = true;
       if (!M) { T.globalAlpha = 1; if (T instanceof Mem2D && T._out) { k._mem.flush(0, 0, w + 2, h + 2); T._g.drawImage(k, 0, 0, w + 2, h + 2, tx + x0 - 1, ty + y0 - 1, w + 2, h + 2); } else T.drawImage(_shown(T, k), 0, 0, w + 2, h + 2, tx + x0 - 1, ty + y0 - 1, w + 2, h + 2); }   // (the browser's: only the part of k it fills handed over)
       T.globalAlpha = 1; T._c = null;
     } else {
     // the pictures it is made of, side by side on a sheet no larger than they need (q: one's side): its outline's color, itself, its lit edge or its flash. A
     // browser keeps each picture drawn into the frame until the frame is painted, so three of AS x AS a body cost more than all the rest of it. (They begin a
     // pixel in: Chromium rounds one taken from a canvas's very corner another way, which shows where alpha is under 1)
-    const q = w > 128 || h > 128 ? AS : w > 64 || h > 64 ? 128 : 64, N = this._sheets || (this._sheets = {}), S = N[q] || (N[q] = ctx2d(plainCanvas(q * 3 + 1, q))), body = _shown(S, this._aCv);
+    const q = w > 384 || h > 384 ? AS : w > 256 || h > 256 ? 384 : w > 128 || h > 128 ? 256 : w > 64 || h > 64 ? 128 : 64, N = this._sheets || (this._sheets = {}), S = N[q] || (N[q] = ctx2d(plainCanvas(q * 3 + 1, q))), body = _shown(S, this._aCv);
     const cell = (i, color, lit) => {
       const X = i * q + 1; S.drawImage(body, x0, y0, w, h, X, 0, w, h); if (i === 1) return;
       S.save(); S.beginPath(); S.rect(X, 0, w, h); S.clip();
@@ -3322,18 +3332,19 @@ class Renderer {
     if (keep) { g.globalAlpha = al; g.drawImage(_shown(g, K.cv), 0, 0, K.w, K.h, bx + K.x0, by + K.y0, K.w, K.h); g.globalAlpha = 1; }
     if (o.ghost) {
       const gp = this._ghostPool[this._ghostIdx++ % this._ghostPool.length];
+      if (gp.cv.width < AS) { gp.cv = (this._mem ? memCanvas : plainCanvas)(AS, AS); gp.g = ctx2d(gp.cv); }
       gp.g.clearRect(0, 0, AS, AS); this._tint(gp.g, this._aCv, o.ghost.color || '#62d8ff', R);
       this._ghosts = this._ghosts.filter(q => q.gp !== gp);
-      this._ghosts.push({ gp, R, x, y, z, t: this.game.time, life: o.ghost.life || .22, alpha: o.ghost.alpha === undefined ? .5 : o.ghost.alpha, owner: o.ghost.owner || null });
+      this._ghosts.push({ gp, R, x, y, z, ox: AOX, oy: AOY, t: this.game.time, life: o.ghost.life || .22, alpha: o.ghost.alpha === undefined ? .5 : o.ghost.alpha, owner: o.ghost.owner || null });
     }
     if (o.xray) {
       const X = o.xray === true ? null : o.xray;
-      this._tint(this._mG, this._aCv, X && X.color || this.xrayColor, R); this._xG.drawImage(this._mCv, x0, y0, w, h, bx + x0, by + y0, w, h); this._xrayUsed = true;
+      this._tint(a.tint, this._aCv, X && X.color || this.xrayColor, R); this._xG.drawImage(a.m, x0, y0, w, h, bx + x0, by + y0, w, h); this._xrayUsed = true;
       const B = this._xrB || (this._xrB = [1e9, 1e9, -1e9, -1e9]); B[0] = Math.min(B[0], bx + x0 - 2); B[1] = Math.min(B[1], by + y0 - 2); B[2] = Math.max(B[2], bx + x0 + w + 2); B[3] = Math.max(B[3], by + y0 + h + 2);   // where silhouettes are: occluders elsewhere need not join the mask
       const ol = X && X.outline !== undefined ? X.outline : this.xrayOutline;
       if (ol) {   // the ring just outside the silhouette: four shifted copies, less the silhouette itself
-        const xo = this._xoG; this._tint(this._mG, this._aCv, ol, R);
-        for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) xo.drawImage(this._mCv, x0, y0, w, h, bx + x0 + dx, by + y0 + dy, w, h);
+        const xo = this._xoG; this._tint(a.tint, this._aCv, ol, R);
+        for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) xo.drawImage(a.m, x0, y0, w, h, bx + x0 + dx, by + y0 + dy, w, h);
         xo.globalCompositeOperation = 'destination-out'; xo.drawImage(this._aCv, x0, y0, w, h, bx + x0, by + y0, w, h); xo.globalCompositeOperation = 'source-over';
         this._xrayOl = true;
       }
@@ -3342,8 +3353,8 @@ class Renderer {
   // an actor's scratch (R of it) put into T, a picture in memory, a pixel of the scratch at tx, ty from where it was: four copies of it in the
   // outline's colour, itself, and its lit edge (what has nothing to its right) or its flash, all in one pass over it. ta: how solid it
   // is; al: that of its flash; cut: the glow mask, which gets its shape too, or null
-  _dress(T, tx, ty, R, o, ta, al, cut) {
-    const [x0, y0, w, h] = R, s = this._aG._pix, d = T._pix, W = T._w, m = cut ? cut._pix : null, name = c => _ink(String(c)) || _INK0, L = o.outline !== false ? name(o.outlineColor || this.outline) : null, F = o.flash ? name(typeof o.flash === 'string' ? o.flash : '#fff6ea') : null, E1 = !F && o.rim !== false ? name(o.rimColor || this.rim) : null, fm = o.flashMix === undefined ? .5 : o.flashMix;
+  _dress(A, T, tx, ty, R, o, ta, al, cut) {
+    const AS = A.n, [x0, y0, w, h] = R, s = A.g._pix, d = T._pix, W = T._w, m = cut ? cut._pix : null, name = c => _ink(String(c)) || _INK0, L = o.outline !== false ? name(o.outlineColor || this.outline) : null, F = o.flash ? name(typeof o.flash === 'string' ? o.flash : '#fff6ea') : null, E1 = !F && o.rim !== false ? name(o.rimColor || this.rim) : null, fm = o.flashMix === undefined ? .5 : o.flashMix;
     const line = L ? L.i : 0, glow = F ? F.i : E1 ? E1.i : 0, much = Math.round((F ? fm : this.rimAlpha) * 256), edge = x0 === 0 || y0 === 0 || x0 + w === AS || y0 + h === AS, plain = ta === 1 && (!L || L.a === 255) && (F ? F.a === 255 && fm >= 0 && fm <= 1 : !E1 || E1.a === 255);
     const e1 = edge ? 1 : 0, xa = Math.max(x0 - e1, T._x0 - tx), ya = Math.max(y0 - e1, T._y0 - ty), xb = Math.min(x0 + w + e1, T._x1 - tx), yb = Math.min(y0 + h + e1, T._y1 - ty), SOLID = 255 << 24; if (xa >= xb || ya >= yb) return; T._v++; if (cut) { cut._v++; cut._grow(tx + xa, ty + ya, tx + xb, ty + yb); }
     // any pixel, whatever is half clear: each layer over the last, as a canvas lays them
@@ -3396,7 +3407,7 @@ class Renderer {
       const w = q.owner, ahead = w && v.order(q.x, q.y, q.z) > v.order(w.x, w.y, w.z || 0) - .05, at = ahead ? [w.x, w.y, w.z || 0] : [q.x, q.y, q.z];
       this.queue(at[0], at[1], at[2], g => {
         const [sx, sy] = this.w(q.x, q.y, q.z);
-        g.globalAlpha = q.alpha * (1 - (t - q.t) / q.life); const [x, y, w, h] = q.R; if (w && h) g.drawImage(_shown(g, q.gp.cv), x, y, w, h, Math.round(sx) - AOX + x, Math.round(sy) - AOY + y, w, h); g.globalAlpha = 1;   // (where it is on its canvas: the rest is clear)
+        g.globalAlpha = q.alpha * (1 - (t - q.t) / q.life); const [x, y, w, h] = q.R; if (w && h) g.drawImage(_shown(g, q.gp.cv), x, y, w, h, Math.round(sx) - q.ox + x, Math.round(sy) - q.oy + y, w, h); g.globalAlpha = 1;   // (where it is on its canvas: the rest is clear)
       }, { bias: -.05, noInfo: true });
     }
   }
@@ -3439,7 +3450,7 @@ class Renderer {
         } else if (this._cutDid) kOn = true;
         else if (eOn && it.solid) {
           const c = this._comp; let hit;
-          if (c) hit = c.all ? cell(c.bx, c.by, c.bx + AS, c.by + AS, false) : cell(c.bx + c.x0, c.by + c.y0, c.bx + c.x0 + c.w, c.by + c.y0 + c.h, false);
+          if (c) hit = c.all ? cell(c.bx, c.by, c.bx + this._aCv.width, c.by + this._aCv.height, false) : cell(c.bx + c.x0, c.by + c.y0, c.bx + c.x0 + c.w, c.by + c.y0 + c.h, false);
           else { const [sx, sy] = this.w(it.x, it.y, it.z), s = this.view.scale || 1; hit = cell(sx - 24 * s | 0, sy - 72 * s | 0, sx + 24 * s | 0, sy + 16 * s | 0, false); }
           if (hit) { this._emCut(eG, it); kOn = true; }
         }
@@ -3452,7 +3463,7 @@ class Renderer {
       else if (xr && (it.occ || it.hides || (xa && it.actor)) && !(it.top !== undefined && it.top < xz + HEIGHTS.level)) {   // (a top under the knees hides nothing: the roof he stands on, a cut-down wall)   // x-ray occluders go into the mask: walls and props drawn again, bodies from their composite
         const c = this._comp;   // (props and bodies only where they overlap a silhouette: a crowd redrawn in full cost a third of the frame)
         if (it.actor && !it.occ) {
-          if (c) { if (c.all ? xOver(c.bx, c.by, c.bx + AS, c.by + AS) : xOver(c.bx + c.x0, c.by + c.y0, c.bx + c.x0 + c.w, c.by + c.y0 + c.h)) this._oG.drawImage(_shown(this._oG, c.cv || this._aCv), c.x0, c.y0, c.w, c.h, c.bx + c.x0, c.by + c.y0, c.w, c.h); }
+          if (c) { if (c.all ? xOver(c.bx, c.by, c.bx + this._aCv.width, c.by + this._aCv.height) : xOver(c.bx + c.x0, c.by + c.y0, c.bx + c.x0 + c.w, c.by + c.y0 + c.h)) this._oG.drawImage(_shown(this._oG, c.cv || this._aCv), c.x0, c.y0, c.w, c.h, c.bx + c.x0, c.by + c.y0, c.w, c.h); }
           else { const [sx, sy] = this.w(it.x, it.y, it.z), s = this.view.scale || 1; if (xRe < 4 && xOver(sx - 12 * s, sy - 30 * s, sx + 12 * s, sy + 4 * s)) { xRe++; this._oG.globalAlpha = 1; it.fn(this._oG); this._oG.globalAlpha = 1; } }   // a body drawn straight to the frame is drawn again: only the few right in front
         } else if (it.box ? xOver(it.box[0], it.box[1], it.box[2], it.box[3]) : !it.occ || (() => { const [sx, sy] = this.w(it.x, it.y, 0), s = this.view.scale || 1; return xOver(sx - 24 * s, sy - 120 * s, sx + 24 * s, sy + 20 * s); })()) { this._oG.globalAlpha = 1; it.fn(this._oG); this._oG.globalAlpha = 1; }   // (a wall block far from every silhouette is skipped: a generous box, a block is 16 wide and rarely 70 tall)
       }
@@ -9626,7 +9637,7 @@ const bsLimb = (g, A, B, ra, rb, t, far) => { bsCap(g, A, B, ra, rb, far ? t.dee
 // what it does no longer of its own will: said of it or played on it, whatever it was at is over
 const BS_LOST = ['down', 'die', 'borne', 'tumble'];
 // is g an actor's own scratch (r.actor's: clear but for what is drawn of it)? There a part of a picture can be cut out again, or laid on what is there alone; on a frame drawn on straight that would cut the ground
-const bsScratch = g => !!g.canvas && g.canvas.width === AS && g.canvas.height === AS && !g._info;
+const bsScratch = g => !!g.canvas && (g._largeActor || (g.canvas.width === AS && g.canvas.height === AS)) && !g._info;
 
 /* ---- small sums ---- */
 const bsLen = (x, y, z) => Math.sqrt(x * x + y * y + z * z), bsFrac = x => x - Math.floor(x), bsWay = (a, b) => bsFrac(b - a + .5) - .5;   // (bsWay: the shorter way round a clock of 1)
@@ -9961,7 +9972,7 @@ class Beast {
    */
   actor(r, o = {}) {
     const v = r.view, x = this.x, y = this.y, z = this.z, draw = (g, a, b) => this.draw(g, a, b, v), by = this._ridden(); if (by) { const under = v.order(by.x, by.y || 0, by.z || 0) - v.order(x, y, z) - .02; r.actor(x, y, z, draw, under < (+o.bias || 0) ? Object.assign({}, o, { bias: under }) : o); return; }
-    const L = this._aloft || this._air || o.wrap || o.ghost || o.xray || AHEAD.on ? null : this._pieces(v, r._map); if (!L) { r.actor(x, y, z, draw, o); return; } if (BUILDING) advise('r.actor', o, Renderer); const st = r.game.stats; if (!r.visible(x, y, z, o.margin || 60)) { st.culled++; return; } st.actors++;
+    const L = this._aloft || this._air || o.wrap || o.ghost || o.xray || AHEAD.on ? null : this._pieces(v, r._map); if (!L) { r.actor(x, y, z, draw, o); return; } if (BUILDING) advise('r.actor', o, Renderer); const st = r.game.stats; if (!actorVisible(r, x, y, z, o)) { st.culled++; return; } st.actors++;
     // the finished picture is kept while the frame lasts, and each piece is some columns of it (K.n: the frame it was made in; an older one is made anew)
     const own = !(o.every > 1 && o.key), p = own ? Object.assign({}, o, { every: 2, key: this._P }) : o, K = own ? r._keptIn(v).get(this._P) : null; if (K && K.n !== r._frameNo) K.n = -9; const at = Math.round(r.w(x, y, z)[0]);
     for (const [X, Y, a, b] of L) { const cut = (g, f) => { g.save(); g.beginPath(); g.rect(at + a, 0, b - a, r.bh); g.clip(); try { f(); } finally { g.restore(); g._c = null; } }; r.queue(X, Y, z, g => cut(g, () => r._composite(g, x, y, z, draw, p)), { bias: o.bias, info: g => cut(g, () => r._actorInfo(g, x, y, z, o)), solid: o.alpha === undefined || o.alpha > .5, actor: true, hides: o.hides, top: o.top }); }

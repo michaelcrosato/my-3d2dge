@@ -231,11 +231,13 @@ function WYS_box(r, C, x = 0, y = 0, b = { l: Infinity, r: -Infinity, t: Infinit
   }
   return b;
 }
-/** The engine takes the outline in a 256 square, the feet at (128, 200). At close zoom a turn over the grip, even a claw cast out, reaches beyond it.
+/** The ordinary outline fits a 256 square, the feet at (128, 200). At close zoom a turn over the grip, even a claw cast out, reaches beyond it.
  *  Shift the anchor just enough to fit the body (both bodies on a giant), undo the shift inside its picture in whole pixels and keep the original depth. */
 function WYS_actor(r, u, z, draw, o) {
   const a = u.act, v = r.view;
   if (a && !MOV.off && (a.RTN || a.at || a.holds)) draw = RTN_frame(a, u.rig, draw);   // (41b-return.js: a load and the hands under it turn together)
+  // A giant and rider can be taller than the whole image. Even at ordinary zoom the King's blade reaches past the side as he goes over.
+  if (u.boss && !MOV.off && (v.zoom >= 1.5 || a?.spec?.both)) { o.large = true; return r.actor(u.x, u.y, z, draw, o); }
   if (!a || v.zoom < 1.5 || !u.rig.J || !u.rig.worldOffset || MOV.off) return r.actor(u.x, u.y, z, draw, o);
   const pair = a.pair, h = pair && pair.his && pair.kind === 'ride' && (pair.hooked || pair.m.kind === 'brute') && pair.h;
   if (!h && !a.WYS_plunge && !a.WYS_land && !['WYS_bars', 'WYS_wall', 'HK_cast', 'HK_saved'].includes(a.name)) return r.actor(u.x, u.y, z, draw, o);   // (not words: names of actions)
