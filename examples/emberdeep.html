@@ -597,6 +597,9 @@
 <meta name="hub:moment" content="keg-toss throw 25 Blow up 6 foes with thrown kegs">
 <meta name="hub:moment" content="drowned-aqueduct reach 40 Swim the flooded aqueduct to the waystone">
 <meta name="hub:moment" content="spire-lines reach 35 Ride the lines across the spires to the waystone">
+<meta name="hub:moment" content="rime-sprint reach 15 Cross the ice to the waystone in 15 seconds">
+<meta name="hub:moment" content="over-the-brink throw 12 Throw a kneeling foe to hit 3 others">
+<meta name="hub:moment" content="break-the-crown climb 15 Climb the Cinder King and topple him">
 <meta name="hub:dualsense" content="light bar, adaptive triggers, motion, touchpad, speaker">
 <meta name="hub:play-start" content="1">
 <script type="application/json" id="game-lines">
@@ -4248,6 +4251,7 @@
     "moment.howling_galleries.goal": "Reach the waystone against the gale",
     "moment.molten_throne.goal": "Defeat the Cinder King",
     "moment.rime_deep.goal": "Cross the ice to the waystone",
+    "moment.rime_sprint.goal": {"one":"Cross the ice to the waystone in {count} second","other":"Cross the ice to the waystone in {count} seconds"},
     "moment.brood_warrens.goal": {"one":"Survive the brood for {count} second","other":"Survive the brood for {count} seconds"},
     "moment.webbed_lair.goal": "Defeat the Brood Mother",
     "moment.shuddering_descent.goal": {"one":"Survive the Deep Wyrm for {count} second","other":"Survive the Deep Wyrm for {count} seconds"},
@@ -4255,6 +4259,16 @@
     "moment.keg_toss.progress": {"one":"{count} of {goal} blown up","other":"{count} of {goal} blown up"},
     "moment.drowned_aqueduct.goal": "Swim the flooded aqueduct to the waystone",
     "moment.spire_lines.goal": "Ride the lines across the spires to the waystone",
+    "moment.over_the_brink.goal": {"one":"Throw a kneeling foe to hit {count} other","other":"Throw a kneeling foe to hit {count} others"},
+    "moment.over_the_brink.progress": {"one":"{count} of {goal} hit","other":"{count} of {goal} hit"},
+    "moment.over_the_brink.hold": "Hold {button} to lift",
+    "moment.over_the_brink.aim": "Aim and release {button}",
+    "moment.over_the_brink.label": "Foes hit",
+    "moment.break_the_crown.goal": "Climb the Cinder King and topple him",
+    "moment.break_the_crown.strike": "Strike until he kneels",
+    "moment.break_the_crown.ride": "Climb with {button}",
+    "moment.break_the_crown.stab": "Attack from his back",
+    "moment.break_the_crown.label": "Climb and wounds",
     "monster.dummy.name": "Training Dummy",
     "gallery.title": "Gallery",
     "gallery.reel.skills": "Skills",
@@ -4405,6 +4419,196 @@
     "gallery.reel.clips": "Clips",
     "gallery.clips.stand_in": "shown on the {hero}: a clip plays on a person's body",
     "dev.gallery.clip": "{set}  •  {about}  •  {code} ({doc})",
+    "gallery.move.finish_wall.name": "Against the wall",
+    "gallery.move.finish_wall.desc": "By the collar, straight into the stone.",
+    "gallery.move.finish_edge.name": "Over the edge",
+    "gallery.move.finish_edge.desc": "One boot sends it into the dark.",
+    "gallery.move.finish_works.name": "Into the powder",
+    "gallery.move.finish_works.desc": "A body hits the keg. Stand well back.",
+    "gallery.move.finish_heads.name": "Two at once",
+    "gallery.move.finish_heads.desc": "Catch two as they reel and knock their heads together.",
+    "gallery.move.finish_pin.name": "Pinned",
+    "gallery.move.finish_pin.desc": "One foot holds it down for the blade.",
+    "gallery.move.finish_back.name": "From behind",
+    "gallery.move.finish_back.desc": "Between the shoulders before it can turn.",
+    "gallery.move.finish_fell.name": "Fell a giant",
+    "gallery.move.finish_fell.desc": "Step up on its knee. Ride it down.",
+    "gallery.move.finish_shatter.name": "Shatter",
+    "gallery.move.finish_shatter.desc": "The heel comes down and the ice flies apart.",
+    "gallery.move.finish_pierce.name": "Run through",
+    "gallery.move.finish_pierce.desc": "Lift it on the blade and kick it free.",
+    "gallery.move.finish_cut.name": "The passing cut",
+    "gallery.move.finish_cut.desc": "It stays on its feet a moment longer.",
+    "gallery.move.finish_boot.name": "Into the pack",
+    "gallery.move.finish_boot.desc": "One kick bowls the whole line over.",
+    "gallery.move.finish_over.name": "Over the shoulder",
+    "gallery.move.finish_over.desc": "Turn under its arm and let its weight do the rest.",
+    "gallery.move.finish_leap.name": "From above",
+    "gallery.move.finish_leap.desc": "Both feet leave the ground. Both bodies hit the floor.",
+    "gallery.move.finish_folio.name": "Bound in leather",
+    "gallery.move.finish_folio.desc": "Codex draws it in and shuts the book.",
+    "gallery.move.finish_struck.name": "Struck out",
+    "gallery.move.finish_struck.desc": "Two strokes of the quill cross it off the page.",
+    "gallery.move.finish_pounce.name": "Pounce",
+    "gallery.move.finish_pounce.desc": "Dan lands with both scythes down.",
+    "gallery.move.finish_feast.name": "Feast",
+    "gallery.move.finish_feast.desc": "Dan lifts it on one scythe and feeds the brood.",
+    "gallery.move.finish_tread.name": "Underfoot",
+    "gallery.move.finish_tread.desc": "Two boots and a puddle of slime.",
+    "gallery.move.finish_flip.name": "Turn the spider",
+    "gallery.move.finish_flip.desc": "Flip it over and strike through the soft belly.",
+    "gallery.move.finish_swat.name": "Out of the air",
+    "gallery.move.finish_swat.desc": "Bat it straight into the pack.",
+    "gallery.move.finish_punt.name": "A parting gift",
+    "gallery.move.finish_punt.desc": "Kick the bloater away before it bursts.",
+    "gallery.move.finish_blind.name": "Through the eye",
+    "gallery.move.finish_blind.desc": "Drive the point into its single eye.",
+    "gallery.move.finish_haul.name": "Out of the earth",
+    "gallery.move.finish_haul.desc": "Drag the burrower up and slam it down.",
+    "gallery.move.finish_seated.name": "By the campfire",
+    "gallery.move.finish_seated.desc": "Catch it with the cup still in its hand.",
+    "gallery.move.finish_sleeper.name": "Sound asleep",
+    "gallery.move.finish_sleeper.desc": "A blade through the blanket. The camp sleeps on.",
+    "gallery.move.finish_snuff.name": "Snuff out",
+    "gallery.move.finish_snuff.desc": "Close a hand around the little flame.",
+    "gallery.move.finish_scruff.name": "By the scruff",
+    "gallery.move.finish_scruff.desc": "Swing the wolf once round and let it fly.",
+    "gallery.move.finish_under.name": "Under the wolf",
+    "gallery.move.finish_under.desc": "Duck as it springs. Bring the blade up under it.",
+    "gallery.move.finish_tusks.name": "By the tusks",
+    "gallery.move.finish_tusks.desc": "Take both horns and turn the boar on its side.",
+    "gallery.move.finish_cinderking.name": "Face the Cinder King",
+    "gallery.move.finish_cinderking.desc": "Run up his sword and strike through the crown.",
+    "gallery.move.ride_cinderking.name": "Ride the Cinder King",
+    "gallery.move.ride_cinderking.desc": "His fire goes out. His own dead reach for the rider.",
+    "gallery.move.down_cinderking.name": "Fell the Cinder King",
+    "gallery.move.down_cinderking.desc": "Ride him down. The crown comes loose.",
+    "gallery.move.finish_broodmother.name": "Face the Brood Mother",
+    "gallery.move.finish_broodmother.desc": "Follow her up the thread and cut her loose.",
+    "gallery.move.ride_broodmother.name": "Ride the Brood Mother",
+    "gallery.move.ride_broodmother.desc": "Spring from the saddle to her crown.",
+    "gallery.move.down_broodmother.name": "Fell the Brood Mother",
+    "gallery.move.down_broodmother.desc": "Each stab opens the egg sac. Finish her on her back.",
+    "gallery.move.finish_wyrm.name": "Face the Wyrm",
+    "gallery.move.finish_wyrm.desc": "Wait for the open jaws. Strike upwards.",
+    "gallery.move.ride_wyrm.name": "Ride the Wyrm",
+    "gallery.move.ride_wyrm.desc": "Ride the bend of the neck and leap for the head.",
+    "gallery.move.down_wyrm.name": "Fell the Wyrm",
+    "gallery.move.down_wyrm.desc": "Down comes the neck. The horns fly clear.",
+    "gallery.move.finish_boneking.name": "Face the Bone King",
+    "gallery.move.finish_boneking.desc": "A leap to the skull and the bones come apart.",
+    "gallery.move.ride_boneking.name": "Ride the Bone King",
+    "gallery.move.ride_boneking.desc": "Take a soul from his crown. The next blow frees the rest.",
+    "gallery.move.down_boneking.name": "Fell the Bone King",
+    "gallery.move.down_boneking.desc": "The crown goes one way and the bones another.",
+    "gallery.move.finish_colossus.name": "Face the Armored Colossus",
+    "gallery.move.finish_colossus.desc": "Climb the armor and drive the blade down behind it.",
+    "gallery.move.ride_colossus.name": "Ride the Armored Colossus",
+    "gallery.move.ride_colossus.desc": "A plate cracks under the rider’s hand.",
+    "gallery.move.down_colossus.name": "Fell the Armored Colossus",
+    "gallery.move.down_colossus.desc": "Strip away the shield. Plant both feet for the last blow.",
+    "gallery.move.finish_fleshtitan.name": "Face the Flesh Titan",
+    "gallery.move.finish_fleshtitan.desc": "The last blow splits the hide.",
+    "gallery.move.ride_fleshtitan.name": "Ride the Flesh Titan",
+    "gallery.move.ride_fleshtitan.desc": "Burst a boil from the saddle and drive the blade home.",
+    "gallery.move.down_fleshtitan.name": "Fell the Flesh Titan",
+    "gallery.move.down_fleshtitan.desc": "Strike down through the hide as it hits the floor.",
+    "gallery.move.finish_reaver.name": "Face the Six-Armed Reaver",
+    "gallery.move.finish_reaver.desc": "Spring past all six blades to its shoulders.",
+    "gallery.move.ride_reaver.name": "Ride the Six-Armed Reaver",
+    "gallery.move.ride_reaver.desc": "Cut off an arm before it can reach the rider.",
+    "gallery.move.down_reaver.name": "Fell the Six-Armed Reaver",
+    "gallery.move.down_reaver.desc": "Send the last arms flying and strike as it falls.",
+    "gallery.move.jaws.name": "In the Wyrm's jaws",
+    "gallery.move.jaws.desc": "Too late to dodge the jaws. A struggle can still prise them open.",
+    "gallery.move.clings.name": "A crawler on his back",
+    "gallery.move.clings.desc": "The roll crushes the spider and gives the dodge back.",
+    "gallery.move.bitten.name": "The lid bites back",
+    "gallery.move.bitten.desc": "Two tugs on the trapped foot. The third sends him flying.",
+    "gallery.move.tongue.name": "The mimic's tongue",
+    "gallery.move.tongue.desc": "It hauls him in. A roll can tear him free.",
+    "gallery.move.buck.name": "Thrown off",
+    "gallery.move.buck.desc": "Lean the wrong way and a lurch can cost the rider his grip.",
+    "gallery.move.last_ride.name": "The last ride",
+    "gallery.move.last_ride.desc": "One last stab takes the Brute down with the rider on its back.",
+    "gallery.pose.frozen.name": "Frozen solid",
+    "gallery.pose.frozen.desc": "The ice shakes, cracks and flies apart.",
+    "gallery.pose.shocked.name": "Shocked",
+    "gallery.pose.shocked.desc": "Every joint locks at once.",
+    "gallery.pose.stuck.name": "Held fast",
+    "gallery.pose.stuck.desc": "Both feet stick while the shoulders wrench free.",
+    "gallery.pose.dizzy.name": "Stunned",
+    "gallery.pose.dizzy.desc": "One star after another goes out as the daze wears off.",
+    "gallery.pose.afraid.name": "Afraid",
+    "gallery.pose.afraid.desc": "He shrinks away from what he sees.",
+    "gallery.pose.deafened.name": "Deafened",
+    "gallery.pose.deafened.desc": "A roar still rings in his ears.",
+    "gallery.pose.blinded.name": "Blinded",
+    "gallery.pose.blinded.desc": "Feel for the way ahead.",
+    "gallery.pose.sick.name": "Poisoned",
+    "gallery.pose.sick.desc": "Each breath takes a little more effort.",
+    "gallery.pose.coughing.name": "In the steam",
+    "gallery.pose.coughing.desc": "He doubles over in a fit of coughing.",
+    "gallery.pose.cold.name": "Chilled",
+    "gallery.pose.cold.desc": "The cold creeps up from the floor.",
+    "gallery.pose.hot.name": "Overheated",
+    "gallery.pose.hot.desc": "A moment to wipe away the sweat.",
+    "gallery.pose.wet.name": "Soaked",
+    "gallery.pose.wet.desc": "Water streams from him. A shake sends it flying.",
+    "gallery.pose.burning.name": "On fire",
+    "gallery.pose.burning.desc": "Beat the flames off before they spread.",
+    "gallery.pose.lifted.name": "Lifted",
+    "gallery.pose.lifted.desc": "Nothing under his feet until the spell lets go.",
+    "gallery.pose.tottering.name": "At the brink",
+    "gallery.pose.tottering.desc": "Both arms windmill over the drop.",
+    "gallery.pose.thrown_open.name": "Guard broken",
+    "gallery.pose.thrown_open.desc": "One blow too many throws the guard wide.",
+    "gallery.pose.asleep.name": "Asleep",
+    "gallery.pose.asleep.desc": "Slow breaths. No sign of the danger.",
+    "gallery.pose.entranced.name": "Entranced",
+    "gallery.pose.entranced.desc": "His hands reach for what he sees.",
+    "gallery.pose.bleeds.name": "Bleeding",
+    "gallery.pose.bleeds.desc": "One hand goes to the wound.",
+    "gallery.pose.bowed.name": "Cursed",
+    "gallery.pose.bowed.desc": "A shadow weighs on his shoulders.",
+    "gallery.pose.hauls.name": "Caught in silk",
+    "gallery.pose.hauls.desc": "Each step tightens the web.",
+    "gallery.pose.tumble.name": "Head over heels",
+    "gallery.pose.tumble.desc": "A heavy blow turns him over in the air.",
+    "gallery.pose.splat.name": "Down the wall",
+    "gallery.pose.splat.desc": "Flat against the stone. He slides to its foot.",
+    "gallery.pose.scramble.name": "Scramble",
+    "gallery.pose.scramble.desc": "Both hands push him back out of reach.",
+    "gallery.pose.crumple.name": "Hard landing",
+    "gallery.pose.crumple.desc": "The legs give way under the full weight of the fall.",
+    "gallery.pose.crawl_to_help.name": "Still reaching",
+    "gallery.pose.crawl_to_help.desc": "Down on his face, he drags himself towards a friend.",
+    "gallery.pose.slip.name": "On the ice",
+    "gallery.pose.slip.desc": "One foot slides away. A quick step saves him.",
+    "gallery.pose.stumble.name": "A missed step",
+    "gallery.pose.stumble.desc": "He pitches forward and catches himself.",
+    "gallery.pose.hot_foot.name": "Hot ground",
+    "gallery.pose.hot_foot.desc": "One foot barely touches down before the other comes up.",
+    "gallery.pose.brace.name": "Aftershock",
+    "gallery.pose.brace.desc": "He sets his feet wide against the shaking floor.",
+    "gallery.pose.face_arm.name": "Into the wind",
+    "gallery.pose.face_arm.desc": "One arm shields his face from the grit.",
+    "gallery.pose.recoil.name": "Blade turned",
+    "gallery.pose.recoil.desc": "The blade meets a shield and his arm flies back.",
+    "gallery.move.cart.name": "Runaway cart",
+    "gallery.move.cart.desc": "Take the handles, strike to the side and brace for the end of the track.",
+    "gallery.move.gust_ride.name": "Ride the gale",
+    "gallery.move.gust_ride.desc": "Let the wind carry you over the first rank. Land among the rest.",
+    "gallery.move.shield_ride.name": "Ride the shield",
+    "gallery.move.shield_ride.desc": "Lean into the slide. A Brute can still throw you off.",
+    "gallery.move.shoulder.name": "Over the shoulder",
+    "gallery.move.shoulder.desc": "Catch a tired delver, lift and walk on. Lower the legs first.",
+    "gallery.move.lead.name": "Hand in hand",
+    "gallery.move.lead.desc": "Tovi takes a hand and runs to keep up.",
+    "gallery.move.raise_friend.name": "A hand up",
+    "gallery.move.raise_friend.desc": "Meet a fallen friend on the floor. Keep hold until both feet are under them.",
+    "gallery.move.take_hand.name": "Back on your feet",
+    "gallery.move.take_hand.desc": "Crawl close enough to reach a friend's hand and rise with the pull.",
     "door.coming": "The playground is on its way",
     "door.back": "Back",
     "door.away": "The playground can't be reached now",
@@ -9716,6 +9920,7 @@
     "moment.howling_galleries.goal": "A moment (a short challenge of 52in1's online rounds): its goal, shown in capitals under the countdown as it begins. The Howling Galleries is the fourth depth, where vents blow gusts of wind across the halls, pushing everyone along; the waystone is the glowing crystal that takes the hero down a depth. A command to the player.",
     "moment.molten_throne.goal": "A moment (a short challenge of 52in1's online rounds): its goal, shown in capitals under the countdown as it begins. The Cinder King is the boss of the fifth depth, a burning king on his throne. A command to the player.",
     "moment.rime_deep.goal": "A moment (a short challenge of 52in1's online rounds): its goal, shown in capitals under the countdown as it begins. The Rime Deep is the sixth depth, its floor slippery ice; the waystone is the glowing crystal that takes the hero down a depth. A command to the player.",
+    "moment.rime_sprint.goal": "The short clock on the Rime Deep crossing. The goal appears below the countdown and on the card for the round. Count is the time allowed in seconds.",
     "moment.brood_warrens.goal": "A moment (a short challenge of 52in1's online rounds): its goal, shown in capitals under the countdown as it begins. The brood are the spawn that pour out of the nests in the Brood Warrens, the seventh depth, fungal caves. {count} is how long the player must stay alive (30). A command to the player.",
     "moment.webbed_lair.goal": "A moment (a short challenge of 52in1's online rounds): its goal, shown in capitals under the countdown as it begins. The Brood Mother is the boss of the tenth depth, a giant spider in her webbed lair. A command to the player.",
     "moment.shuddering_descent.goal": "A moment (a short challenge of 52in1's online rounds): its goal, shown in capitals under the countdown as it begins. The Deep Wyrm is the boss of the fifteenth depth, a giant serpent that tunnels through the ground. {count} is how long the player must stay alive (30). A command to the player.",
@@ -9723,6 +9928,16 @@
     "moment.keg_toss.progress": "In the keg toss's moment, under its clock at the top of the screen, in capitals: how many monsters the kegs the player threw have killed so far, out of how many the moment asks for. {count} is that many so far (2), {goal} how many it asks (6). Little room.",
     "moment.drowned_aqueduct.goal": "A moment (a short challenge of 52in1's online rounds): its goal, shown in capitals under the countdown as it begins. The Drowned Aqueduct is the fourteenth depth, old water halls; here two of them stand full of deep water, and swimming is the only way across; the waystone is the glowing crystal that takes the hero down a depth. A command to the player.",
     "moment.spire_lines.goal": "A moment (a short challenge of 52in1's online rounds): its goal, shown in capitals under the countdown as it begins. The Leaping Spires is the thirteenth depth: spires of rock, islands floating in an open sky; the lines are zip lines, cables that run down from one spire to the next, and the hero slides down them hanging by his hands. The bridges are gone, so the lines are the only way to the waystone, the glowing crystal that takes the hero down a depth. A command to the player.",
+    "moment.over_the_brink.goal": "A short challenge in an online round. Throw a monster into a pack. {count} is how many different monsters it must hit. A second throw can make up the number.",
+    "moment.over_the_brink.progress": "Under the clock during the challenge. {count} different monsters hit by a thrown body so far, {goal} needed. Little room.",
+    "moment.over_the_brink.hold": "Under the clock. Keep the button pressed to lift the monster. {button} is the player's own use key or the word on the touch button.",
+    "moment.over_the_brink.aim": "Under the clock while the hero holds up a monster. {button} is the same key as before or the new word on the touch button. Release it to throw.",
+    "moment.over_the_brink.label": "Score label on the results screen. How many different monsters the player hit by throwing others into them.",
+    "moment.break_the_crown.goal": "A short challenge in an online round. Climb onto the Cinder King's shoulders, then bring him down while riding him.",
+    "moment.break_the_crown.strike": "Under the clock. The player must attack the Cinder King to get him on his knee.",
+    "moment.break_the_crown.ride": "Under the clock while the boss kneels. {button} is the player's use key or button.",
+    "moment.break_the_crown.stab": "Under the clock. A rider can strike down from the King's shoulders.",
+    "moment.break_the_crown.label": "Score label on the results screen. One point for mounting the King, then one per wound while riding, full score for bringing him down.",
     "monster.dummy.name": "A monster's name: the straw training dummy (a post with a stuffed body and a sack head) that the Gallery's hero strikes to show off each skill. It never fights back.",
     "gallery.title": "The heading of the Gallery, drawn in big capitals at the top of its screen. The Gallery is a showcase of every animation in the game (title menu > Gallery).",
     "gallery.reel.skills": "One of the six reels (sections) of the Gallery, a tab along its top, in capitals and in a narrow space: the hero performs each of his skills on training dummies.",
@@ -9873,6 +10088,196 @@
     "gallery.reel.clips": "One of the reels (sections) of the Gallery, a tab along its top, in capitals and in a narrow space: captured animation clips (motion capture), played on the hero.",
     "gallery.clips.stand_in": "The Gallery's Clips reel, after a clip's description: the hero chosen has no human body (a book, a creature), so {hero} (the name of the game's first hero) stands in for him.",
     "dev.gallery.clip": "Developer text (not translated): the Gallery's Clips reel, a catalogue of the captured animation clips. {set} is the clip's set as written, {about} its own description in the set (English), {code} how a developer plays it, {doc} the manual's path.",
+    "gallery.move.finish_wall.name": "Title in capitals for Against the wall in the Gallery’s Moves reel. A finishing blow against a monster.",
+    "gallery.move.finish_wall.desc": "Caption for Against the wall in the Gallery’s Moves reel. A finishing blow against a monster.",
+    "gallery.move.finish_edge.name": "Title in capitals for Over the edge in the Gallery’s Moves reel. A finishing blow against a monster.",
+    "gallery.move.finish_edge.desc": "Caption for Over the edge in the Gallery’s Moves reel. A finishing blow against a monster.",
+    "gallery.move.finish_works.name": "Title in capitals for Into the powder in the Gallery’s Moves reel. A finishing blow against a monster.",
+    "gallery.move.finish_works.desc": "Caption for Into the powder in the Gallery’s Moves reel. A finishing blow against a monster.",
+    "gallery.move.finish_heads.name": "Title in capitals for Two at once in the Gallery’s Moves reel. A finishing blow against a monster.",
+    "gallery.move.finish_heads.desc": "Caption for Two at once in the Gallery’s Moves reel. A finishing blow against a monster.",
+    "gallery.move.finish_pin.name": "Title in capitals for Pinned in the Gallery’s Moves reel. A finishing blow against a monster.",
+    "gallery.move.finish_pin.desc": "Caption for Pinned in the Gallery’s Moves reel. A finishing blow against a monster.",
+    "gallery.move.finish_back.name": "Title in capitals for From behind in the Gallery’s Moves reel. A finishing blow against a monster.",
+    "gallery.move.finish_back.desc": "Caption for From behind in the Gallery’s Moves reel. A finishing blow against a monster.",
+    "gallery.move.finish_fell.name": "Title in capitals for Fell a giant in the Gallery’s Moves reel. A finishing blow against a monster.",
+    "gallery.move.finish_fell.desc": "Caption for Fell a giant in the Gallery’s Moves reel. A finishing blow against a monster.",
+    "gallery.move.finish_shatter.name": "Title in capitals for Shatter in the Gallery’s Moves reel. A finishing blow against a monster.",
+    "gallery.move.finish_shatter.desc": "Caption for Shatter in the Gallery’s Moves reel. A finishing blow against a monster.",
+    "gallery.move.finish_pierce.name": "Title in capitals for Run through in the Gallery’s Moves reel. A finishing blow against a monster.",
+    "gallery.move.finish_pierce.desc": "Caption for Run through in the Gallery’s Moves reel. A finishing blow against a monster.",
+    "gallery.move.finish_cut.name": "Title in capitals for The passing cut in the Gallery’s Moves reel. A finishing blow against a monster.",
+    "gallery.move.finish_cut.desc": "Caption for The passing cut in the Gallery’s Moves reel. A finishing blow against a monster.",
+    "gallery.move.finish_boot.name": "Title in capitals for Into the pack in the Gallery’s Moves reel. A finishing blow against a monster.",
+    "gallery.move.finish_boot.desc": "Caption for Into the pack in the Gallery’s Moves reel. A finishing blow against a monster.",
+    "gallery.move.finish_over.name": "Title in capitals for Over the shoulder in the Gallery’s Moves reel. A finishing blow against a monster.",
+    "gallery.move.finish_over.desc": "Caption for Over the shoulder in the Gallery’s Moves reel. A finishing blow against a monster.",
+    "gallery.move.finish_leap.name": "Title in capitals for From above in the Gallery’s Moves reel. A finishing blow against a monster.",
+    "gallery.move.finish_leap.desc": "Caption for From above in the Gallery’s Moves reel. A finishing blow against a monster.",
+    "gallery.move.finish_folio.name": "Title in capitals for Bound in leather in the Gallery’s Moves reel. A finishing blow against a monster.",
+    "gallery.move.finish_folio.desc": "Caption for Bound in leather in the Gallery’s Moves reel. A finishing blow against a monster.",
+    "gallery.move.finish_struck.name": "Title in capitals for Struck out in the Gallery’s Moves reel. A finishing blow against a monster.",
+    "gallery.move.finish_struck.desc": "Caption for Struck out in the Gallery’s Moves reel. A finishing blow against a monster.",
+    "gallery.move.finish_pounce.name": "Title in capitals for Pounce in the Gallery’s Moves reel. A finishing blow against a monster.",
+    "gallery.move.finish_pounce.desc": "Caption for Pounce in the Gallery’s Moves reel. A finishing blow against a monster.",
+    "gallery.move.finish_feast.name": "Title in capitals for Feast in the Gallery’s Moves reel. A finishing blow against a monster.",
+    "gallery.move.finish_feast.desc": "Caption for Feast in the Gallery’s Moves reel. A finishing blow against a monster.",
+    "gallery.move.finish_tread.name": "Title in capitals for Underfoot in the Gallery’s Moves reel. A finishing blow against a monster.",
+    "gallery.move.finish_tread.desc": "Caption for Underfoot in the Gallery’s Moves reel. A finishing blow against a monster.",
+    "gallery.move.finish_flip.name": "Title in capitals for Turn the spider in the Gallery’s Moves reel. A finishing blow against a monster.",
+    "gallery.move.finish_flip.desc": "Caption for Turn the spider in the Gallery’s Moves reel. A finishing blow against a monster.",
+    "gallery.move.finish_swat.name": "Title in capitals for Out of the air in the Gallery’s Moves reel. A finishing blow against a monster.",
+    "gallery.move.finish_swat.desc": "Caption for Out of the air in the Gallery’s Moves reel. A finishing blow against a monster.",
+    "gallery.move.finish_punt.name": "Title in capitals for A parting gift in the Gallery’s Moves reel. A finishing blow against a monster.",
+    "gallery.move.finish_punt.desc": "Caption for A parting gift in the Gallery’s Moves reel. A finishing blow against a monster.",
+    "gallery.move.finish_blind.name": "Title in capitals for Through the eye in the Gallery’s Moves reel. A finishing blow against a monster.",
+    "gallery.move.finish_blind.desc": "Caption for Through the eye in the Gallery’s Moves reel. A finishing blow against a monster.",
+    "gallery.move.finish_haul.name": "Title in capitals for Out of the earth in the Gallery’s Moves reel. A finishing blow against a monster.",
+    "gallery.move.finish_haul.desc": "Caption for Out of the earth in the Gallery’s Moves reel. A finishing blow against a monster.",
+    "gallery.move.finish_seated.name": "Title in capitals for By the campfire in the Gallery’s Moves reel. A finishing blow against a monster.",
+    "gallery.move.finish_seated.desc": "Caption for By the campfire in the Gallery’s Moves reel. A finishing blow against a monster.",
+    "gallery.move.finish_sleeper.name": "Title in capitals for Sound asleep in the Gallery’s Moves reel. A finishing blow against a monster.",
+    "gallery.move.finish_sleeper.desc": "Caption for Sound asleep in the Gallery’s Moves reel. A finishing blow against a monster.",
+    "gallery.move.finish_snuff.name": "Title in capitals for Snuff out in the Gallery’s Moves reel. A finishing blow against a monster.",
+    "gallery.move.finish_snuff.desc": "Caption for Snuff out in the Gallery’s Moves reel. A finishing blow against a monster.",
+    "gallery.move.finish_scruff.name": "Title in capitals for By the scruff in the Gallery’s Moves reel. A finishing blow against a monster.",
+    "gallery.move.finish_scruff.desc": "Caption for By the scruff in the Gallery’s Moves reel. A finishing blow against a monster.",
+    "gallery.move.finish_under.name": "Title in capitals for Under the wolf in the Gallery’s Moves reel. A finishing blow against a monster.",
+    "gallery.move.finish_under.desc": "Caption for Under the wolf in the Gallery’s Moves reel. A finishing blow against a monster.",
+    "gallery.move.finish_tusks.name": "Title in capitals for By the tusks in the Gallery’s Moves reel. A finishing blow against a monster.",
+    "gallery.move.finish_tusks.desc": "Caption for By the tusks in the Gallery’s Moves reel. A finishing blow against a monster.",
+    "gallery.move.finish_cinderking.name": "Title in capitals for Face the Cinder King in the Gallery’s Moves reel. A boss finisher, from the ground, while riding it, or while standing on it after its fall.",
+    "gallery.move.finish_cinderking.desc": "Caption for Face the Cinder King in the Gallery’s Moves reel. A boss finisher, from the ground, while riding it, or while standing on it after its fall.",
+    "gallery.move.ride_cinderking.name": "Title in capitals for Ride the Cinder King in the Gallery’s Moves reel. A boss finisher, from the ground, while riding it, or while standing on it after its fall.",
+    "gallery.move.ride_cinderking.desc": "Caption for Ride the Cinder King in the Gallery’s Moves reel. A boss finisher, from the ground, while riding it, or while standing on it after its fall.",
+    "gallery.move.down_cinderking.name": "Title in capitals for Fell the Cinder King in the Gallery’s Moves reel. A boss finisher, from the ground, while riding it, or while standing on it after its fall.",
+    "gallery.move.down_cinderking.desc": "Caption for Fell the Cinder King in the Gallery’s Moves reel. A boss finisher, from the ground, while riding it, or while standing on it after its fall.",
+    "gallery.move.finish_broodmother.name": "Title in capitals for Face the Brood Mother in the Gallery’s Moves reel. A boss finisher, from the ground, while riding it, or while standing on it after its fall.",
+    "gallery.move.finish_broodmother.desc": "Caption for Face the Brood Mother in the Gallery’s Moves reel. A boss finisher, from the ground, while riding it, or while standing on it after its fall.",
+    "gallery.move.ride_broodmother.name": "Title in capitals for Ride the Brood Mother in the Gallery’s Moves reel. A boss finisher, from the ground, while riding it, or while standing on it after its fall.",
+    "gallery.move.ride_broodmother.desc": "Caption for Ride the Brood Mother in the Gallery’s Moves reel. A boss finisher, from the ground, while riding it, or while standing on it after its fall.",
+    "gallery.move.down_broodmother.name": "Title in capitals for Fell the Brood Mother in the Gallery’s Moves reel. A boss finisher, from the ground, while riding it, or while standing on it after its fall.",
+    "gallery.move.down_broodmother.desc": "Caption for Fell the Brood Mother in the Gallery’s Moves reel. A boss finisher, from the ground, while riding it, or while standing on it after its fall.",
+    "gallery.move.finish_wyrm.name": "Title in capitals for Face the Wyrm in the Gallery’s Moves reel. A boss finisher, from the ground, while riding it, or while standing on it after its fall.",
+    "gallery.move.finish_wyrm.desc": "Caption for Face the Wyrm in the Gallery’s Moves reel. A boss finisher, from the ground, while riding it, or while standing on it after its fall.",
+    "gallery.move.ride_wyrm.name": "Title in capitals for Ride the Wyrm in the Gallery’s Moves reel. A boss finisher, from the ground, while riding it, or while standing on it after its fall.",
+    "gallery.move.ride_wyrm.desc": "Caption for Ride the Wyrm in the Gallery’s Moves reel. A boss finisher, from the ground, while riding it, or while standing on it after its fall.",
+    "gallery.move.down_wyrm.name": "Title in capitals for Fell the Wyrm in the Gallery’s Moves reel. A boss finisher, from the ground, while riding it, or while standing on it after its fall.",
+    "gallery.move.down_wyrm.desc": "Caption for Fell the Wyrm in the Gallery’s Moves reel. A boss finisher, from the ground, while riding it, or while standing on it after its fall.",
+    "gallery.move.finish_boneking.name": "Title in capitals for Face the Bone King in the Gallery’s Moves reel. A boss finisher, from the ground, while riding it, or while standing on it after its fall.",
+    "gallery.move.finish_boneking.desc": "Caption for Face the Bone King in the Gallery’s Moves reel. A boss finisher, from the ground, while riding it, or while standing on it after its fall.",
+    "gallery.move.ride_boneking.name": "Title in capitals for Ride the Bone King in the Gallery’s Moves reel. A boss finisher, from the ground, while riding it, or while standing on it after its fall.",
+    "gallery.move.ride_boneking.desc": "Caption for Ride the Bone King in the Gallery’s Moves reel. A boss finisher, from the ground, while riding it, or while standing on it after its fall.",
+    "gallery.move.down_boneking.name": "Title in capitals for Fell the Bone King in the Gallery’s Moves reel. A boss finisher, from the ground, while riding it, or while standing on it after its fall.",
+    "gallery.move.down_boneking.desc": "Caption for Fell the Bone King in the Gallery’s Moves reel. A boss finisher, from the ground, while riding it, or while standing on it after its fall.",
+    "gallery.move.finish_colossus.name": "Title in capitals for Face the Armored Colossus in the Gallery’s Moves reel. A boss finisher, from the ground, while riding it, or while standing on it after its fall.",
+    "gallery.move.finish_colossus.desc": "Caption for Face the Armored Colossus in the Gallery’s Moves reel. A boss finisher, from the ground, while riding it, or while standing on it after its fall.",
+    "gallery.move.ride_colossus.name": "Title in capitals for Ride the Armored Colossus in the Gallery’s Moves reel. A boss finisher, from the ground, while riding it, or while standing on it after its fall.",
+    "gallery.move.ride_colossus.desc": "Caption for Ride the Armored Colossus in the Gallery’s Moves reel. A boss finisher, from the ground, while riding it, or while standing on it after its fall.",
+    "gallery.move.down_colossus.name": "Title in capitals for Fell the Armored Colossus in the Gallery’s Moves reel. A boss finisher, from the ground, while riding it, or while standing on it after its fall.",
+    "gallery.move.down_colossus.desc": "Caption for Fell the Armored Colossus in the Gallery’s Moves reel. A boss finisher, from the ground, while riding it, or while standing on it after its fall.",
+    "gallery.move.finish_fleshtitan.name": "Title in capitals for Face the Flesh Titan in the Gallery’s Moves reel. A boss finisher, from the ground, while riding it, or while standing on it after its fall.",
+    "gallery.move.finish_fleshtitan.desc": "Caption for Face the Flesh Titan in the Gallery’s Moves reel. A boss finisher, from the ground, while riding it, or while standing on it after its fall.",
+    "gallery.move.ride_fleshtitan.name": "Title in capitals for Ride the Flesh Titan in the Gallery’s Moves reel. A boss finisher, from the ground, while riding it, or while standing on it after its fall.",
+    "gallery.move.ride_fleshtitan.desc": "Caption for Ride the Flesh Titan in the Gallery’s Moves reel. A boss finisher, from the ground, while riding it, or while standing on it after its fall.",
+    "gallery.move.down_fleshtitan.name": "Title in capitals for Fell the Flesh Titan in the Gallery’s Moves reel. A boss finisher, from the ground, while riding it, or while standing on it after its fall.",
+    "gallery.move.down_fleshtitan.desc": "Caption for Fell the Flesh Titan in the Gallery’s Moves reel. A boss finisher, from the ground, while riding it, or while standing on it after its fall.",
+    "gallery.move.finish_reaver.name": "Title in capitals for Face the Six-Armed Reaver in the Gallery’s Moves reel. A boss finisher, from the ground, while riding it, or while standing on it after its fall.",
+    "gallery.move.finish_reaver.desc": "Caption for Face the Six-Armed Reaver in the Gallery’s Moves reel. A boss finisher, from the ground, while riding it, or while standing on it after its fall.",
+    "gallery.move.ride_reaver.name": "Title in capitals for Ride the Six-Armed Reaver in the Gallery’s Moves reel. A boss finisher, from the ground, while riding it, or while standing on it after its fall.",
+    "gallery.move.ride_reaver.desc": "Caption for Ride the Six-Armed Reaver in the Gallery’s Moves reel. A boss finisher, from the ground, while riding it, or while standing on it after its fall.",
+    "gallery.move.down_reaver.name": "Title in capitals for Fell the Six-Armed Reaver in the Gallery’s Moves reel. A boss finisher, from the ground, while riding it, or while standing on it after its fall.",
+    "gallery.move.down_reaver.desc": "Caption for Fell the Six-Armed Reaver in the Gallery’s Moves reel. A boss finisher, from the ground, while riding it, or while standing on it after its fall.",
+    "gallery.move.jaws.name": "Title in capitals for In the Wyrm's jaws in the Gallery’s Moves reel. A monster catches, carries or throws off the hero.",
+    "gallery.move.jaws.desc": "Caption for In the Wyrm's jaws in the Gallery’s Moves reel. A monster catches, carries or throws off the hero.",
+    "gallery.move.clings.name": "Title in capitals for A crawler on his back in the Gallery’s Moves reel. A monster catches, carries or throws off the hero.",
+    "gallery.move.clings.desc": "Caption for A crawler on his back in the Gallery’s Moves reel. A monster catches, carries or throws off the hero.",
+    "gallery.move.bitten.name": "Title in capitals for The lid bites back in the Gallery’s Moves reel. A monster catches, carries or throws off the hero.",
+    "gallery.move.bitten.desc": "Caption for The lid bites back in the Gallery’s Moves reel. A monster catches, carries or throws off the hero.",
+    "gallery.move.tongue.name": "Title in capitals for The mimic's tongue in the Gallery’s Moves reel. A monster catches, carries or throws off the hero.",
+    "gallery.move.tongue.desc": "Caption for The mimic's tongue in the Gallery’s Moves reel. A monster catches, carries or throws off the hero.",
+    "gallery.move.buck.name": "Title in capitals for Thrown off in the Gallery’s Moves reel. A monster catches, carries or throws off the hero.",
+    "gallery.move.buck.desc": "Caption for Thrown off in the Gallery’s Moves reel. A monster catches, carries or throws off the hero.",
+    "gallery.move.last_ride.name": "Title in capitals for The last ride in the Gallery’s Moves reel. A monster catches, carries or throws off the hero.",
+    "gallery.move.last_ride.desc": "Caption for The last ride in the Gallery’s Moves reel. A monster catches, carries or throws off the hero.",
+    "gallery.pose.frozen.name": "Title in capitals for Frozen solid in the Gallery’s Poses reel. A bodily reaction shown on the selected hero.",
+    "gallery.pose.frozen.desc": "Caption for Frozen solid in the Gallery’s Poses reel. A bodily reaction shown on the selected hero.",
+    "gallery.pose.shocked.name": "Title in capitals for Shocked in the Gallery’s Poses reel. A bodily reaction shown on the selected hero.",
+    "gallery.pose.shocked.desc": "Caption for Shocked in the Gallery’s Poses reel. A bodily reaction shown on the selected hero.",
+    "gallery.pose.stuck.name": "Title in capitals for Held fast in the Gallery’s Poses reel. A bodily reaction shown on the selected hero.",
+    "gallery.pose.stuck.desc": "Caption for Held fast in the Gallery’s Poses reel. A bodily reaction shown on the selected hero.",
+    "gallery.pose.dizzy.name": "Title in capitals for Stunned in the Gallery’s Poses reel. A bodily reaction shown on the selected hero.",
+    "gallery.pose.dizzy.desc": "Caption for Stunned in the Gallery’s Poses reel. A bodily reaction shown on the selected hero.",
+    "gallery.pose.afraid.name": "Title in capitals for Afraid in the Gallery’s Poses reel. A bodily reaction shown on the selected hero.",
+    "gallery.pose.afraid.desc": "Caption for Afraid in the Gallery’s Poses reel. A bodily reaction shown on the selected hero.",
+    "gallery.pose.deafened.name": "Title in capitals for Deafened in the Gallery’s Poses reel. A bodily reaction shown on the selected hero.",
+    "gallery.pose.deafened.desc": "Caption for Deafened in the Gallery’s Poses reel. A bodily reaction shown on the selected hero.",
+    "gallery.pose.blinded.name": "Title in capitals for Blinded in the Gallery’s Poses reel. A bodily reaction shown on the selected hero.",
+    "gallery.pose.blinded.desc": "Caption for Blinded in the Gallery’s Poses reel. A bodily reaction shown on the selected hero.",
+    "gallery.pose.sick.name": "Title in capitals for Poisoned in the Gallery’s Poses reel. A bodily reaction shown on the selected hero.",
+    "gallery.pose.sick.desc": "Caption for Poisoned in the Gallery’s Poses reel. A bodily reaction shown on the selected hero.",
+    "gallery.pose.coughing.name": "Title in capitals for In the steam in the Gallery’s Poses reel. A bodily reaction shown on the selected hero.",
+    "gallery.pose.coughing.desc": "Caption for In the steam in the Gallery’s Poses reel. A bodily reaction shown on the selected hero.",
+    "gallery.pose.cold.name": "Title in capitals for Chilled in the Gallery’s Poses reel. A bodily reaction shown on the selected hero.",
+    "gallery.pose.cold.desc": "Caption for Chilled in the Gallery’s Poses reel. A bodily reaction shown on the selected hero.",
+    "gallery.pose.hot.name": "Title in capitals for Overheated in the Gallery’s Poses reel. A bodily reaction shown on the selected hero.",
+    "gallery.pose.hot.desc": "Caption for Overheated in the Gallery’s Poses reel. A bodily reaction shown on the selected hero.",
+    "gallery.pose.wet.name": "Title in capitals for Soaked in the Gallery’s Poses reel. A bodily reaction shown on the selected hero.",
+    "gallery.pose.wet.desc": "Caption for Soaked in the Gallery’s Poses reel. A bodily reaction shown on the selected hero.",
+    "gallery.pose.burning.name": "Title in capitals for On fire in the Gallery’s Poses reel. A bodily reaction shown on the selected hero.",
+    "gallery.pose.burning.desc": "Caption for On fire in the Gallery’s Poses reel. A bodily reaction shown on the selected hero.",
+    "gallery.pose.lifted.name": "Title in capitals for Lifted in the Gallery’s Poses reel. A bodily reaction shown on the selected hero.",
+    "gallery.pose.lifted.desc": "Caption for Lifted in the Gallery’s Poses reel. A bodily reaction shown on the selected hero.",
+    "gallery.pose.tottering.name": "Title in capitals for At the brink in the Gallery’s Poses reel. A bodily reaction shown on the selected hero.",
+    "gallery.pose.tottering.desc": "Caption for At the brink in the Gallery’s Poses reel. A bodily reaction shown on the selected hero.",
+    "gallery.pose.thrown_open.name": "Title in capitals for Guard broken in the Gallery’s Poses reel. A bodily reaction shown on the selected hero.",
+    "gallery.pose.thrown_open.desc": "Caption for Guard broken in the Gallery’s Poses reel. A bodily reaction shown on the selected hero.",
+    "gallery.pose.asleep.name": "Title in capitals for Asleep in the Gallery’s Poses reel. A bodily reaction shown on the selected hero.",
+    "gallery.pose.asleep.desc": "Caption for Asleep in the Gallery’s Poses reel. A bodily reaction shown on the selected hero.",
+    "gallery.pose.entranced.name": "Title in capitals for Entranced in the Gallery’s Poses reel. A bodily reaction shown on the selected hero.",
+    "gallery.pose.entranced.desc": "Caption for Entranced in the Gallery’s Poses reel. A bodily reaction shown on the selected hero.",
+    "gallery.pose.bleeds.name": "Title in capitals for Bleeding in the Gallery’s Poses reel. A bodily reaction shown on the selected hero.",
+    "gallery.pose.bleeds.desc": "Caption for Bleeding in the Gallery’s Poses reel. A bodily reaction shown on the selected hero.",
+    "gallery.pose.bowed.name": "Title in capitals for Cursed in the Gallery’s Poses reel. A bodily reaction shown on the selected hero.",
+    "gallery.pose.bowed.desc": "Caption for Cursed in the Gallery’s Poses reel. A bodily reaction shown on the selected hero.",
+    "gallery.pose.hauls.name": "Title in capitals for Caught in silk in the Gallery’s Poses reel. A bodily reaction shown on the selected hero.",
+    "gallery.pose.hauls.desc": "Caption for Caught in silk in the Gallery’s Poses reel. A bodily reaction shown on the selected hero.",
+    "gallery.pose.tumble.name": "Title in capitals for Head over heels in the Gallery’s Poses reel. A bodily reaction shown on the selected hero.",
+    "gallery.pose.tumble.desc": "Caption for Head over heels in the Gallery’s Poses reel. A bodily reaction shown on the selected hero.",
+    "gallery.pose.splat.name": "Title in capitals for Down the wall in the Gallery’s Poses reel. A bodily reaction shown on the selected hero.",
+    "gallery.pose.splat.desc": "Caption for Down the wall in the Gallery’s Poses reel. A bodily reaction shown on the selected hero.",
+    "gallery.pose.scramble.name": "Title in capitals for Scramble in the Gallery’s Poses reel. A bodily reaction shown on the selected hero.",
+    "gallery.pose.scramble.desc": "Caption for Scramble in the Gallery’s Poses reel. A bodily reaction shown on the selected hero.",
+    "gallery.pose.crumple.name": "Title in capitals for Hard landing in the Gallery’s Poses reel. A bodily reaction shown on the selected hero.",
+    "gallery.pose.crumple.desc": "Caption for Hard landing in the Gallery’s Poses reel. A bodily reaction shown on the selected hero.",
+    "gallery.pose.crawl_to_help.name": "Title in capitals for Still reaching in the Gallery’s Poses reel. A bodily reaction shown on the selected hero.",
+    "gallery.pose.crawl_to_help.desc": "Caption for Still reaching in the Gallery’s Poses reel. A bodily reaction shown on the selected hero.",
+    "gallery.pose.slip.name": "Title in capitals for On the ice in the Gallery’s Poses reel. A bodily reaction shown on the selected hero.",
+    "gallery.pose.slip.desc": "Caption for On the ice in the Gallery’s Poses reel. A bodily reaction shown on the selected hero.",
+    "gallery.pose.stumble.name": "Title in capitals for A missed step in the Gallery’s Poses reel. A bodily reaction shown on the selected hero.",
+    "gallery.pose.stumble.desc": "Caption for A missed step in the Gallery’s Poses reel. A bodily reaction shown on the selected hero.",
+    "gallery.pose.hot_foot.name": "Title in capitals for Hot ground in the Gallery’s Poses reel. A bodily reaction shown on the selected hero.",
+    "gallery.pose.hot_foot.desc": "Caption for Hot ground in the Gallery’s Poses reel. A bodily reaction shown on the selected hero.",
+    "gallery.pose.brace.name": "Title in capitals for Aftershock in the Gallery’s Poses reel. A bodily reaction shown on the selected hero.",
+    "gallery.pose.brace.desc": "Caption for Aftershock in the Gallery’s Poses reel. A bodily reaction shown on the selected hero.",
+    "gallery.pose.face_arm.name": "Title in capitals for Into the wind in the Gallery’s Poses reel. A bodily reaction shown on the selected hero.",
+    "gallery.pose.face_arm.desc": "Caption for Into the wind in the Gallery’s Poses reel. A bodily reaction shown on the selected hero.",
+    "gallery.pose.recoil.name": "Title in capitals for Blade turned in the Gallery’s Poses reel. A bodily reaction shown on the selected hero.",
+    "gallery.pose.recoil.desc": "Caption for Blade turned in the Gallery’s Poses reel. A bodily reaction shown on the selected hero.",
+    "gallery.move.cart.name": "Title in capitals for Runaway cart in the Gallery’s Moves reel. The hero rides across the stage and lands in a crowd.",
+    "gallery.move.cart.desc": "Caption for Runaway cart in the Gallery’s Moves reel. The hero rides across the stage and lands in a crowd.",
+    "gallery.move.gust_ride.name": "Title in capitals for Ride the gale in the Gallery’s Moves reel. The hero rides across the stage and lands in a crowd.",
+    "gallery.move.gust_ride.desc": "Caption for Ride the gale in the Gallery’s Moves reel. The hero rides across the stage and lands in a crowd.",
+    "gallery.move.shield_ride.name": "Title in capitals for Ride the shield in the Gallery’s Moves reel. The hero rides across the stage and lands in a crowd.",
+    "gallery.move.shield_ride.desc": "Caption for Ride the shield in the Gallery’s Moves reel. The hero rides across the stage and lands in a crowd.",
+    "gallery.move.shoulder.name": "Title in capitals for Over the shoulder in the Gallery’s Moves reel. The hero and a friend act together. Tovi is the name of a child in Emberdeep.",
+    "gallery.move.shoulder.desc": "Caption for Over the shoulder in the Gallery’s Moves reel. The hero and a friend act together. Tovi is the name of a child in Emberdeep.",
+    "gallery.move.lead.name": "Title in capitals for Hand in hand in the Gallery’s Moves reel. The hero and a friend act together. Tovi is the name of a child in Emberdeep.",
+    "gallery.move.lead.desc": "Caption for Hand in hand in the Gallery’s Moves reel. The hero and a friend act together. Tovi is the name of a child in Emberdeep.",
+    "gallery.move.raise_friend.name": "Title in capitals for A hand up in the Gallery’s Moves reel. The hero and a friend act together. Tovi is the name of a child in Emberdeep.",
+    "gallery.move.raise_friend.desc": "Caption for A hand up in the Gallery’s Moves reel. The hero and a friend act together. Tovi is the name of a child in Emberdeep.",
+    "gallery.move.take_hand.name": "Title in capitals for Back on your feet in the Gallery’s Moves reel. The hero and a friend act together. Tovi is the name of a child in Emberdeep.",
+    "gallery.move.take_hand.desc": "Caption for Back on your feet in the Gallery’s Moves reel. The hero and a friend act together. Tovi is the name of a child in Emberdeep.",
     "door.coming": "Alone on a dark screen under the game's name, over a moving bar, while the Playground (a walled yard where every move can be tried) is being loaded: a moment on most devices, some seconds on a slow connection.",
     "door.back": "A button on that screen, under the bar: the player thinks better of it, and is back at the main menu.",
     "door.away": "A notice over the main menu for four seconds, in capitals: the player chose the Playground, which has to be loaded first, and there is no internet connection or no answer. Everything else goes on as it was.",
@@ -12296,6 +12701,7 @@
     "moment.howling_galleries.goal": 60,
     "moment.molten_throne.goal": 60,
     "moment.rime_deep.goal": 60,
+    "moment.rime_sprint.goal": 60,
     "moment.brood_warrens.goal": 60,
     "moment.webbed_lair.goal": 60,
     "moment.shuddering_descent.goal": 60,
@@ -12303,6 +12709,16 @@
     "moment.keg_toss.progress": 28,
     "moment.drowned_aqueduct.goal": 60,
     "moment.spire_lines.goal": 60,
+    "moment.over_the_brink.goal": 60,
+    "moment.over_the_brink.progress": 28,
+    "moment.over_the_brink.hold": 28,
+    "moment.over_the_brink.aim": 28,
+    "moment.over_the_brink.label": 24,
+    "moment.break_the_crown.goal": 60,
+    "moment.break_the_crown.strike": 28,
+    "moment.break_the_crown.ride": 28,
+    "moment.break_the_crown.stab": 28,
+    "moment.break_the_crown.label": 24,
     "gallery.title": 14,
     "gallery.reel.skills": 10,
     "gallery.reel.bestiary": 10,
@@ -12793,7 +13209,7 @@
      by 1 to 4 or as a ghost race by 2 to 4, each seeing the others as ghosts (src/emberdeep/98-hub.js; hub:session-minutes
      measured: TUNING.md, The round; the ghost race's goal, length and controls are parallel's, so it has no card lines of
      its own; ghost from 2, since a ghost race of one is a parallel round: D160), or played as moments by 1 to 4: one
-     longer challenge or three moments, one hub:moment each (ID VERB SECONDS GOAL) in the order 91-reel.js defines them, each GOAL its
+     longer challenge or three moments, one hub:moment each (ID VERB SECONDS GOAL) in the order of the scenes, each GOAL its
      line moment.<id>.goal word for word (src/emberdeep/91-reel.js; their card's goal and length their own: TUNING.md,
      Moments; D169), or as one world by 2 to 4, run by the host's copy (shared-world co-op: src/emberdeep/98-net.js; its card's
      goal, controls and measured length its own: TUNING.md, A shared world; D222), or against each other there, in the Proving Grounds
@@ -51043,7 +51459,7 @@ sprites: {
 
 </script>
 <script>
-/* ---- inlined from src/emberdeep (00-core.js, 01-tune.js, 05-elements.js, 10-combat.js, 15-stats.js, 17-hands.js, 18-characters.js, 19-heroes.js, 20-hero.js, 21-codex.js, 22-char-dan.js, 23-executions.js, 23a-finishers.js, 23b-throw.js, 24-moves.js, 24a-stand-ins.js, 24b-feelings.js, 24b-step-and-blade.js, 24c-step-bodies.js, 24d-hero-falls.js, 24e-hero-ails.js, 25-skills-core.js, 26-skills-melee.js, 27-skills-spells.js, 28-progression.js, 28a-arts.js, 28b-guard.js, 28c-shield-ride.js, 28d-batter.js, 28e-hook.js, 28f-hook-bodies.js, 28g-stars.js, 29-codex-skills.js, 30-foe-acts.js, 30-foe-ails.js, 30-foe-falls.js, 30-monsters-core.js, 31-monsters.js, 31a-taken-shield.js, 32-wardens.js, 33-beasts.js, 33a-at-rest.js, 33a-beasts-by-hand.js, 34-fangs.js, 34a-holds.js, 34b-hold-bodies.js, 35-bosses-core.js, 35a-boss-rides.js, 35b-giants.js, 36-bosses.js, 40-loot-core.js, 41-loot.js, 41a-hand-powers.js, 41b-return.js, 42-inventory.js, 45-mechanics-core.js, 46-mechanics-a.js, 47-mechanics-b.js, 48-rooms.js, 48a-hands-a.js, 48b-hands-b.js, 48c-room-book.js, 48d-gates.js, 48e-arts-lie.js, 48e-heavy-doors.js, 48e-heavy-gears.js, 48e-heavy.js, 48f-ways.js, 50-levels-core.js, 51-themes.js, 52-layouts.js, 52a-shapes.js, 53-scenes.js, 54-treasure.js, 54a-mimic.js, 54b-altars.js, 54c-braziers.js, 54c-hound.js, 54d-banner.js, 54e-lost.js, 54e-scenes.js, 54f-delver-bodies.js, 54f-delvers.js, 54g-gifts.js, 55-town-core.js, 56-town.js, 56a-animals.js, 56b-town-life.js, 57-quarter.js, 57b-tavern.js, 57c-arm.js, 57d-forge.js, 57e-trophies.js, 57f-home.js, 58-way-down.js, 59-opening.js, 60-ui-core.js, 60a-rows.js, 61-controls.js, 62-developer.js, 63-character-menu.js, 64-menu.js, 70-audio.js, 71-hands.js, 72-music.js, 85-join.js, 86-party.js, 86a-friends.js, 87-versus.js, 88-split.js, 89-feelings.js, 90-scenes.js, 91-attract.js, 91-reel.js, 92-gallery.js, 93-autopilot.js, 93-door.js, 93-playground.js, 94-tips.js, 95-perf.js, 96-hero-manners.js, 97-rumble.js, 98-hub-card.js, 98-hub.js, 98-net.js, 99-start.js) ---- */
+/* ---- inlined from src/emberdeep (00-core.js, 01-tune.js, 05-elements.js, 10-combat.js, 15-stats.js, 17-hands.js, 18-characters.js, 19-heroes.js, 20-hero.js, 21-codex.js, 22-char-dan.js, 23-executions.js, 23a-finishers.js, 23b-throw.js, 24-moves.js, 24a-stand-ins.js, 24b-feelings.js, 24b-step-and-blade.js, 24c-step-bodies.js, 24d-hero-falls.js, 24e-hero-ails.js, 25-skills-core.js, 26-skills-melee.js, 27-skills-spells.js, 28-progression.js, 28a-arts.js, 28b-guard.js, 28c-shield-ride.js, 28d-batter.js, 28e-hook.js, 28f-hook-bodies.js, 28g-stars.js, 29-codex-skills.js, 30-foe-acts.js, 30-foe-ails.js, 30-foe-falls.js, 30-monsters-core.js, 31-monsters.js, 31a-taken-shield.js, 32-wardens.js, 33-beasts.js, 33a-at-rest.js, 33a-beasts-by-hand.js, 34-fangs.js, 34a-holds.js, 34b-hold-bodies.js, 35-bosses-core.js, 35a-boss-rides.js, 35b-giants.js, 36-bosses.js, 40-loot-core.js, 41-loot.js, 41a-hand-powers.js, 41b-return.js, 42-inventory.js, 45-mechanics-core.js, 46-mechanics-a.js, 47-mechanics-b.js, 48-rooms.js, 48a-hands-a.js, 48b-hands-b.js, 48c-room-book.js, 48d-gates.js, 48e-arts-lie.js, 48e-heavy-doors.js, 48e-heavy-gears.js, 48e-heavy.js, 48f-ways.js, 50-levels-core.js, 51-themes.js, 52-layouts.js, 52a-shapes.js, 53-scenes.js, 54-treasure.js, 54a-mimic.js, 54b-altars.js, 54c-braziers.js, 54c-hound.js, 54d-banner.js, 54e-lost.js, 54e-scenes.js, 54f-delver-bodies.js, 54f-delvers.js, 54g-gifts.js, 55-town-core.js, 56-town.js, 56a-animals.js, 56b-town-life.js, 57-quarter.js, 57b-tavern.js, 57c-arm.js, 57d-forge.js, 57e-trophies.js, 57f-home.js, 58-way-down.js, 59-opening.js, 60-ui-core.js, 60a-rows.js, 61-controls.js, 62-developer.js, 63-character-menu.js, 64-menu.js, 70-audio.js, 71-hands.js, 72-music.js, 85-join.js, 86-party.js, 86a-friends.js, 87-versus.js, 88-split.js, 89-feelings.js, 90-scenes.js, 91-attract.js, 91-reel.js, 91a-show-fights.js, 91b-show-depths.js, 92-gallery.js, 92a-gallery-hands.js, 93-autopilot.js, 93-door.js, 93-playground.js, 94-tips.js, 95-perf.js, 96-hero-manners.js, 97-rumble.js, 98-hub-card.js, 98-hub.js, 98-net.js, 99-start.js) ---- */
 (()=>{"use strict"
 const E=My3D2dge,{px:px,clamp:clamp,lerp:lerp,approach:approach,TAU:TAU}=E
 const qs=new URLSearchParams(location.search)
@@ -54294,6 +54710,7 @@ return{stance:k>7.2&&k<9.6?"ready":null}},preview(h,part){h.brood=part===3?6:2
 return{dan:part===3?"roar":null}},titleZoom:[.82,1.25],dollHeight:40,menuNotes:()=>[TX("character.dan.menu_notes_1",{hatch:TX("skill.dan_hatch.name"),burst:TX("skill.dan_burst.name")}),TX("character.dan.menu_notes_2")]})
 REG.finishers={}
 const EXE={range:{finish:40,silent:22},noise:{finish:110,silent:40},told:{},force:null,kept:3,wait:.3}
+const EXE_learns=h=>!ED.demo&&ED.mode!=="gallery"&&!HUB.active&&HND_hand(h)
 const EXE_BEASTS={blob:true,crawler:true,worm:true,eye:true,wisp:true},EXE_RIG=["rig"]
 const exeBody=m=>m.rig instanceof E.Humanoid?"rig":!MOV.off&&EXE_BEASTS[m.build]&&(m.mass||1)>=.5?m.build:null
 const EXE_lies=m=>!m.act?null:RST_sits(m)==="lies"?"left":m.act.rank===6?m.act.lies||null:m.act.rank!==3||m.act.name==="reeling"?null:m.lying!==undefined?m.lying==="seat"?null:m.lying:m.lies&&m.lies.lie||"back"
@@ -54607,7 +55024,7 @@ exeStart(h,t.m,t.kind)
 h.exeCur=null
 return}THR_offer(h,t.m)
 const silent=t.kind==="silent",named=t.m.elite===2||!!t.m.boss
-if(!EXE.told[t.kind]&&!PTY.vs&&!tipHush()&&!(silent&&(ED.depth||1)<3)){EXE.told[t.kind]=true
+if(!EXE.told[t.kind]&&EXE_learns(h)&&!PTY.vs&&!tipHush()&&!(silent&&(ED.depth||1)<3)){EXE.told[t.kind]=true
 if(silent||!EXE.done)tip(t.kind,silent?CAPS(TX("tip.silent.behind")):CAPS(TXS("tip.finish.reels","tip.finish.execute")),"#ffb04a")}heroPrompt(h,"{key:interact} "+TX(silent?named?"execution.prompt.silent_named":"execution.prompt.silent":named?"execution.prompt.finish_named":"execution.prompt.finish",{monster:t.m.name}),TX(silent?"execution.verb.silent":"execution.verb.finish"),null)
 const inp=[heroKeys(h),h.bot?heroInput(h):null].find(I=>I&&(I.pressed("interact")||!MOV.off&&I.buffered&&I.buffered("interact",EXE.wait)))
 if(inp){inp.consume("interact")
@@ -54985,8 +55402,8 @@ function THR_offer(h,m){if(h.THR_lookT>game.time&&h.THR_lookM===m)return
 h.THR_lookT=game.time+.2
 h.THR_lookM=m
 h.THR_goal=THR_may(h,m)&&(m.st.freeze||!!THR_best(h,m,h.aim,Math.PI,THR_reach(m)))
-if(h.THR_goal&&!EXE.told.hurl&&EXE.done>=3&&ED.mode==="level"&&ED.depth>=3){EXE.told.hurl=true
-tip("hurl",CAPS(TXS("tip.hurl.hold.mouse","tip.hurl.hold.pad",["tip.hurl.hold.touch",{verb:TX("execution.verb.finish")}],"tip.hurl.go")),"#ffb04a")}}BUS.on("execute",e=>{if(e.h&&!(e.h.bot&&!e.h.bot.manual)&&e.kind==="finish")EXE.done=(EXE.done||0)+1})
+if(h.THR_goal&&!EXE.told.hurl&&EXE.done>=3&&ED.mode==="level"&&ED.depth>=3&&EXE_learns(h)){EXE.told.hurl=true
+tip("hurl",CAPS(TXS("tip.hurl.hold.mouse","tip.hurl.hold.pad",["tip.hurl.hold.touch",{verb:TX("execution.verb.finish")}],"tip.hurl.go")),"#ffb04a")}}BUS.on("execute",e=>{if(e.h&&e.kind==="finish"&&EXE_learns(e.h))EXE.done=(EXE.done||0)+1})
 function THR_show(h,t){const B=h.bot
 if(!B.show||t.kind!=="finish"||!THR_may(h,t.m)||h.act||!((B.thrN=(B.thrN||0)+1)%3===0)||!THR_best(h,t.m,h.aim,Math.PI,THR_reach(t.m)))return false
 if(!THR_grab(h,t.m))return false
@@ -71481,7 +71898,9 @@ heroRoared(m)
 if(B.bosRoar)B.bosRoar(m,I.kind)
 else{BOS_burstRings(m.x,m.y,m.el,I.kind==="phase"?1:2,{r0:m.r+12})
 game.flash(BOS_tones(m.el)[1],.1,.3)}if(I.kind!=="phase")BOS_showCard(m)}m.rigState=roarT<.9?{pose:"cheer",expr:"shout"}:{expr:"angry"}}let BOS_card=null
-function BOS_showCard(m){if(UI.card&&UI.cardT>.35)UI.cardT=.35
+function BOS_showCard(m){const c=ED.staged
+if(c&&(c.moment?c.S.moment?.win==="topple":c.S.clip?.plan==="hands"))return
+if(UI.card&&UI.cardT>.35)UI.cardT=.35
 const s=game.view.p(m.x,m.y,(m.z||0)+(m.head||28)*(m.scale||1)*.5),sy=s[1]-game.cam.y
 BOS_card={name:CAPS(m.name||TX("arena.nameless")),title:m.title||"",el:m.el||"fire",t0:game.real,low:sy<game.screen.H*.52}}function BOS_drawCard(r){const C=BOS_card
 if(!C)return
@@ -96396,7 +96815,8 @@ for(const q of H)reveal(L0,q,Math.round(9*TUNE.reveal))
 PTY_flow(L0)
 lookAfter(h)
 SPL_step(dt)}function lookFor(h){const k=16*TUNE.camLead,x=h.x+Math.cos(h.aim)*k,y=h.y+Math.sin(h.aim)*k,e=RMS_eye(h)
-return RSC_eye(h,WYS_look(h,[e?lerp(x,e[0],e[2]):x,e?lerp(y,e[1],e[2]):y,8+camUp(h)]))}function lookAfter(h){game.focus(...lookFor(h))}function sideLine(r){const own=r.viewport?SPL_heroAt(r.viewport.i):null,c=(r.viewport||game).cam.ty
+return RSC_eye(h,WYS_look(h,[e?lerp(x,e[0],e[2]):x,e?lerp(y,e[1],e[2]):y,8+camUp(h)]))}function lookAfter(h){const c=ED.staged,look=lookFor(h),frame=c&&(c.moment?c.S?.moment:c.S)?.frame
+game.focus(...frame&&frame(c,h,look)||look)}function sideLine(r){const own=r.viewport?SPL_heroAt(r.viewport.i):null,c=(r.viewport||game).cam.ty
 let y=-1e9
 for(const h of own?[own]:ED.heroes.length?ED.heroes:[ED.hero])if(h&&(h.alive||h===own||ED.heroes.length<2))y=Math.max(y,h.y)
 return Math.abs(y-c)<60?y+1:c}function camUp(h){const a=h.act,D=a&&a.drop,z=Math.max(0,(D&&D.eye!==undefined?D.eye:h.z)||0)*.7
@@ -97022,10 +97442,10 @@ Object.assign(TUNE,TUNE_DEFAULT)
 for(const k in TUNE_OVR)ovrWrite(k,undefined)
 tuneApply(TUNE.windUp!==windUp?undefined:"scene")
 Object.assign(DIFF,DIFF_DEFAULT,S.diff||null)
-Object.assign(DEV,DEV_DEFAULT,c.moment?null:{god:true,resources:true})
+Object.assign(DEV,DEV_DEFAULT,c.moment?null:{god:!S.clip?.takesHits,resources:true})
 for(const k in BOSS_SCARS)delete BOSS_SCARS[k]
 for(const k of SCN_LOOK)OPT[k]=OPT_DEFAULT[k]
-OPT.zoom=S.zoom||OPT_DEFAULT.zoom
+OPT.zoom=c.moment&&S.moment.zoom||S.zoom||OPT_DEFAULT.zoom
 game.setView(S.view||"iso")
 game.rotateView(-(game.yaw||0))
 ED.savedLevel=null
@@ -97064,12 +97484,12 @@ UI.cardT=0
 ED.demo=false
 ATT.on=false
 ATT_arm()}game.hook("enter",name=>{if(name!=="scene"&&SCN.snap)SCN_restore()})
-function SCN_seeded(c,fn){const s=(!c.moment&&c.seed!==undefined&&c.seed!==null?+c.seed:c.S.seed!==undefined?c.S.seed:hashStr("scene:"+c.id))>>>0,was=Math.random
+function SCN_seeded(c,fn){const s=(!c.moment&&c.seed!==undefined&&c.seed!==null?+c.seed:c.S.seed!==undefined?c.S.seed:hashStr("scene:"+c.take))>>>0,was=Math.random
 Math.random=E.rng(s)
 rnd.reseed(s^2654435769)
 try{return fn()}finally{Math.random=was
-if(c.moment)rnd.reseed(HUB.seedOf("rnd:"+c.id))}}const SCN_SLOTS=["weapon","helm","chest","gloves","boots","cloak","legs"]
-function SCN_hero(H,c){const S=c.S,R=RNG("scene:"+c.id),h=newHero(H.character||"wanderer")
+if(c.moment)rnd.reseed(HUB.seedOf("rnd:"+c.take))}}const SCN_SLOTS=["weapon","helm","chest","gloves","boots","cloak","legs"]
+function SCN_hero(H,c){const S=c.S,R=RNG("scene:"+c.take),h=newHero(H.character||"wanderer")
 for(let l=1;l<(H.level||1);l++){h.level++
 h.pts.skill+=TUNE.skillPts
 h.pts.passive+=TUNE.passivePts}if(H.ilvl){const[lo,hi]=H.rarity||[1,2]
@@ -97101,7 +97521,7 @@ if(!rec&&wallClock()-c.stepAt>=1&&SCN_overdue(c))SCN_end(c,"time")
 else c.timer=setTimeout(tick,500)}
 c.timer=setTimeout(tick,500)}function SCN_land(h){if(h.act&&h.act.arrives)h.act=null
 h.z=0
-h.vz=0}const sceneScene={enter(d={}){const S=REG.scene[d.id],c={id:d.id,S:S,moment:!!d.moment,base:null,t:0,wall:wallClock(),stepAt:wallClock(),ticket:d.ticket||null,seed:d.seed,blasts:0,exitAt:null,bossAt:null,boss:null,done:false,timer:0,watch:{g:null,best:0,t:0}}
+h.vz=0}const sceneScene={enter(d={}){const S=REG.scene[d.id],c={id:d.id,take:S?.take||d.id,S:S,moment:!!d.moment,base:null,t:0,wall:wallClock(),stepAt:wallClock(),ticket:d.ticket||null,seed:d.seed,blasts:0,exitAt:null,bossAt:null,boss:null,done:false,timer:0,watch:{g:null,best:0,t:0}}
 SCN.c=c
 ED.staged=c
 ATT.pending=null
@@ -97118,7 +97538,7 @@ c.base.enter(Object.assign({},S.data,S.at==="level"?{depth:S.depth}:null,c.momen
 if(!c.moment)SCN_land(h)
 ED.L.leaving=true
 const st=c.moment&&S.moment.stand||S.stand,opts=st?st(ED.L,h)||[]:[]
-const p=(c.moment?opts[Math.floor(HUB.rng(c.id)()*opts.length)]:opts[0])||null
+const p=(c.moment?opts[Math.floor(HUB.rng(c.take)()*opts.length)]:opts[0])||null
 if(p){h.x=p.x
 h.y=p.y
 h.vx=h.vy=0
@@ -97127,7 +97547,8 @@ c.stands=opts
 const prep=c.moment&&S.moment.prep||S.prep
 if(prep)prep(ED.L,h,c)})
 const h=ED.hero
-if(!c.moment){const plan=S.clip.plan||"fight"
+if(S.clip?.plan==="hands"||S.take){UI.card=null
+UI.cardT=0}if(!c.moment){const plan=S.clip.plan||"fight"
 botOn(h,true)
 h.bot.show=true
 if(plan==="exit")h.bot.leave=true
@@ -97137,7 +97558,8 @@ SCN_cap(c)}else{const bs=S.moment.botStep||S.botStep
 if(bs)BUS.on("step",e=>{if(ED.staged===c&&ED.round&&!ED.round.done&&h.bot)bs(c,h,h.bot.input,e.dt)},"level")}c.boss=ED.boss
 c.fp=SCN_fingerprint()
 game.cam.snap=true
-if(c.moment){game.focus(h.x,h.y,8)
+if(c.moment){if(S.moment.frame)lookAfter(h)
+else game.focus(h.x,h.y,8)
 reveal(ED.L,h,Math.round(9*TUNE.reveal))
 HUB.ready()}}catch(e){game.fail("scene "+d.id,e)
 c.done=true
@@ -97222,6 +97644,7 @@ const a=Math.atan2(mv[1],mv[0])+W.side*1.2
 mv=[Math.cos(a),Math.sin(a)]}I.worldMove=mv
 I.aimAt=[h.x+mv[0]*30+.01,h.y+mv[1]*30]}function SCN_cheats(c,h,dt){if(!h||!h.alive||h.dead)return
 if(h.hp<h.maxHp*.5)h.hp=h.maxHp
+if(c.S.clip.plan==="hands")return
 const B=h.bot,goal=c.goal||B&&B.goal
 if(!goal)return
 const W=c.watch,d=Math.hypot(goal[0]-h.x,goal[1]-h.y)
@@ -97785,7 +98208,256 @@ return F?REEL_band(L0,F.p.x,F.p.y,1,3):[]},prep(L0,h){const F=REEL_flight(L0)
 if(F)REEL_aware(L0,F.p.to.x,F.p.to.y,2)},botStep:REEL_clipSpires,clip:{secs:28,plan:"fight",visit:7}})
 def("scene","spire-lines",{at:"level",depth:13,visit:5,moment:{verb:"reach",secs:35,win:"waystone",hero:REEL_W(17,9),botStep:REEL_lines,stand:L0=>REEL_isle(L0),prep(L0,h,c){if(!MOV.off)REEL_spires(L0)
 REEL_way(L0,h,c)}}})
-def("archetypes","dummy",{name:TX("monster.dummy.name"),tags:["object"],minDepth:999,weight:0,noPack:true,hp:1e9,dmg:0,speed:0,r:5,xp:0,head:26,mass:3,stagger:false,ai:m=>{m.vx*=.8
+if(!MOV.off){const frost=REG.scene["rime-deep"]
+def("scene","rime-sprint",{at:frost.at,depth:frost.depth,take:"rime-deep",moment:{...frost.moment,secs:15}})}function SFG_buttons(h,I,q){I.clear()
+I._d={}
+I.worldMove=[0,0]
+I.aimAt=[q.x,q.y]
+return Math.hypot(q.x-h.x,q.y-h.y)}function SFG_walk(h,I,x,y,stop=2){const d=Math.hypot(x-h.x,y-h.y)
+if(d>stop){const l=Math.max(d,8)
+I.worldMove=[(x-h.x)/l,(y-h.y)/l]}}function SFG_frame(c,h,look){if(!c.lift||game.reduceMotion)return
+const b=c.stand.bank,k=E.ease.inOut(clamp((c.t-c.lift)*1.6,0,1))*(c.sent?1-E.ease.inOut(clamp((c.t-c.sent-.75)*1.6,0,1)):1)
+if(!k)return
+return[lerp(look[0],(h.x+b.x)/2+6,k),lerp(look[1],b.y,k),Math.max(look[2],8+k*8)]}function SFG_guard(L0,group,x,y,id,facing,level=L0.depth){return RMB_foe(L0,group,id,x,y,facing,"guards",group.pack,{near:28,level:level})}function SFG_bank(L0){const M=L0.map,T=T16
+for(let j=3;j<M.h-3;j++)for(let i=10;i<M.w-3;i++){const x=i*T,y=(j+.5)*T
+if(!MOV_pit(L0,x+8,y)||!MOV_pit(L0,x+24,y)||!botWalkable(L0,x-8,y))continue
+let ok=true
+for(let k=0;k<9&&ok;k++)for(let n=-1;n<=1;n++)if(!EXE_open(L0,x-(k+.5)*T,y+n*T,6)){ok=false
+break}if(ok)return{x:x,y:y}}return null}function SFG_stands(L0){const bank=SFG_bank(L0)
+if(!bank)return[]
+return[[-109,0],[-115,-8],[-107,10],[-120,4],[-113,12],[-107,-11]].map(([dx,dy])=>({x:bank.x+dx,y:bank.y+dy,facing:Math.atan2(-dy,-87-dx),bank:bank}))}function SFG_pack(L0,h,c){if(!c.stand)return
+const{x:x,y:y}=c.stand.bank,g={pack:++spawnPack.n}
+REEL_shoo(x-55,y,230)
+const rank=[[-35,0],[-18,1],[-8,7],[-8,-6]]
+if(!c.moment)rank.push([-20,-14],[-34,15])
+c.rank=rank.map(([dx,dy],i)=>SFG_guard(L0,g,x+dx,y+dy,i%2?"skeleton":"bonethrower",Math.PI))
+L0.torches.push({x:x-8,y:y-17,kind:"brazier",color:"#ffa458",t:0,r:4.5,solid:true,radius:115,i:1.2})
+if(!c.moment){const pal=Object.assign({},HUSK_COLORS[0],{cloth:"#d87639",cape:"#ffe2a0",pants:"#993c35",skin:"#c3ca94"})
+c.lead=spawnMonster("husk",x-82,y,{instant:true,level:15,pal:pal})
+c.lead.facing=Math.PI
+c.lead.cool=.28
+return}for(const[id,dx,dy]of[["bonethrower",-34,-17],["knight",-13,18]]){const m=spawnMonster(id,x+dx,y+dy,{instant:true})
+m.facing=Math.PI
+c.rank.push(m)}c.spares=[[-87,0],[-99,18],[-95,-18]].map(([dx,dy])=>spawnMonster("husk",x+dx,y+dy,{instant:true,level:7}))
+for(const m of c.spares){m.facing=Math.PI
+m.hp=m.maxHp*TUNE.exeLife
+m.reelT=Infinity}SFG_bowled(h,c)}function SFG_bowled(h,c){const hit=new Set
+c.bowled=0
+BUS.on("step",()=>{if(!c.ready){c.ready=true
+for(const m of c.spares)m.reelT=game.time+c.S.moment.secs}if(c.flight&&c.flight.m.act!==c.flight.a)c.flight=null},"level")
+BUS.on("hurled",e=>{if(e.h===h&&e.by===h&&h.act?.name==="THR_carry"&&e.m?.act?.pair==="hurl")c.flight={m:e.m,a:e.m.act}},"level")
+BUS.on("hit",e=>{const f=c.flight
+if(!f||e.tgt===f.m||e.tgt.team!=="foe"||e.src!==h||!e.hit.tags?.includes("body")||e.hit.indirect||ED.round.done)return
+if(f.a===f.m.act&&f.a.met.has(e.tgt)||f.a.down&&e.hit.tags.includes("aoe")){hit.add(e.tgt)
+c.bowled=hit.size}},"level")
+BUS.on("crashed",e=>{if(c.flight&&e.m===c.flight.m&&e.into!=="foe")c.flight=null},"level")}function SFG_throw(c,h,I,dt){if(c.free)return
+if(!c.stand||!c.moment&&(c.t>8||c.sent&&c.t>c.sent+1.2)){h.bot.manual=false
+c.free=true
+return}const b=c.stand.bank,m=c.lead||h.exeCur?.m||c.spares.find(q=>q.alive)||b,a=h.act
+const d=SFG_buttons(h,I,m)
+if(a?.name==="THR_grab"||a?.name==="THR_carry"){if(!c.lift)c.lift=c.t
+I.aimAt=[b.x+12,b.y]
+if(a.part==="hurl"){if(!c.sent)c.sent=c.t
+return}I._d.interact=true
+if(a.part!=="up")return
+c.up=(c.up||0)+dt
+if(c.moment){const k=c.rank.filter(q=>q.alive).map(q=>botCrowd(q.x,q.y,30)).sort((u,v)=>v.n-u.n)[0]
+if(k)I.aimAt=[k.x,k.y]}else SFG_walk(h,I,b.x-81,b.y)
+if(c.up>.52)I._d.interact=false
+return}if(c.moment&&c.sent&&c.t<c.sent+.9)return
+if(c.sent&&!c.moment){I.aimAt=[b.x,b.y]
+SFG_walk(h,I,b.x-38,b.y)
+return}if(h.exeCur?.m===m&&!a){c.up=0
+c.sent=null
+I.press("interact")
+I._d.interact=true
+return}if(c.moment||m.reelT>game.time){if(!a&&d>34)SFG_walk(h,I,m.x,m.y)
+return}if(h.STB_open&&!a&&!(h.dodgeT>0)){I.press("s0")
+return}if(a||h.dodgeT>0)return
+if(m.atk?.phase==="wind"&&m.atk.u>.78)I.press("dodge")
+else if(!m.atk&&d>17)SFG_walk(h,I,m.x,m.y,15)}function SFG_lock(L0){const room=L0.rooms.find(q=>q.kind==="chamber"),x=room.x*T16,y=room.y*T16
+return[{x:x+66,y:y+46,facing:Math.PI,wall:x,water:x+room.w*T16,south:y+room.h*T16}]}function SFG_judges(L0,h,c){const{wall:x,water:water,south:south}=c.stand
+REEL_shoo(h.x,h.y,245)
+const sentry=(u,v,f)=>{const m=spawnMonster("knight",u,v,{instant:true,level:20})
+m.facing=f
+m.hp=m.maxHp*TUNE.exeLife+2
+return m}
+c.watchman=sentry(x+20,h.y,0)
+c.middle=[sentry(x+74,south-58,Math.PI),sentry(x+76,south-42,Math.PI)]
+c.last=SFG_guard(L0,{pack:++spawnPack.n},water-22,h.y+20,"knight",Math.PI,20)
+const g={pack:++spawnPack.n}
+for(const[dx,dy]of[[82,0],[95,25],[95,-25],[112,8]])SFG_guard(L0,g,water+dx,h.y+16+dy,"skeleton",Math.PI)}function SFG_judge(c,h,I){if(c.free)return
+const live=m=>m.alive&&!m.exeBy,pair=c.middle.filter(live),next=pair.find(q=>!exeKind(h,q))
+const m=live(c.watchman)?c.watchman:next||pair[0]||(live(c.last)?c.last:null)
+if(!m||c.t>14){if(h.act?.name==="execute")return
+const x=c.stand.water,y=c.stand.y+16
+if(!m&&c.t<14&&h.x<x+61){SFG_buttons(h,I,{x:x+80,y:y})
+SFG_walk(h,I,x+80,y)
+if(!c.rolled&&h.x>x-18&&heroFree(h)){I.press("dodge")
+c.rolled=true}return}c.free=true
+h.bot.manual=false
+return}const d=SFG_buttons(h,I,m)
+if(h.act)return
+if(h.exeCur&&(h.exeCur.m===m||!next&&pair.includes(h.exeCur.m))){I.press("interact")
+return}if(m===c.last&&m.hp===m.maxHp){if(h.dodgeT>0)return
+if(h.STB_open)I.press("s0")
+else if(m.atk?.phase==="wind"&&m.atk.u>.79)I.press("dodge")
+else if(!m.atk&&d>17)SFG_walk(h,I,m.x,m.y,15)
+return}if(d>22)SFG_walk(h,I,m.x,m.y,19)
+else I.press("s0")}function SFG_duel(c,h,look){const b=c.boss,v=game.view
+if(!b?.alive||h.act?.BRD_cam||!v.bz||b.act?.name==="toppled")return
+const y=v.p(...look)[1],mid=game.H/2,crown=v.p(b.x,b.y,(b.z||0)+b.head*MOV_tall(v))[1]-y+mid
+const feet=v.p(h.x,h.y,0)[1]-y+mid,spare=Math.min(game.H-54,game.H*.73)-feet
+const raise=Math.min(46+HUD_under()-crown,spare)
+if(raise>0)return[look[0],look[1],look[2]-raise/v.bz]}function SFG_flanks(L0){const b=ED.boss
+return REEL_band(L0,b.x,b.y,6,8,64,116).filter(p=>REEL_sees(L0,p,b)&&Math.abs(p.y-b.y)<45).sort((p,q)=>p.x-q.x||q.y-p.y).filter((p,i,a)=>!(i%Math.max(1,Math.floor(a.length/6)))).slice(0,6)}function SFG_giant(L0,h,c){REEL_alone()
+const b=ED.boss
+if(!c.moment){c.home={x:b.x,y:b.y+(b.kind==="wyrm"?68:32)}
+if(b.kind==="wyrm"){const rest=b.patterns
+b.patterns=["wyrmburst"]
+const first=BUS.on("step",()=>{if(b.pat||b.act){b.patterns=rest
+BUS.off("step",first)}},"level")}return}b.hp=Math.round(b.maxHp*.67)
+c.climb=0
+BUS.on("mounted",e=>{if(!ED.round.done&&e.h===h&&e.on===b)c.climb=Math.max(1,c.climb)},"level")
+BUS.on("step",()=>{if(!ED.round.done&&b.BRD?.up===h&&b.act?.name==="ridden"&&b.act.pair?.his)c.climb=Math.max(c.climb,1+Math.min(b.BRD_n,TUNE.bossStabs-1))},"level")
+BUS.on("toppled",e=>{if(!ED.round.done&&e.m===b&&e.by===h)c.climb=TUNE.bossStabs+1},"level")}function SFG_ride(c,h,I,dt){const b=c.boss,d=SFG_buttons(h,I,b),p=h.act?.pair
+if(!b.alive||!h.alive)return
+if(p?.kind==="ride"){if(p.E0.phase!=="on")return
+c.astride=(c.astride||0)+dt
+const worm=b.kind==="wyrm"
+let a=c.moment?p.way-.5:angTo(b,c.home)-.8
+if(p.fist||worm)a=p.way+Math.PI/2*(p.fist?.side||1)
+I.worldMove=[Math.cos(a),Math.sin(a)]
+if(c.moment||(worm?b.BRD_n<2||c.astride>1.65:c.astride>.48+1.18*b.BRD_n))I._d.s0=true
+return}if(p?.kind==="atop"){I._d.s0=true
+return}if(b.act?.name==="spent"||b.act?.name==="last"){if(!c.moment&&b.act.name==="spent"&&b.act.u<.19){const side=h.x<b.x?-1:1
+SFG_walk(h,I,b.x+side*24,b.y-side*4)
+return}if(h.HND_u?.of===b||h.exeCur?.m===b)I.press("interact")
+else SFG_walk(h,I,b.x,b.y,b.r+14)
+return}if(c.moment){if(d>b.r+14)SFG_walk(h,I,b.x,b.y,b.r+14)
+if(d<b.r+24&&!b.untargetable)I._d.s0=true
+return}if(b.kind==="wyrm"&&h.character==="codex"&&c.t<2.1){if(c.t<1.48){SFG_walk(h,I,b.x,b.y,64)
+if(!b.untargetable)I._d.s0=true}else SFG_walk(h,I,c.home.x,c.home.y)
+return}if(b.kind==="wyrm"&&b.untargetable&&c.t>1.9){SFG_walk(h,I,c.home.x,c.home.y,6)
+if(b.lastPat==="wyrmburst"&&b.pat?.t>1.03&&!c.out&&heroFree(h)&&h.dodges>0){const a=botSafeDir(h,Math.PI)
+I.worldMove=[Math.cos(a),Math.sin(a)]
+I.press("dodge")
+c.out=true}return}const quill=h.character==="codex",r=quill?39:b.r+14
+if(d>r+5)SFG_walk(h,I,b.x,b.y,r)
+else if(quill&&d<r-12)I.worldMove=[Math.cos(angTo(b,h)),Math.sin(angTo(b,h))]
+if(b.untargetable||c.t<.6)return
+if(h.act?.name==="cleave")c.swept=true
+if(heroFree(h)||!quill&&!c.swept&&h.act?.name==="blade"&&h.act.free){const wish=quill?["cx_seal","cx_orbit"]:d>38?["lunge","ember"]:c.swept?[]:["cleave"]
+for(const k of wish){const i=h.slots.indexOf(k)
+if(i<0||h.cds[k]>0||h.ember<skillCost(h,REG.skills[k]))continue
+I.press(SLOT_ACTS[i])
+return}}if(d<r+(quill?70:10))I._d.s0=true}function SFG_hint(c,win,done){const h=ED.heroes[0],touch=ctlDevice()==="touch",key=keyLabel("interact",true)
+if(win==="topple"){if(done)return null
+if(h?.act?.pair?.kind==="ride")return TX("moment.break_the_crown.stab")
+if(c.boss?.act?.name==="spent")return touch||!key?TX("holds.verb.ride"):TX("moment.break_the_crown.ride",{button:key})
+return TX("moment.break_the_crown.strike")}const goal=+win.slice(7)
+if(!done&&(touch||key)){if(h?.act?.name==="THR_carry"&&h.act.part==="up")return TX("moment.over_the_brink.aim",{button:touch?TX("hurl.verb"):key})
+if(!c.bowled&&!c.flight&&!h?.act&&h?.exeCur)return TX("moment.over_the_brink.hold",{button:touch?TX("execution.verb.finish"):key})}return TX("moment.over_the_brink.progress",{count:Math.min(c.bowled||0,goal),goal:NUM(goal)})}if(!MOV.off){def("scene","over-the-brink",{at:"level",depth:3,shot:3.88,zoom:1.6,hands:["step"],frame:SFG_frame,hero:{character:"dan",level:9,ilvl:4},stand:SFG_stands,prep:SFG_pack,botStep:SFG_throw,clip:{secs:20,plan:"hands"},moment:{verb:"throw",secs:12,win:"bowled:3",hero:REEL_W(7,4)}})
+def("scene","three-judgments",{at:"level",depth:14,shot:3.3,zoom:1.65,hands:["step"],hero:REEL_W(18,9),stand:SFG_lock,prep:SFG_judges,botStep:SFG_judge,clip:{secs:19,plan:"hands"}})
+def("scene","break-the-crown",{at:"level",depth:5,shot:11,zoom:1.5,hands:["giants"],hero:REEL_W(16,10),stand:SFG_flanks,prep:SFG_giant,botStep:SFG_ride,clip:{secs:31,plan:"hands"},moment:{verb:"climb",secs:15,win:"topple",zoom:1,frame:SFG_duel,hero:REEL_W(7,5)}})
+def("scene","wyrm-rider",{at:"level",depth:15,shot:10.5,zoom:1.5,hands:["giants"],hero:{character:"codex",level:30,ilvl:20,rarity:[2,3]},stand:SFG_flanks,prep:SFG_giant,botStep:SFG_ride,clip:{secs:31,plan:"hands"}})}function DEP_play(secs,play){return(c,h,I)=>{if(!h.bot.manual)return
+I.clear()
+I._d={}
+I.worldMove=[0,0]
+I.aimAt=null
+if(c.t>=secs||play(c,h,I)===false)h.bot.manual=false}}function DEP_go(h,I,x,y,stop=0){const d=Math.hypot(x-h.x,y-h.y),k=clamp((d-stop+3)/10,0,1)/(d||1)
+I.aimAt=[x,y]
+if(d>stop)I.worldMove=[(x-h.x)*k,(y-h.y)*k]
+return d}function DEP_use(h,I,t,at){if(DEP_go(h,I,t.x,t.y,at)>at||useOf(h)?.thing!==t||!heroFree(h))return false
+I.press("interact")
+return true}function DEP_frame(h,look,x,y,k=1,z=look[2]){const[dx,dy]=game.view.p(x-h.x,y-h.y,0),f=Math.min(.5,game.screen.W*.235/(Math.abs(dx)||1),game.screen.H*.26/(Math.abs(dy)||1))
+return[lerp(look[0],lerp(h.x,x,f),k),lerp(look[1],lerp(h.y,y,f),k),lerp(look[2],z,k)]}function DEP_maw(c,h,I){const t=c.lamp
+if(!t||!c.wick)return false
+if(t.st===3){DEP_use(h,I,t,10)
+return}if(h.HNA_l!==t)return t.st===2
+if(!c.bend){if(DEP_go(h,I,435,652)<7)c.bend=true
+return}if(!c.high){I.aimAt=[494,621]
+c.high=t.up>=1
+return}if(!(c.wick.fuel>.1)){DEP_go(h,I,c.wick.x-7,c.wick.y+10,2)
+return}DEP_go(h,I,437,520,3)
+const m=ED.foes.find(q=>q.alive&&q.kind==="eye"&&d2(h.x,h.y,q.x,q.y)<125*125)
+I.aimAt=m?[clamp(m.x,484,492),clamp(m.y,436,464)]:[488,456]
+if(t.cock<0)I.press("interact")
+if(t.cock<.39)I._d.interact=true}function DEP_lampFrame(c,h,look){if(!c.lamp||!h.bot.manual)return
+if(c.lamp.st===3)return DEP_frame(h,look,c.lamp.x-18,c.lamp.y)
+const k=clamp((593-h.y)/66,0,1)
+return DEP_frame(h,look,500,441,k)}function DEP_hoard(c,h,I){const a=c.first,b=c.last
+if(!a||!b)return false
+if(!a.st){DEP_use(h,I,a,15)
+return}if(a.t<1){I.aimAt=[a.x,a.y]
+return}if(!c.round){if(DEP_go(h,I,652,245)<6)c.round=true
+return}if(!b.st){DEP_use(h,I,b,15)
+return}if(b.t<1){DEP_go(h,I,670,242,4)
+I.aimAt=[b.x,b.y]
+return}if(!h.cds.frostnova&&heroFree(h))I.press("s2")
+else return false}function DEP_jaws(c,h,I){const t=c.box
+if(!t)return false
+if(!t.st){DEP_use(h,I,t,14)
+return}if(t.st===3)return
+const m=ED.foes.find(q=>q.alive&&q.trsFed)
+if(!m)return false
+const d=Math.hypot(m.x-h.x,m.y-h.y)
+I.aimAt=[m.x,m.y]
+if(!c.up){if(h.act?.name==="down"&&h.act.t>.24&&!h.slotQ)I.press("s0")
+if(heroFree(h))c.up=true
+return}if(d>25)DEP_go(h,I,m.x,m.y,21)
+if(d<32)I._d.s0=true}function DEP_span(c,h,I){const B=c.span,p=c.post
+if(!p)return false
+if(B.st===2)return false
+if(B.st){I.aimAt=[B.x,B.y]
+return}if(DEP_go(h,I,p.x,p.y,20)<22)I._d.s0=true}function DEP_bridgeFrame(c,h,look){const B=c.span
+if(!B||!h.bot.manual)return
+const w=clamp(1.95-B.t,0,1),[x,y]=HNB_point(B.S,B.S.len-60,0)
+return DEP_frame(h,look,x,y,w,game.reduceMotion?8:8-14*clamp(B.t-.4,0,1))}function DEP_rails(c,h,I){const C=c.cart
+if(!C)return false
+if(C.rider!==h){if(c.rode)return false
+if(DEP_use(h,I,C,17))I.worldMove=[1,0]
+return}c.rode=true
+I.aimAt=[h.x+Math.cos(C.way)*60,h.y+Math.sin(C.way)*60]
+if(C.v>50&&ED.foes.some(m=>m.alive&&d2(h.x,h.y,m.x,m.y)<52*52))I._d.s0=true}function DEP_cartFrame(c,h,look){const C=c.cart
+if(!C||C.rider!==h||game.reduceMotion)return
+return DEP_frame(h,look,h.x+Math.cos(C.ang)*76,h.y+Math.sin(C.ang)*76,clamp(C.v/210,0,1))}function DEP_ring(c,h,I){const t=c.ring
+if(!t)return false
+if(!t.st){DEP_use(h,I,t,18)
+return}if(t.st===2){if(t.t>.85)return false
+I.aimAt=[t.x,t.y]
+return}let q=null,best=Infinity
+for(const m of t.foes)if(m.alive&&!(m.spawnT>0)){const d=d2(m.x,m.y,h.x,h.y)
+if(d<best){q=m
+best=d}}const end=t.gone===t.posts.length,a=.1+t.t*1.7,r=end?22:51
+DEP_go(h,I,t.x+Math.cos(a)*r,t.y+Math.sin(a)*r,4)
+I.aimAt=q?[q.x,q.y]:[t.x,t.y]
+if(!q||!heroFree(h))return
+if(c.wave!==t.n){c.wave=t.n
+I.press(SLOT_ACTS[t.n+1])}else if(skillAvailable(h,REG.skills.cx_seal)&&!h.cds.cx_seal)I.press("s5")
+else if(skillAvailable(h,REG.skills.cx_quill)&&(c.cast=(c.cast||0)+1)%3===0)I.press("s0")
+else I.press("s1")}function DEP_ringFrame(c,h,look){const t=c.ring
+if(!t||!h.bot.manual)return
+const a=clamp((c.t-.9)/.55,0,1),b=t.st===2?0:clamp(2.4-t.t,0,1)
+return DEP_frame(h,look,lerp(t.x,t.q.gate.x,.84*b),t.y,a,11)}if(!MOV.off){def("scene","maw-light",{at:"level",depth:11,hands:["lanterns","step"],zoom:1.8,shot:2.35,frame:DEP_lampFrame,hero:REEL_W(20,11,[1,2],{skills:["blade","cleave","lunge","ember","bladethrow","whirlwind"]}),stand:()=>[{x:539,y:700,facing:Math.PI}],prep(L0,h,c){c.lamp=L0.things.find(t=>t.kind==="HNA_light"&&t.what==="lantern"&&HNA_isLit(t))
+c.wick=REEL_near(L0,"MKB_lantern",452,493)
+if(c.lamp)REEL_shoo(435,448,26)},clip:{secs:17,plan:"hands"},botStep:DEP_play(8,DEP_maw)})
+def("scene","hoard",{at:"level",depth:6,hands:["chests","step"],zoom:1.95,shot:3.85,hero:{character:"codex",level:12,ilvl:6,rarity:[1,2],skills:["cx_quill","cx_seal","frostnova","cx_orbit","cx_folio","chainlightning"]},stand:()=>[{x:494,y:228,facing:-.3}],prep(L0,h,c){c.first=REEL_near(L0,"TRS_chest",584,199)
+c.last=L0.TRS?.chests.find(t=>t.what==="cursed")
+if(c.last)REEL_shoo(590,227,225)},clip:{secs:16,plan:"hands",visit:6},botStep:DEP_play(7,DEP_hoard)})
+def("scene","hungry-chest",{at:"level",depth:7,hands:["chests","step"],zoom:2.1,shot:1.5,hero:REEL_W(14,7,[1,2],{skills:["blade","kick","cleave","leap","uppercut","bladethrow"]}),stand:()=>[{x:180,y:320,facing:Math.PI}],prep(L0,h,c){c.box=L0.TRS?.chests.find(t=>t.what==="bites")
+if(c.box)REEL_shoo(c.box.x,c.box.y,210)},clip:{secs:16,plan:"hands",takesHits:true},botStep:DEP_play(8,DEP_jaws)})
+def("scene","falling-bridge",{at:"level",depth:3,hands:["bridges","step"],zoom:1.7,shot:2.67,frame:DEP_bridgeFrame,hero:REEL_W(10,5,[1,2],{skills:["blade","kick","cleave","leap","uppercut","bladethrow"]}),stand:()=>[{x:513,y:522,facing:Math.PI}],prep(L0,h,c){const B=c.span=L0.HNB_ropes?.find(t=>t.must)
+if(!B)return
+c.post=B.posts.find(p=>p.e&&p.a===1)
+REEL_shoo(475,478,60)
+const pack=++spawnPack.n
+for(const[s,out]of[[104,-4],[119,6],[135,-4]]){const[x,y]=HNB_point(B.S,B.S.len-s,out),m=spawnMonster("skeleton",x,y,{instant:true,affixes:["shocking"]})
+m.pack=pack
+m.ai.aware=true
+m.facing=angTo(m,h)}},clip:{secs:17,plan:"hands",visit:10},botStep:DEP_play(7,DEP_span)})
+def("scene","mine-cart",{at:"level",depth:8,hands:["carts","step"],zoom:1.7,shot:5.4,frame:DEP_cartFrame,hero:{character:"dan",level:16,ilvl:8,rarity:[1,2]},stand:()=>[{x:432,y:760,facing:0}],prep(L0,h,c){c.cart=L0.things.find(t=>t.kind==="HNB_cart"&&t.i===HNB_station(L0))},clip:{secs:20,plan:"hands"},botStep:DEP_play(17,DEP_rails)})
+def("scene","shut-ring",{at:"level",depth:4,hands:["rooms","step"],zoom:1.6,shot:2.5,frame:DEP_ringFrame,hero:{character:"codex",level:14,ilvl:7,rarity:[1,2],skills:["cx_quill","chainlightning","frostnova","voidrift","meteor","cx_seal"]},stand:()=>[{x:578,y:120,facing:Math.PI}],prep(L0,h,c){c.ring=L0.things.find(t=>t.kind==="RMB_ring")},clip:{secs:20,plan:"hands"},botStep:DEP_play(19,DEP_ring)})}def("archetypes","dummy",{name:TX("monster.dummy.name"),tags:["object"],minDepth:999,weight:0,noPack:true,hp:1e9,dmg:0,speed:0,r:5,xp:0,head:26,mass:3,stagger:false,ai:m=>{m.vx*=.8
 m.vy*=.8
 m.x=lerp(m.x,m.homeX,.1)
 m.y=lerp(m.y,m.homeY,.1)},body:m=>({ax:0,ay:0,vx:0,vy:0,kick(v){this.vx+=(Math.random()-.5)*v*30},hit(ang,k){this.vx+=Math.cos(ang)*k
@@ -97821,11 +98493,9 @@ const GAL={reel:0,i:0,t:0,slow:false,cur:null,key:null,reels:["skills","bestiary
 const GAL_list=a=>a.length?E.lang.list(a,{type:"unit",style:"short"}):""
 const GAL_pose=(id,st)=>[TX("gallery.pose."+id+".name"),st,TX("gallery.pose."+id+".desc"),id.replace(/_/g,"-")]
 function GAL_held(g,ox,oy,view){MOV_paintHeld(g,this.rig,ox,oy,view,this.rigState,this.head)}const GAL_POSES=[GAL_pose("idle",{}),GAL_pose("walk",{run:.55}),GAL_pose("run",{run:1.1}),GAL_pose("guard",{pose:"guard"}),GAL_pose("block",{pose:"block"}),GAL_pose("ready",{stance:"ready"}),GAL_pose("cast",{pose:"cast"}),GAL_pose("cheer",{pose:"cheer",expr:"shout"}),GAL_pose("wave",{pose:"wave",expr:"smile"}),GAL_pose("hands_on_hips",{pose:"hips",expr:"smile"}),GAL_pose("kneel",{pose:"kneel"}),GAL_pose("crouch",{pose:"crouch"}),GAL_pose("airborne",{air:true}),GAL_pose("dash",{dash:true}),GAL_pose("hurt",{hurt:true,expr:"wince"}),GAL_pose("knocked_down",{down:1}),GAL_pose("fall",{pose:"die"}),GAL_pose("climb",{climb:true,vz:30}),...Object.values(REG.moves).filter(M=>M.gallery).map(M=>GAL_pose(M.id,M.gallery).concat(true))]
-function GAL_up(){return(ED.hero&&ED.hero.head||26)+4}const GAL_move=(id,k,code)=>[TX("gallery.move."+id+".name"),TX("gallery.move."+id+".desc",{code:code}),k,id.replace(/_/g,"-")]
+function GAL_up(){return(ED.hero&&ED.hero.head||26)+4}const GAL_move=(id,k,code,play)=>[TX("gallery.move."+id+".name"),TX("gallery.move."+id+".desc",{code:code}),k,id.replace(/_/g,"-"),play]
 const GAL_act=a=>"E.ACTIONS."+a
 const GAL_MOVES=[GAL_move("execution","finish","E.pairFor"),GAL_move("hurl","hurl",GAL_act("hurl")),GAL_move("takedown","silent"),GAL_move("hug","hug","E.Hold"),GAL_move("ride","ride","E.Ride"),GAL_move("get_up","getUp",GAL_act("getUp")),GAL_move("climb_up","climbUp",GAL_act("climbUp")),GAL_move("climb_down","climbDown","reverse: true"),GAL_move("hop_down","hopDown",GAL_act("hopDown")),GAL_move("vault","vault",GAL_act("vault")),GAL_move("roll","roll",GAL_act("roll"))]
-const GAL_FOE={fell:"brute",tread:"slime",flip:"crawler",swat:"bat",punt:"bloater",blind:"eye",haul:"burrower",snuff:"wisp"},GAL_PLACED=["wall","edge","works","pin"]
-const galFinishers=h=>Object.values(REG.finishers).filter(F=>!GAL_PLACED.includes(F.id)&&F.kind!=="silent"&&(!F.who||F.who.includes(h.character))&&!(F.not&&F.not.includes(h.character))&&(F.id!=="leap"||!EXE_OWN[EXE_arms(h)])).map(F=>F.id)
 function galSet(){const cx=ED.L.w*8,cy=ED.L.h*8,k=(GAL_MOVES[GAL.cur]||GAL_MOVES[0])[2],v=game.view
 const d=[[1,0],[-1,0],[0,1],[0,-1]].reduce((a,b)=>b[0]*v.fx+b[1]*v.fy>a[0]*v.fx+a[1]*v.fy+1e-6?b:a)
 const sd=v.screenDirToGround(1,0),sl=Math.hypot(sd[0],sd[1])||1,sr=[sd[0]/sl,sd[1]/sl],c={x:cx-4,y:cy}
@@ -97869,8 +98539,9 @@ if(GAL.reel===0)return Object.keys(REG.skills).filter(id=>skillAvailable(ED.hero
 if(GAL.reel===1)return Object.keys(REG.archetypes).filter(id=>{const A0=REG.archetypes[id]
 return id!=="dummy"&&!A0.bossBody&&!(A0.tags||[]).includes("boss")})
 if(GAL.reel===2)return galBosses()
-if(GAL.reel===4)return GAL_MOVES.map((p,i)=>i)
+if(GAL.reel===4)return GAL_MOVES.map((p,i)=>i).filter(i=>GAL_can(GAL_MOVES[i][4]))
 if(GAL.reel===5)return Object.keys(E.SHAPES).filter(id=>!id.includes(":")&&!id.startsWith("pg"))
+if(GAL_EXTRA.length)GAL_POSES.push(...GAL_EXTRA.splice(0))
 return GAL_POSES.map((p,i)=>i).filter(i=>!(MOV.off&&GAL_POSES[i][4]))}function galOpen(reel,item){const r=GAL.reels.findIndex(n=>n.toLowerCase()===String(reel).toLowerCase())
 if(r<0){console.warn('gallery: no reel "'+reel+'". Reels: '+GAL.reels.join(", ").toLowerCase())
 return}GAL.reel=r
@@ -97889,14 +98560,14 @@ ED.hero=loadHeroOrNew("wanderer")}else if(!on&&GAL.own){ED.hero=GAL.own
 GAL.own=null}}function galBosses(){const named=Object.keys(REG.bosses).filter(id=>!REG.bosses[id].composed)
 return named.concat(Object.keys(REG.archetypes).filter(id=>REG.archetypes[id].bossBody&&!bossPlanned(id)).map(id=>"gal:"+id))}function galBossId(key){if(!String(key).startsWith("gal:"))return key
 const body=key.slice(4)
-return composeBoss(45,RNG("emberdeep:gallery:"+body),{body:body,id:"gallery:"+body})}function galStage(){const w=26,hh=20,cells=new Array(w*hh).fill(0)
+return composeBoss(45,RNG("emberdeep:gallery:"+body),{body:body,id:"gallery:"+body})}function galStage(long=false){const w=long?52:26,hh=long?52:20,cells=new Array(w*hh).fill(0)
 for(let y=0;y<hh;y++)for(let x=0;x<w;x++)if(!x||!y||x===w-1||y===hh-1)cells[y*w+x]=1
 const L0={kind:"gallery",rec:{depth:3,seed:3,pool:[]},depth:3,name:"The Gallery",theme:REG.themes.crypt,hue:0,w:w,h:hh,cells:cells,tags:new Array(w*hh).fill(null),rooms:[{x:1,y:1,w:w-2,h:hh-2,cx:w/2,cy:hh/2}],things:[],props:[],torches:[],runes:[{x:w*8,y:hh*8,r:44}],mechs:[],seen:new Uint8Array(w*hh).fill(1),t:0}
 L0.pal=CRYPT
-L0.map=new E.TileMap({w:w,h:hh,tile:T16,cells:cells,types:REG.themes.crypt.walls,chunks:true,floorTex:(x,y,tag)=>cryptFloor(L0,x,y,tag,CRYPT)})
+L0.map=new E.TileMap({w:w,h:hh,tile:T16,cells:cells,types:REG.themes.crypt.walls,chunks:true,floorTex:(x,y,tag)=>REG.themes.crypt.floor(L0,x,y,tag)})
 deepCutaway(L0.map)
 L0.flow=new E.FlowField(L0.map)
-for(const[x,y]of[[5,5],[21,5],[5,15],[21,15]])L0.torches.push({x:x*T16,y:y*T16,t:Math.random()*9,kind:"brazier",color:"#ff9a4a",r:4.5,solid:true})
+for(const[x,y]of[[5,5],[w-5,5],[5,hh-5],[w-5,hh-5]])L0.torches.push({x:x*T16,y:y*T16,t:Math.random()*9,kind:"brazier",color:"#ff9a4a",r:4.5,solid:true})
 L0.randomFloor=(R,o)=>randomFloor(L0,R,o)
 L0.start={x:w*8-30,y:hh*8}
 return L0}const GAL_DUMMIES=[[-12,0],[0,-13],[0,13],[13,-6],[13,8],[27,0]]
@@ -97915,8 +98586,13 @@ m.noLoot=true
 m.facing=Math.PI
 if(S.stands){m.hp=m.maxHp=1e5
 m.arch=Object.assign(Object.create(m.arch),{ai:q=>{q.vx*=.8
-q.vy*=.8}})}}}function galReset(){GAL_clipHero()
-if(ED.L.things.length||(ED.L.map.floorTags||[]).some(Boolean)||ED.L.mechs.length){enterWorld(galStage())
+q.vy*=.8}})}}}function galReset(){GAL_clear()
+GAL_clipHero()
+const items=galItems()
+GAL.i=(GAL.i+items.length)%Math.max(1,items.length)
+GAL.cur=items[GAL.i]
+const long=GAL.reel===4&&GAL_long(GAL_MOVES[GAL.cur][2])
+if(long!==ED.L.w>26||ED.L.GAL_set||ED.L.things.length||(ED.L.map.floorTags||[]).some(Boolean)||ED.L.mechs.length){enterWorld(galStage(long))
 ED.depth=3
 L.ambient=.16}const h=ED.hero,L0=ED.L,cx=L0.w*8,cy=L0.h*8
 ED.foes.length=0
@@ -97942,14 +98618,12 @@ h.buffs=[]
 computeStats(h)
 h.bot={manual:true,input:makeBotInput()}
 GAL.t=0
+GAL.how=null
 GAL.fired=0
 GAL.next=.8
 GAL.hold=0
 GAL.mon=null
 GAL.rune=null
-const items=galItems()
-GAL.i=(GAL.i+items.length)%Math.max(1,items.length)
-GAL.cur=items[GAL.i]
 if(GAL.reel===0){GAL.markX=cx+GAL_K-galMark(GAL.cur)
 h.x=GAL.markX
 h.y=cy
@@ -97974,55 +98648,19 @@ if(typeof wakeBoss==="function")wakeBoss(m)}}else if(GAL.reel===4){const S=galSe
 h.y=p.y}
 GAL.doneT=null
 h.z=0
-if(S.k==="finish"||S.k==="silent"||S.k==="hurl"){const silent=S.k==="silent",L1=galFinishers(h),id=S.k==="finish"?L1[(GAL.fin=(GAL.fin===undefined?-1:GAL.fin)+1)%L1.length]:null,face=Math.atan2(S.sr[1],S.sr[0]),on=(kind,k,j=0)=>{const m=spawnMonster(kind,S.c.x+S.sr[0]*k-S.sr[1]*j,S.c.y+S.sr[1]*k+S.sr[0]*j,{instant:true,level:3})
-if(m){m.noLoot=true
-m.cool=99
-m.facing=face+Math.PI
-m.arch=Object.assign(Object.create(m.arch),{ai:silent?m.arch.ai:q=>{q.vx*=.8
-q.vy*=.8}})}return m}
-const reels=m=>{if(m){m.hp=m.maxHp*.2
-m.reelT=game.time+99}return m},back=silent?22:S.k==="hurl"?46:28
-h.x=S.c.x-S.sr[0]*back
-h.y=S.c.y-S.sr[1]*back
-h.facing=h.aim=face
-GAL.how=id
-h.EXE_last=null
-const m=GAL.mon=on(silent?"warden":S.k==="hurl"?"husk":GAL_FOE[id]||"skeleton",silent?-4:S.k==="hurl"?-20:10)
-if(!m)return
-if(silent||id==="back")m.facing=face
-if(silent){m.ai.wd.wait=99
-m.ai.wd.sweep=m.facing}else reels(m)
-if(id==="heads")reels(on("husk",10,18))
-if(id==="shatter"){m.reelT=0
-m.st.freeze={t:99,p:0}}if(S.k==="hurl")for(const[k,j]of[[38,0],[48,9],[48,-9]])on("skeleton",k,j)}else if(S.k==="hug"||S.k==="ride"){const face=Math.atan2(S.sr[1],S.sr[0]),rides=S.k==="ride",on=(kind,k,j=0)=>{const m=spawnMonster(kind,S.c.x+S.sr[0]*k-S.sr[1]*j,S.c.y+S.sr[1]*k+S.sr[0]*j,{instant:true,level:3})
-if(m){m.noLoot=true
-m.cool=99
-m.facing=face+Math.PI
-m.arch=Object.assign(Object.create(m.arch),{ai:(q,dt)=>{if(q.sp&&q.sp.update(dt))return
-q.sp=q.rigState=null
-q.vx*=.8
-q.vy*=.8}})}return m}
-h.x=S.c.x-S.sr[0]*(rides?52:26)
-h.y=S.c.y-S.sr[1]*(rides?52:26)
-h.facing=h.aim=face
-const m=GAL.mon=on("brute",rides?-28:12)
-GAL.held=!GAL.held
-if(!m)return
-if(rides){m.facing=face
-m.hp=m.maxHp*=9
-HLD_dazed(m,99)
-for(const[k,j]of[[30,16],[40,2],[44,24],[52,-12]])on("skeleton",k,j)}}else{put(S.k==="climbUp"?S.at(21):S.k==="climbDown"?S.at(4):S.k==="hopDown"?S.at(7):S.k==="vault"?S.at(-16):S.c)
+if(!GAL_rules(()=>GAL_stage(h,S,GAL_MOVES[GAL.cur][4]))){put(S.k==="climbUp"?S.at(21):S.k==="climbDown"?S.at(4):S.k==="hopDown"?S.at(7):S.k==="vault"?S.at(-16):S.c)
 h.facing=h.aim=S.k==="climbUp"||S.k==="climbDown"?S.away:S.k==="roll"?Math.atan2(S.sr[1],S.sr[0]):S.toward
 if(S.k==="climbDown"||S.k==="hopDown")h.z=S.B.top
 galMove(h)}}else if(GAL.reel===5){h.x=cx-26
 h.y=cy
 h.facing=h.aim=0}else{h.x=cx
-h.y=cy}if(GAL.reels[GAL.reel]==="clips"){const[set,name]=GAL_clipOf(GAL.cur),lib=GAL_lib(set)
+h.y=cy
+if(GAL.reel===3)GAL_reaction(h)}if(GAL.reels[GAL.reel]==="clips"){const[set,name]=GAL_clipOf(GAL.cur),lib=GAL_lib(set)
 h.facing=h.aim=Math.PI/2
 if(lib&&h.rig instanceof E.Humanoid){Mocap.drive(h.rig,lib)
 h.rig.clips.play(name,{fade:.1})}}else if(h.rig.clips)h.rig.clips.stop(0)
 if(GAL.reel!==2)playSong("title")
-game.setZoom(GAL.reel===3||GAL.reel>=6?2.5:GAL.reel===2?1.25:GAL.reel===4||GAL.reel===5?2:1.75)
+game.setZoom(GAL.play?GAL_zoom(GAL.play):GAL.reel===3||GAL.reel>=6?2.5:GAL.reel===2?1.25:GAL.reel===4||GAL.reel===5?2:1.75)
 GAL.cam=null}function galSkill(h,dt){const id=GAL.cur,S=REG.skills[id],I=h.bot.input,cy=ED.L.h*8,kx=ED.L.w*8+GAL_K
 I.clear()
 I._d={}
@@ -98058,9 +98696,10 @@ galReset()
 sfx("confirm")}}const galleryScene={enter(data){ED.mode="gallery"
 UI.closeAll()
 BUS.clear("level")
+GAL.counts=[ED.stats.kills,RUN.kills,HLD.had]
 GAL.real=ED.hero
-GAL.sheath=null
-ED.hero=loadHeroOrNew()
+GAL.last=GAL.sheath=null
+GAL.hero=ED.hero=loadHeroOrNew()
 const L0=galStage()
 enterWorld(L0)
 ED.depth=3
@@ -98068,12 +98707,13 @@ L.ambient=.16
 GAL.i=0
 if(data&&data.reel)galOpen(data.reel,data.item)
 galReset()
-game.cam.snap=true},exit(){slowMoReset(1)
+game.cam.snap=true},exit(){GAL_clear();[ED.stats.kills,RUN.kills,HLD.had]=GAL.counts
+slowMoReset(1)
 ED.foes.length=0
 ED.boss=null
 ED.hero=GAL.real||null
-GAL.real=null
-GAL.own=null},update(dt){const inp=game.input,h=ED.hero,L0=ED.L,cx=L0.w*8,cy=L0.h*8
+GAL.real=GAL.hero=null
+GAL.own=null},update(dt){const inp=game.input
 const wh=UI.mouse.wheel
 if(updateUI(dt)||ED.mode!=="gallery")return
 if(wh){GAL.i+=Math.sign(wh)
@@ -98090,7 +98730,9 @@ galReset()
 sfx("select")}else if(k==="ArrowUp"||k==="ArrowDown"){GAL.reel=(GAL.reel+(k==="ArrowDown"?1:GAL.reels.length-1))%GAL.reels.length
 GAL.i=0
 galReset()
-sfx("confirm")}else if(k==="Enter")galReset()}GAL.t+=dt
+sfx("confirm")}else if(k==="Enter")galReset()}const h=ED.hero,L0=ED.L,cx=L0.w*8,cy=L0.h*8
+if(GAL.play&&(GAL.play.camera!==game.baseView.id||GAL.play.turn!==game.yaw||GAL.play.width!==game.W||GAL.play.height!==game.H))GAL_turn()
+GAL.t+=dt
 h.speedK=0
 if(h.drawExtra===GAL_held)h.drawExtra=undefined
 h.inv=99
@@ -98105,28 +98747,11 @@ if(GAL.fired>=4&&!h.act&&GAL.t>GAL.next+.6||GAL.t>16)galReset()}else if(GAL.reel
 if(m&&m.alive&&GAL.t>7){m.st={}
 dealDamage(m,{src:h,amount:m.hp+1,el:"phys",kb:90,ang:angTo(h,m),noNumber:false})}if(GAL.t>10)galReset()}else if(GAL.reel===2){const m=GAL.mon,B=m&&m.bossDef,ph=B&&B.phases||[]
 for(let i=1;i<ph.length;i++)if(m.alive&&GAL.t>1+i*7&&m.phase<i&&m.hp>m.maxHp*(ph[i].at-.02))m.hp=m.maxHp*(ph[i].at-.02)
-if(GAL.t>8+ph.length*7)galReset()}else if(GAL.reel===4){const k=galSet().k
-if(k==="finish"||k==="hurl")EXE_reels()
-if((k==="finish"||k==="silent")&&!GAL.fired&&GAL.t>.7&&GAL.mon&&GAL.mon.alive){GAL.fired=1
-EXE.force=GAL.how
-try{exeStart(h,GAL.mon,k)}finally{EXE.force=null}}if(k==="hurl"&&GAL.mon){const S=galSet()
-I.aimAt=[S.c.x+S.sr[0]*44,S.c.y+S.sr[1]*44]
-I._d.interact=GAL.t>.7&&GAL.t<2.1
-if(!GAL.fired&&GAL.t>.7&&GAL.mon.alive){GAL.fired=1
-THR_grab(h,GAL.mon)}}if(k==="hug"&&GAL.mon){const m=GAL.mon,p=h.act&&h.act.pair
-if(!GAL.fired&&GAL.t>.6){GAL.fired=1
-m.sp=HLD_reach(m,"hug")}if(GAL.fired===1&&GAL.t>1.36){GAL.fired=2
-HLD_takes(h,m,"hug")}if(p&&p.shut&&GAL.held&&!(Math.floor(GAL.t*60)%9))I._p.s0=true}if(k==="ride"&&GAL.mon){const m=GAL.mon,p=h.act&&h.act.pair
-if(!GAL.fired&&GAL.t>.7){GAL.fired=1
-HLD_ride(h,m)}if(p&&p.kind==="ride"){const q=p.t<5.2?HLD_botRides(p,dt):null
-if(q){const a=Math.atan2(cy-m.y,cx-30-m.x)
-I.worldMove=p.fist||ED.foes.some(o=>o!==m&&o.alive&&Math.hypot(o.x-cx,o.y-cy)<70)?q.move:[Math.cos(a),Math.sin(a)]
-if(q.attack)I._p.s0=true}else if(p.t>=5.2&&!p.off)HLD_leaps(p)
-m.x=clamp(m.x,cx-44,cx+46)
-m.y=clamp(m.y,cy-20,cy+34)}}if(!h.act&&GAL.t>(k==="hug"?1.4:.8)){if(GAL.doneT===null)GAL.doneT=GAL.t
-if(GAL.t-GAL.doneT>(GAL.fired?1.2:0))galReset()}}if(GAL.reel===3){const p=GAL_POSES[GAL.cur]||GAL_POSES[0],ps=typeof p[1]==="function"?p[1](GAL.t):p[1],st=Object.assign({x:h.x,y:h.y,z:0,vx:0,vy:0,facing:Math.PI/2+Math.sin(GAL.t*.5)*.8},ps)
+if(GAL.t>8+ph.length*7)galReset()}else if(GAL.reel===4){if(GAL.play)GAL_rules(()=>GAL_play(h,I,dt))
+else if(!h.act&&GAL.t>.8)galReset()}if(GAL.reel===3){const p=GAL_POSES[GAL.cur]||GAL_POSES[0],ps=typeof p[1]==="function"?p[1](GAL.t):p[1],st=Object.assign({x:h.x,y:h.y,z:0,vx:0,vy:0,facing:Math.PI/2+Math.sin(GAL.t*.5)*.8},ps)
 if(ps.down&&typeof p[1]!=="function")st.down=GAL.t%4<2.2?1:0
-if(ps.pose==="die"&&GAL.t>3.5)galReset()
+if(GAL.play)GAL_shows(h,st,dt)
+else if(ps.pose==="die"&&GAL.t>3.5)galReset()
 MOV_sheathe(h,GAL,st.swing!==undefined||!!st.hang)
 heroPosed(h.rig,dt,st,characterOf(h).ownLayers)
 h.rigState=st
@@ -98141,14 +98766,14 @@ K.play(GAL_clipOf(GAL.cur)[1],{fade:.15})}}h.rig.update(dt,st)
 h.rigState=st
 h.z=0
 h.facing=st.facing
-for(const b of ED.L.torches)b.t+=dt}else worldStep(dt,{canAct:false,gallery:true})
-h.x=clamp(h.x,cx-80,cx+60)
-h.y=clamp(h.y,cy-40,cy+40)
-if(GAL.reel===1||GAL.reel===2)for(const m of ED.foes)if(m.alive){const R=GAL.reel===2?76:58,dx=m.x-cx,dy=m.y-cy,d=Math.hypot(dx,dy)
+for(const b of ED.L.torches)b.t+=dt}else if(GAL.play){GAL_rules(()=>GAL.play.friend?GAL_help(GAL.play,dt):worldStep(dt,{canAct:false,gallery:true}))
+for(let i=P.list.length;i--;)if(P.list[i].kind==="text")P.list.splice(i,1)}else worldStep(dt,{canAct:false,gallery:true})
+if(!GAL.play){h.x=clamp(h.x,cx-80,cx+60)
+h.y=clamp(h.y,cy-40,cy+40)}if(GAL.reel===1||GAL.reel===2)for(const m of ED.foes)if(m.alive){const R=GAL.reel===2?76:58,dx=m.x-cx,dy=m.y-cy,d=Math.hypot(dx,dy)
 if(d>R){m.x=cx+dx/d*R
 m.y=cy+dy/d*R}}if(GAL.reel===1&&h.act===null&&GAL.mon){h.facing=E.approachAng(h.facing,angTo(h,GAL.mon),dt*6)
-h.aim=h.facing}const m=GAL.mon,tgt=GAL.reel===0&&GAL.cur==="hook"?[lerp(h.x,cx+GAL_K,.4),cy,17]:GAL.reel===0?[(GAL.markX+cx+GAL_K)/2+4,cy,10]:(GAL.reel===1||GAL.reel===2)&&m?[(h.x+m.x)/2,(h.y+m.y)/2,8+Math.max(0,m.z||0)*.5+(GAL.reel===2?14:0)]:GAL.reel===4?[ED.L.w*8-4,ED.L.h*8,16]:GAL.reel===5?[cx-10,cy,14]:[h.x,h.y,h.rigState&&h.rigState.swim?6:h.rigState&&(h.rigState.hang||h.rigState.swing!==undefined)?28:19]
-const c=GAL.cam||(GAL.cam=tgt.slice()),k=Math.min(1,dt*3)
+h.aim=h.facing}const m=GAL.mon,tgt=GAL.reel===0&&GAL.cur==="hook"?[lerp(h.x,cx+GAL_K,.4),cy,17]:GAL.reel===0?[(GAL.markX+cx+GAL_K)/2+4,cy,10]:(GAL.reel===1||GAL.reel===2)&&m?[(h.x+m.x)/2,(h.y+m.y)/2,8+Math.max(0,m.z||0)*.5+(GAL.reel===2?14:0)]:GAL.play?GAL_look(h,m,GAL.play):GAL.reel===4?[ED.L.w*8-4,ED.L.h*8,16]:GAL.reel===5?[cx-10,cy,14]:[h.x,h.y,h.rigState&&h.rigState.swim?6:h.rigState&&(h.rigState.hang||h.rigState.swing!==undefined)?28:19]
+const c=GAL.cam||(GAL.cam=tgt.slice()),k=Math.min(1,dt*(GAL.play?12:3))
 for(let i=0;i<3;i++)c[i]+=(tgt[i]-c[i])*k
 game.focus(c[0],c[1],c[2])
 game.cam.offset=TOUCH.el||GAL.rows>1?[0,Math.round(Math.max(0,(TOUCH.el?UI_finger():10)*(GAL.rows||1)-10)/2)]:null
@@ -98156,8 +98781,10 @@ if(inp.pressed("labels")&&!inp.pressed("menuLeft")||inp.pressed("alt")){GAL.slow
 L0.map.drawFloor(r)
 L0.map.queueWalls(r)
 drawTorches(L0,r)
-if(GAL.reel===4)galSetDraw(r)
-if(GAL.reel===3&&ED.hero.rigState&&ED.hero.rigState.swim)galPool(r)
+drawProps(L0,r)
+if(GAL.reel===4&&!GAL.play)galSetDraw(r)
+for(const id of L0.mechs){const q=REG.mechanics[id]
+if(q&&q.draw)q.draw(L0,r)}if(GAL.reel===3&&ED.hero.rigState&&ED.hero.rigState.swim)galPool(r)
 if(GAL.reel===5&&E.SHAPES[GAL.cur])r.shape(GAL.cur,L0.w*8+6,L0.h*8,0,{facing:Math.PI/2+GAL.t*.6})
 for(const m of ED.corpses)drawFoe(m,r)
 for(const m of ED.foes)drawFoe(m,r)
@@ -98166,13 +98793,17 @@ drawHero(ED.hero,r)
 drawFx(r)
 drawThings(L0,r)
 if(GAL.reel===3)galGrip(r)
-BUS.emit("draw",{r:r,L:L0})
-L.add(L0.w*8,L0.h*8,3,70,.5,{color:"#4fe0cc"})
+if(GAL.play&&GAL.reel===4)GAL_drawWorld(r,L0)
+else BUS.emit("draw",{r:r,L:L0})
+if(GAL.play&&GAL.cam){L.add(GAL.cam[0],GAL.cam[1],22,110,.58,{color:"#ffeac0"})
+const h=GAL.hero
+if(h.z>4)L.add(h.x,h.y,MOV_drawZ(h,r.view)+16*MOV_tall(r.view),70,Math.min(.82,(h.z-4)/34),{color:"#fff1d6"})}L.add(L0.w*8,L0.h*8,3,70,.5,{color:"#4fe0cc"})
 r.overlay(g=>{const f=HUD_in(g,r)
 try{const tg=UI_up(2),W=f.W,H=f.H,cx=W/2,items=galItems(),T=HUD_under()+tg,rh=UI_bh(TOUCH.el?Math.max(10,UI_finger()):10,UI_tf())
 const tv=UI_tv(),nR=GAL.reels.length,sp1=Math.min(60,(W-16)/nR),fits=GAL.reels.every(id=>E.font.width(CAPS(TX("gallery.reel."+id)),UI_tf())<=sp1-3)
 const per=fits?nR:Math.ceil(nR/2),rows=Math.ceil(nR/per),sp=Math.min(fits?60:80,(W-16)/per)
 GAL.rows=rows
+GAL.roof=Math.max(31,21+rh)+(rows-1)*rh+T+UI.frame.t
 px.blend(g,.6,"normal",()=>px.rect(g,0,-UI.frame.t,W,Math.max(31,21+rh)+(rows-1)*rh+T+UI.frame.t,"#05040a"))
 E.font.title(g,CAPS(TX("gallery.title")),cx,4+T-tg,{scale:2,colors:["#fff6c8","#ffd36a","#e07a2a"],depth:2,align:"center"})
 const ry0=22+T+Math.floor((rh-(E.lang.big?E.font.height(1,UI_tf()):10))/2)
@@ -98203,16 +98834,416 @@ const parts=[ISO(NUM(GAL.i+1)+" / "+NUM(items.length))].concat(keys),ff=UI_tf({a
 const kl=UI_lh(9,ff),ky=H-(ff.font?6:10)-UI_up(ff),kTop=ky-(fl.length-1)*kl,kEn=H-(ff.font?6:10)-(Math.min(fl.length,ff.font?1:2)-1)*9
 const dl=E.font.wrap(sub,W-60),dmax=fl.length>1?1:2,dh=UI_lh(9),lift=kEn-kTop+Math.max(0,dl.length-dmax)*dh+Math.min(dl.length,dmax)*(dh-9)
 const dy=H-(ff.font?25:28)-lift,ty0=Math.min(H-(tv?41:38)+3,dy-E.font.height(1)+(E.lang.big?-1:2)),fb=H-ty0+3
+GAL.foot=fb+UI.frame.b
 px.blend(g,.6,"normal",()=>px.rect(g,0,H-fb,W,fb+UI.frame.b,"#05040a"))
 if(icon)drawSkillIcon(g,GAL.cur,8,fl.some((l,i)=>E.font.width(l,ff)>W-52&&kTop+i*kl<H-16)?Math.min(H-32,kTop-18):H-32,1)
 E.font.text(g,CAPS(title),cx,ty0,"#ffffff",{align:"center",scale:1,shadow:"#05040a",outline:"#0c0818"})
 dl.forEach((l,i)=>E.font.text(g,l,cx,dy+i*dh,"#d8d0e8",{align:"center",shadow:"#05040a",outline:false}))
 fl.forEach((l,i)=>E.font.text(g,l,cx,kTop+i*kl,"#a89ec8",ff))}finally{HUD_out(g)}})
 drawPanels(r)}}
-function makeBotInput(){return{aimSource:"bot",aimAt:null,worldMove:[0,0],padAim:null,_p:{},_d:{},move(){return[0,0]},buffered(a){return!!this._p[a]},consume(a){this._p[a]=false},pressed(a){return!!this._p[a]},released(){return false},down(a){return!!this._d[a]},repeat(){return false},press(a){this._p[a]=true},clear(){this._p={}}}}const BOT_SHOW={on:qs.has("show")||(qs.get("hubtest")||"").split(",").includes("show"),did:{}}
+const GAL_FOE={fell:"brute",tread:"slime",flip:"crawler",swat:"bat",punt:"bloater",blind:"eye",haul:"burrower",snuff:"wisp",scruff:"wolf",under:"wolf",tusks:"boar",silent:"warden"}
+for(const k of["shoulder","lead"])GAL_MOVES.push(GAL_move(k,k,null,{escort:true}))
+for(const k of["raise_friend","take_hand"])GAL_MOVES.push(GAL_move(k,k,null,{friend:true}))
+const GAL_TRIPS=["cart","gust_ride","shield_ride"]
+for(const k of["jaws","clings","bitten","tongue","last_ride","buck",...GAL_TRIPS])GAL_MOVES.push(GAL_move(k,k,null,{}))
+const GAL_rides=k=>k==="ride"||k==="last_ride"||k==="buck"
+const GAL_long=k=>GAL_rides(k)||k==="giant"||GAL_TRIPS.includes(k)
+for(const body of["cinderking","broodmother","wyrm","boneking","colossus","fleshtitan","reaver"]){for(const from of["finish","ride","down"])GAL_MOVES.push(GAL_move(from+"_"+body,"giant",null,{body:body,from:from}))}for(const F of Object.values(REG.finishers))if(!F.boss&&F.id!=="silent")GAL_MOVES.push(GAL_move("finish_"+F.id,F.kind||"finish",null,{F:F}))
+function GAL_can(play){if(!play)return true
+if(MOV.off||play.escort&&!HME_ok())return false
+const F=play.F,h=GAL.own||GAL.hero
+if(!F)return true
+return(!F.who||F.who.includes(h.character))&&!(F.not&&F.not.includes(h.character))&&(!["pierce","over","cut"].includes(F.id)||h.rig instanceof E.Humanoid||F.id==="cut"&&h.character==="dan")}const GAL_TIMES=["floorTime","exeLife","foeCarry","foeGrip","foeThrow","holdTime","rideGrip","ridePace","bossLast","bossSpent","bossDown","bossStabs","bossFall","clingTime","gravity","cartSpeed","boardFar","bossTempo","coopCrawl","coopRaise","coopPull"]
+function GAL_rules(fn){if(MOV.off)return fn()
+const speed=DIFF.foeSpeed,h=GAL.hero,before=h.onBeforeHit,push=notes.push,god=DEV.god,still=DEV.freezeFoes
+let keep
+for(const id of GAL_TIMES)if(TUNE[id]!==TUNE_DEFAULT[id]){if(!keep)keep={}
+keep[id]=TUNE[id]
+TUNE[id]=TUNE_DEFAULT[id]}DIFF.foeSpeed=DIFF_DEFAULT.foeSpeed
+DEV.freezeFoes=false
+if(GAL.play)notes.push=()=>notes.length
+if(GAL.play&&GAL.play.hold){DEV.god=false
+h.onBeforeHit=()=>1}try{return fn()}finally{notes.push=push
+h.onBeforeHit=before
+DEV.god=god
+DEV.freezeFoes=still
+DIFF.foeSpeed=speed
+if(keep)Object.assign(TUNE,keep)}}BUS.on("spawn",({m:m})=>{if(GAL.play){m.noLoot=true
+m.xp=0}},"global")
+function GAL_clear(){const h=GAL.hero
+if(!h)return
+MOV_sheathe(h,GAL,false)
+if(GAL.play){if(GAL.play.bounds)game.cam.bounds=GAL.play.bounds
+if(GAL.play.friend)endAction(GAL.play.friend)
+endAction(h)
+h.lies=null
+h.AIL=null
+h.HND_key=h.HND_did=h.FRD_retry=null
+if(GAL.mon&&GAL.mon.falling)REG.mechanics.chasm.update(ED.L,1)
+for(const p of HLD.pairs)if(p.h===h)HLD_ends(p,"gone")
+h.dodgeT=h.dodgeQ=h.hurtT=h.hitT=h.flash=h.vz=0
+h.slotQ=h.exeCur=h.HND_u=h.drift=null
+h.dodges=h.maxDodge
+h.MAN=h.MAN_wish=null
+h.idleT=0
+dressHero(h)
+slowMoReset(GAL.slow?.3:1)}GAL.play=null}const GAL_at=(S,k,j=0)=>({x:S.c.x+S.sr[0]*k-S.sr[1]*j,y:S.c.y+S.sr[1]*k+S.sr[0]*j})
+function GAL_foe(S,kind,k,j,own){const q=GAL_at(S,k,j),m=spawnMonster(kind,q.x,q.y,{instant:true,level:3})
+m.noLoot=true
+m.cool=99
+m.facing=S.face+Math.PI
+if(!own)m.arch=Object.assign(Object.create(m.arch),{ai(o,dt){if(o.sp&&o.sp.update(dt))return
+o.sp=o.rigState=null
+o.vx*=.8
+o.vy*=.8}})
+return m}function GAL_bank(S,pit,at){const L0=ED.L,cells=[],[c,s]=S.sr
+L0.GAL_set=true
+for(let cy=1;cy<L0.h-1;cy++)for(let cx=1;cx<L0.w-1;cx++){const dx=(cx+.5)*T16-S.c.x,dy=(cy+.5)*T16-S.c.y,k=c*dx+s*dy,j=c*dy-s*dx
+if(k>=at&&k<at+(pit?58:17)&&Math.abs(j)<=(pit?64:29))cells.push(pit?{cx:cx,cy:cy,tag:"pit"}:{cx:cx,cy:cy,wall:2})}changeFloor(L0,cells,{force:true})}function GAL_reels(m){m.hp=m.maxHp*.18
+m.reelT=game.time+99
+return m}function GAL_axis(h,S){const[x,y]=S.sr,east=Math.abs(x)>Math.abs(y)+.001
+S.sr=east?[Math.sign(x),0]:[0,Math.sign(y)]
+if(game.view.p(...S.sr,0)[1]>.001)S.sr=S.sr.map(v=>-v)
+S.c={x:ED.L.w*8-(east?0:8),y:ED.L.h*8-(east?8:0)}
+S.face=h.facing=h.aim=Math.atan2(S.sr[1],S.sr[0])}function GAL_finish(h,S,play){const silent=S.k==="silent",hurl=S.k==="hurl",on=(kind,k,j)=>GAL_foe(S,kind,k,j,false)
+const list=play||silent||hurl||MOV.off?null:GAL_MOVES.filter(p=>p[4]&&p[4].F&&p[2]==="finish"&&GAL_can(p[4]))
+const id=GAL.how=play?play.F.id:silent?"silent":list?list[(GAL.fin=(GAL.fin||0)%list.length+1)-1][4].F.id:null
+const sent=hurl||["boot","works","edge","swat","scruff","punt"].includes(id),k=hurl?-20:sent?-9:silent?-3:id==="wall"?2:10
+if(id==="wall")GAL_axis(h,S)
+const m=GAL.mon=GAL_foe(S,GAL_FOE[id]||(hurl?"husk":"skeleton"),k,0,id==="silent")
+Object.assign(h,GAL_at(S,k-(silent?19:hurl?26:sent?28:34)))
+if(silent||id==="back")m.facing=S.face
+if(id==="silent"){m.ai.wd.wait=99
+m.ai.wd.sweep=m.facing}else if(silent){const L0=ED.L,sleep=id==="sleeper",P0=RST_pack(L0,[m],"beds",m.x,m.y,{near:true})
+L0.GAL_set=true
+RST_put(P0,m,sleep?"sleeps":"drinks",m.x,m.y,m.facing)
+if(sleep)RST_mat(L0,RNG(1),m.x,m.y,m.facing+Math.PI/2)
+else{RST_prop(L0,"rst:log",m.x,m.y,m.facing)
+addThing(L0,TRS_fire(GAL_at(S,k+25,-4),true))}}else if(id==="pin")foeFloor(m,{lie:"back",by:h})
+else if(id==="shatter")m.st.freeze={t:9,p:0}
+else GAL_reels(m)
+if(id==="heads")GAL_reels(on("husk",k-21))
+if(id==="wall"||id==="edge")GAL_bank(S,id==="edge",k+(id==="edge"?24:15))
+if(id==="edge"){ED.L.rec.only=[]
+ED.L.mechs.push("chasm")
+S.wait=1.65}if(id==="works"){const q=GAL_at(S,k+52)
+addThing(ED.L,makeKeg(q.x,q.y))}if(hurl||["boot","swat","scruff","punt"].includes(id))for(const[a,b]of[[38,0],[50,9],[54,-8]])on("husk",a,b)
+if(id==="cut"||id==="struck"||id==="fell")on("husk",k+16,-13)
+S.zoom=sent||id==="wall"||id==="heads"?2:2.5}function GAL_stage(h,S,play){const k=S.k
+if(!play&&!["finish","silent","hurl","hug","ride"].includes(k))return false
+GAL.play=S
+game.cam.snap=true
+S.face=h.facing=h.aim=Math.atan2(S.sr[1],S.sr[0])
+S.zoom=2
+S.wait=1.2
+h.EXE_last=null
+ED.L.EXE_seen=new Set
+if(k==="giant")GAL_giant(h,S,play)
+else if(play&&play.friend)GAL_friends(h,S)
+else if(play&&play.escort)GAL_escort(h,S)
+else if(GAL_TRIPS.includes(k))GAL_road(h,S)
+else if(["hug","jaws","clings","bitten","tongue"].includes(k)&&!MOV.off)GAL_hold(h,S)
+else if(GAL_rides(k)||k==="hug"){const rides=GAL_rides(k),m=GAL.mon=GAL_foe(S,"brute",rides?-28:12)
+Object.assign(h,GAL_at(S,rides?-52:-26))
+if(rides){m.facing=S.face
+m.maxHp=1e9
+m.hp=k==="last_ride"?1:m.maxHp
+HLD_dazed(m,99)
+S.high=70
+for(const[a,b]of[[30,16],[40,2],[44,24],[52,-12]])GAL_foe(S,"skeleton",a,b)}}else GAL_finish(h,S,play)
+GAL_frame(h,S)
+GAL.last=k
+return true}function GAL_strike(h,m,k){GAL.fired=1
+EXE.force=GAL.how
+try{exeStart(h,m,k)}finally{EXE.force=null}}function GAL_play(h,I,dt){const S=GAL.play,k=S.k,m=GAL.mon,t=GAL.t,p=h.act&&h.act.pair
+if(S.friend)return
+if(S.delver&&GAL_carry(h,S,I))return
+if(S.trip)GAL_travel(h,S,I)
+if(k==="giant")GAL_climb(h,m,S,I,dt)
+if(k==="finish"||k==="hurl")EXE_reels()
+if((k==="finish"||k==="silent")&&!GAL.fired&&t>.7&&m.alive)GAL_strike(h,m,k)
+if(k==="hurl"){const q=GAL_at(S,44)
+I.aimAt=[q.x,q.y]
+I._d.interact=t>.7&&t<2.1
+if(!GAL.fired&&t>.7&&m.alive){GAL.fired=1
+THR_grab(h,m)}}if(S.hold&&GAL_caught(h,m,S,I,dt))return
+if(k==="hug"&&MOV.off&&t>1.36)GAL.fired=1
+if(GAL_rides(k)){if(!GAL.fired&&t>.7){GAL.fired=1
+HLD_ride(h,m)}if(p&&p.kind==="ride"&&k==="last_ride"){if(p.swings&&!p.fist)I._d.s0=true}else if(p&&p.kind==="ride"&&k==="ride"){const q=p.t<5.2?HLD_botRides(p,dt):null
+if(q){const a=angTo(m,GAL_at(S,-30))
+I.worldMove=p.fist||ED.foes.some(o=>o!==m&&o.alive&&Math.hypot(o.x-S.c.x,o.y-S.c.y)<70)?q.move:[Math.cos(a),Math.sin(a)]
+if(q.attack)I._p.s0=true}else if(p.t>=5.2&&!p.off)HLD_leaps(p)}}if(!h.act&&GAL.fired&&t>(k==="hug"?1.4:.8)){if(GAL.doneT===null)GAL.doneT=t
+if(t-GAL.doneT>S.wait)galReset()}}function GAL_zoom(S){const room=game.H-84-(TOUCH.el?UI_finger()*(GAL.rows||1):0),height=Math.abs(E.charView(game.view).bz)/game.view.zoom
+return Math.min(S.zoom,Math.max(.75,room/((S.high||48)*height)),game.W/((S.wide||124)*game.view.scale/game.view.zoom))}function GAL_look(h,m,S){if(S.trip){const lead=h.act&&["HNB_ride","HNA_ride","SRD_ride"].includes(h.act.name)?S.cart?S.cart.v*.16:34:10
+return[h.x+S.sr[0]*lead,h.y+S.sr[1]*lead,16*MOV_tall(game.view)+MOV_drawZ(h,game.view)*.65]}if(S.friend||S.delver){const q=S.friend||S.delver
+return[lerp(h.x,q.x,.5),lerp(h.y,q.y,.5),(q.carrier||S.friend?19:15)*MOV_tall(game.view)]}if(S.way)return[h.x,h.y,17*MOV_tall(game.view)+h.z*.62]
+if(S.pose)return[S.c.x,S.c.y,(S.pose==="lifted"?23:S.dies?13:h.character==="codex"?20:16)*MOV_tall(game.view)]
+if(m&&m.boss){const v=game.view,tall=MOV_tall(v),head=(h.head||26)*tall,y=MOV_drawZ(h,v)
+const crown=m.rig?m.head*tall:Math.max(m.hz||0,(m.z||0)+18),up=Math.max(y+head,crown)
+return[lerp(h.x,m.x,.48),lerp(h.y,m.y,.48),Math.max(up*.49,y*.72+head*.16)]}const riding=GAL_rides(S.k),sent=m&&m.act&&m.act.name==="hurled"
+if(S.hold)return[lerp(S.c.x,h.x,.48),lerp(S.c.y,h.y,.48),17*MOV_tall(game.view)+MOV_drawZ(h,game.view)*.64]
+return riding||sent?[lerp(h.x,m.x,.48),lerp(h.y,m.y,.48),(riding?22:16)*MOV_tall(game.view)]:[S.c.x,S.c.y,16*MOV_tall(game.view)]}function GAL_giant(h,S,{body:body,from:from}){const riding=from!=="finish"&&from!=="jaws",a=riding?-48:22,point=GAL_at(S,a),face=S.face+(riding?0:Math.PI)
+const key=REG.bosses[body]?body:"gal:"+body,m=GAL.mon=spawnBoss(galBossId(key),point.x,point.y,{dormant:true,level:3,noScars:true})
+const phase=m.bossDef.phases.length-1
+Object.assign(m,{noLoot:true,xp:0,level:0,patT:99,introT:0,bosWoke:true,woke:true,dormant:false,phase:phase,bosPh:phase,untargetable:false,facing:face})
+m.BRD.had=phase
+m.ai.aware=true
+m.hp=m.maxHp=1e9
+if(m.bst){m.bst.introDone=true
+m.bst.intro=-1}if(body==="wyrm"){m.hz=riding?14:32
+m.body.rig.reset(m.x,m.y,m.hz,m.facing,"line")}Object.assign(h,GAL_at(S,a-(riding?32:46)))
+S.giant=from
+S.high=m.rig?107:body==="wyrm"?112:riding?74:110
+S.wide=160
+S.zoom=1.55
+const throne=ED.L.things.find(q=>q.kind==="throne")
+if(throne){Object.assign(throne,GAL_at(S,riding?-112:65,-24))
+const B=m.bossDef
+m.bossDef=Object.assign(Object.create(B),{onDie(){m.bosOwnDeath=true
+S.burn=B.onDie}})}if(from==="jaws"){m.pat=REG.patterns.wyrmjaws.start(m)
+return}if(riding)BRD_spends(m)
+else{m.hp=1
+m.BRD.last=true
+BRD_atLast(m)}}function GAL_climb(h,m,S,I,dt){if(S.burn&&(!h.act||h.act.x&&h.act.x.rested)){S.burn(m)
+S.burn=null}if(GAL.t<.75||!m.alive||GAL.fired>1)return
+const p=h.act&&h.act.pair,end=()=>{GAL_strike(h,m,"finish")
+GAL.fired=2}
+if(S.giant==="finish"){end()
+return}if(!GAL.fired){HLD_ride(h,m)
+GAL.fired=1
+return}if(!p)return
+if(p.kind==="atop"){if(h.act.landed&&(S.feet=(S.feet||0)+dt)>.25)end()
+return}if(p.E0.phase!=="on")return
+if(p.fist){const a=p.way+p.fist.side*Math.PI/2
+I.worldMove=[Math.cos(a),Math.sin(a)]
+return}if(S.giant==="ride"&&p.wounds&&p.swings){end()
+return}I._d.s0=!p.wounds||S.giant==="down"}function GAL_hold(h,S){const k=S.k,to=d=>Object.assign(h,GAL_at(S,d))
+S.hold=true
+S.high=64
+GAL.held=GAL.last!==k||!GAL.held
+if(k==="jaws"){GAL_giant(h,S,{body:"wyrm",from:"jaws"})
+return}if(k==="hug"){S.high=h.character==="codex"?86:74
+GAL.mon=GAL_foe(S,"brute",12)
+to(-26)
+return}if(k==="bitten"){const q=GAL_at(S,18)
+to(1)
+S.lid=TRS_putChest(q.x,q.y,"bites",S.face+Math.PI)
+return}if(k==="clings"){const m=GAL.mon=GAL_foe(S,"crawler",-56,0,true)
+to(-8)
+m.facing=S.face
+Object.assign(m.ai,{aware:true,state:"crouch",t:.65,ang:S.face,cling:true})
+FX.telegraph({shape:"line",x:m.x,y:m.y,ang:S.face,len:56,w:9,dur:.65,owner:m,color:HLD_COLOR[0]})}else{const m=GAL.mon=GAL_foe(S,"mimic",34,0,true)
+to(-38)
+Object.assign(m.ai,{aware:true,state:"lash",t:.8,way:m.facing})
+FX.telegraph({shape:"line",x:m.x,y:m.y,ang:m.facing,len:92,w:8,dur:.8,owner:m})}}function GAL_caught(h,m,S,I,dt){const k=S.k,t=GAL.t,p=h.act&&h.act.pair
+if(k==="bitten"){I.aimAt=[S.lid.x,S.lid.y]
+if(t>.65&&!GAL.fired){GAL.fired=1
+TRS_boot(h,S.lid,S.lid.use)}}else if(k==="clings"||k==="tongue"){const clings=k==="clings"
+if(!GAL.fired)h.inv=0
+if(clings||GAL.fired){const d=clings?60:-60
+I.aimAt=[h.x+S.sr[0]*d,h.y+S.sr[1]*d]}if(clings?m.act&&m.act.name==="clings"&&m.act.t>.82:m.ai.got&&m.ai.stuck>.23){I._p.dodge=true
+I.worldMove=clings?S.sr:S.sr.map(v=>-v)
+GAL.fired=1}}else{if(k==="hug"&&!S.wind&&t>.52){S.wind=true
+m.sp=HLD_reach(m,"hug")}if(!p&&!GAL.fired)h.inv=0
+if(p&&p.kind==="hold"){GAL.fired=1
+if(GAL.held&&p.E0.phase==="held"){const side=Math.floor((S.tug=(S.tug||0)+dt)/.14)%2?-1:1
+I.worldMove=S.sr.map(v=>side*v)}}}if(!GAL.fired&&t>3)galReset()
+return!GAL.fired||h.dodgeT>0}function GAL_drawWorld(r,L0){const own=Object.hasOwn(r,"overlay"),overlay=r.overlay
+r.overlay=()=>{}
+try{BUS.emit("draw",{r:r,L:L0})}finally{if(own)r.overlay=overlay
+else delete r.overlay}}function GAL_turn(){const S=GAL.play
+if(!GAL.fired&&GAL.how==="wall"){if(!GAL_MOVES[GAL.cur][4])GAL.fin--
+galReset()
+return}S.camera=game.baseView.id
+S.turn=game.yaw
+S.width=game.W
+S.height=game.H
+GAL.cam=null
+game.setZoom(GAL_zoom(S))
+game.cam.snap=true}function GAL_frame(h,S){S.camera=game.baseView.id
+S.turn=game.yaw
+S.width=game.W
+S.height=game.H
+S.bounds=game.cam.bounds
+game.cam.bounds=(v,H)=>{const b=S.bounds(v,H),c=game.cam,m=GAL.mon||S.friend||S.delver
+if(c.snap||c.y===undefined||!h.rigState)return b
+const V=E.charView(v),R=h.rig,y=v.p(h.x,h.y,MOV_drawZ(h,v))[1],at=q=>y+V.p(q[0]-R.x,q[1]-R.y,q[2]-R.z)[1]
+const high=Math.min(at(R.head())-(h.character==="codex"?23:14),at(R.hand("L"))-9,at(R.hand("R"))-9),low=Math.max(y+6,m&&m.alive?v.p(m.x,m.y,m.z||0)[1]+4:y)
+const top=high-(GAL.roof||32),bottom=low+(GAL.foot||42)-H,next=Math.min(top,Math.max(bottom,c.y))
+if((next-c.y)*c.vy<0)c.vy=0
+c.y=next
+return b}}const GAL_AILS={frozen:"freeze",burning:"burn",cold:"chill",shocked:"shock",dizzy:"stun",afraid:"fear",bowed:"curse",bleeds:"bleed",hauls:"slow",stuck:"slow",sick:"poison",blinded:"vuln"}
+const GAL_EXTRA=[],GAL_FALLS=["tumble","splat","scramble","crumple","crawl_to_help"],GAL_GROUND=["hot_foot","slip","stumble","brace","face_arm","recoil"]
+for(const M of Object.values(REG.moves)){if(M.gallery||!(M.of==="ailment"||GAL_FALLS.includes(M.id)||GAL_GROUND.includes(M.id)))continue
+M.gallery=M.of==="ailment"?t=>GAL_ache(M,t):t=>GAL_mishap(M.id,t)
+GAL_EXTRA.push(GAL_pose(M.id,M.gallery).concat(true))}function GAL_ache(M,t){const id=M.id,q=t%3.6-.4,u=q/2.4
+if(u<0)return id==="frozen"&&q>-.28?{pose:"guard"}:{}
+if(u>=1)return u<1.13?id==="frozen"?{thrownOpen:(1.13-u)*7}:id==="lifted"?{crouch:true,land:(1.13-u)*7}:{}:{}
+const left=Math.max(.01,1-u),k=clamp(Math.min(7*u,6*left),.01,1)
+switch(id){case"frozen":return{frozen:left,skin:"ice",skinK:Math.min(1,.18+q*6),struggled:Math.abs(q-1.48)<.05||Math.abs(q-1.95)<.05}
+case"shocked":return q%1.2<.32?{shocked:Math.min(1,(.32-q%1.2)*10)}:{}
+case"lifted":return{lifted:k,z:17*E.ease.outQuad(clamp(u*5,0,1))*(1-clamp((u-.88)/.12,0,1)**2)+Math.sin(u*Math.PI*6)*k}
+case"cold":return{cold:Math.max(.2,u),skin:"ice",skinK:.08+.17*(1+Math.floor(4*u))}
+case"tottering":return{tottering:k,totterDir:0}
+case"dizzy":return{dizzy:left}
+case"thrown_open":return q<.92?{thrownOpen:1-q/.92}:{}
+case"sick":return{sick:Math.min(.9,.2+u)}
+case"wet":return{wet:left}
+default:return{[M.word||M.id]:id==="burning"||k}}}function GAL_mishap(id,t){const q=t-.42,step=clamp(q/.6,.001,1),lie=id==="splat"?"seat":id==="crawl_to_help"?"face":"back"
+if(id==="recoil")return q<0?{attack:E.move("slash",t/.42,"wind")}:q<.24?{recoil:1-q/.24}:{}
+if(q<0)return id==="crumple"?{z:28*(1-(t/.42)**2),air:true}:{}
+if(id==="crumple")return q<.66?{crumple:Math.max(.001,q/.66)}:{}
+if(GAL_GROUND.includes(id)){if(q>2.1)return{}
+if(id==="hot_foot")return{hotFoot:Math.floor(q/.17)%2?1:-1}
+if(id==="brace")return{brace:Math.min(1,4*q),braceBy:"floor",frame:true}
+if(id==="face_arm")return{brace:.65,braceBy:"wind",braceDir:Math.PI,faceArm:1,frame:true}
+return q<.6?{[id]:step}:{}}if(q>=2.02)return q<3.02?{getUp:Math.max(.001,q-2.02),lie:lie}:{}
+if(id==="splat")return q<.25?{air:true,hurt:true,z:8*E.ease.outQuad(q*4)}:{splat:clamp((q-.25)/.8,.001,1),z:Math.max(0,8-(q-.25)**2*160)}
+if(id==="tumble"&&step<1)return{tumble:step,down:1,lie:lie,hurt:true,air:true,z:260*q*(.6-q)}
+if(id==="scramble"&&q>.35&&q<1.75)return{scramble:true,down:1}
+if(id==="crawl_to_help"&&q>.38)return{down:1,lie:lie,fallen:true,stow:true,dragPhase:q*7,dragStep:clamp(5-3*q,0,1),reaching:clamp((q-1.26)*2.3,0,1)}
+return{down:1,lie:lie}}function GAL_reaction(h){const id=GAL_POSES[GAL.cur][3].replace(/-/g,"_"),M=REG.moves[id],dies=M&&M.entry==="dieBy"
+const way=id==="landing"||id==="leap_in"
+if(MOV.off||!M||!(way||dies||M.of==="ailment"||GAL_GROUND.includes(id)||GAL_FALLS.includes(id)))return
+const S=GAL.play=galSet()
+S.pose=id
+S.dies=dies
+S.way=way
+S.face=Math.atan2(S.sr[1],S.sr[0])
+S.zoom=h.character==="codex"?2.25:2.5
+S.high=["tumble","crumple","lifted","die_blown"].includes(id)?68:48
+if(way)S.high=76
+if(id==="die_side")GAL.side=!GAL.side
+if(id==="splat"){GAL_axis(h,S)
+GAL_bank(S,false,18)}if(id==="tottering")GAL_bank(S,true,13)
+if(id==="hauls"||id==="stuck"){BST_webPatch(S.c.x+2,S.c.y-3,24,true)
+const M=ED.L.map,tex=M.floorTex
+M.floorTex=(x,y,tag)=>{const p=tex(x,y,tag)
+return tag==="web"&&p?[p[0]*.49,p[1]*.51,p[2]*.62,p[3]]:p}}if(id==="hot_foot"||id==="slip"){const cells=[]
+for(let j=-2;j<2;j++)for(let i=-2;i<2;i++)cells.push({cx:ED.L.w/2+i,cy:ED.L.h/2+j,tag:id==="hot_foot"?"lava":"ice"})
+changeFloor(ED.L,cells,{force:true})}Object.assign(h,GAL_at(S,id==="die_blown"?-24:0))
+h.facing=S.face
+h.lies=h.AIL=null
+game.cam.snap=true
+GAL_frame(h,S)}function GAL_drops(h,S,st,dt){const t=GAL.t,by=REG.moves[S.pose].state.dieBy,side=by==="right",face=S.face+(side?1.35:by==="blown"?Math.PI:.3)
+st.facing=h.facing=face
+if(t<.4)return
+if(t<2.9){if(!h.lies){const el={stiff:"frost",burnt:"fire",heap:"storm",knees:"venom"}[by]
+heroDiesBy(h,{ang:face+(by==="face"?0:side?(GAL.side?1:-1)*Math.PI/2:Math.PI),el:el,tags:by==="blown"?["blast"]:[]})}if(h.z>0){h.vz-=520*dt
+h.z=Math.max(0,h.z+h.vz*dt)}Object.assign(st,heroLies(h,dt),{x:h.x,y:h.y,z:h.z})
+if(h.lies.ice){st.skin="ice"
+st.skinK=1}}else if(!S.lie){S.lie=heroLay(h)
+h.lies=null}if(st.getUp)st.lie=S.lie}function GAL_shows(h,st,dt){const S=GAL.play,id=S.pose,t=GAL.t,q=t-.42
+ED.t+=dt
+updateFx(dt)
+SPL.at=null
+if(S.way)return
+if(S.dies){GAL_drops(h,S,st,dt)
+if(t>4.17)galReset()
+return}st.facing=S.face+.81+Math.sin(t*.87)*.51
+if(REG.moves[id].of==="ailment"){const live=!!st[REG.moves[id].word||id],key=GAL_AILS[id],B=AIL_bag(h)
+if(live&&key){const left=Math.max(.01,2.8-t%3.6)
+h.st[key]={t:left,T:2.4,n:id==="cold"?Math.min(4,Math.ceil(st.cold*4)):1}
+ailPuffs(h,key,dt)}else if(key&&h.st[key]){delete h.st[key]
+if(id==="frozen")AIL_splinters(h,.45)}if(id==="wet")B.wet=live?st.wet*AIL.wet:0
+if(id==="tottering"||id==="frozen"&&live)st.facing=S.face+.4
+return}const slide=id==="scramble",crawl=id==="crawl_to_help",wall=id==="splat",tumble=id==="tumble"
+st.facing=S.face+(wall||tumble||slide?Math.PI:.22)
+const x=tumble?-26+52*clamp(q/.6,0,1):wall?-18+24*clamp(q/.25,0,1)+5*E.ease.inOut(clamp((q-.36)/.24,0,1)):slide||crawl?-10+20*clamp((q-.35)/1.35,0,1):0
+Object.assign(h,GAL_at(S,x))
+st.x=h.x
+st.y=h.y
+if(!S.was&&q>=(tumble?.6:wall?.25:0)){S.was=true
+if(GAL_FALLS.includes(id)){P.dust(h.x,h.y,wall?9:0,6,{speed:36})
+sfxBody(h,{into:wall?"wall":"floor",hard:.6})}}if(t>(GAL_FALLS.includes(id)&&id!=="crumple"?3.85:id==="crumple"||id==="recoil"?1.8:3))galReset()}function GAL_road(h,S){const L0=ED.L,k=S.k,R=RNG("gallery:ride")
+S.trip=true
+S.high=64
+S.wide=165
+S.zoom=1.7
+L0.t=0
+L0.GAL_set=true
+if(k==="cart"){GAL_axis(h,S)
+const cell=n=>{const p=GAL_at(S,n)
+return[Math.floor(p.x/T16)+.5,Math.floor(p.y/T16)+.5]}
+const a=cell(-112),b=cell(0),c=cell(112)
+L0.map.floorTags=new Array(L0.w*L0.h).fill(null)
+L0.plan={rails:[{from:a,to:b},{from:b,to:c}]}
+WLD_track(L0)
+L0.plan.station=a
+HNB_carts(L0,R)
+const cart=S.cart=L0.things.find(t=>t.kind==="HNB_cart")
+S.c={x:cart.x+S.sr[0]*112,y:cart.y+S.sr[1]*112}
+Object.assign(h,GAL_at(S,-130))
+for(const[d,j]of[[-42,0],[-7,-21],[28,1],[76,18]])GAL_foe(S,"husk",d,j)}else if(k==="gust_ride"){GAL_axis(h,S)
+const q=GAL_at(S,32)
+L0.plan={lanes:[{at:[q.x/T16,q.y/T16],dir:S.sr,len:16}]}
+REG.mechanics.gale.place(L0,R)
+L0.mechs.push("gale")
+const ln=L0.mkaLanes[0]
+ln.ph=.09
+S.c={x:ln.x+S.sr[0]*130,y:ln.y+S.sr[1]*130}
+Object.assign(h,GAL_at(S,-104))
+h.bot.show=true
+for(const[d,j]of[[-20,0],[10,-6],[102,-18],[115,0],[104,19]])GAL_foe(S,"skeleton",d,j)}else{const ice=[]
+for(let d=-116;d<=120;d+=10)for(const j of[-20,-10,0,10,20]){const p=GAL_at(S,d,j)
+ice.push({cx:Math.floor(p.x/T16),cy:Math.floor(p.y/T16),tag:"ice"})}changeFloor(L0,ice,{force:true})
+Object.assign(h,GAL_at(S,-106))
+for(const d of[-48,-8,32])GAL_foe(S,"skeleton",d)
+GAL_foe(S,"brute",102)}}function GAL_travel(h,S,I){const q=GAL_at(S,118)
+I.aimAt=[q.x,q.y]
+if(GAL.t<.58||GAL.fired&&!h.act)return
+I.worldMove=S.sr
+if(!GAL.fired){GAL.fired=1
+h.aim=h.facing=S.face
+if(S.cart)HNB_ride(h,S.cart)
+else if(S.k==="gust_ride"){const G=REG.dodges.gale
+G.go(h,G.plan(h,S.face,true)||[S.face,q.x,q.y])}else startAction(h,SRD_cast(h,Object.assign(skillCtx(h,"shieldride",2),{rank:1,rune:null})))}if(S.cart&&S.cart.rider&&S.cart.v>70)I._d.s0=true}function GAL_friends(h,S){const friend=S.friend=makeHero(null,h.character==="wanderer"?"codex":"wanderer")
+friend.bot={manual:true,input:makeBotInput()}
+ED.allies.push({draw:r=>drawHero(friend,r)})
+const a=S.rescuer=S.k==="raise_friend"?h:friend,b=S.fallen=h===a?friend:h
+Object.assign(a,GAL_at(S,-12))
+Object.assign(b,GAL_at(S,15))
+a.facing=a.aim=S.face
+b.facing=b.aim=S.face+Math.PI
+S.high=56
+S.zoom=2.25}function GAL_help(S,dt){const a=S.rescuer,b=S.fallen,I=heroInput(a),saved=PTY.all
+ED.t+=dt
+ED.L.t+=dt
+updateFx(dt)
+for(const q of ED.L.torches)q.t+=dt
+a.speedK=b.speedK=0
+I.aimAt=[b.x,b.y]
+heroInput(b).aimAt=[a.x,a.y]
+PTY.all=[a,b]
+try{if(!GAL.fired&&GAL.t>.34){GAL.fired=1
+b.hp=b.deadT=0
+b.alive=false
+b.dead=true
+heroDiesBy(b,{ang:b.facing})
+P.impact(b.x,b.y,15,5,"#ffc87a")
+sfxBody(b,{hard:.45})}if(b.dead&&b.lies.FRD&&(a.act?.FRD?.f===b||Math.hypot(a.x-b.x,a.y-b.y)<PTY_REACH)){I._d.interact=true
+if(!a.act)HND_begin(a,PTY_use(b))}updateHero(b,dt)
+updateHero(a,dt)
+FRD_pin(a)
+FRD_pin(b)}finally{PTY.all=saved
+SPL.at=null}if(GAL.fired&&!b.dead){I._d.interact=false
+if(GAL.doneT===null)GAL.doneT=GAL.t
+if(GAL.t-GAL.doneT>.94)galReset()}}function GAL_escort(h,S){const L0=ED.L
+L0.GAL_set=true
+L0.exit=Object.assign(GAL_at(S,100),{open:false})
+Object.assign(h,GAL_at(S,-38))
+h.bot.show=true
+S.delver=DLV_free(L0,S.k==="lead"?5:0,h,Object.assign(GAL_at(S,-22),{facing:S.face+Math.PI}))
+S.high=56
+S.zoom=2.25}function GAL_carry(h,S,I){const d=S.delver,q=GAL_at(S,76)
+I.aimAt=d.carrier?[q.x,q.y]:[d.x,d.y]
+if(!GAL.fired&&GAL.t>.54&&HND_begin(h,d.use))GAL.fired=1
+if(d.phase==="walk"){if(Math.hypot(q.x-h.x,q.y-h.y)>46&&d.t<1.25){I.worldMove=S.sr
+h.speedK=.78}else if(HND_begin(h,d.use))GAL.fired=2}return GAL.fired<2||!!d.carrier}function makeBotInput(){return{aimSource:"bot",aimAt:null,worldMove:[0,0],padAim:null,_p:{},_d:{},move(){return[0,0]},buffered(a){return!!this._p[a]},consume(a){this._p[a]=false},pressed(a){return!!this._p[a]},released(){return false},down(a){return!!this._d[a]},repeat(){return false},press(a){this._p[a]=true},clear(){this._p={}}}}const BOT_SHOW={on:qs.has("show")||(qs.get("hubtest")||"").split(",").includes("show"),did:{}}
 const botDid=what=>{BOT_SHOW.did[what]=(BOT_SHOW.did[what]||0)+1}
 function botOn(h,on=true){if(!h)return
-h.bot=on?{input:makeBotInput(),flow:null,ft:[-1,-1],t:0,stuck:0,stuckSum:0,side:1,lx:h.x,ly:h.y,goal:null,think:0,log:[],ignore:new Map,tgt:null,tgtT:0,lastHit:0,L:null,total:1,holdT:0,retreat:0,show:BOT_SHOW.on}:null}const BOT_BAD_FLOOR={pit:1,deep:1,lava:1}
+h.bot=on?{input:makeBotInput(),flow:null,ft:[-1,-1],t:0,stuck:0,stuckSum:0,side:1,lx:h.x,ly:h.y,goal:null,think:0,log:[],ignore:new Map,tgt:null,tgtT:0,lastHit:0,L:null,total:1,holdT:0,retreat:0,show:BOT_SHOW.on}:null
+if(on&&ED.staged?.S?.clip?.plan==="hands")h.bot.manual=h.bot.show=true}const BOT_BAD_FLOOR={pit:1,deep:1,lava:1}
 function botWalkable(L0,x,y){const M=L0.map,cx=Math.floor(x/T16),cy=Math.floor(y/T16)
 if(cx<0||cy<0||cx>=M.w||cy>=M.h)return false
 if(M.walkable?!M.walkable(cx,cy):M.solidCell(cx,cy))return false
@@ -111157,7 +112188,8 @@ S0.update(dt)
 hubFallen()
 const L0=ED.L,h=ED.hero
 R0.game+=dt
-if(R0.done&&L0&&L0.leaving&&L0.exit&&h&&Math.hypot(L0.exit.x-h.x,L0.exit.y-h.y)<12)UI.prompt=null}})}function hubLook(h){if(!h||!ED.L||!ED.L.map)return
+if(R0.done&&R0.moment)momentNoUse(h)
+else if(R0.done&&L0&&L0.leaving&&L0.exit&&h&&Math.hypot(L0.exit.x-h.x,L0.exit.y-h.y)<12)UI.prompt=null}})}function hubLook(h){if(!h||!ED.L||!ED.L.map)return
 lookAfter(h)
 game.cam.snap=true
 reveal(ED.L,h,Math.round(9*TUNE.reveal))}function hubGate(dt){if(HUB.now>=0&&!HUB.ended)return false
@@ -111416,12 +112448,12 @@ return NUM(Math.floor(t/600))+":"+E.lang.num(t%600/10,{minimumIntegerDigits:2,mi
 function hubMarks(){const R0=ED.round,now=HUB.now
 return HUB.players.map(p=>{if(HUB.mode!=="ghost"||p.left||!R0)return""
 const tr=p.id===HUB.me?null:HUB.track(p.id),L=tr&&tr.last,heard=!!(L&&L.s&&now-tr.heard<=3),d=p.id===HUB.me?ED.depth:heard?hubDepth(L.s.a):0
-return(p.id===HUB.me?R0.done&&!R0.timeUp:heard&&L.s.ok===1)?"✓":d>0?"▼"+NUM(d):""})}function hubCount(g,r,room=Infinity,y1=Math.round(r.H*.56)){const now=HUB.now,W=r.W,cx=Math.round(W/2),B=UI.card&&UI.cardT>0&&!UI.hideHud&&UI.cardBox,low=!!B&&(E.lang.big||B.y1>y1),y0=low?Math.max(y1,B.y1+3):y1
+return(p.id===HUB.me?R0.done&&!R0.timeUp:heard&&L.s.ok===1)?"✓":d>0?"▼"+NUM(d):""})}function hubCount(g,r,room=Infinity,y1=Math.round(r.H*.56),lift=16,cx=Math.round(r.W/2)){const now=HUB.now,W=r.W,B=UI.card&&UI.cardT>0&&!UI.hideHud&&UI.cardBox,low=!!B&&(E.lang.big||B.y1>y1),y0=low?Math.max(y1,B.y1+3):y1
 const cd=HUB.phase==="countdown"&&now<0&&now>-3.5,go=!cd&&now>=0&&now<.8,s=go?CAPS(TX("round.go")):NUM(cd?Math.ceil(-now):3)
 const tall=k=>HUD_numH(s,k)
 let k=6,y=y0
 while(k>2&&E.font.width(s,{scale:k})>W-16)k--
-if(y+tall(k)>room)y=Math.max(y0-(low?0:16),Math.round(room-tall(k)))
+if(y+tall(k)>room)y=Math.max(y0-(low?0:lift),Math.round(room-tall(k)))
 while(k>2&&y+tall(k)>room)k--
 if(cd||go)E.font.title(g,s,cx,y-UI_nm(s,{scale:k}),{scale:k,colors:go?["#e8fff0","#8fe3a0","#2a9a5a"]:["#fff6c8","#ffd36a","#e07a2a"],outline:"#1a0c10",depth:Math.ceil(k/2),depthColor:go?"#14402a":"#6a2a1a",align:"center"})
 return y+tall(k)}function hubDraw(r){HUD_pass(r,null,hubHud)}function hubHud(g,r){const R0=ED.round,h=ED.hero,now=HUB.now,W=r.W,H=r.H,cx=Math.round(W/2),B=ED.boss,O={align:"center",shadow:"#05040a",outline:"#0c0818"}
@@ -111469,29 +112501,44 @@ SCN_ascend(h)
 return momentEnd(true)}if(win==="boss"&&c.bossAt)return momentEnd(true)
 if(win.startsWith("blasts:")&&c.blasts>=+win.slice(7))return momentEnd(true)
 if(win.startsWith("tosses:")&&MOV.tossKills>=+win.slice(7))return momentEnd(true)
+if(win.startsWith("bowled:")&&c.bowled>=+win.slice(7))return momentEnd(true)
+if(win==="topple"&&c.climb>=1+TUNE.bossStabs)return momentEnd(true)
 if(HUB.limit>0&&HUB.now>=HUB.limit)return momentEnd(M.verb==="survive")}function momentResult(won){const r=ED.round,c=ED.staged,M=REG.scene[r.moment]?.moment,win=M?.win||""
 let target=100,best=r.best,label=TX(win==="boss"?"round.damage":"round.approach")
 if(win.startsWith("blasts:")||win.startsWith("tosses:")){best=win.startsWith("tosses:")?MOV.tossKills:c?.blasts
 target=+win.slice(7)
-label=TX("round.stat.kills")}else if(M?.verb==="survive"){target=HUB.limit>0?HUB.limit:M.secs
+label=TX("round.stat.kills")}else if(win.startsWith("bowled:")){best=c?.bowled
+target=+win.slice(7)
+label=TX("moment.over_the_brink.label")}else if(win==="topple"){best=c?.climb
+target=TUNE.bossStabs+1
+label=TX("moment.break_the_crown.label")}else if(M?.verb==="survive"){target=HUB.limit>0?HUB.limit:M.secs
 best=Math.floor(Math.max(0,HUB.now))
 label=TX("round.seconds")
-if(won)return{won:won,score:Math.min(target,best),target:target,label:label}}return{won:won,score:won?target:clamp(best||0,0,Math.max(0,target-1)),target:target,label:label}}function momentEnd(won){const R0=ED.round,h=ED.hero,L0=ED.L
+if(won)return{won:won,score:Math.min(target,best),target:target,label:label}}return{won:won,score:won?target:clamp(best||0,0,Math.max(0,target-1)),target:target,label:label}}function momentNoUse(h){if(h)h.exeCur=h.HND_u=null
+UI.prompt=UI.promptVerb=UI.promptFn=null}function momentEnd(won){const R0=ED.round,h=ED.hero,L0=ED.L
 if(!R0||R0.done)return
 R0.done=true
 R0.won=!!won
 R0.at=R0.stop=Math.max(0,HUB.limit>0?Math.min(HUB.now,HUB.limit):HUB.now)
+momentNoUse(h)
+touchLook()
 HUB.result(momentResult(R0.won))
 if(h)h.inv=1e9
 if(R0.won&&L0&&L0.exit&&L0.rec&&L0.rec.boss)L0.exit.open=true
 sfx(R0.won?"chime":"blip")}function momentGoal(id){const M=REG.scene[id]&&REG.scene[id].moment,w=String(M&&M.win||"")
-return TX("moment."+id.replace(/-/g,"_")+".goal",{count:w.startsWith("blasts:")||w.startsWith("tosses:")?+w.slice(7):M?M.secs:0})}const momentLeft=()=>Math.max(0,HUB.limit-Math.max(0,HUB.now))
+return TX("moment."+id.replace(/-/g,"_")+".goal",{count:w.startsWith("blasts:")||w.startsWith("tosses:")||w.startsWith("bowled:")?+w.slice(7):M?M.secs:0})}const momentLeft=()=>Math.max(0,HUB.limit-Math.max(0,HUB.now))
 function momentHud(g,r){const R0=ED.round,c=ED.staged,M=c&&c.S&&c.S.moment,now=HUB.now,W=r.W,H=r.H,cx=Math.round(W/2),B=ED.boss,O={align:"center",shadow:"#05040a",outline:"#0c0818"}
 const top=8+HUD_under()+(B&&B.alive&&!B.dormant?20:0),lh=UI_lh(E.font.lineHeight())
 const C=BOS_card,low=!!(C&&C.low&&C.top!==undefined&&game.real-C.t0<=3.8)
 const show=M&&now<2&&!R0.done,goal=show?CAPS(momentGoal(R0.moment)):"",gh=show?E.font.wrap(goal,W-24).length*E.font.lineHeight():0
 const pr=UI.overBar!==undefined&&(String(M&&M.win||"").startsWith("tosses:")||!MOV.off&&!!UI.prompt)
-const foot=low?hubCount(g,r,C.top-3,Math.round(H*.22)):hubCount(g,r,Math.min(UI.barTop!==undefined?UI.barTop:H-24,pr?UI.overBar-1:Infinity)-3-gh)
+const quick=c&&(c.S.take||c.S.clip?.plan==="hands")
+const below=M?.win==="topple"&&H<300
+const room=Math.min(UI.barTop??H-24,pr?UI.overBar-1:Infinity)-3-gh-(below?lh:0)
+let foot
+if(quick){const x=M.win==="topple"&&W>H&&W>=320?cx+Math.min(120,Math.round(W*.21)):cx
+hubCount(g,r,Math.round(H*.29),Math.max(top+2*lh+3,Math.round(H*.15)),0,x)
+foot=Math.min(room,Math.round(H*.75))}else foot=low?hubCount(g,r,C.top-3,Math.round(H*.22)):hubCount(g,r,room)
 if(show&&!low){const a=now<1.5?1:clamp((2-now)/.5,0,1)
 px.blend(g,a,"normal",()=>E.font.text(g,goal,cx,foot,"#fff2c4",Object.assign({wrap:W-24},O)))}let y=top
 if(now>=0||HUB.phase==="countdown"){const left=R0.done?Math.max(0,HUB.limit-R0.stop):momentLeft(),last=!R0.done&&now>=0&&left<=5
@@ -111500,7 +112547,9 @@ y+=lh}const win=String(M&&M.win||"")
 const tossed=win.startsWith("tosses:")
 if(M&&(win.startsWith("blasts:")||tossed)&&now>=0){const N=+win.slice(7),k=Math.min((tossed?MOV.tossKills:c.blasts)||0,N)
 UI_say(g,CAPS(TX(tossed?"moment.keg_toss.progress":"moment.powder_vaults.progress",{count:k,goal:NUM(N)})),cx,y,k>=N?"#8fe3a0":"#ffd36a",O)
-y+=lh}HUB_G.band=(UI.frame.t||0)+y+1
+y+=lh}if(M&&now>=0&&(win.startsWith("bowled:")||win==="topple")){const line=SFG_hint(c,win,R0.done)
+if(line){UI_say(g,CAPS(line),cx,below?foot+gh+1:y,R0.won?"#8fe3a0":"#ffd36a",O)
+if(!below)y+=lh}}HUB_G.band=(UI.frame.t||0)+y+1
 if(R0.done){const parts=[CAPS(TX(R0.won?"round.cleared":"round.failed"))].concat(HUB.players.filter(p=>!p.left).length>1&&!HUB.ended?[CAPS(TX("round.waiting"))]:[])
 const one=parts.join("  •  "),rows=E.font.width(one)<=W-12?[one]:parts,bh=UI_bh(lh)
 let by=Math.round(Math.min(H*(NT_clear()<1?.7:.64),(UI.overBar!==undefined?UI.overBar:H-50)-rows.length*bh-8))
