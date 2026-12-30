@@ -16,11 +16,25 @@ function plate(G) {
   const G = await game({ depth: 4, heroes: 3, size: [1280,720], draw: 0 }), { X, h, hs: [,p,q] } = G, frame = plate(G);
   const [x, y] = G.open(4); G.put(h, x - 26, y); G.put(p, x + 28, y); G.put(q, x + 37, y + 15);
   G.page.window.__edTreasure.altar(x + 45, y, 'storm'); X.game.cam.snap = true; await G.step(10);
-  const all = frame(), line = X.party.says(p), parts = all.filter(z => z.t.length > 4 && line.includes(z.t)), [mx, my,, mh] = X.hub.map();
-  check(line.startsWith('[L3] Kneel') && X.party.says(q) === line && parts.map(z => z.t).join(' ') === line + ' ' + line &&
+  const line = X.party.says(p), price = () => frame().filter(z => z.t.length > 4 && line.includes(z.t));
+  const once = a => a.map(z => z.t).join(' ') === line, free = (a, l, t, r, b) => a.every(z => z.x > r || z.r < l || z.y > b || z.y + 9 < t);
+  const feed = G.page.window.__edUI.feed;
+  feed.top.length = 0; X.UI.cardT = 3;
+  const under = price(), B = X.UI.cardBox;
+  check(X.UI.cardT > 0 && B && once(under) && free(under, B.x0, B.y0, B.x1, B.y1), 'the first shared price is clear of the rules while the party reads', [under, B]);
+  X.UI.cardT = 0; G.page.window.__edUI.notify('P2 CONTROLS: PRESS THE LEFT STICK TO USE THE ALTAR AND THE RIGHT STICK TO DODGE', '#fff', 3);
+  await G.step(24);
+  const below = price(), [l, t, w, ht] = feed.rect || [];
+  check(feed.rect && once(below) && free(below, l, t, l + w, t + ht), 'the pad reminder and the whole price can be read together', [below, feed.rect]);
+  feed.top.length = 0;
+  check(X.party.says(q) === line && p.HND_u === q.HND_u && once(price()), 'same altar, same key, the same price once for both guests');
+  // Two separate offers can say exactly the same thing. Both still need their own signs.
+  G.put(q, x - 38, y); const other = G.page.window.__edTreasure.altar(x - 56, y, 'storm'); await G.step(12);
+  const parts = price(), [mx, my,, mh] = X.hub.map();
+  check(line.startsWith('[L3] Kneel') && p.HND_u !== q.HND_u && X.party.says(q) === line && parts.map(z => z.t).join(' ') === line + ' ' + line &&
     parts.every((z, i) => z.x >= 0 && z.r < X.game.W && z.w <= X.game.W * .55 && (z.y > my + mh || z.r < mx) && parts.slice(0, i).every(a => Math.abs(z.y - a.y) >= 10 || z.x > a.r || a.x > z.r)),
     'two guests read the price in separate rows clear of the small map', [line, X.party.says(q), parts]);
-  G.clear(); G.put(q, x - 42, y); const m = G.foe('husk', x + 46, y); m.reelT = X.game.time + 4; m.hp = 1;
+  other.dead = true; G.clear(); G.put(q, x - 42, y); const m = G.foe('husk', x + 46, y); m.reelT = X.game.time + 4; m.hp = 1;
   await G.step(4); const cap = frame(), say = X.party.says(p);
   check(p.exeCur && /execute/i.test(say) && cap.some(z => z.t === 'L3') && !cap.some(z => /execute/i.test(z.t)), 'the key over the kneeling foe speaks for itself', [say, cap]);
   G.clear(); const brute = G.foe('brute', x + 49, y); p.inv = 0; await G.step(5);

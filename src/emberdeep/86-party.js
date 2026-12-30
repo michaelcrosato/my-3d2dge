@@ -173,7 +173,7 @@ BUS.on('draw', ({ r }) => {
   if (UI.hideHud) return;
   const twin = h => H.some(q => q !== h && q.character === h.character), own = HUD_heroes(r), quiet = UI.modal || talk.open || HUD_cleared();
   r.overlay(g => {
-    const put = [];
+    const offers = [], put = [];
     for (const h of H) {
       if (DWN_gone(h) || !r.visible(h.x, h.y, h.z || 0, 20, 20, 40)) continue;
       const pulled = h.rigState?.takeHand, down = pulled ? lerp(15, (h.head || 26) + 7, FRD_ease(pulled, .31, .74)) * MOV_tall(r.view) : 10;
@@ -183,8 +183,14 @@ BUS.on('draw', ({ r }) => {
         top -= 4; }
       else if (twin(h) || (ED.net && h !== H[0])) { E.font.text(g, seatName(h), x, top, seatColor(h), f); top -= f.font ? 2 : 1; }
       const line = !quiet && !own.includes(h) && !h.net && heroKeys(h) && (!r.viewport || h === SPL_heroAt(r.viewport.i)) && HUD_line(h);
-      if (line) PTY_prompt(g, r, h, promptText(line, heroKeys(h)), x, top, put);
+      if (line) {
+        const text = promptText(line, heroKeys(h)), foot = Math.round(r.w(h.x, h.y, h.z || 0)[1]);
+        const shared = h.HND_u && offers.find(p => p.h.HND_u === h.HND_u && p.text === text);
+        if (shared) { shared.who.push(h); shared.x += x; shared.top = Math.min(shared.top, top); shared.foot = Math.max(shared.foot, foot); }
+        else offers.push({ h, who: [h], text, top, foot, x });
+      }
     }
+    for (const p of offers) PTY_prompt(g, r, p, put);
   });
 }, 'global');
 // the others on the minimap, each in his colour (mid: the hero in its middle, drawMinimap)
@@ -215,24 +221,36 @@ const PTY_plateH = () => (UI_tv() ? 29 : 26) + UI_up(UI_tf());
 const PTY_right = () => Math.max(PTY_plateW, PTY.wide) + 8;
 /** where the highest plate begins in the HUD's frame f (its foot, with none): what stands at the left over them keeps clear */
 function PTY_platesTop(f) { const n = ED.heroes.length - 1; return n > 0 ? f.H - 48 - n * (PTY_plateH() + 4) - ED.heroes.slice(1).reduce((s, h) => s + PTY_capRoom(h), 0) : f.H; }
-/** A guest's own keys over their head, clear of the corners and the other guests' lines. A small view with only a
+/** A guest's own keys beside them, clear of the corners and the other guests' lines. A small view with only a
  *  plate may use all its width. Of the rows free above or below its neighbours take the closest to the hero. */
-function PTY_prompt(g, r, h, s, x, top, put) {
+function PTY_prompt(g, r, p, put) {
+  const { h, who, text, top, foot } = p, x = p.x / who.length;
   const F = UI.frame, V = r.viewport ? SPL_size(r.viewport) : { x: F.l, y: F.t, w: r.W - F.l - F.r, h: r.H - F.t - F.b };
   const K = SPL_clear(V) || [0, V.w], M = !r.viewport && HUD_map(V.w), st = UI_lh(10);
-  const rows = UI_rows(s, Math.min(K[1] - K[0] - 6, Math.max(210, V.w / 2)), h), w = Math.max(...rows.map(t => E.font.width(t))), hh = st * rows.length;
-  const low = V.y + V.h - (r.viewport ? PTY_plateH() + 6 : 58) - hh, y = clamp(top - hh - 3, V.y + 3, low);
+  // Same offer at the same thing with the same key: one price and the names of all who can take it.
+  const room = Math.min(K[1] - K[0] - 6, Math.max(210, V.w / 2)), rows = UI_rows(text, room, h);
+  const tags = who.length < 2 ? [] : who.map(q => { const s = seatName(q), cap = (room - 12) / who.length; return E.font.width(s) <= cap ? s : UI_fit(s, cap); });
+  const span = tags.reduce((n, a) => n + 6 + E.font.width(a), -6), w = Math.max(span, ...rows.map(t => E.font.width(t))), hh = st * (rows.length + (tags.length ? 1 : 0));
+  // The rules and the pad reminder can still be up as a guest reaches an altar. Keep a long
+  // price below their feet even after those lines fade, so it stays still as they read.
+  const below = !r.viewport && (NT_card() || NT.top.length || rows.length > 1), low = V.y + V.h - (r.viewport ? PTY_plateH() + 6 : 58) - hh;
+  const y = clamp(below ? Math.max(foot + 7, V.y + Math.round(V.h / 2)) : top - hh - 3, V.y + 3, low);
   const at = t => {
     let edge = V.x + K[1] - 3;
     if (M && M[2] && t < V.y + M[1] + M[3] + 3) edge = Math.min(edge, V.x + M[0] - 5);
     if (F.barL && t < F.barB + 3) edge = Math.min(edge, F.barL - 4);
-    const l = Math.round(clamp(x - w / 2, V.x + K[0] + 3, edge - w)), near = l < V.x + 8 + (UI.hudLeftW || 0);
+    const plates = !r.viewport && t + hh + 2 >= V.y + PTY_platesTop({ H: V.h });
+    const left = V.x + Math.max(K[0] + 3, plates ? PTY_right() : 0);
+    const l = Math.round(clamp(x - w / 2, left, edge - w)), near = l < V.x + 8 + (UI.hudLeftW || 0);
     const high = V.y + (l < V.x + 5 + 16 * (ED.L.mechs || []).length ? 41 : near ? 23 : 3) + 2 * UI_up();
     return { l, r: l + w, t, b: t + hh, high };
   };
   const options = [y, at(y).high, ...put.flatMap(p => [p.t - hh - 2, p.b + 2])].sort((a, b) => Math.abs(a - y) - Math.abs(b - y));
   const box = options.map(at).find(b => b.t >= b.high && b.t <= low && put.every(p => b.r + 3 <= p.l || b.l >= p.r + 3 || b.b <= p.t || b.t >= p.b)) || at(Math.max(y, at(y).high));
-  put.push(box); rows.forEach((t, i) => E.font.text(g, t, box.l + w / 2, box.t + i * st, '#ffffff', { align: 'center', shadow: '#05040a', outline: '#0c0818' }));
+  put.push(box);
+  let tx = box.l + (w - span) / 2;
+  tags.forEach((s, i) => { E.font.text(g, s, Math.round(tx), box.t, seatColor(who[i]), { outline: '#0c0818' }); tx += E.font.width(s) + 6; });
+  rows.forEach((t, i) => E.font.text(g, t, box.l + w / 2, box.t + (i + (tags.length ? 1 : 0)) * st, '#ffffff', { align: 'center', shadow: '#05040a', outline: '#0c0818' }));
 }
 /** where a row of player 1's HUD w wide from y down is centred: the bar's middle, or right of the plates where it would run
  *  under them (a language's longer words, or the bar standing higher under taller ones) */

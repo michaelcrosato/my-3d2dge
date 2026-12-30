@@ -1017,7 +1017,8 @@ A part plays and tells these, and makes none of its own while one here says it. 
   In a shared world keep the card on a copy where its player is still reading. As soon as the Brute lets go, let the reminder to struggle fade too.
 - **Space for signs.** On a sideways phone the title, rules and notices use the space between the depth and Menu. When a long rule needs more room, use the space beside the map and let the place at the left name the depth. In profile the title follows the falling hero through that strip.
   Wrap an altar’s whole price clear of either thumb. Show the touch button on the first frame of the offer. A change of verb refreshes the button without taking another press.
-  A guest with a small plate has a key and grip bar of their own. Keep extra words off those signs. Fit longer offers between the other players’ lines and the map. Show the result of the depth once at the foot of the screen for everyone.
+  A guest with a small plate has a key and grip bar of their own. Keep extra words off those signs. Keep long offers below their feet, clear of the map, depth card and controller reminder.
+  Guests at the very same object with the same price and key can share a line. Show their seat names in their own colours. Two objects or two different buttons still get separate signs. Show the depth result once at the foot of the screen.
 - **What killed the hero.** Keep the last blow and its owner. If another foe struck at least twice as hard just before that, make room for the strongest such blow and its owner among the numbers. It may have been three scratches ago.
   See `tools/ed-hud-test.mjs` and the `hud` files in `tools/hands/` for actual presses, the first frame, the different screens in a party and the death panel.
 - **Stash and crafting** (42-inventory.js): `UI.open('stash')` (the chest in Emberhold).
@@ -1384,6 +1385,7 @@ The moment a player sees every few seconds. `23-executions.js` (the reel, the ch
   the touch Use button has the word.
 - **Time to read it.** One more swing or a bolt already on the way could kill the foe while the player was deciding. On the ground let ordinary blows, burns and aim pass it by for `TUNE.exeGrace` seconds. A body thrown into it still lands the blow.
   If the first offer comes later, give the same time once on that offer. The original reel still ends on time. A second player, a return to the same foe or a new aim buys no further time. Leave the opening’s own protection alone. Zero disables this grace.
+  On taking hold, forget any attack queued before the grab. A fresh press can still throw the body. Otherwise keep it up until release.
   Let the key follow its head down and put the number off the other shoulder. Hold the key steady when two foes slide past each other. Honour a change of aim, the fallen friend and whatever has a prior claim on Use.
   In a shared world the host sends the key with the protected pose (bit 2048 in the foe flags). Allow one trip there and back and the display delay for a guest close enough to answer. A shot that passes by earns no flash or ember on either copy.
 - **Reach.** Codex meets a staggered foe where the quill strikes. A hero’s `finishes` is 40 unless its row says otherwise, 95 for Codex. The extra ground must be clear all the way. From the opposite bank the quill can still hit it, but a grab would catch the lip instead.
