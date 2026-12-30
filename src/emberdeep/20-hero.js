@@ -289,7 +289,7 @@ function heroAutoBasic(h, md, mlen) {
   const m = nearestEnemy('hero', h.x, h.y, reach + 30); if (!m || (m.team !== 'foe' && !PTY.vs) || Math.hypot(m.x - h.x, m.y - h.y) - (m.r || 0) > reach) return;
   if (mlen > .1 && md[0] * (m.x - h.x) + md[1] * (m.y - h.y) <= 0) return;
   if (h.act && !h.act.free && h.act.skill !== id) return;
-  const k = m.arch ? exeKind(h, m) : null; if ((m.arch && m.arch.takedown && !m.alarmed) || RST_still(m) || (k && (m.boss || Math.hypot(m.x - h.x, m.y - h.y) <= EXE.range[k] + (m.r || 0)))) return;   // (one unaware of him, or reeling within USE's reach: a takedown or an execution is the player's, as is a kneeling boss at any range)
+  const k = m.arch ? exeKind(h, m) : null; if ((m.arch && m.arch.takedown && !m.alarmed) || RST_still(m) || (k && (m.boss || Math.hypot(m.x - h.x, m.y - h.y) <= EXE_reach(h, k, m) + (m.r || 0)))) return;   // (one unaware of him, or reeling within USE's reach: a takedown or an execution is the player's, as is a kneeling boss at any range)
   h.aim = angTo(h, m); useSlot(h, i, true);
 }
 function updateHero(h, dt, o = {}) {

@@ -72,12 +72,19 @@ function exeKind(h, m) {
 }
 /** is he in the middle of a blow or a cast that the button may cut short, as a roll does (a player's own: the autopilot finishes its swing, as ever). A channel he holds (Whirlwind) ends with it too, as with a roll; its key still down, he goes on spinning after */
 const EXE_cuts = h => { const a = h.act; return !MOV.off && !!a.skill && a.cancel === true && (!a.hold || HND_hand(h)) && !(h.z > 2) && !(h.bot && !h.bot.manual); };
+/** The reach of the use button. Only a player's finish follows the hero's row. A takedown from behind,
+ *  a boss at its last and the pilot (including a clip run by its own buttons) keep their own distances. */
+const EXE_reach = (h, kind = 'finish', m = null) => m?.boss ? BRD_K.reach : kind === 'finish' && !MOV.off && !PTY.vs && HND_hand(h) ? characterOf(h).finishes ?? EXE.range.finish : EXE.range[kind];
 /** the monster E would take now (the nearest in reach that the hero sees; an execution leaps further than a takedown
  *  creeps): { m, kind }, or null */
 function exeTarget(h) {
   if (!h || !h.alive || h.dead || h.dodgeT > 0 || (h.act && !h.act.free && !EXE_cuts(h)) || h.potionT > 0) return null;
-  const L0 = ED.L, old = h.bot && !h.bot.manual && !h.bot.show, reach = m => { const d = Math.hypot(m.x - h.x, m.y - h.y), k = d <= (m.boss ? BRD_K.reach : EXE.range.finish) + m.r ? exeKind(h, m) : null; return !!k && !(old && (m.boss || m.build !== 'rig' || RST_still(m) || (k === 'finish' && !!m.st.freeze))) && d <= (m.boss ? BRD_K.reach : EXE.range[k]) + m.r; };   // (old: the autopilot, but in a show: the persons that reel, as ever)
-  const near = E.targets(h, ED.foes, { range: ED.boss ? BRD_K.reach : EXE.range.finish, sight: L0 && L0.map, filter: reach });
+  const L0 = ED.L, old = h.bot && !h.bot.manual && !h.bot.show, reach = EXE_reach(h);
+  const near = E.targets(h, ED.foes, { range: ED.boss ? Math.max(reach, BRD_K.reach) : reach, sight: L0 && L0.map, filter(m) {
+    const d = Math.hypot(m.x - h.x, m.y - h.y), k = d <= (m.boss ? BRD_K.reach : reach) + m.r ? exeKind(h, m) : null;
+    if (!k || (old && (m.boss || m.build !== 'rig' || RST_still(m) || (k === 'finish' && m.st.freeze)))) return false;
+    return k === 'finish' || d <= EXE_reach(h, k, m) + m.r;
+  } });
   const q = FRD_target(h, near);   // (over a fallen friend the key moves to the foe he points at, or to his friend)
   return q ? { m: q.target, kind: exeKind(h, q.target) } : null;
 }
@@ -174,7 +181,7 @@ function EXE_about(h, m, kind, way) {
     /** its back was to him as he took hold of it */
     behind: EXE_turned(h, m),
     get two() { return one('two', () => (at.body !== 'rig' || at.big || at.lies || at.frozen ? null : ED.foes.filter(q => q !== m && q.rig instanceof E.Humanoid && (q.rig.o.size || 1) < 1.3 && !q.st.freeze && !EXE_lies(q) && exeKind(h, q) === 'finish' && Math.hypot(q.x - m.x, q.y - m.y) < 28 && Math.hypot(q.x - h.x, q.y - h.y) < 54)[0] || null)); },
-    get pairs() { return one('pairs', () => (map ? EXE_measured(m, () => E.pairFor(from, m, Object.assign({ map, view: game.view, all: true, reach: 70 }, at.two ? { and: at.two } : null, at.lies ? { down: true } : null, at.knees ? { knees: true } : null, EXE_lump(m)))) : [])); },
+    get pairs() { return one('pairs', () => (map ? EXE_measured(m, () => E.pairFor(from, m, Object.assign({ map, view: game.view, all: true, reach: Math.max(70, EXE_reach(h, kind, m) + m.r) }, at.two ? { and: at.two } : null, at.lies ? { down: true } : null, at.knees ? { knees: true } : null, EXE_lump(m)))) : [])); },
     /** the engine's answer for one of its pairs here, or null: { name, o } */
     pair: name => at.pairs.find(p => p.name === name && !p.tight) || null,
     /** the nearest drop, deep water or lava he could send it into: { a, d, tag }, or null */
