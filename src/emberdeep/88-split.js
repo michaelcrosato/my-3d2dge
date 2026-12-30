@@ -39,6 +39,7 @@ function SPL_fit() {
   const n = PTY.view === 'split' && ED.heroes.length > 1 ? ED.heroes.length : 0; if (!n && !SPL.on) return;
   if (n !== SPL.n) { SPL.n = n; SPL.on = n > 0; SPL.quake.fill(0); SPL.flash.fill(null); if (!n) SPL.who.length = 0; }
   applyPixels(); SPL.layout = n ? SPL_layout(n) : null; game.splitScreen(n, { layout: SPL.layout || 'auto' }); SPL_cams(true);   // (another size, another picture: no glide to it)
+  for (const p of game.viewports) p.cam.bounds = (v, H) => game.cam.bounds && game.cam.bounds(v, H, p);
 }
 game.screen.listeners.push(() => { if (SPL.on) SPL_fit(); });
 /** the zoom z of the player's choice as the views have it: three or four stand one step further out (zoomStep, 90-scenes.js) */
@@ -68,8 +69,9 @@ function SPL_cams(snap) {
   if (!SPL.on) return;
   for (const v of game.viewports) {
     const h = SPL_heroAt(v.i), [l, t, r, b] = SPL_inset(v), g = (l || t || r || b) && game.view.inv ? game.view.toGround((r - l) / 2, (b - t) / 2) : [0, 0], at = lookFor(h);
-    v.focus(at[0] + g[0], at[1] + g[1], at[2]);
     v.cam.smooth = h.act && h.act.BRD_cam ? h.act.BRD_cam.smooth : (h.act && h.act.WYS_smooth) || game.cam.smooth; if (snap || game.cam.snap || SPL.who[v.i] !== h) v.cam.snap = true; SPL.who[v.i] = h;
+    if (!MOV.off && (h.act?.BRD_cam || h.exeCur?.m?.boss)) BRD_split(h, v, at);
+    v.focus(at[0] + g[0], at[1] + g[1], at[2]);
   }
 }
 game.hook('input', dt => {

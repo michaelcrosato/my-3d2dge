@@ -183,7 +183,7 @@ function enterWorld(L0) {
   AIL_newWorld();   // (while ED.t still tells the age of the place he left)
   ED.L = L0; ED.fx.length = 0; ED.drops.length = 0; ED.corpses.length = 0; ED.foes.length = 0; ED.allies.length = 0; ED.boss = null; ED.t = 0;
   let zoom = game.zoom, framing = false;
-  game.cam.bounds = (v, tall) => {
+  game.cam.bounds = (v, tall, port) => {
     const b = L0.map.bounds(v, tall);
     // The side view normally rests the floor near the bottom edge. The title has its own stage.
     if (L0.kind === 'title' && v.isSide) { b.y0 = -tall; b.y1 = tall; return b; }
@@ -196,11 +196,13 @@ function enterWorld(L0) {
         const points = PTY.frame.map(p => v.p(p.x, p.y, p.z)), middle = i => { const a = points.map(p => p[i]); return (Math.min(...a) + Math.max(...a)) / 2; };
         c.x = middle(0) - game.W / 2; c.y = middle(1) - game.H / 2 - 8; c.vx = c.vy = 0; c.snap = false;
       } else if ((rider || framing) && k !== 1) { c.x = (c.x + game.W / 2) * k - game.W / 2; c.y = (c.y + game.H / 2) * k - game.H / 2; c.snap = false; }
+      if (rider) BRD_map(rider, v);
       framing = !!rider || (framing && k !== 1);
     }
     zoom = game.zoom;
+    // Each split needs room over its own giant. His ascent must not lift the floor in the other views.
     if (!MOV.off && v.id === 'side') for (const h of ED.heroes) {
-      const a = h.act; if (!a) continue;
+      const a = h.act; if (!a || (port && h !== SPL_heroAt(port.i))) continue;
       if (a.BRD_cam) { const up = Math.max(0, h.z); b.y0 += v.p(0, 0, up + (h.head || 26))[1]; b.y1 -= v.p(0, 0, up)[1]; break; }   // (room above a giant, and to follow him back to the floor before the blow lands)
       if (a.BRD && a.BRD.eye) { b.y0 += v.p(0, 0, a.BRD.eye)[1]; break; }
     }

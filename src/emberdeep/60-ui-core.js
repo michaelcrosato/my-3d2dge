@@ -909,8 +909,16 @@ function NT_route(n) {
 /** The top notices wait during a title or the tavern's conversation. On a fast first trip
  * home the whole controls legend would otherwise sit across Mira's first lines. */
 const NT_card = () => !UI.modal && (UI.cardT > 0 || game.real < NT.holdT || !!ED.L?.TVN?.news);
-/** how much of the notices shows as somebody leaps into a waystone's ring (58-way-down.js), who turns over right where they stand: they are gone by the time he is up there */
-const NT_clear = () => { const h = ED.heroes.find(q => q.act && q.act.name === 'leapin'); return h && !UI.modal ? clamp(1 - h.act.t / .15, 0, .99) : 1; };
+/** A leap into a waystone's ring turns over where the notices stand. In a split the shared column can
+ *  cover the last blow too. Fade it out on the pair's clock and let the news wait for the landing. */
+const NT_clear = () => {
+  if (!UI.modal) for (const h of ED.heroes) {
+    const a = h.act; if (!a) continue;
+    if (a.name === 'leapin') return clamp(1 - a.t / .15, 0, .99);
+    if (SPL.on && a.name === 'execute' && a.holds?.boss && a.x) return clamp(1 - a.x.A.t / .15, 0, .99);
+  }
+  return 1;
+};
 /** do they wait, their clocks stopped: under a card, and while somebody leaps (what is said as he does is first seen when he is down) */
 const NT_held = () => NT_card() || NT_clear() < 1;
 // Give him the whole line after the sign has faded, even if somebody had Skills open meanwhile.

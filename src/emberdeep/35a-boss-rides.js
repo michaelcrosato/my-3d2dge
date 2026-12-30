@@ -259,10 +259,56 @@ function BRD_look(h, dt) {
   const a = h.act, m = a && a.holds; if (!m || !m.boss || !(a.name === 'execute' || (a.name === 'HLD_rides' && m.build !== 'worm') || (a.name === 'BRD_atop' && m.build !== 'worm'))) return;
   const v = game.view, tall = MOV_tall(v), k = a.tall ? tall : 1, p = a.BRD_cam || (a.x && a.x.A.start) || h, q = a.BRD_cam || (a.BRD_cam = {});
   const rise = v.p(h.x - p.x, h.y - p.y, (h.z - p.z) * k)[1] / v.bz, head = (h.head || 26) * tall, height = Math.max(0, h.z) * k;
-  const room = SPL.on ? game.viewports[SPL_viewOf(h)].h : game.H, short = clamp((240 - room) / 60, 0, 1);
-  q.x = h.x; q.y = h.y; q.z = h.z; q.snap = game.cam.snap; q.smooth = Math.min(game.cam.smooth, SPL.on ? lerp(.2, .04, short) : .2);
+  const port = SPL.on && game.viewports[SPL_viewOf(h)], room = port ? port.h : game.H;
+  q.close = port && a.name === 'execute' ? clamp((76 - Math.min(port.w / v.scale, room / (-v.bz * tall)) / 2) / 30, 0, 1) : 0;
+  const short = Math.max(q.close * .3, clamp((240 - room) / 60, 0, 1));
+  q.x = h.x; q.y = h.y; q.z = h.z; q.snap = game.cam.snap; q.smooth = Math.min(game.cam.smooth, SPL.on ? lerp(.2, .04, Math.max(short, q.close * .68)) : .2);
   q.eye = height + head * lerp(v.isSide ? .22 : .44, .62, short) + clamp(rise / dt, -900 * tall, 900 * tall) * q.smooth * .86;
+  // Look up the King's blade as he runs along it. By the time he leaves the hilt the leap is too fast to catch up.
+  if (q.close && a.x.A.o.ramp && a.x.A.beat === 'run') q.eye += q.close * clamp(h.z - BRD_RAMP[1], 0, BRD_RAMP[3] - BRD_RAMP[1]) * k;
   q.top = Math.max(height + head * 1.2, (q.top || 0) - dt * 120 * tall, Math.min(height + head * 1.8, q.eye + head));   // (a party frames the whole leap. Ease out of its widest view, even as he comes down fast)
+}
+/** In a narrow split a turn of the stick can look a whole screen away from the last blow.
+ *  Look partway to the boss along the screen's horizontal, keeping the lead up the arc.
+ *  On a short screen make room for the hero's head as the offer comes up. */
+function BRD_split(h, port, at) {
+  const a = h.act, q = a && a.BRD_cam, m = q ? a.holds : h.exeCur?.m, v = game.view;
+  if (!m || !m.boss || (q ? a.name !== 'execute' : m.act?.name !== 'last') || !h.rig.J?.head || !h.rig.worldOffset) return;
+  const c = port.cam, V = E.charView(v), W = port.w, H = port.h, side = Math.min(20, W * .1), [sx, sy] = v.p(...at);
+  const [x, y] = v.p(h.x, h.y, MOV_drawZ(h, v)), b = WYS_box(h.rig, V, x, y);
+  // Leave room for a turn. Following the very tip of Dan's swinging tail whips the camera back the other way.
+  if (q) q.span = Math.max(q.span || 0, Math.max(x - b.l, b.r - x) / v.scale);
+  const room = q && a.x.A.beat !== 'recover' ? clamp(W / 2 - q.span * v.scale - side, 0, W * .22) : 0;
+  const aim = q && q.close ? lerp(sx, x + clamp((v.p(m.x, m.y)[0] - x) * .4, -room, room), q.close) : sx;
+  // Keep the face under the bar. On a grid even the claws and tail can take almost the whole height.
+  const head = y + V.p(...h.rig.worldOffset(h.rig.J.head))[1], high = Math.min(b.t - 34, head - (m.alive || H >= 180 ? 48 : 34));
+  const top = Math.min(b.t - 7, Math.max(high, b.b + 8 - H)), direct = !q || c.snap || !c.smooth || c.x === undefined;
+  const cx = direct ? aim - W / 2 : c.x, cy = direct ? sy - H / 2 : c.y;
+  const ox = clamp(cx, b.r + side - W, b.l - side), oy = Math.min(top, Math.max(b.b + 24 - H, cy));
+  const d = (aim - sx + (direct ? ox - cx : 0)) / (v.scale * v.scale);
+  at[0] += d * v.ax; at[1] += d * v.ay;
+  if (direct) {
+    at[2] += (oy - cy) / v.bz;
+    if (!q && (ox !== cx || oy !== cy)) c.smooth = Math.min(c.smooth, .04);
+  } else {
+    if ((ox - c.x) * c.vx < 0) c.vx = 0;
+    if ((oy - c.y) * c.vy < 0) c.vy = 0;
+    c.x = ox; c.y = oy;
+    BRD_map(h, v, port);
+  }
+}
+/** At the edge of an arc the face can be inside the picture and behind the map. Keep just that corner
+ *  clear. On a shared screen stop while the friend on the left still has room. */
+function BRD_map(h, v, port) {
+  const c = port ? port.cam : game.cam;
+  if (h.act.name !== 'execute' || c.snap || UI.hideHud || ED.staged || ED.mode === 'gallery') return;
+  const F = UI.frame, S = port && SPL_size(port), M = (!S || S.map) && HUD_map(S ? S.w : game.W - F.l - F.r);
+  if (!M || !M[2]) return;
+  const R = h.rig, q = R.head(), [dx, dy] = E.charView(v).p(q[0] - R.x, q[1] - R.y, q[2] - R.z), [x, y] = v.p(h.x, h.y, MOV_drawZ(h, v));
+  const right = (S ? S.x - port.x : F.l) + M[0], bottom = (S ? S.y - port.y : F.t) + M[1] + M[3];
+  let shift = Math.min(x + dx - c.x - right + 22, bottom + 42 - (y + dy - c.y));
+  if (shift > 0 && !port && !ED.net) for (const p of PTY.frame) shift = Math.min(shift, v.p(p.x, p.y)[0] - c.x - F.l - PTY_MARGIN);
+  if (shift > 0) { c.x += shift; if (c.vx < 0) c.vx = 0; }
 }
 /** At close zoom even the lead can leave his face in the life bar. Stop only the part of the camera's lag that would lose his face or his hands.
  *  Its ordinary damped step follows. A party needs the whole group in view instead (PTY_look). */
@@ -271,7 +317,7 @@ function BRD_inFrame(h, v, H) {
   const R = h.rig, V = E.charView(v), foot = v.p(h.x, h.y, MOV_drawZ(h, v))[1], dy = p => V.p(p[0] - R.x, p[1] - R.y, p[2] - R.z)[1];
   const top = foot + Math.min(dy(R.head()) - 48, dy(R.hand('L')) - 37, dy(R.hand('R')) - 37), y = Math.min(top, Math.max(foot + 26 - H, c.y));
   if ((y - c.y) * c.vy < 0) c.vy = 0;
-  c.y = y;
+  c.y = y; BRD_map(h, v);
 }
 BUS.on('step', ({ dt }) => {
   if (!MOV.off && dt > 0) for (const h of ED.heroes) if (!h.net) BRD_look(h, dt);
