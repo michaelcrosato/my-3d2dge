@@ -2014,6 +2014,7 @@ A round of **moments** (1 to 4) plays one longer challenge or three moments, eac
   The November 12 entry can be dealt a round of three such moments. The offline checker has no arrival date and assumes five. Test the dated entry with the hub's own `pickChallenges` too (`tools/catalogue-test.mjs`).
   The hands give it two. To make both playable, `rime-sprint` borrows the Rime Deep crossing with a 15 s clock. The take supplies the map, kit, stand and combat stream. Its own ID supplies the clock and goal. `rime-deep` still has 25 s.
   In `over-the-brink`, hold to lift and release into the pack. Count a foe once, on the way or in the landing shock. Exclude the lifted body. A finish is no throw.
+  A quick player can already have the husk overhead before GO has gone. On wide screens let the count stand off to the right. On a short phone its instruction goes with the goal. The limit and the moment the input opens are unchanged.
   In `break-the-crown`, the first grip is worth a point. Keep the best wounds from the saddle, with the last point reserved for a topple. In both, leave the space between the hero and the target clear of GO.
   The climb has its own framing. Follow the approach up to the crown, keeping room below the boots. Once the climb starts, hand over to the ride itself.
   Leave the full depth title out of the countdown. On a wide screen count to the right of the King's face. On the result frame clear the use key and touch button together. Keep them clear while the party waits, even on a ride.

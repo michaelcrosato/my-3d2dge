@@ -670,12 +670,16 @@ function momentHud(g, r) {
   // below the clock and its hint instead. Keep the goal below the action and above the controls.
   const quick = c && (c.S.take || c.S.clip?.plan === 'hands');
   // On a short picture the King's head is just under the clock. Give his cue a line with the goal.
-  const below = M?.win === 'topple' && H < 300;
+  const heave = M?.win?.startsWith('bowled:');
+  const below = H < 300 && (M?.win === 'topple' || (heave && HUD_under() > 0));
   const room = Math.min(UI.barTop ?? H - 24, pr ? UI.overBar - 1 : Infinity) - 3 - gh - (below ? lh : 0);
   let foot;
   if (quick) {
-    // On a wide picture the King rises from the left, through the middle of the count.
-    const x = M.win === 'topple' && W > H && W >= 320 ? cx + Math.min(120, Math.round(W * .21)) : cx;
+    // On a wide picture the King rises from the left and the raised husk crosses
+    // the centre. Use the space to the right, still short of the little map.
+    const wide = W > H && W >= 320;
+    const x = wide && heave ? cx + Math.min(94, Math.round(W * .17)) :
+      wide && M.win === 'topple' ? cx + Math.min(120, Math.round(W * .21)) : cx;
     hubCount(g, r, Math.round(H * .29), Math.max(top + 2 * lh + 3, Math.round(H * .15)), 0, x);
     foot = Math.min(room, Math.round(H * .75));
   } else foot = low ? hubCount(g, r, C.top - 3, Math.round(H * .22)) : hubCount(g, r, room);
