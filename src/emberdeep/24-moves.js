@@ -351,7 +351,8 @@ def('moves', 'out_of_breath', { word: 'pant', rank: 0, gives: 'all', rate: 4, st
   codex(x, t, s, rig) { const k = rig.t, b = Math.sin(k * 5); return { L: [5.5, 7.5, 16 + .6 * b], R: [5.5, 7.5, 16 + .6 * Math.sin(k * 5 + .4)], add: { z: -3 + .7 * b, tilt: [.28, 0], nod: .35, shut: .12 + .1 * Math.sin(k * 16), leaves: [0, 2, 0] } }; },   // (sagged low, the hands hanging, the covers riffling, the leaves in a hurry)
   dan: (x, t, s, rig) => ({ arms: [3, 3.2, -8.5, -80, 12], add: { z: -1.4, tilt: [15 * E.DEG, 0], nod: .5, heave: 1, jaw: .45 + .25 * Math.sin(rig.t * 6) } }),   // (its scythes hanging, their tips near the floor, its maw open)
   ghost: { code: 6, keys: ['pant'], open: () => ({ pant: true }) },
-  stage: { name: 'pant', depth: 1, secs: 1.4, begin(h) { if (h.act) endAction(h); h.dodges = 0; h.dodgeRe = Math.max(h.dodgeRe, TUNE.dodgeRecharge); h.vx = h.vy = 0; return true; } } });   // (his rolls spent)
+  stage: { name: 'pant', depth: 1, secs: 1.4, begin(h) {   // (dry for this demonstration, since in play he shakes off a swim before he pants)
+    if (h.act) endAction(h); if (h.AIL) h.AIL.wet = 0; h.dodges = 0; h.dodgeRe = Math.max(h.dodgeRe, TUNE.dodgeRecharge); h.vx = h.vy = 0; return true; } } });
 // G-2: thrown off his feet (the hop, on his back, up again), a keg carried over his head, and one lifted and thrown
 def('moves', 'thrown', { when: s => s.down && s.hurt && s.z > 0, state: { down: 1, hurt: true, z: 8 }, secs: .3,
   gallery: t => { const c = t % 2.6, z = c < .27 ? 70 * c - 260 * c * c : 0; return { down: c < 1.9 ? 1 : 0, hurt: z > 0, z: Math.max(0, z), expr: z > 0 ? 'wince' : null }; },
