@@ -1202,7 +1202,7 @@ BUS.on('heroDie', e => {
   if (ED.demo || !PTY_lastDown(e && e.h)) return; const hit = (e && e.hit) || {}, s = hit.src;   // (a party's report tells its last fall)
   RUN.killer = { h: e && e.h, name: RUN_who(hit), el: hit.el || 'phys', dmg: hit.dmg || hit.amount || 0, m: s && s.team === 'foe' ? s : null, dot: !!(hit.tags && hit.tags.includes('dot')) };
   RUN.hits = RUN.hits.filter(q => q.hit !== e.hit && q.h === e.h);   // the killing blow may have been felt first: it is not 'before'
-  RUN.anim = 0;
+  RUN.anim = 0; RUN.paid = null;
 });
 /** the killer's likeness: its own rig (or blob, or body) drawn into a small canvas with the in-game outline, in the
  *  glow of the element that killed him. It turns to the camera and gloats (a humanoid cheers); anything else gets a skull */
@@ -1224,8 +1224,13 @@ function RUN_portrait(g, x, y, S, K) {
 }
 /** where the second button goes: the depth itself if the waystone remembers it, else the nearest remembered one above */
 const RUN_retryDepth = h => { const L = waystoneDepths(h).filter(d => d <= Math.max(1, ED.depth || 1)); return L.length ? Math.max(...L) : 1; };
+/** The coins he keeps after a fall, rounded down. The report gives the difference. */
+const RUN_kept = gold => Math.floor(gold * .9);
 function RUN_leave(retry) {
-  const h = ED.hero; UI.closeAll(); for (const q of ED.heroes) { q.gold = Math.floor(q.gold * .9); reviveHero(q); }   // (each pays a tenth; player 1's depths say where a retry goes)
+  // The destination closes the panel and raises the party. Closing it here gives the old fight one more step to strike them.
+  if (RUN.paid != null) return;   // (one choice per fall, even if the click and the key come together)
+  const h = ED.hero, before = h.gold; for (const q of ED.heroes) q.gold = RUN_kept(q.gold);
+  RUN.paid = before - h.gold;   // (player 1's loss stays on the report as it fades, even when it is zero)
   if (!retry) goTown(); else if (ED.mode === 'proving') game.go('proving'); else descend(RUN_retryDepth(h));
 }
 /* the death screen reads from a sofa and on a phone: on a TV, on a touch screen and held upright its words are all in the
@@ -1302,7 +1307,7 @@ UI.def('death', { title: CAPS(TX('death.title')), w: W => Math.min(W - 8, UI_tal
       if (sub) { const S = CAPS(sub), sx = E.font.width(v) + 4, sf = big ? fit(S, cw - 4 - sx) : tiny; C(S, sx, vy + (sf.font && !E.lang.big ? 2 : 0), '#6a6488', sf); }   // (tiny where it cannot fit: bottoms aligned)
     });
     // the price, and the way back (upright: the two choices one under the other, across the panel)
-    const rh = DTH_rh(), by = y + hh - 7 - (tall ? rh * 2 + 6 : rh), drop = TXCAPS('death.drop', null, { gold: fmt(Math.floor((h ? h.gold : 0) * .1)) });
+    const rh = DTH_rh(), by = y + hh - 7 - (tall ? rh * 2 + 6 : rh), gold = h ? h.gold : 0, drop = TXCAPS('death.drop', null, { gold: fmt(RUN.paid ?? (gold - RUN_kept(gold))) });
     let price = CAPS(TX('death.carried')) + ' ' + drop;
     if (!big) UI_hintRows([CAPS(TX('death.carried')), drop], w - 20, tiny, ' ').forEach((l, i, a) => E.font.text(g, l, x + w / 2, by - 10 - UI_up(tiny) - (a.length - 1 - i) * UI_lh(7, tiny), '#9a90b0', { align: 'center', font: 'tiny', outline: false }));   // (one line, or a sentence a line where they don't fit)
     else { const L = E.font.wrap(price, w - 20); if (!tall && L.length > 1) price = drop; (tall ? L : [price]).forEach((l, i, a) => E.font.text(g, l, x + w / 2, by - 11 - UI_up() - (a.length - 1 - i) * UI_lh(9), '#9a90b0', { align: 'center', outline: false })); }

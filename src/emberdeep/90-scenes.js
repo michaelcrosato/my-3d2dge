@@ -180,6 +180,7 @@ function sideMarks(r) {
   for (const n of L0.npcs || []) mark(n, '#ffe08a', 70); for (const q of [L0.exit, L0.waystone, L0.portal]) if (q) mark(q, '#6fd6cc', 160);
 }
 function enterWorld(L0) {
+  AIL_newWorld();   // (while ED.t still tells the age of the place he left)
   ED.L = L0; ED.fx.length = 0; ED.drops.length = 0; ED.corpses.length = 0; ED.foes.length = 0; ED.allies.length = 0; ED.boss = null; ED.t = 0;
   let zoom = game.zoom, framing = false;
   game.cam.bounds = (v, tall) => {
@@ -554,7 +555,7 @@ function townLife(dt) {
     game.focus(mx + fx * k, my + fy * k, 8); PTY_lookAt(mx + fx * k, my + fy * k, 8);
   }
 }
-function reviveIfDead(h) { if (h.dead || !h.alive) reviveHero(h); }
+function reviveIfDead(h) { if (h.dead || !h.alive) { h.AIL = null; reviveHero(h); } }   // (carried out of the fight: no thaw or recoil to finish in the next place)
 function talkTo(n) {
   const S = n.S; n.talking = true;
   const lines = Array.isArray(S.lines) ? [S.lines[(n.talks = (n.talks || 0) + 1) % S.lines.length]] : typeof S.lines === 'function' ? S.lines(n, ED.hero) : ['...'];
