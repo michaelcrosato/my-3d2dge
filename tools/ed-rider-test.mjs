@@ -55,6 +55,32 @@ function ride(F, { hook, outlines }) {
   return frames;
 }
 
+// A pair can be perfectly inside the actor canvas while the King's forearm covers the whole folio.
+// Play both approaches, then take only the rider out of the drawn frame. The King, his gear and the HUD stay in it.
+function firstGrip(F, hook) {
+  const { game: g, X, h, E } = F, R = h.rig, spec = F.spec.find(s => s.name === (hook ? 'king_hook' : 'ride_king'));
+  let now = performance.now(); performance.now = () => now;
+  window.__film.tick = () => { now += 1000 / 60; g.advance(1 / 60); };
+  F.until(() => !F.act && !h.z, 8); F.tick(48); g.setZoom(2.5); spec.set(F); X.UI.hideHud = false; X.UI.cardT = 0; g.cam.snap = true; F.zero();
+  const m = F.ED.boss, samples = hook ? [78, 88, 104] : [88, 98, 108], frames = [];
+  for (const [t, act, ...args] of spec.press) F.at(t, () => act === 'go' ? F.go(...F.way(...args)) : F.press(act));
+  for (let i = 1; i <= samples.at(-1); i++) {
+    F.tick(); spec.each?.(F, F.t); if (!samples.includes(i)) continue;
+    const p = h.act?.pair; if (!p || p.m !== m || !!p.hooked !== hook) throw Error('missed the climb at ' + [i, F.act, p?.kind, p?.E0?.phase, p?.hooked, m.act?.name].join(' '));
+    const draw = R.draw, read = () => {
+      g.advance(0, { draw: true });
+      const a = R.head(), d = E.charView(g.view).p(a[0] - m.rig.x, a[1] - m.rig.y, a[2] - m.rig.z), [x, y] = g.r.w(m.x, m.y, m.z);
+      return g.screen.ctx.getImageData(Math.round(x + d[0]) - 10, Math.round(y + d[1]) - 10, 21, 21).data;
+    };
+    const full = read(); let bare, face = 0;
+    try { R.draw = () => {}; bare = read(); } finally { R.draw = draw; }
+    for (let j = 0; j < full.length; j += 4) if ([0, 1, 2].some(c => Math.abs(full[j + c] - bare[j + c]) > 4)) face++;
+    const J = m.rig.J;
+    frames.push({ i, phase: p.E0.phase, face, clear: J.handR[2] < J.shR[2] + 2.5 && J.bladeDir[2] < .35 });
+  }
+  return frames;
+}
+
 // Draw twins in the same frame. The one on the right has its feet 260 pixels lower (off the screen)
 // and its ink raised by that much. The whole picture, including the hidden part, must be identical.
 function layers(F) {
@@ -99,6 +125,15 @@ try {
       const frames = await v.run(ride, { outlines, hook }), masks = await v.run(layers), errors = v.problems();
       const ok = !errors.length && !masks.length && frames.every(f => f.y > 28 && f.y < 220 && f.ink > 60 && !f.edge && f.changed > 60);
       console.log(ok ? 'ok' : 'FAIL', hero, view, hook ? 'hook' : 'King', JSON.stringify(frames), ...masks, ...errors); if (!ok) bad++;
+    } finally { await v.close(); }
+  }
+  for (const hook of [false, true]) {
+    const v = await visit(browser, { page, into: .1, hero: 'codex', view: 'side', at: 'depth-5' });
+    try {
+      await v.load(readFileSync(join(root, 'tools/films/bosses.mjs'), 'utf8'));
+      const frames = await v.run(firstGrip, hook), errors = v.problems();
+      const ok = !errors.length && frames.length === 3 && frames[0].phase === 'leap' && frames[2].phase === 'on' && frames.every(f => f.face > 220 && f.clear);
+      console.log(ok ? 'ok' : 'FAIL', 'Codex on the King', hook ? 'by the hook' : 'by hand', JSON.stringify(frames), ...errors); if (!ok) bad++;
     } finally { await v.close(); }
   }
 } finally { await browser.close(); }

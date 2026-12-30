@@ -19,6 +19,10 @@ const cling = (name, about, press) => ({ name, about, at: 'depth-6', size: '140x
 export default [
   ...Object.keys(BODY).map(w => film('spent_' + w, 'it is spent: nobody climbs it', w, { life: w === 'king' ? .62 : .68, d: w === 'king' ? 40 : 34, secs: 2.6, frames: 10, press: [], each: at(.1) })),
   ...Object.keys(BODY).map(w => film('ride_' + w, 'climbed, ridden, three stabs, and over it goes', w, { life: .68, back: true, d: 30, secs: 8, frames: 27, press: [[.5, 'interact'], [1.6, 's0'], [2.9, 's0'], [4.2, 's0'], [1.3, 'go', 1, 0]], each: at(.1) })),
+  film('king_hook', 'up the silk, onto the King and off again', 'king', { life: .68, back: true, d: 78, secs: 3.8, frames: 24, press: [[.08, 's2'], [2.45, 'interact']],
+    also(F) { const h = F.h; window.__edGiants.spends(b); window.__edArts.learn(h, 'hook'); h.ART_new = null; h.slots[2] = 'hook'; h.ember = h.maxEmber; h.cds = {}; h.inv = 8;
+      F.watch(() => { F.I.aimSource = 'bot'; F.I.aimAt = [b.x, b.y]; }); F.tick(8); },
+    look: F => [F.h.x, F.h.y, (F.h.z + 14) * F.E.charView(F.game.view).bz / F.game.view.bz] }),
   ...Object.keys(BODY).map(w => film('end_' + w, 'its last blow, from the floor', w, { life: .05, phase: 2, secs: 3.4, frames: 24, size: '240x220', press: [], also(F) { hit(F, .3); F.tick(40); F.press('interact'); F.zero(); }, look: () => [b.x, b.y, w === 'brood' ? 42 : 28] })),
   ...['king', 'brood', 'wyrm', 'bones'].flatMap(w => [film('up_' + w, 'its last blow, from its back', w, { life: .68, back: true, d: 30, secs: 3, frames: 20, press: [[.05, 's0']], also: F => near(F, false) }), film('down_' + w, 'its last blow, as it lies under him', w, { life: .68, back: true, d: 30, secs: 3, frames: 20, press: [[.05, 's0']], also: F => near(F, true) })]),
   film('lies', 'he stands on the fallen King, and strikes down into him', 'king', { life: .68, back: true, d: 30, secs: 5, frames: 24, press: [[0, 's0', 3]], also(F) { hit(F, .1); F.tick(24); F.press('interact'); F.tick(75); F.h.act.pair.wounds = 2; F.press('s0'); F.tick(70); F.zero(); } }),

@@ -18,7 +18,7 @@ for (const [players, cases] of [
     m.ai.aware = true; g.cam.snap = true; await G.step(60); B.spends(m); await G.step(36); await tap(G, h, hook ? 's2' : 'interact');
     if (hook) await G.until(() => h.act?.pair?.hooked, 180);
     const R = h.rig, draw = R.draw, port = players > 1 ? g.viewports[0] : null, cam = port?.cam || g.cam;
-    let shots = 0, saw = 0, painted = false, ink = Infinity, head = Infinity, high = 0;
+    let grips = 0, gap = 0, shots = 0, saw = 0, painted = false, ink = Infinity, head = Infinity, high = 0;
     R.draw = function (c, a, b, v, ...args) {
       if (!g.r.viewport?.i) {
         painted = true;
@@ -31,6 +31,10 @@ for (const [players, cases] of [
     };
     await G.step(360, i => {
       const p = h.act?.pair; if (p?.kind !== 'ride') return;
+      const s = h.act.rig;
+      if (p.E0.action?.beat === 'strike' && s?.pair === 'mount.armed') for (const hand of ['L', 'R']) {
+        const q = R.hand(hand); grips++; gap = Math.max(gap, Math.hypot(...['X', 'Y', 'Z'].map((axis, j) => q[j] - s['hand' + hand + axis])));
+      }
       const V = E.charView(g.view), at = R.head(), root = g.view.p(h.x, h.y, h.z * V.bz / g.view.bz);
       head = Math.min(head, root[1] - cam.y + V.p(at[0] - R.x, at[1] - R.y, at[2] - R.z)[1]);
       high = Math.max(high, h.z);
@@ -39,6 +43,7 @@ for (const [players, cases] of [
     R.draw = draw;
     const desc = [who, body, view, players].join(' ') + (hook ? ' by the hook' : '');
     check(h.act?.pair?.E0?.phase === 'on' && !!h.act.pair.hooked === hook && high > 20 && head > 28 && shots > 12, desc + ' climbs and stays under the boss bar', [high, head, shots, h.act?.name]);
+    if (body === 'cinderking') check(grips >= 12 && gap < 1, desc + ' catches the armour with both hands before pulling up', [grips, gap]);
     check(saw === shots && shots > 0 && ink > 6, desc + ' has room for the face and both hands on the actor image', [shots, saw, ink]);
     await tap(G, h, 'dodge'); await G.until(() => !h.act, 500);
   }

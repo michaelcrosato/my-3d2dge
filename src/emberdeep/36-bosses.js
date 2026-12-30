@@ -1039,7 +1039,7 @@ function BOS_kingEmbers(m, dt) {
   if (m.phase >= 2 && BRD_fire(m) > .5 && Math.random() < dt * 5) P.add({ kind: 'fire', x: m.x + (rnd() - .5) * m.r, y: m.y + (rnd() - .5) * m.r, z: (m.head || 60) * (.55 + rnd() * .3), vz: 26, g: -12, drag: 3, max: .4, size: 2.4 });
 }
 def('archetypes', 'cinderking', { name: TX('monster.cinderking.name'), tags: ['boss', 'fire'], noPack: true, minDepth: 999, weight: 0, hp: 60, dmg: 15, speed: 27, r: 6, head: 30, mass: 99, armor: 18, xp: 60, el: 'fire', res: { fire: .5 }, elTint: false,
-  rig: { build: 'bulky', weapon: 'sword', bladeLen: 19, outfit: 'coat', hair: 'long', hat: { style: 'crown', color: '#f0b030' }, sleeves: 'long', cape: { len: 9, width: 6.5, seg: 2.5 }, speedRef: 48, face: { bangs: .3 } },
+  rig: { build: 'bulky', weapon: 'sword', bladeLen: 19, armedMount: true, outfit: 'coat', hair: 'long', hat: { style: 'crown', color: '#f0b030' }, sleeves: 'long', cape: { len: 9, width: 6.5, seg: 2.5 }, speedRef: 48, face: { bangs: .3 } },
   palettes: [BOS_KING_PAL],
   ai: 'melee', attacks: [{ move: 'twohand', dmg: 1.4, kb: 200 }, { move: 'slash' }],
   onSpawn(m) {
