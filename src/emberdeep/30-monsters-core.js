@@ -285,21 +285,57 @@ def('ai', 'pouncer', { stops(m) { const a = m.ai; if (a.state) { a.state = 'idle
 } });
 
 /* ---- orb (wisps): hover at range, circle the hero, charge and shoot ---- */
-def('ai', 'orb', { stops(m) { m.ai.charge = 0; m.ai.low = true; }, update(m, dt) {
+/** A wisp out over the chasm can fire all day at a swordsman who cannot follow. Let it cross the lip
+ * for the next charge, then turn out into its old circle. Leave a bolt already charging alone.
+ * Only the host chooses its course in a shared world. Its flight, height and charge travel as before. */
+function ORB_bank(m, h, dt, every) {
+  const a = m.ai;
+  if (MOV.off || !TUNE.wispBank || PTY.vs || ED.staged || (ED.round && !ED.net) || !h.alive) {
+    if (a.bank || a.over || a.swoop) a.over = a.bank = a.swoop = 0;
+    return false;
+  }
+  // A moving hero can circle an island faster than the wisp. After two shot intervals let it fire anyway.
+  if (a.bank > 0) return (a.bank -= dt) > 0;
+  if (!foeOverVoid(m)) { if (a.over) a.over = 0; return false; }
+  a.over = (a.over || 0) + dt;
+  if (a.over < TUNE.wispBank || a.fire > every || a.charge > 0) return false;
+  a.over = 0; a.bank = 2 * every; ORB_spot(m, h); MOV.applied = true;
+  return true;
+}
+/** Aim for a hand's breadth beyond the lip. At a narrow edge arc to a shoulder instead of sailing
+ * straight through the hero. Prefer the side it already circles on. Keep that bearing as the hero moves. */
+function ORB_spot(m, h) {
+  const a = m.ai, at = angTo(h, m), step = a.orbit * Math.PI / 4;
+  a.arcX = a.arcY = 0;
+  for (const turn of [0, 1, -1, 2, -2, 3, -3, 4]) {
+    const x = Math.cos(at + turn * step) * T16, y = Math.sin(at + turn * step) * T16;
+    if (botWalkable(ED.L, h.x + x, h.y + y) && ED.L.map.los(h.x, h.y, h.x + x, h.y + y)) { a.arcX = x; a.arcY = y; break; }
+  }
+}
+def('ai', 'orb', { stops(m) { m.ai.charge = 0; m.ai.low = true; m.ai.bank = m.ai.over = 0; }, update(m, dt) {
   const h = AI.target(m), a = m.ai, dx = h.x - m.x, dy = h.y - m.y, d = Math.hypot(dx, dy) || 1, sh = m.arch.shot || {};
   a.t = (a.t || Math.random() * 9) + dt; if (a.orbit === undefined) { a.orbit = Math.random() < .5 ? 1 : -1; a.fire = 1 + Math.random() * 2; }
-  let ax = 0, ay = 0;
+  let ax = 0, ay = 0, inward = false, bank = false;
   const see = AI.clear(m, h.x, h.y);
   if (AI.aware(m, 170) && m.stunT <= 0) {
     if (!see && ED.L && ED.L.flow) { const s = ED.L.flow.dir(m.x, m.y, h.x, h.y); ax = s[0] * 60; ay = s[1] * 60; }   // a wall between: float round it (the level's flow field), never hover pinned behind it
-    else { const want = d > (sh.far || 110) ? 1 : d < (sh.near || 70) ? -1 : 0; ax = dx / d * want * 60 + (-dy / d) * a.orbit * 34; ay = dy / d * want * 60 + (dx / d) * a.orbit * 34; }
+    else if (see && ORB_bank(m, h, dt, sh.every || 2.5)) {
+      // Coast as the sword comes within reach. Over a gap, seek solid floor before winding up.
+      bank = true; inward = d > T16 * 1.5 || foeOverVoid(m);
+      if (!botWalkable(ED.L, h.x + a.arcX, h.y + a.arcY)) ORB_spot(m, h);
+      const x = dx + a.arcX, y = dy + a.arcY, span = Math.hypot(x, y), walk = 60 / Math.max(T16, span);
+      const slow = clamp(2 - span / T16, 0, 2);
+      ax = x * walk - m.vx * slow; ay = y * walk - m.vy * slow;
+    } else { const want = d > (sh.far || 110) ? 1 : d < (sh.near || 70) ? -1 : 0; ax = dx / d * want * 60 + (-dy / d) * a.orbit * 34; ay = dy / d * want * 60 + (dx / d) * a.orbit * 34; }
   }
   const k = statusSpeed(m) * m.speed / 30;
   m.vx += (ax * k - m.vx * 1.6) * dt; m.vy += (ay * k - m.vy * 1.6) * dt;
-  const hov = (m.arch.hover || 20) + Math.sin(a.t * 2) * 3; if (a.low) { m.z = approach(m.z, hov, 60 * dt); a.low = m.z !== hov; } else m.z = hov;   // (low: an act has had it, off a pad or on the floor, and it climbs back to its height)
+  // A shallow dip into the last stride. Rise with the light as the bolt forms.
+  if (bank || a.swoop) a.swoop = approach(a.swoop || 0, bank && !(a.charge > 0) ? m.r : 0, 16 * dt);
+  const hov = (m.arch.hover || 20) + Math.sin(a.t * 2) * 3 - (a.swoop || 0); if (a.low) { m.z = approach(m.z, hov, 60 * dt); a.low = m.z !== hov; } else m.z = hov;   // (low: an act has had it, off a pad or on the floor, and it climbs back to its height)
   if (m.ai.aware && h.alive && m.stunT <= 0 && d < 180 && statusSpeed(m) > 0 && (see || a.charge > 0)) {
-    if (a.charge > 0) { a.charge -= dt; if (a.charge <= 0) { const n = sh.n || 1; for (let i = 0; i < n; i++) { const an = Math.atan2(dy, dx) + (n > 1 ? (i / (n - 1) - .5) * (sh.spread || .5) : 0); FX.bolt({ team: 'foe', src: m, x: m.x, y: m.y, z: m.z, ang: an, speed: sh.speed || 95, life: 3, r: 3, el: m.el === 'phys' ? 'void' : m.el, hit: { amount: m.dmg * (sh.dmg || .8), kb: 60 }, look: Object.assign({ kind: 'orb', size: 1.6 }, sh.look || {}), light: 30 }); } sfx('shoot', { vol: .35, pitch: .7 }); a.fire = (sh.every || 2.5) + Math.random() * 2; } }
-    else { a.fire -= dt; if (a.fire <= 0 && game.time >= AI.shotNext) { a.charge = .6; AI.shotNext = game.time + (.14 + Math.random() * .1) / DIFF.foeSpeed; } }   // a swarm's shots come one after another, never as one volley
+    if (a.charge > 0) { a.charge -= dt; if (a.charge <= 0) { const n = sh.n || 1; for (let i = 0; i < n; i++) { const an = Math.atan2(dy, dx) + (n > 1 ? (i / (n - 1) - .5) * (sh.spread || .5) : 0); FX.bolt({ team: 'foe', src: m, x: m.x, y: m.y, z: m.z, ang: an, speed: sh.speed || 95, life: 3, r: 3, el: m.el === 'phys' ? 'void' : m.el, hit: { amount: m.dmg * (sh.dmg || .8), kb: 60 }, look: Object.assign({ kind: 'orb', size: 1.6 }, sh.look || {}), light: 30 }); } sfx('shoot', { vol: .35, pitch: .7 }); a.fire = (sh.every || 2.5) + Math.random() * 2; if (a.bank) a.bank = 0; } }
+    else { a.fire -= dt; if (!inward && a.fire <= 0 && game.time >= AI.shotNext) { a.charge = .6; AI.shotNext = game.time + (.14 + Math.random() * .1) / DIFF.foeSpeed; } }   // a swarm's shots come one after another, never as one volley
   }
 } });
 

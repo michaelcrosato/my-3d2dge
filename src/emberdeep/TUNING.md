@@ -207,6 +207,7 @@ Use the inspector at the bottom to change one monster type.
 | **Attack wind-up** (Aggression) | Advanced | 1× (0.2× to 4×) | How long monsters telegraph a melee swing before it lands (never under 0.36 s by default). Longer is easier to read and dodge. |
 | **Pounces that cling** (Crawlers) | Simple | 0.4× (0× to 1×) | How many of a crawler’s pounces end on your back instead of a bite (its lane on the floor is pink then): it clings there and bites until you roll on it, shake it off by throwing the stick from side to side, or a friend strikes it. One at a time. 0: none. |
 | **How long it clings** (Crawlers) | Advanced | 3.2 s (0.3 s to 20 s) | How long a crawler stays on your back if you let it. It bites twice a second, for a fifth of its own blow. |
+| **Wisp over the void** (Wisps) | Advanced | 2.5 s (0 s to 12 s) | After this long above a pit, a wisp glides in for its next shot, giving you a chance to strike it with a sword. Set to 0 to keep its usual orbit. |
 | **Pack size** (Packs) | Simple | 1× (0.2× to 5×) | Monsters per pack (4 to 8 before Difficulty’s "Monster density"). |
 | **Packs per room** (Packs) | Advanced | 1× (0.1× to 5×) | How many packs each room of a level holds. Takes hold from the next level. |
 | **Champion packs** (Packs) | Advanced | 0 (-5 to +20) | Extra champion packs per level (1, plus 1 every 4 depths, by default). |
@@ -264,9 +265,9 @@ What drops and how good it is: drop chances, how often items roll magic, rare or
 | **Gold more by hand** (Treasure) | Advanced | 1 (0 to 10) | Piles of gold a chest gives on top of its own when its lid is kicked open. A blow that splits it breaks the flask in it too, and scatters the coins. |
 | **Chests a depth, at least** (Treasure) | Advanced | 1 (0 to 8) | The fewest chests a depth has that hold something. Every other trunk only bursts. |
 | **Chests a depth, at most** (Treasure) | Advanced | 3 (0 to 8) | The most chests a depth has that hold something. |
-| **Share barred with iron** (Treasure) | Advanced | 0.26× (0× to 1×) | How many of them have irons on: hands do nothing, three blows or one powder keg open them, and they hold more. |
-| **Share cursed** (Treasure) | Advanced | 0.22× (0× to 1×) | How many are cursed, from depth 2 on: they hold more still, and a pack with champions comes up out of the floor. |
-| **Share that bites** (Treasure) | Advanced | 0.18× (0× to 1×) | How many are mimics, from depth 3 on. |
+| **Barred chest chance** (Treasure) | Advanced | 0.26× (0× to 1×) | A roll for each eligible chest. At most one per depth. Break the irons with three blows or a powder keg for extra loot. The first chest in depths 1 and 2 is plain. |
+| **Cursed chest chance** (Treasure) | Advanced | 0.22× (0× to 1×) | From depth 2, on the same roll after the barred chance. At most one per depth. A pack with champions guards the richer loot. A second curse gives a plain chest. |
+| **Mimic chance** (Treasure) | Advanced | 0.18× (0× to 1×) | From depth 3, on the same roll after barred and cursed chests. At most one per depth. If those two chances add up to 1 or more, no mimic can appear. |
 | **Barrels that hold something** (Treasure) | Advanced | 0.26× (0× to 1×) | The chance that a barrel, a pot, a crate or a dead trunk has a coin in it, a mote of ember or (seldom) a flask. |
 | **Ember in a mote** (Treasure) | Advanced | 14 (0 to 100) | How much ember a mote out of a broken barrel gives back. |
 | **Depths with an altar** (Treasure) | Advanced | 0.8× (0× to 1×) | How many depths, from the second on, have an altar that answers: a boon for that depth, at a price. Never more than one. |

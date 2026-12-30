@@ -7,6 +7,11 @@ const G = await game({ depth: 1, draw: 0 }), X = G.X, ED = G.ED, E = G.E, h = G.
 const hit = (m, o) => X.dealDamage(m, Object.assign({ src: h, amount: 5, el: 'phys', kb: 0, ang: 0, crit: false, var: 0, tags: ['melee'] }, o)), slay = (m, o) => { m.hp = 1; return hit(m, o); }, bare = m => { m.stunT = 0; return m; };
 const from = { ahead: Math.PI, behind: 0, right: Math.PI / 2 === 0 ? 0 : -Math.PI / 2, left: Math.PI / 2 };   // (how it faces, struck by a blow that goes east: from where that comes)
 
+// Check the tint against a warm midtone from a lit coat. It should go to charcoal, leaving some of the folds.
+{
+  const [tint, a] = F.FAL.dark.burnt, coal = [200, 150, 100].map((c, i) => Math.round(c * (1 - a) + parseInt(tint.slice(1 + 2 * i, 3 + 2 * i), 16) * a));
+  check(Math.max(...coal) < 53 && Math.max(...coal) - Math.min(...coal) < 11 && a < .91, 'a burnt coat stays dark and nearly neutral, some of the cloth still visible', coal);
+}
 console.log('1. what kills it says how it dies');
 const died = (kind, face, o, more) => { G.clear(); const m = G.foe(kind, x, y, { hp: 100 }); m.facing = face; if (more) more(m); slay(m, o); return m; };
 for (const [side, by] of [['ahead', 'back'], ['behind', 'face'], ['right', E.lieBy(E.angDiff(from.right, Math.PI))], ['left', E.lieBy(E.angDiff(from.left, Math.PI))]]) { const m = died('husk', from[side], { kb: 60 }); check(m.lies && m.lies.dieBy === by, `struck from ${side}: ${by}`, m.lies); }

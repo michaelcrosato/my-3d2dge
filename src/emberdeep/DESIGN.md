@@ -418,6 +418,8 @@ Whatever a depth draws that looks as if it held something answers (`54-treasure.
 
 - **Chests.** One to three a depth hold something (`chestLeast`, `chestMost`), ajar and lit from within: the scenes' own trunks that lie off the way first, else one of ours beside it.
   At depth 1 the first stands three cells from where he lands. The minimap marks one once its cell is seen, and the depth's last line says how many he opened.
+  - *One roll a chest.* `TRS_deal` gives the first chest of depths 1 and 2 a plain lid. For the rest, read one roll against the shares in order, barred, cursed and mimic, skipping kinds still to come.
+    A repeat gives a plain chest. Even at 1 a slider can put its kind on only one chest a depth. The knobs describe the draw that places the chest, before an altar can change it.
   - *Two ways in*: any blow, a roll into it, a blast or a thrown body splits it at once; a tap of the use key kicks it open in .3 s. No lid is offered while a foe that knows of him is within 90; a blow opens one all the same.
     A hand gets more out of it: the flask that was in it whole, and a pile of gold more (`chestHand`). Split, the glass is broken, red on the floor, and the coins fly wide.
   - *Four kinds*, told apart before a hand is laid on them (`TRS_KINDS`): plain; barred with iron (his hands do nothing, and it holds more: three blows take its irons, and with the last its lid springs open by itself; one keg or body splits it);
@@ -981,9 +983,10 @@ A part plays and tells these, and makes none of its own while one here says it. 
     nothing pushes him, the town portal's key does nothing, and the level's end ends it) and `alpha` (how solid he is drawn, over his mercy's blink: the fall into the dark).
   - **Floor blocked while a level is played** goes through `map.setFloor(cx, cy, tag, block)` or `map.block(cx, cy, on)`, which count it in `map.version`:
     the swimmer's map and every flow field are read again then, and go stale after a bare write to `map.blocked` (those are for the build alone).
-  - **`?moves=off`** (or `__ed.MOV.off = true`) makes every hook do nothing: the game exactly as before Part G (but that the keg toss's moment is still in the head and set up, and no keg can win it: D175;
-    the Drowned Aqueduct's keeps its halls dry, and is walked; the spire lines' keeps its bridges), and the gallery's POSES reel without the moves' rows (`tools/ed-moves-test.mjs` plays the autopilot with them off and
-    on, step by step, and casts from every pose; filmstrip comparisons use it).
+  - **`?moves=off`** (or `__ed.MOV.off = true` in a test) switches off the moves and their placements. The Gallery skips their rows and the attract mode keeps its first fourteen clips.
+    The page still advertises the keg toss, which needs a throw to win (D175). In the Aqueduct he can walk the dry halls. In the spires the bridges stay up.
+    The present layouts remain. Depths 3, 4, 6–9 and 11–14 have changed since Part G began. The same flight rules still carry a launched body over low objects and into the void. A new game still starts down in a depth.
+    For a comparison run both builds with the moves off. `tools/ed-print-test.mjs` checks that run, including every draw from the random stream. `tools/ed-moves-test.mjs` compares the two settings up to the first change a move makes.
     `MOV.stage(name)` puts the hero where a move shows (`'teeter'`, `'pant'`, `'knock'`, `'carry'`, `'throw'`, `'swim'`, `'ledge'`, `'letgo'`, `'rope'`, `'cable'`, `'roll'`), for filmstrips, clips and tests.
   - **The seam** (D173: an exception to the core files above, each the smallest change that lets a pose reach the body or an action own it):
     `20-hero.js` calls `MOV_lively` in `updateHero` every step (told whether an action or a roll has him), holds the cape's settling back while a move's pose bends him (`MOV_capeFree`),
@@ -1288,6 +1291,10 @@ The edge cases are in `wing-spells`, `throw-powers`, `fuses`, `ice-credit`, `rol
 
 One thing at a time has a monster's body, and one place says what it wears. `30-foe-acts.js` holds both, with hands, throws and the crash; its header is the manual.
 
+- **A wisp over a drop.** At the first waystone of depth 3 a sword could hardly reach the rare one in a whole minute. Leave all nine, their fire and their health alone. Give the swordsman a chance to answer.
+  A wisp that sees him from above the void for `TUNE.wispBank` seconds dips in to charge over stone, pulls up with its bolt and circles out again. It aims a tile to his side if the near edge has no floor. Give up the chase after two shot intervals.
+  Leave a bolt that is already forming alone. On clear floor keep the ordinary orbit. Set the wait to 0 to keep it everywhere. The host flies it in a shared world. Leave races, versus, staged scenes and `?moves=off` alone.
+  `tools/hands/wisps.mjs` watches a whole pack, then answers one wisp with the starter blade.
 - **An act** (`m.act`) is for a monster what `startAction` is for a hero: `foeAct(m, { name, dur, update, end(why, m) })`, the kind filed once with `def('foeActs', id, { rank, flags, wear })`.
   It begins by stopping what the monster was about, warnings on the floor included, and lets go through `end(why)` alone: its length, a higher act, a death, a pit, a boss's next phase, the level's end.
   Never a new field of the monster that `updateFoes` has to look at: an act and its flags (`noMind noPush noFall noFlinch noTarget noHit placed`). What is off the floor as its mind stops comes down, a slime out of its hop, a bat out of the air, unless `noFall`.
@@ -1344,6 +1351,7 @@ the rules are `30-foe-falls.js` for whatever has a person's body among the monst
   by the element, a blast (or any burst that throws) blows it away, a great blow turns it over in the air, a wall it meets it goes down, a skeleton comes apart into bones,
   frost leaves a statue that the next blow shatters over whoever stands about it, into lumps that lie and melt. Nobody a blow slays goes less far than one it leaves alive.
   The slain lie for `TUNE.corpseTime` (160 at the most, the oldest go), darkened, one kept picture each, worked out no more: what lies about after a fight tells how it was fought. A corpse is looked for as before (`ED.corpses`), only longer: what counts the freshly slain asks `deadT < DEAD_T`.
+  A burn leaves charcoal. Keep a little of the coat under the cool tint so the limbs still read on a dark floor. Check it on the white stone of depth 13 as well as in depth 6.
 - **Laid flat**: a blow of `TUNE.floorKb` for a man's weight (more by the root of a heavier one's, for a champion, for a rare) puts a foe on the floor in the act `floored`, for `TUNE.floorTime`, and it gets up by the way it fell. Steady for `TUNE.floorRest` after.
   A new skill needs nothing for it: its `kb` says it. One that shoves little and lays its man flat all the same says so on its hit: `fells: true`, or how many times as hard to fell, and `pins` where he goes down on the spot (10-combat.js).
   `foeFloor(m, { from | lie, by })` lays one down from code (a trip, a slam), `foeWalled(m, ang)` flat on a wall and down it, `m.lying` says how it lies.
