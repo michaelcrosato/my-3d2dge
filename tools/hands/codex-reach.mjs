@@ -14,9 +14,23 @@ let pages = 0, hits = 0;
 G.hear('execute', e => { if (e.h === h && e.how === 'folio') pages++; });
 G.hear('hit', e => { if (e.src === h) hits++; });
 {
-  const m = stand(90); await G.step(4); const read = h.exeCur?.m === m;
-  use(true); await G.step(7); use(false);
-  let near = 1e3; await G.step(220, () => { near = Math.min(near, Math.hypot(h.x - m.x, h.y - m.y)); });
+  const m = stand(90); await G.step(40); const read = h.exeCur?.m === m, low = m.rig.head()[2];
+  let tick = 0, touch = -1, stood = -1, near = 1e3, step = 0, was = [h.x, h.y];
+  const follow = () => {
+    tick++; near = Math.min(near, Math.hypot(h.x - m.x, h.y - m.y));
+    step = Math.max(step, Math.hypot(h.x - was[0], h.y - was[1])); was = [h.x, h.y];
+    if (h.act?.name !== 'THR_grab') return;
+    if (stood < 0 && m.rig.head()[2] > low + 6) stood = tick;
+    if (touch < 0) for (const joint of ['head', 'shC', 'shL', 'shR', 'handL', 'handR', 'hipC', 'elbowL', 'elbowR']) {
+      const [u, v, z] = m.rig.worldOffset(m.rig.J[joint]);
+      for (const side of ['L', 'R']) {
+        const [a, b, c] = h.rig.hand(side);
+        if (Math.hypot(m.x + u - a, m.y + v - b, m.z + z - c) < 4.2) touch = tick;
+      }
+    }
+  };
+  use(true); await G.step(7, follow); use(false); await G.step(220, follow);
+  check(step < 8 && stood > 0 && touch > 0 && touch <= stood + 3, 'it glides up to the collar and the hand is there as the husk rises', [step, touch, stood]);
   check(read && near < 19 && pages === 1 && h.manuscript === 1 && !m.alive && !h.act, 'from 90 out it closes the gap, draws one foe into the book and earns a page', [read, near, pages, h.manuscript, m.alive]);
 }
 {

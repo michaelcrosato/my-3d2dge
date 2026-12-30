@@ -11,6 +11,7 @@ const go = ms => R.C.advance(ms), key = on => B.copy.page.key(on ? 'keydown' : '
 const lane = () => {
   for (let j = 3; j < L.h - 2; ++j) for (let i = 1; i < L.w - 8; ++i) {
     const x = i * 16 + 8, y = j * 16 + 8;
+    if (L.things.some(t => t.solid && !t.dead && t.x > x - 8 && t.x < x + 128 && Math.abs(t.y - y) <= 6 + (t.r || 5))) continue;
     if (Array.from({ length: 16 }, (_, n) => x + 8 * n).every(u => [-16, 0, 16].every(v => H.botWalkable(L, u, y + v))) && L.map.los(x, y, x + 120, y)) return [x, y];
   }
   throw Error('no clear lane');
@@ -37,7 +38,7 @@ for (const [kind, d] of [['tap', 90], ['throw', 98], ['heavy', 98], ['brute', 10
   A.after = () => { if (guest.act) took[0].add(guest.act.name); }; B.after = () => { if (own.act) took[1].add(own.act.name); };
   H.BUS.on('execute', e => { if (e.m === m) death.push(e.h); }, 'global');
   H.BUS.on('hurled', e => { if (e.m === m) sent.push(e.h); }, 'global');
-  m.reelT = H.game.time + 2;
+  const end = m.reelT = H.game.time + 2;
   const visible = await R.until(() => own.exeCur?.m === q, 740, 8);
   if (kind === 'tap') {
     const shield = [m, q].map(a => [a.act?.name, a.act?.noHit, a.act?.noTarget]);
@@ -49,7 +50,7 @@ for (const [kind, d] of [['tap', 90], ['throw', 98], ['heavy', 98], ['brute', 10
   await go(270);
   if (kind === 'tap') {
     const late = H.dealDamage(m, { src: host, amount: 8, crit: false, tags: ['proj'] });
-    check(m.alive && !late, 'the host gives the guest time to see the key and press before another shot can kill it');
+    check(m.alive && !late && m.reelT === end, 'the host leaves time for a reply without extending the original reel', [m.alive, late, m.reelT - end]);
   }
   key(true); await go(kind === 'throw' ? 1050 : 70); key(false); await go(2700);
   A.after = B.after = null;
@@ -57,6 +58,22 @@ for (const [kind, d] of [['tap', 90], ['throw', 98], ['heavy', 98], ['brute', 10
   check(visible && took.every(s => s.has(how)) && events.length === 1 && events[0] === guest && !m.alive && !C.ED.foes.includes(q) && !own.act && !guest.act,
     kind + ' at ' + d + ' starts on both and is counted once by the host', [visible, took.map(s => [...s]), death.length, sent.length, m.alive, own.act?.name, guest.act?.name]);
 }
+// An earlier pose is allowed for movement during transit. It still has to describe a possible grab.
+{
+  stand(); await go(700);
+  const m = H.spawnMonster('husk', x + 90, y, { instant: true, level: 1 }); m.arch = Object.assign(Object.create(m.arch), { ai: still });
+  await go(600);
+  const id = H.net.W.idOf(m), grab = at => H.net.DID.THR_grab.go(guest, [id, at, y, 0]);
+  m.reelT = H.game.time + 2;
+  check(!grab(m.x + 80) && !grab(m.x + 170) && !guest.act, 'the guest cannot move a valid target well past the allowance for lag');
+  const M = L.map, cell = Math.floor(y / 16) * M.w + Math.floor((x + 45) / 16);
+  M.floorTags ||= []; const old = M.floorTags[cell]; M.floorTags[cell] = 'pit';
+  check(!grab(m.x) && !guest.act, 'the host cannot accept a long grab across a pit');
+  M.floorTags[cell] = old; m.reelT = 0; m.st.freeze = { t: 2, p: 0 }; m.hp = m.maxHp;
+  check(!grab(m.x) && !guest.act, 'freezing a healthy foe does not give it to a guest');
+}
+const big = R.cells.flatMap(c => c.copy.sent.filter(([, size, reliable]) => !reliable && size > 1100));
+check(!big.length, 'every frame still fits the hub packet', big.slice(0, 2));
 const errors = R.cells.flatMap(c => R.errors(c));
 check(!errors.length && !C.net.stats.faults && !C.net.stats.bad && !C.HUB.stats.refused, 'no fault on either copy', errors.slice(0, 2));
 done();

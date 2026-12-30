@@ -247,7 +247,7 @@ BUS.on('step', () => { if (ED.heroes.length > 1) THR_friendUses(); }, 'global');
 /* ---------- a shared world ---------- */
 /** foe g[0] of the host's, put where hero h's own copy had it (g[1], g[2]) as he laid hands on it; null: not to be had */
 function THR_told0(h, g) {
-  const m = NET.get('foe', g[0]), x = netNum(g[1]), y = netNum(g[2]); if (!netHaves(h, m, EXE_reach(h, 'finish', m)) || !(m.reelT > game.time - .6 || m.st.freeze) || !THR_may(h, m) || (h.act && !h.act.free && h.act.cancel === false)) return null;
+  const m = NET.get('foe', g[0]), x = netNum(g[1]), y = netNum(g[2]); if (!netHaves(h, m, EXE_reach(h, 'finish', m), x, y) || !netReeled(h, m) || !THR_may(h, m) || (h.act && !h.act.free && h.act.cancel === false)) return null;
   if (Math.hypot(m.x - x, m.y - y) < 90 && ED.L.map.los(m.x, m.y, x, y)) { m.x = x; m.y = y; collideUnit(m); } return m;
 }
 netFile({ makers: { THR_sinkFx: [() => THR_sinkFx, f => { THR_sinkFx = f; }] }, did: {

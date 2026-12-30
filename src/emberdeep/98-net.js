@@ -283,15 +283,22 @@ BUS.on('use', e => { if (ED.net === 'client' && e.what === 'begin' && e.h === ne
  *  Allow one round trip plus the module's view delay, only for a guest who can reach it. The reel itself still ends on time. */
 function netKneeDelay(m) {
   if (ED.net !== 'host') return 0;
-  return ED.heroes.some(h => h.net && EXE_player(h) && Math.hypot(h.x - m.x, h.y - m.y) <= EXE_reach(h) + m.r &&
+  return ED.heroes.some(h => h.net && EXE_player(h) && EXE_within(h, m, EXE_reach(h)) &&
     ED.L.map.los(h.x, h.y, m.x, m.y)) ? NET_X.lag + .1 : 0;
 }
 /** may monster m be had by hero h of another copy, which had it within `range` of him: no other has it, it is a body that can be */
-const netHaves = (h, m, range) => !!m && m.alive && !m.exeBy && !(m.act && m.act.rank >= 6 && m.act.by !== h) && (m.boss ? BRD_had(h, m) : !m.arch.bossBody && !!exeBody(m)) && Math.hypot(m.x - h.x, m.y - h.y) <= range + m.r + 48;
+function netHaves(h, m, range, x, y) {
+  if (!m?.alive || m.exeBy || (m.act && m.act.rank >= 6 && m.act.by !== h) || (m.boss ? !BRD_had(h, m) : m.arch.bossBody || !exeBody(m))) return false;
+  if (!EXE_within(h, m, range, 48)) return false;
+  // The guest's position for it can be a few frames older. Do not put it back across a gap either.
+  return m.boss || range <= EXE.range.finish || EXE_within(h, { x, y, r: m.r }, range, 48);
+}
+/** Allow for a recent reel as ever. Ice alone is no opening on a healthy monster. */
+const netReeled = (h, m) => (m.reelT > 0 && m.reelT > game.time - .6) || (m.st.freeze && exeKind(h, m) === 'finish');
 /** an execution his own copy began (d: netDid's 7): of the same monster, where it stood there (it had not heard yet where it went since), if it may be had here still (thrown since, it is put back: else the two copies play it at two places), or he has it in his hands here too */
 function netExecute(h, d) {
   const m = NET.get('foe', d.x), kind = d.y & 1 ? 'silent' : 'finish', [x, y] = d.m;
-  if (!netHaves(h, m, EXE_reach(h, kind, m)) || !(m.boss || (m.act && m.act.by === h) || (kind === 'silent' ? m.arch.takedown || RST_had(m) : m.reelT > game.time - .6 || m.st.freeze))) return false;
+  if (!netHaves(h, m, EXE_reach(h, kind, m), x, y) || !(m.boss || (m.act && m.act.by === h) || (kind === 'silent' ? m.arch.takedown || RST_had(m) : netReeled(h, m)))) return false;
   if (Math.hypot(m.x - x, m.y - y) < 90 && ED.L.map.los(m.x, m.y, x, y)) { m.x = x; m.y = y; collideUnit(m); }
   netAs(h, () => exeStart(h, m, kind, [d.y >> 1, d.a])); return true;
 }

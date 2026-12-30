@@ -86,6 +86,16 @@ function EXE_reach(h, kind = 'finish', m = null) {
   if (kind !== 'finish' || MOV.off || PTY.vs || !EXE_hand(h)) return EXE.range[kind];
   return characterOf(h).finishes ?? EXE.range.finish;
 }
+/** The extra reach is a glide on open ground. Across a rift the grab instead caught the lip and left
+ *  the foe alive. Check the lane both for the key and on the host. Ordinary close pairs are unchanged. */
+function EXE_within(h, m, reach, slack = 0, d = Math.hypot(m.x - h.x, m.y - h.y)) {
+  const r = m.r || 0, L0 = ED.L;
+  if (d > reach + r + slack) return false;
+  if (m.boss || reach <= EXE.range.finish || d <= EXE.range.finish + r || !L0?.map) return true;
+  const n = Math.ceil(3 * d / T16), dx = (m.x - h.x) / n, dy = (m.y - h.y) / n;
+  for (let i = 1; i < n; ++i) if (!botWalkable(L0, h.x + dx * i, h.y + dy * i)) return false;
+  return !L0.things?.some(t => t.solid && !t.dead && EXE_on(h, m, t, (t.r || 5) + h.r * .7));
+}
 /** the monster E would take now (the nearest in reach that the hero sees; an execution leaps further than a takedown
  *  creeps): { m, kind }, or null */
 function exeTarget(h, was = null) {
@@ -100,7 +110,7 @@ function exeTarget(h, was = null) {
       const away = (m.vx * (m.x - h.x) + m.vy * (m.y - h.y)) / d;
       if (d + away * EXE.wait > reach + m.r) return false;
     }
-    return k === 'finish' || d <= EXE_reach(h, k, m) + m.r;
+    return EXE_within(h, m, k === 'finish' && !m.boss ? reach : EXE_reach(h, k, m), 0, d);
   } });
   let q = FRD_target(h, near);   // (over a fallen friend the key moves to the foe he points at, or to his friend)
   // Two bodies can slide past one another in a single frame. Keep the key while he reads it, then
