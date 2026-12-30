@@ -1960,6 +1960,11 @@ A round of **moments** (1 to 4) plays one longer challenge or three moments, eac
   `REEL_mine`) or the tosses (`MOV.tossKills`, 24-moves.js: foes slain by a thrown keg's blast or by those of the kegs it set off) clear it, and at the limit a moment to survive is cleared, any other failed;
   the hub's time-up comes to the same answer in the same task (its listener, then `hubFinal`).
   The eleven original timed tags keep their durations. The hub runs those over 15 seconds as short challenges. New moments last 3 to 15 seconds.
+  The November 12 entry can be dealt a round of three such moments. The offline checker has no arrival date and assumes five. Test the dated entry with the hub's own `pickChallenges` too (`tools/catalogue-test.mjs`).
+  The hands give it two. To make both playable, `rime-sprint` borrows the Rime Deep crossing with a 15 s clock. The take supplies the map, kit, stand and combat stream. Its own ID supplies the clock and goal. `rime-deep` still has 25 s.
+  In `over-the-brink`, hold to lift and release into the pack. Count a foe once, on the way or in the landing shock. Exclude the lifted body. A finish is no throw.
+  In `break-the-crown`, the first grip is worth a point. Keep the best wounds from the saddle, with the last point reserved for a topple. In both, leave the space between the hero and the target clear of GO.
+  The climb has its own framing. Follow the approach up to the crown, keeping room below the boots. Once the climb starts, hand over to the ride itself.
   Each reports the best score, target and label, even on a fall. Count kills for kegs, seconds for survival, and percentages for damage dealt to a boss or distance closed on a waystone. Reserve the last point for actually winning.
   If the hub calls time early, a hero who stood through it has survived for the seconds played.
   `momentEnd` calls `momentResult` and reports once (E.Hub puts the hub's clock in as its time), makes him untouchable and stops the clock, and a slain boss's waystone wakes with no word (open at once,
@@ -2097,7 +2102,7 @@ All of it is `98-net.js` on the engine's module `engine/modules/hub-world.js` (`
   the rest spent as the autopilot spends them), where he stands (`stand(L, h)`: vetted places, best first;
   `REEL_band` finds cells at a path distance from a thing), `prep` after he stands (packs made aware, a wave), `botStep` (a plan's own presses after the autopilot thinks:
   an Ember Bolt at a keg two foes stand by), and the clip: `secs` (15 to 32), `plan` (`fight`, `exit`: straight to the waystone, `path`:
-  points walked round any solid thing in the way, a pause at each, the last one held), `pace` (a boss's life over the clip), `visit` (the depth's visit the clip plays, where its moment keeps the scene's);
+  points walked round any solid thing in the way, a pause at each, the last one held, `hands` for a directed encounter), `pace` (a boss's life over the clip), `visit` (the depth's visit the clip plays, where its moment keeps the scene's);
   and a scene may hold a 52in1 moment as well (`moment`: Sessions (52in1)), which the same runner plays with no cheats, no clip end and nothing borrowed; a scene may be a moment alone, with no clip (the keg toss, Part G:
   not in the loop). Registry order is the loop's order and `window.attract.clips`'s.
   The ids are takes' names: kept once published, new clips go at the end.
@@ -2139,6 +2144,28 @@ All of it is `98-net.js` on the engine's module `engine/modules/hub-world.js` (`
   H now hides the boss's name card and the wave line too.
 - **Tests**: `tools/ed-reel-test.mjs` (no browser: each clip to its end and its start from four different starts, the borrow) and `tools/ed-attract-test.mjs` (Chromium:
   `window.attract`, the idle, every input, real time on a slow processor, `?noui`).
+
+### Directed encounters
+
+Keep the first 14 clips and their order. Append the four fights in `91a-show-fights.js` and the six rooms in `91b-show-depths.js`. The tour skips those ten with moves off. Only named placements in `hands` are invited into a staged depth.
+A plan of `hands` owns the sticks and presses from the first step. Otherwise an automatic attack can take the kneeling foe before the grab. The plan can return control to the ordinary pilot. Keep its hop out of a directed scene. A gap in a ride must stay a gap.
+The two new bosses take real blows. The Wyrm opens with a burrowing attack, then gets its full choice back. In `hungry-chest` the hero takes the bite itself (`takesHits`) so being spat out, rising and sweeping the mimic away are one action.
+
+A `frame` callback can lead the camera into a bend or toward the far end of a throw. Start with the usual view and leave it when the action is over. A playable moment has its own callback and zoom if needed.
+On the bridge the far bank was too dark to see what fell. Use the east bank on visit ten. Three Shocking skeletons are bright enough to follow from their first step to the drop. The clip has to cut the lashing. Their own weight is not enough.
+In the Maw throw at stone under the Eyes. An Eye can float over the pit, where the lamp would sink instead of lighting the pack.
+The big card naming the depth covered the first kick. Keep the little name at the corner, and the key that leaves a demo. Keep set-up, full contact and return in each shot. For the wall show the Wanderer's blade, Dan releasing the husk and the Codex above the Wyrm.
+
+### The Gallery's own moves
+
+The first eleven Moves addresses stay where they are. The first take cycles through the ordinary finishes that the chosen hero can perform. A named take gives each move its own setting.
+For `#gallery/moves/finish-wall`, stand the partner up at a real wall. For `finish-heads`, keep both partners in view. Give the official chooser the correct beast, sleep, ledge or keg and the appropriate weapon. Keep each hero’s repertoire. Across the three heroes that includes all 39 registered finishes.
+For each of seven giants show the last strike from the ground, from the saddle and as the giant lies fallen. A Brute has its own last strike. Show both the escape and the consequence of a hold, the crawler, the mimic's two catches, the shield over ice, the gale and the cart on its rails.
+`raise-friend` and `take-hand` show both roles without taking an extra seat. `shoulder` and `lead` keep a delver on the far end of the grip.
+In Poses let all 21 ailments run to their release. Follow a fall into the landing or recovery. Keep the hands, the feet and the high point of a leap between the bands, including during slow motion.
+
+`92a-gallery-hands.js` stages the pair, the ground and the action. Play the game’s movement rules with the shipped timings just during the step that needs them, restoring custom settings even on interruption. A companion here has no save.
+Replay, turn, move on or leave halfway through a ride. Clear grips, presses and calls to the hero. The seven `tools/hands/gallery-*.mjs` suites exercise these changes and the original selection with moves off.
 
 ## What Emberdeep shows of the engine
 Emberdeep is the engine's showcase: when the engine gains something a hack-and-slash can use, it should show here. The map, so the next feature finds its place (and so what is left out is left out on purpose):

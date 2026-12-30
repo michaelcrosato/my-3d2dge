@@ -648,7 +648,7 @@ moment it begins (`--react 0`) wins 9 of 12 as the host: he alone sees it in tim
 
 ## Clips
 
-The attract mode's clips (`src/emberdeep/91-reel.js`, `91-attract.js`; DESIGN.md, "Scenes and the attract mode") are
+The attract mode's clips (`src/emberdeep/91-reel.js`, `91a-show-fights.js`, `91b-show-depths.js`, `91-attract.js`; DESIGN.md, "Scenes and the attract mode") are
 not tuned through these pages: a staged run starts from the shipped numbers whatever this browser changed, and its hero
 is the clip's own. Tune a clip's hero (its spec in `91-reel.js`), never the game. Each clip's hero below (the Wanderer unless named; gear of
 seven pieces at that item level and rarity, the same kit every take; skills not named spent as the autopilot spends
@@ -705,8 +705,13 @@ autopilot spends them).
 | `keg-toss` | throw, 25 | depth 1; the densest keg cluster made a compact pile of four, him in front of it facing the first wave (every keg of it behind him), in reach of a keg (its prompt at GO), three kegs more off the waves' way, the depth cleared within 360; three waves of four husks from three sides 80-115 from the pile in sight of the kegs, coming, at GO, 6 s and 12 s (Part G) | 3 (starting kit) | 12 of 12, 12 within 18.8 s | 7.0 s, 7.0 s | 100% | 12 of 12 fail (9 fall at 15-22 s) |
 | `drowned-aqueduct` | reach, 40 | depth 14; its bridges gone under, so that there is no dry way over any of its three canals; in the first lock, 190 at least from the foes of the second, which keeps them, while the third has none; its circle clear within 90 (Part G) | 18, ilvl 9 | 12 of 12, 12 within 30 s | 18.6 s, 29.3 s | 89.5% | 12 of 12 fail |
 | `spire-lines` | reach, 35 | depth 13, its fifth visit; the bridges of his island and of the next fallen, no launch pad, two zip lines in a row the only way to the waystone's island; on his own, which is quiet, 4 cells at least from the first line's post, facing it, 190 at least from the foes of the other two, who keep them; its circle clear within 90 (Part G) | 17, ilvl 9 | 12 of 12, 12 within 26.3 s | 12.7 s, 14.2 s | 100% | 12 of 12 fail |
+| `rime-sprint` | reach, 15 | depth 6, same crossing and stands as `rime-deep` | 12, ilvl 6 | 12 of 12 within 11.3 s | 6.4 s, 7.0 s | 100% | 12 of 12 fail |
+| `over-the-brink` | throw, 12 | depth 3, six starts on the bank facing a kneeling husk, two more available for a retry | 7, ilvl 4 | 12 of 12 within 9 s | 1.7 s, 1.8 s | 100% | 12 of 12 fail |
+| `break-the-crown` | climb, 15 | depth 5, six clear starts along the King's flank, he has 67% life left | 7, ilvl 5 | 12 of 12 within 11.3 s | 7.2 s, 7.5 s | 100% | 12 of 12 fail, 6 fall |
 
-At 24 seeds (`--seeds 24`) every moment meets its bars too: the Powder Vaults 20 of 24 cleared (19 within 22.5 s), the
+For the last three rows play the short rounds at twelve seeds with `node tools/ed-reel-test.mjs --measure --seeds 12 --moments-only rime-sprint,over-the-brink,break-the-crown`. A throw or a climb must clear in three quarters of the time in at least two runs out of three. A hero left alone must never clear either.
+
+At 24 seeds (`--seeds 24`) each of the first eleven moments meets its bars too: the Powder Vaults 20 of 24 cleared (19 within 22.5 s), the
 Brood Mother 24 of 24 (23 within 45 s, the autopilot's lowest life 82% in median), the Deep Wyrm survived in 24 of 24
 (73.5%) and 23 heroes of 24 left alone falling, the rest as at 12. Measured again for Part G-2 (D175): its knock (the
 hop and the mercy after a get-up) moved the Molten Throne's autopilot from 20.4 s and 24.8 s to 20.6 s and 25.3 s and a

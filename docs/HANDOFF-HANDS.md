@@ -1,6 +1,6 @@
 # Handoff: hands
 
-> **Status (2026-12-29, UTC)** — Step 7 of 9, powers and the constellation, is in #570. After the green merge and the built files, continue with **step 8, B10, the show**. The second 52in1 milestone is live through michaelcrosato/52in1#54. The plan is open.
+> **Status (2026-12-30, UTC)** — Step 8 of 9, the show, is in #571. After the green merge and the built files, continue with **step 9, the six critics and the remaining finds**. The second 52in1 milestone is live through michaelcrosato/52in1#54. The plan is open.
 > Read `CLAUDE.md`, this handoff and [the builder notes](hands/builder.md) in full before working. Check the newest Tests run on main. A failure there comes first.
 
 ## The goal, in the owner's words
@@ -30,14 +30,14 @@ into a depth grew most in depth 8 (86 to 157 ms) and 12 (93 to 126): the placers
 
 ### Next, in this order
 
-8. **B10, the show.**
 9. **The six critics and the remaining finds.**
 
 An open find goes best with whatever of these touches the same part. Two packages that share no file can be built side by side: one at a time on a foe's body, one on the hero's, a few on the levels, the yard and the town. When all of it is done, `docs/hands/` goes, this file says so in its status, and the second half is done. The owner requested updates to the existing 52in1 wall and Lab entry at milestones and completion. There is no release or version bump.
 
-### Continuing after #570
+### Continuing after #571
 
-- Fetch all branches. Use the latest green main for `claude/hands-show`. Keep the eleven remaining original finds and the later close-up check in [the critics' list](hands/open-finds.md) until each has been verified.
+- Fetch all branches. Use the latest green main for the last review. Keep the eleven remaining original finds and the later close-up check in [the critics' list](hands/open-finds.md) until each has been verified.
+- Include the cloud run of the Playground plates in the engine-room review. In `tools/stations/ailments.mjs`, 42 pages opened together exceeded Chromium’s navigation limit both on unchanged main and on #570. Holding three contexts at once let all 213 visits pass the full suite. Keep every assertion and timeout. A visit that throws must report its own failure.
 - The wall and Lab have had both interim updates. Check the latest live catalogue against the pins before the final hand-in. On 29 December, during the second hand-in, 52in1 added its optional Saves v1 notice. Its updated checker accepted this package. Leave account sync to the owner.
 - An older branch, `claude/beautiful-heisenberg-i2lsbg`, preserved useful work that was missing from the earlier main. The first reviews and books have already been reconciled. For step 9 inspect `b14eb2df`, `51afe72e`, `f41f91df` and `40835416` on that history.
   They contain earlier attempts at the remaining finds. Reproduce each on current main, port only what still holds and keep newer work. Leave the old branch alone. Never merge its older handoff or generated files.
@@ -47,6 +47,7 @@ An open find goes best with whatever of these touches the same part. Two package
 - The owner explicitly asked for the **existing 52in1 wall and Lab entry** to be refreshed at the pause, after step 6 and when finished. These are same-version updates. At resume, check both `data/games.json` and `data/lab.json` on 52in1 for `my-3d2dge`. The first milestone followed #566 in michaelcrosato/52in1#53. The second followed #569 in #54 there.
   Build a clean checkout at the matching main tip, run `node tools/package.mjs --check --out check-output/hand-in`, then follow Part M of `git show c90d6af:docs/HANDOFF-52IN1.md` and the current hosting repository's replacement procedure.
   Use a separate branch and pull request in `michaelcrosato/52in1`. Preserve the listing, first date and existing language tables. Update its caption and patch note, scan the wall and Lab, check the site and verify the deployed bytes and three covers. No release or version bump.
+  The original wall date matters to the challenge draw. Use 52in1’s `pickChallenges` on the deployed entry for both lists. Check that it deals the sprint, throw and climb together and that it still plays the older eleven singly.
   No generated files belong in an engine pull request. Never push to main in either repository. If a merge is refused, keep the pull request green, note why and work on from that branch.
 - At the end, six independent critics play the whole game as a newcomer, a veteran, a pair, by touch, by eye and from the engine room. Mend all must-fixes and all still-valid open finds. Put owner-only questions in [the owner's list](HANDOFF-OWNER.md). Preserve decisions and reasons in the design notes.
   Only then delete `docs/hands/`, remove its links and mark this plan done. The final reply needs fresh `gh api` proof for steps 1–9, Tests on the latest main SHA, a clean main build, `node tools/quick-check.mjs`, `node tools/yard-names-test.mjs`, no open task PRs, the handoff status and the player-facing outcome.
@@ -285,6 +286,13 @@ Newest last. Pull requests are of `michaelcrosato/my-3d2dge`.
   - Codex caught a second skater paying out when the first was moved by gear. Carry the cause through every collision. It also caught the rider’s local grip consulting the host’s check for damage. The rider can use the time left on the wound. The host still owns the damage. No amulet enters a round.
   - All 25 previous scenes, the versus kits and a two-seat round kept their starts in independent play. A comparison with #569 also covered the next draw. In a two-seat check all 420 combinations fired for the right wearer.
   - Read the reasons in `src/emberdeep/DESIGN.md`, **Hands: paths and powers**. See `hand-powers`, `stars` and `return` in `tools/films/`. Tests compare the ordinary and fixed pools, the very next draw, which hero has the power, the two shopkeepers and saves.
+
+- **B10, the show** (#571), from the built files `28fa797b` after #570. The first 14 takes keep their numbers. Ten follow them, using the heroes’ own buttons. A clip names the placers it needs. Nothing on its path can be skipped by the ordinary pilot's hop.
+  - Counter the first swing, carry the husk out and throw it through the rank and over the edge. At the Aqueduct take a wall finish, two heads and a fall into the water. Climb the King and the Wyrm and ride each one down.
+  - Carry light through the Maw. Open a hoard and then a cursed one. Let a lid bite, get up swinging and fight it. Cut a loaded bridge, take a full circuit through the mine and strike a gong that closes the door behind the hero until three waves are beaten.
+  - Try the throw and the climb in a round. For a third, the ice crossing in 15 seconds. It has exactly the original start. The previous eleven challenges are longer and dealt singly. Without a third short one the hub would deal neither new one.
+  - In the Gallery, Moves now gives each finisher its partner and its place. See both halves of a rescue, a grip, a break and a ride. Poses plays a fall to its landing and an ailment to its release. Keep the same reels, views and controls and put the saved hero and settings back.
+  - Read the staging decisions under **Scenes and the attract mode** in `src/emberdeep/DESIGN.md`. The checks are `ed-reel-test`, `ed-attract-test`, `show-depths`, the `show-` and `gallery-` files in `tools/hands/`, and `catalogue-test`. With moves off the previous loop, moments and Gallery entries remain.
 
 ## Package specifications
 
