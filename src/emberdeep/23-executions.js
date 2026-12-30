@@ -5,7 +5,8 @@
  * 1. THE REEL. A foe a hero's blow staggers (knockback, a stun) or crits at or under TUNE.exeLife of its life (an elite at 60% of it) can be had for
  *    TUNE.exeWindow seconds: m.reelT, the act 'reeling' (30-foe-acts.js). Its mind stops, its guard is down and it sways on its knees, so the offer is in
  *    its body; a beast shows it as it can (a slime sags, a crawler's legs give, what flies falls to the floor). The one the button would take now (the
- *    nearest in reach that he sees, E.targets) has the key itself over its head, and no line stands at the foot of the screen. Frozen solid, any foe at
+ *    nearest in reach that he sees, E.targets) has the key itself over its head, and no line stands at the foot of the screen. Where that would go
+ *    out of sight or behind the controls, the arrow beside the key points to the foe instead (EXE_sign). Frozen solid, any foe at
  *    or under TUNE.exeFrozen of its life can be had too, for as long as it is ice. The press cuts a swing or a cast short, as a roll does: a player who holds the attack button down is always in one.
  *    With a player at the controls, blows, shots, burns and aim pass it by for the first TUNE.exeGrace seconds there, even if
  *    it has been laid flat. If it went down out of reach, count from the first offer too. In reach of a guest, allow for the trip
@@ -460,11 +461,13 @@ function EXE_step(h, was) {
 function EXE_press(h, t) { if (t.kind !== 'silent' && THR_may(h, t.m)) THR_grab(h, t.m); else if (t.kind !== 'silent' && HLD_climbs(h, t.m)) HLD_springs(h, t.m); else if (MOV.off || !THR_far(h)) exeStart(h, t.m, t.kind); }   // (far: another device's player says himself what he has begun, and with which of them: 98-net.js netExecute. Begun here by his bare press, which may be heard a moment sooner, that word was refused, and his own copy let go of it half a second in)
 /** hero h's use key as his own player has it on this screen: what stands on the cap, '' by touch (the button itself: EXE_button), or null: nobody here looks for one (an autopilot's hero, or another device's, which shows its player his own) */
 const EXE_cap = h => { const I = h.net ? null : heroKeys(h); return !I || (h.bot && !h.bot.manual) ? null : ctlDevice(I) === 'touch' ? '' : keyLabel('interact', true, undefined, I) || null; };
+const EXE_wide = c => c.s ? Math.max(9, E.font.width(c.s) + 4) : 15;
+const EXE_span = C => C.reduce((n, c) => n + EXE_wide(c) + 6, -6);   // (6: the two rims, and two between them)
 /** the caps over one thing, their middle at (x, y), of all in this view who are offered it: one as it is alone; of several on one screen each has his own, side by side in seat order, rimmed in his seat's colour. A view speaks for its own
  *  heroes alone (viewHeroes): in a split each player sees his own key or none. C: [{ h, s: EXE_cap's, col, hold, more }]; pic: what a touch button has on it (EXE_button) */
 function EXE_caps(g, x, y, C, pic) {
-  const wide = c => (c.s ? Math.max(9, E.font.width(c.s) + 4) : 15), many = C.length > 1; let at = x - C.reduce((n, c) => n + wide(c) + 6, -6) / 2;   // (6: the two rims, and two between them)
-  for (const c of C) { const w = wide(c), X = many ? at + w / 2 : x, rim = many ? seatColor(c.h) : null; at += w + 6; if (c.s) EXE_key(g, X, many ? y - 2 : y, c.s, c.col, c.hold, c.more, rim); else EXE_button(g, X, many ? y - 2 : y, c.col, c.hold, pic, c.more, rim); }
+  const many = C.length > 1; let at = x - EXE_span(C) / 2;
+  for (const c of C) { const w = EXE_wide(c), X = many ? at + w / 2 : x, rim = many ? seatColor(c.h) : null; at += w + 6; if (c.s) EXE_key(g, X, many ? y - 2 : y, c.s, c.col, c.hold, c.more, rim); else EXE_button(g, X, many ? y - 2 : y, c.col, c.hold, pic, c.more, rim); }
 }
 /** the key that does it, as a cap, its middle at (x, y). hold (0 to 1): held down it does more: a bar under it that fills, and at its end the key goes up with an arrow over it, in the colour of what that is (more). rim: a colour round it (EXE_caps). No key (s is ''): by touch, the button itself (EXE_button) */
 function EXE_key(g, x, y, s, col, hold = null, more = '#ffffff', rim = null) {
@@ -483,7 +486,98 @@ function EXE_button(g, x, y, col, hold = null, pic = 'blade' /* not words */, mo
   else EXE_HAND.forEach((row, j) => { for (let i = 0; i < row.length; i++) if (row[i] === 'x') px.rect(g, X - 3 + i, Y - 4 + j, 1, 1, '#fff2d0'); });
   if (hold !== null) { const by = Math.round(y) + 8; px.rect(g, X - 8, by, 17, 4, '#0c0818'); px.rect(g, X - 7, by + 1, 15, 2, '#5a4a3a'); px.rect(g, X - 7, by + 1, Math.round(15 * clamp((hold - .12) / .6, 0, 1)), 2, up ? more : col); if (up) px.poly(g, [[X - 4, Y - 9], [X + 5, Y - 9], [X + .5, Y - 14]], more); }
 }
-BUS.on('draw', ({ r }) => {
+/** What would cover a key in this view. The touch grid stays at the side on a wide screen. Held
+ *  upright it is already outside the HUD's frame. The feed and the buttons are in screen pixels. */
+function EXE_signSpace(r, V) {
+  const F = UI.frame, { x, y, w, h } = V, M = (!r.viewport || V.map) && HUD_map(w), P = HUD_pan(), B = UI.cardBox;
+  const taken = [], under = HUD_under(), down = r.viewport ? SPL_down(V) : 0;
+  if (F.actT) taken.push([F.actL - 2, F.actT - 2, F.actR + 2, game.H]);
+  if (F.barB) taken.push([F.barL - 2, 0, game.W, F.barB + 2]);
+  if (P) taken.push([F.l + P.l, F.t, F.l + P.r, F.t + P.b]);
+  if (M && M[2]) taken.push([x + M[0], y, x + M[0] + M[2], y + M[1] + M[3]]);
+  taken.push([x, y, x + (UI.hudLeftW || 110) + 10, y + down + 24 + 2 * UI_up()], [x, y, x + 10 + 16 * (ED.L?.mechs || []).length, y + down + 40 + UI_up()]);
+  if (ED.boss?.alive && !ED.boss.dormant) taken.push([x, y + under, x + w, y + under + 30 + UI_up()]);
+  if (!r.viewport && ED.heroes.length > HUD_heroes(r).length) {
+    const l = F.actT && F.actL - x <= w / 2 ? F.actR : x;
+    taken.push([l, y + PTY_platesTop({ H: h }), l + PTY_right(), y + h]);
+  }
+  if (UI.cardT > 0 && B) taken.push((r.viewport && SPL_once()) || [x + B.x0, y + B.y0, x + B.x1, y + B.y1]);
+  if (NT.top.length && !NT_card()) {
+    if (NT.rect) { const [l, t, a, b] = NT.rect; taken.push([l, t, l + a, t + b]); }
+    else {   // the tip about this very foe, on its first frame before it has a box
+      const S = HUD_strip(w, h), T = SPL.on && SPL_feed(game.W - F.l - F.r), t = F.t + (S ? 0 : T ? T.y : 28 + under + UI_up());
+      taken.push([S ? x + S.l : T ? F.l + T.x - T.w / 2 : x, t, S ? x + S.r : T ? F.l + T.x + T.w / 2 : x + w, t + (S ? 4 : 5) * UI_lh(10)]);
+    }
+  }
+  if (NT.quick.length && NT.qRect) { const [l, t, a, b] = NT.qRect; taken.push([l, t, l + a, t + b]); }
+  return taken;
+}
+/** A corner can hide the sign behind two edges at once. Slide it in along both axes until one clears
+ *  so it follows a running hero round that corner without jumping from one side of a button to the other.
+ *  If that would put it over a body or another sign, try the nearest clear edges in this view. */
+function EXE_placeSign(taken, fixed, x, y, L, R, T, B, half, up, low) {
+  let X = clamp(x, L, R), Y = clamp(y, T, B); const xs = [], ys = [];
+  const blocks = taken.map(([l, t, u, v], i) => {
+    l -= half + 9; u += half + 9; t -= low + 9; v += up + 11;   // room for the arrow, and two more above for the bounce
+    if (i < fixed && X > l && X < u && Y > t && Y < v) {
+      const dx = l <= L ? u - X : u >= R ? l - X : 0, dy = t <= T ? v - Y : v >= B ? t - Y : 0;
+      if (dx && dy && (l > L || u < R) && (t > T || v < B)) {
+        const d = Math.min(Math.abs(dx), Math.abs(dy)); X += Math.sign(dx) * d; Y += Math.sign(dy) * d;
+      }
+    }
+    if (l >= L && l <= R) xs.push(l); if (u >= L && u <= R) xs.push(u);
+    if (t >= T && t <= B) ys.push(t); if (v >= T && v <= B) ys.push(v);
+    return [l, t, u, v];
+  });
+  xs.push(X); ys.push(Y);
+  let best, least = Infinity, hits = Infinity;
+  for (const i of xs) for (const j of ys) {
+    const d = (i - X) ** 2 + (j - Y) ** 2;
+    if (!hits && d >= least) continue;
+    let n = 0;   // on a tiny split keep clear of buttons first, then of bodies
+    blocks.forEach(([l, t, u, v], k) => { if (i > l && i < u && j > t && j < v) n += k < fixed ? blocks.length : 1; });
+    if (n < hits || (n === hits && d < least)) { best = [i, j]; least = d; hits = n; }
+  }
+  return best;
+}
+/** Codex can reach beyond the picture. Keep the whole row of caps together, allowing for the bounce,
+ *  the lift arrow and the bar even before they rise. Only a sign that won't fit moves. Leave its box
+ *  [left, top, right, bottom] for the next sign and the names and bars drawn after it in this view. */
+function EXE_sign(g, r, m, top, C, col, signs) {
+  const [x, tip] = r.w(m.x, m.y, top + 5), y = tip - 8, b = game.reduceMotion ? 0 : Math.round(Math.abs(Math.sin(game.time * 5)) * 2);
+  const V = SPL_size(r.viewport || { x: 0, y: 0, w: r.W, h: r.H }), taken = EXE_signSpace(r, V);
+  if (signs?.length) taken.push(...signs);
+  const many = C.length > 1, half = Math.ceil(EXE_span(C) / 2) + 3;
+  const up = Math.max(...C.map(c => c.s ? c.hold === null ? (many ? 7 : 6) : 17 : c.hold === null ? 13 : 21)) + (many ? 2 : 0);
+  const low = C.some(c => !c.s && c.hold !== null) ? 12 : 8, foot = V.y + V.h - (r.viewport && !V.hud ? PTY_plateH() + 6 : 48 + (UI.chipLift || 0));
+  const left = V.x + half + 2, right = V.x + V.w - half - 2, high = V.y + up + 4;
+  if (x >= left && x <= right && y >= high && y + 12 <= foot && taken.every(([l, t, u, v]) => x + half <= l || x - half >= u || y + 12 <= t || y - up - 2 >= v)) {
+    signs?.push([x - half, y - up - 2, x + half, y + Math.max(11, low)]);
+    px.poly(g, [[x - 3, y + 7 - b], [x + 3, y + 7 - b], [x, y + 11 - b]], col); EXE_caps(g, x, y - b, C); return;
+  }
+  const [a, d] = r.w(m.x, m.y, (top + (m.z || 0)) / 2), k = r.view.scale, fixed = taken.length;
+  for (const h of viewHeroes(r)) if (h && !h.dead) {
+    const [cx, cy] = r.w(h.x, h.y, MOV_drawZ(h, r.view));
+    taken.push([cx - 9 * k, cy + E.charView(r.view).p(0, 0, (h.head || 26) + 5)[1], cx + 9 * k, cy]);
+  }
+  taken.push([a - 3 * k, d - 2 * k, a + 3 * k, d + 2 * k]);
+  const L = left + 8, R = right - 8, T = high + 8, B = Math.max(T, foot - low - 9);
+  // As the foe passes a side edge, come down level with it. Otherwise the arrow for one due
+  // east of the hero at close zoom points well down the screen.
+  const beside = Math.min(d + (up - low) / 2, y + Math.max(L - x, x - R, 0));
+  const [X, Y0] = EXE_placeSign(taken, fixed, x, beside, L, R, T, B, half, up, low), Y = Y0 - b;
+  // Put the point just past the last cap, aimed at the projected middle of the foe.
+  const mid = Y + (low - up) / 2, angle = Math.atan2(d - mid, a - X), dx = Math.cos(angle), dy = Math.sin(angle);
+  const edge = 1 / Math.max(Math.abs(dx) / half, Math.abs(dy) * 2 / (low + up)), p = (u, v) => [X + dx * (edge + u) - dy * v, mid + dy * (edge + u) + dx * v];
+  const arrow = [p(0, -5), p(0, 5), p(8, 0)];
+  if (signs) {
+    const ax = arrow.map(q => q[0]), ay = arrow.map(q => q[1] + b);
+    signs.push([Math.min(X - half, ...ax), Math.min(Y0 - up, ...ay) - 2, Math.max(X + half, ...ax), Math.max(Y0 + low, ...ay)]);
+  }
+  px.poly(g, arrow, '#0c0818'); px.poly(g, [p(1, -3), p(1, 3), p(6, 0)], col);
+  EXE_caps(g, X, Y, C);
+}
+BUS.on('draw', ({ r, signs }) => {
   if (UI_bare()) return; const had = new Map();   // (foe -> those of this view who would have it now. No marker under ?noui in a scene)
   for (const h of viewHeroes(r)) { const t = h && !h.net && h.exeCur; if (!t || !t.m.alive || t.m.exeBy) continue; const H = had.get(t.m); if (H) H.push(h); else had.set(t.m, [h]); }
   for (const [m, H] of had) {
@@ -492,7 +586,7 @@ BUS.on('draw', ({ r }) => {
     const top = m.rig && m.act?.name === 'reeling' && m.act.EXE_grace ? Math.max(crown, (m.rig.head()[2] + 3) * MOV_tall(r.view)) : crown, C = H.map(h => {
       const kind = h.exeCur.kind, climbs = HLD_climbs(h, m); return { h, s: MOV.off ? null : EXE_cap(h), col: kind === 'silent' ? '#8fe3ff' : '#ff8a4a', more: climbs ? HLD_RIDE : undefined, hold: kind === 'finish' && ((h.THR_goal && h.THR_lookM === m) || climbs) ? (game.reduceMotion ? .5 : (game.time * .75) % 1) : null };
     }), K = C.filter(c => c.s !== null), col = (K[0] || C[0]).col; if (!K.length) { r.marker(m.x, m.y, top + 4, { color: col, offscreen: false }); continue; }   // (an autopilot needs none)
-    r.overlay(g => { const [x, y] = r.w(m.x, m.y, top + 5), b = game.reduceMotion ? 0 : Math.round(Math.abs(Math.sin(game.time * 5)) * 2); px.poly(g, [[x - 3, y - 1 - b], [x + 3, y - 1 - b], [x, y + 3 - b]], col); EXE_caps(g, x, y - 8 - b, K); });
+    r.overlay(g => EXE_sign(g, r, m, top, K, col, signs));
   }
 });
 /* for tests and tools */
