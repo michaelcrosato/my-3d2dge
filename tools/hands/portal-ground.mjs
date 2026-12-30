@@ -4,9 +4,9 @@ import { game, check, done } from './lib.mjs';
 
 for (const [name, depth, at, face, n] of [
   ['wall', 1, [715.5, 88], 0, 1], ['lip', 3, [568, 635.5], Math.PI / 2, 1],
-  ['crate', 1, null, 0, 1], ['open floor', 1, null, 0, 1], ['pair', 2, null, 0, 2]
+  ['opening wall', 1, [647.38, 480.33], Math.PI, 1], ['crate', 1, null, 0, 1], ['open floor', 1, null, 0, 1], ['pair', 2, null, 0, 2]
 ]) {
-  const G = await game({ depth, heroes: n, draw: 0, search: '?view=topdown' }), { X, ED, L, h } = G;
+  const G = await game({ depth, heroes: n, draw: 0, search: name === 'opening wall' ? '?view=iso&opening=on' : '?view=topdown' }), { X, ED, L, h } = G;
   G.clear();
   if (n > 1) { X.party.split(true); await G.step(6); check(X.party.views().length === n, 'a split counts only once'); }
   const [x, y] = at || G.open(3), to = [x + Math.cos(face) * 18, y + Math.sin(face) * 18];
