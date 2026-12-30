@@ -292,6 +292,9 @@ Newest last. Pull requests are of `michaelcrosato/my-3d2dge`.
   - Carry light through the Maw. Open a hoard and then a cursed one. Let a lid bite, get up swinging and fight it. Cut a loaded bridge, take a full circuit through the mine and strike a gong that closes the door behind the hero until three waves are beaten.
   - Try the throw and the climb in a round. For a third, the ice crossing in 15 seconds. It has exactly the original start. The previous eleven challenges are longer and dealt singly. Without a third short one the hub would deal neither new one.
   - In the Gallery, Moves now gives each finisher its partner and its place. See both halves of a rescue, a grip, a break and a ride. Poses plays a fall to its landing and an ailment to its release. Keep the same reels, views and controls and put the saved hero and settings back.
+  - The review caught the demo teaching four finishes to someone still on the title, a key above a defeated pack after the result and the countdown over the King's face. Count only the player's own lessons. Withdraw Execute and Leap on the result frame. On a wide screen count to the right of the crown.
+  - All 25 previous starts, including their numbers, equipment, scenery and clocks, matched #570. Each quick round cleared at twelve seeds. Leaving the hero alone failed at every seed. See the measured runs of all ten new clips in `src/emberdeep/TUNING.md`.
+  - The wall frames follow the Wanderer extending the sword, Dan letting go just before the pack, and the book opening over the Wyrm. The dated listing can draw all three quick challenges. Keep its first date.
   - Read the staging decisions under **Scenes and the attract mode** in `src/emberdeep/DESIGN.md`. The checks are `ed-reel-test`, `ed-attract-test`, `show-depths`, the `show-` and `gallery-` files in `tools/hands/`, and `catalogue-test`. With moves off the previous loop, moments and Gallery entries remain.
 
 ## Package specifications

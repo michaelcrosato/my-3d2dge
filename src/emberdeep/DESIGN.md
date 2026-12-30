@@ -1965,6 +1965,7 @@ A round of **moments** (1 to 4) plays one longer challenge or three moments, eac
   In `over-the-brink`, hold to lift and release into the pack. Count a foe once, on the way or in the landing shock. Exclude the lifted body. A finish is no throw.
   In `break-the-crown`, the first grip is worth a point. Keep the best wounds from the saddle, with the last point reserved for a topple. In both, leave the space between the hero and the target clear of GO.
   The climb has its own framing. Follow the approach up to the crown, keeping room below the boots. Once the climb starts, hand over to the ride itself.
+  Leave the full depth title out of the countdown. On a wide screen count to the right of the King's face. On the result frame clear the use key and touch button together. Keep them clear while the party waits, even on a ride.
   Each reports the best score, target and label, even on a fall. Count kills for kegs, seconds for survival, and percentages for damage dealt to a boss or distance closed on a waystone. Reserve the last point for actually winning.
   If the hub calls time early, a hero who stood through it has survived for the seconds played.
   `momentEnd` calls `momentResult` and reports once (E.Hub puts the hub's clock in as its time), makes him untouchable and stops the clock, and a slain boss's waystone wakes with no word (open at once,
@@ -2116,10 +2117,10 @@ All of it is `98-net.js` on the engine's module `engine/modules/hub-world.js` (`
   the default difficulty (the scene's `diff` over it) and look, no test mixes (46-mechanics-a.js asks `ED.staged`), no scars, the iso view.
   Nothing is saved (`ED.demo`; the options are assigned, never set through their savers).
   The restore is `game.hook('enter')`: as any other scene enters, everything goes back and the run's notices and level card go.
-- **The cheats** of a clip (the standard: it may cheat freely): invulnerable and unlimited resources (`DEV.god`, `DEV.resources`), life back to full under half (damage over time goes round `DEV.god`),
-  a hop of up to 40 units toward a goal he has not come 12 closer to in 4 s (`SCN_cheats`), and the pace director:
-  a boss clip keeps its boss's share of life within .12 of the line from 1 at 4 s to 0 at 24 s and lands the last blow at 27 s (`SCN_pace`), so the fall comes at 22 to 27 s whatever the balance.
-  **The show**: the hero stands at his place from the first frame (the base's drop-in let go: `SCN_land`;
+- **The clip rules.** The hero has unlimited resources and refills below half life. Only the hungry chest scene lets the hero take direct damage.
+  In an ordinary plan a hop can advance him up to 40 units if he has made less than 12 units of progress in four seconds (`SCN_cheats`). The ten directed encounters have no hop.
+  A `pace` track keeps boss life within .12 of a line from full life at 4 s to zero at 24 s and lands the last blow at 27 s (`SCN_pace`). The two directed rides leave the outcome to the blows.
+  **The show** opens with the hero in place (the base's drop-in let go: `SCN_land`;
   a fall from 150 lifted the camera over the dark above the depth), and the autopilot shows all he has (`h.bot.show`, 93-autopilot.js):
   smaller crowds call an AoE (2) and an ultimate (3, or 4 round him), and of the slots it wants, the basic attack in reach among them,
   the one cast longest ago goes alone (unlimited ember made the top spender win every time).
@@ -2154,7 +2155,8 @@ The two new bosses take real blows. The Wyrm opens with a burrowing attack, then
 A `frame` callback can lead the camera into a bend or toward the far end of a throw. Start with the usual view and leave it when the action is over. A playable moment has its own callback and zoom if needed.
 On the bridge the far bank was too dark to see what fell. Use the east bank on visit ten. Three Shocking skeletons are bright enough to follow from their first step to the drop. The clip has to cut the lashing. Their own weight is not enough.
 In the Maw throw at stone under the Eyes. An Eye can float over the pit, where the lamp would sink instead of lighting the pack.
-The big card naming the depth covered the first kick. Keep the little name at the corner, and the key that leaves a demo. Keep set-up, full contact and return in each shot. For the wall show the Wanderer's blade, Dan releasing the husk and the Codex above the Wyrm.
+The big card naming the depth covered the first kick. Keep the little name at the corner and the key that leaves a demo.
+A demo or a Gallery rehearsal may run the action that teaches a player to finish. Only a player doing it in the game can spend a lesson or advance the three finishes that open up the throw tip (`EXE_learns`). Keep set-up, full contact and return in each shot. For the wall show the Wanderer's blade, Dan releasing the husk and the Codex above the Wyrm.
 
 ### The Gallery's own moves
 
