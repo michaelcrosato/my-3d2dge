@@ -562,6 +562,7 @@ The waystone remains reachable without crossing the new chamber.
 Every local player reads separately, including a guest whose companion already knows the art. The first reading rouses the watch or the rank once for the party. The book stays lit for the others.
 A loose item at the reader's feet can wait for the next tap, even with a full bag. A guest's small plate shows the new skill's own key above its slot until first use. Choosing a slot in Skills moves the sign with it.
 If all six slots are full, the next direct visit to Skills selects the newly learned art. Outside a fight an explicit choice on the skill bar opens that slot. In combat a mouse click there attacks the foe behind the bar. Each hero remembers a separate selection.
+A drop can land under that same cursor while the fight is still going. Keep the name and the click that picks it up. Show the full comparison when the player holds Labels or Alt, or as soon as the fight ends. A deliberate finger hold still compares.
 The notice waits until the sign has cleared. Assigning the art dismisses just its notice. The guest's key follows it if its slot changes.
 When everyone already knows an art, the rock and the ice have a chest instead. If someone then joins who missed that book, the panel tells them to return. The King and the Mother still drop their own chests.
 

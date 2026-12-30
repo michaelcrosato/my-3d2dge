@@ -1084,7 +1084,8 @@ function LOT_tipRoll(key, over) {
 
 /* =============================================================================
  * LOOT ON THE GROUND: click a label to pick it up (close by; a finger walks over it), hover it for the full tooltip with the comparison.
- * UI.hotItem is the hovered drop (drawDrops sets it while drawing its labels).
+ * UI.hotItem is the hovered drop (drawDrops sets it while drawing its labels). In combat the mouse aims through
+ * the labels. Hold Labels or Alt for the comparison. A click still takes the item.
  * ============================================================================= */
 const LOT_PICK_R = 44;
 function LOT_pickup(d, h = ED.hero) {   // (h: who takes it: a label's click is player 1's, a prompt its hero's)
@@ -1117,6 +1118,9 @@ BUS.on('draw', e => {
     const fing = ctlDevice() === 'touch';
     if (!fing) for (const d of ED.drops) if (d.kind === 'item' && d.lab && dropFor(d, ED.hero)) { const [x, y, w, hh] = d.lab; hot(x, y, w, hh, { click: () => LOT_pickup(d) }); }
     const d = UI.hotItem, lab = d && d.lab;
+    // Drops can fall under a stationary cursor in the middle of a swing. Leave any local player's
+    // fight visible unless the mouse player asks to inspect the loot. A finger held still already asks.
+    if (d && !MOV.off && !fing && !LOT_KEYS.alt && !playerKeys()[0]?.down('labels') && ED.heroes.some(h => !h.net && h.alive && !h.dead && inFight(h))) return;
     if (d && d.item && !(fing && game.input.stickOn)) SPL_late(r, g => { const near = Math.hypot(ED.hero.x - d.x, ED.hero.y - d.y) <= LOT_PICK_R;
       LOT_drawTip(g, d.item, UI.mouse.x, UI.mouse.y, { anchor: lab, hint: !dropFor(d, ED.hero) ? [] : [{ t: CAPS(TX(fing ? (d.noAuto ? 'pickup.ground.tap' : 'pickup.ground.walk') : near ? 'pickup.ground.click' : 'pickup.ground.closer')), c: '#c8c0d8' }] }); });
   });
