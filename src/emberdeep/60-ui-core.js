@@ -725,9 +725,16 @@ function HUD_strip(W, H) {
 /** the level card: name, depth, the new element (not under a panel: over one the notices' band shows everything) */
 function HUD_card(g, r, h, c) {
   if (!UI.card || !(UI.cardT > 0) || UI.modal || (c.view && (PTY.vs || SPL_cardOver())) || (ED.round && ED.round.done)) return;   // (a split's: once over every view: VS_over, SPL_hud; none under a 52in1 round's last word)
+  // In profile he enters through the strip itself. Bring the title in just behind his head, on its own clock as before.
+  let clear = 1;
+  if (r.view.isSide && HUD_strip(c.W, c.H)) for (const q of ED.heroes) if (q.act?.name === 'dropin') {
+    const head = r.w(q.x, q.y, MOV_drawZ(q, r.view))[1] + E.charView(r.view).p(0, 0, Math.max(q.head || 0, 36))[1];
+    clear = Math.min(clear, clamp((head - 32) / 24, 0, 1));
+  }
+  if (!clear) { UI.cardBox = null; return; }
   if (!c.view) UI.card.keep = ED.heroes.length > HUD_heroes(r).length ? [PTY_right(), PTY_platesTop(r)] : null;   // (a party's plates at the left: its rules keep off them)
   const K = c.clear;   // (the part of a view beside the touch buttons)
-  drawLevelCard(g, K ? K[1] - K[0] : c.W, c.H, K ? Math.round((K[0] + K[1]) / 2) : c.cx, c.view ? SPL_card(UI.card, c) : UI.card);
+  drawLevelCard(g, K ? K[1] - K[0] : c.W, c.H, K ? Math.round((K[0] + K[1]) / 2) : c.cx, c.view ? SPL_card(UI.card, c) : UI.card, clear);
 }
 
 /** the level card: the depth, the name, the new element and its rule. A composed depth's mech may carry lines (one
@@ -739,8 +746,8 @@ function HUD_card(g, r, h, c) {
  *  view: the name once in small letters, its rows closer, right under the place names, so the hero still shows. c.top: its
  *  title's place (versus' card, once over a split's views). c.keep: [x, y], the plates' right side and the top of the
  *  highest: the rules that would run under them stand right of them */
-function drawLevelCard(g, W, H, cx, c) {
-  const a = clamp(Math.min(UI.cardT, (c.dur - UI.cardT) * 3), 0, 1);
+function drawLevelCard(g, W, H, cx, c, clear = 1) {
+  const a = clamp(Math.min(UI.cardT, (c.dur - UI.cardT) * 3), 0, clear);
   px.blend(g, a, 'normal', () => {
     // where it stands: under the minimap when the touch buttons push it down; where its rules won't fit there, beside the
     // minimap, as narrow as clears it (at: its top y, the width it may take wm, its title's scale, the rows' growth d1 d2,

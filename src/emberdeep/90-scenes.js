@@ -153,6 +153,9 @@ function worldDraw(r) {
 }
 /** over the world and its HUD, once a frame: the developer's lines, the talk, the panels, the notices and the tooltip */
 function worldOver(r) {
+  // The buttons were dressed before the step. A first step in reach must show the button with the offer, even if
+  // there is only one step this frame. Do this once for the whole screen, without taking a press.
+  if (TOUCH.el && TOUCH.verb !== UI.promptVerb) touchLook();
   HUD_result(r); devDraw(r);
   // a talk (Pip's, a shopkeeper's chat) draws over the HUD; while a modal panel is up (the pause menu opened mid-talk,
   // the talk frozen under it) it draws under the panels and their dim, so no row of the panel, which still takes taps,

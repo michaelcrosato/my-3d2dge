@@ -10,7 +10,7 @@ function check(ok, what, detail) { if (!ok) fails++; console.log(' ', ok ? 'ok' 
 const browser = await launch();
 try {
   for (const name of only) {
-    const V = await visit(browser, { page, at: 'depth-4', into: .15, ...(name === 'phone' && { width: 844, height: 390, touch: true }) });
+    const V = await visit(browser, { page, at: 'depth-4', into: .15, ...(name === 'phone' && { view: 'side', width: 844, height: 390, touch: true }) });
     try { await tests[name](V); check(!V.problems().length, name + ' plays without errors', V.problems()); }
     finally { await V.close(); }
   }
@@ -18,15 +18,24 @@ try {
 if (fails) process.exitCode = 1;
 
 async function phone(V) {
-  await V.run(F => {
+  const drop = await V.run(F => {
     const text = F.E.font.text;
     F.rows = []; F.frame = () => { F.rows.length = 0; F.tick(); return F.rows; };
     F.E.font.text = function (g, t, x, y, c, o) {
       const m = g.getTransform(), w = F.E.font.width(t, o), l = m.e + x - (o?.align === 'center' ? w / 2 : o?.align === 'right' ? w : 0);
       F.rows.push({ t, l, r: l + w, y: m.f + y }); return text.apply(this, arguments);
     };
-    F.clear().open().tick(4);
+    // In profile the hero enters through the space the title is about to occupy.
+    const over = []; let seen = false;
+    for (let i = 0; i < 36; i++) {
+      const rows = F.frame(), h = F.h, [x,y] = F.px(h), top = F.px([h.x, h.y, h.z + 31])[1], title = rows.filter(q => q.t === F.X.UI.card.title.toUpperCase() || /GALE VENTS/.test(q.t));
+      if (top > 30 && title.length) seen = true;
+      if (title.some(q => x >= q.l && x <= q.r && q.y < y && q.y + 9 > top)) over.push([i, top, y]);
+    }
+    F.X.chooseView('iso'); F.clear().open().tick(4);
+    return { over, seen };
   });
+  check(drop.seen && !drop.over.length, 'in profile the falling hero clears the title before it shows', drop);
   for (const [width, height] of [[844, 390], [640, 360], [390, 844]]) {
     await V.page.setViewportSize({ width, height });
     await V.page.waitForFunction(() => { const g = __ed.game; return Math.abs(g.W / g.H - innerWidth / innerHeight) < .02; }, null, { polling: 50 });
@@ -47,22 +56,27 @@ async function phone(V) {
       const test = 'Each one you slay heals you, and every wound spills ' + F.game.W + ' gold.';
       party.heroNote(h, test, '#fff', 4, { tip: 'test', first: true }); F.tick(2);
       const note = F.frame().filter(w => w.t.length > 3 && test.includes(w.t));
-      const altar = F.altar || (F.altar = A.altar(h.x + 17, h.y, 'storm')), bad = [];
+      const altar = F.altar || (F.altar = A.altar(h.x + 17, h.y, 'storm')), bad = [], first = [];
       for (const hand of ['right', 'left']) {
         CONTROL.handed = hand; applyControls(false); F.tick(2);
+        F.put(altar.x - 36, altar.y).tick(2).put(altar.x - 26, altar.y).go(1, 0);
+        const t = F.until(() => F.prompt?.includes('Kneel'), 1); F.go();
+        const use = document.querySelector('.ed-touch-actions [data-act="interact"]');
+        first.push([t, use?.textContent, !!use && getComputedStyle(use).visibility === 'visible']);
         for (const id of Object.keys(A.BOONS)) {
           altar.boon = id;
           const rows = F.frame(), s = party.says(h), R = rows.filter(w => w.t.length > 3 && s.includes(w.t));
           if (!s.startsWith('Kneel') || R.map(w => w.t).join(' ') !== s || R.some(w => w.l < U.l || w.r > F.game.W - U.r || (U.actT && w.y + 9 > U.actT && w.l < U.actR && w.r > U.actL))) bad.push({ hand, id, s, R });
         }
       }
-      return { card, grid: U.actT, offers: Object.keys(A.BOONS).length, bad, note, test, late };
+      return { card, grid: U.actT, offers: Object.keys(A.BOONS).length, bad, note, test, late, first };
     });
     const { B, head, rows, tip, buttons } = a.card, wide = width > height;
     check(B.y1 <= head && B.x0 >= 0 && (!wide || B.x1 <= buttons) && rows === tip, width + ' the entire rule above the hero, clear of the menu', a.card);
     if (wide) check(!a.late.length, width + ' the long rule, a pair and three elements, all clear', a.late);
     if (wide) check(a.note.map(q => q.t).join(' ') === a.test && a.note.every(q => q.y + 9 <= 34 && q.l >= 112 && q.r <= buttons), width + ' the notice leaves room for the escape arrows', a.note);
     check(a.offers === 9 && !a.bad.length && !!a.grid === wide, width + ' every altar gives the whole price, on either hand', [a.bad.length, a.bad[0]]);
+    check(a.first.every(([t, label, visible]) => t > 0 && label === 'Kneel' && visible), width + ' a first step in reach shows both price and button', a.first);
   }
   await V.page.locator('.ed-touch-actions [data-act="interact"]').tap();
   const use = await V.run(F => { F.tick(4); return [F.act, F.h.act?.atUse === F.altar.use]; });
