@@ -203,6 +203,19 @@ TOWN.arm = (L0, add) => {
 };
 
 /* ---------- the whole of the bout on one table ---------- */
+/** Keep the two shoulders and the breathing tell beside the touch buttons. At a short table in
+ *  a small room the map itself can be narrower than the screen, so moving the focus alone fails.
+ *  Constrain only the horizontal limit, leaving the normal easing and the player's zoom alone. */
+function ARM_frame(a, v, b) {
+  if (!a.match || !TOUCH.el || SPL.on || ED.heroes.some(h => h.alive && !h.dead && !a.match.p.includes(h))) return;
+  const F = UI.frame, W = game.W, room = SPL_clear({ x: F.l, y: F.t, w: W - F.l - F.r, h: game.H - F.t - F.b });
+  if (!room) return;
+  const x = v.p(a.x, a.y, ARM_PAD)[0] - F.l, half = Math.min((ARM_SEAT + 14) * v.scale + 4, (room[1] - room[0]) / 2);
+  const limit = c => clamp(c, x + half - room[1], x - half - room[0]);
+  if (b.x1 - b.x0 < W) {
+    const c = (b.x0 + b.x1 - W) / 2, shift = limit(c) - c; b.x0 += shift; b.x1 += shift;
+  } else { b.x0 = limit(b.x0); b.x1 = limit(b.x1 - W) + W; }
+}
 /** The feet are at the boards, the two elbows on the red leather. The table uses the same projection as the seated
  * figures, including the height of a shoulder seen from above. No quill, shield or blade through the other face. */
 function ARM_draw(a, r) {

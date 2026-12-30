@@ -412,13 +412,28 @@ function drawWindow(r, Hs, W0, t) {
   const gp = onFace(Hs, f, u, z0 + hh / 2, 1), sp = onFace(Hs, f, u, 0, 10), fl = .9 + .1 * Math.sin(t * 3.1 + u);
   glowAt(r, gp[0], gp[1], gp[2], small ? 10 : 12, .8 * fl, '#ffc070'); L.add(sp[0], sp[1], 0, small ? 20 : 30, .3 * fl, { color: '#ffa850' });
 }
+// In a steep view the eaves project onto the sill. Sort the tavern at the front wall, where
+// a hero may stand, and show its open door at the height used for someone walking through it.
+const onTerrace = (Hs, v) => Hs.id === 'tavern' && !MOV.off && v.id === 'topdown';
 function drawDoor(r, Hs, t) {
   const D = Hs.door, f = D.face, n = FN[f]; if (!faces(r, n[0], n[1])) return;
   const u = D.at, p = onFace(Hs, f, u, 10, 1); if (!r.visible(p[0], p[1], p[2], 40, 40, 40)) return;
-  const wood = E.tones(Hs.doorColor || '#6a4226'), hw = 5.5, top = 19;
+  const lift = onTerrace(Hs, r.view) ? MOV_tall(r.view) : 1;
+  const wood = E.tones(Hs.doorColor || '#6a4226'), hw = 5.5, top = 19 * lift;
   r.queue(p[0], p[1], 0, g => {
     quad(r, g, faceRect(Hs, f, u, hw + 1.6, 0, top + 1.6, .3), '#3a2a24');   // stone surround
     line3(r, g, onFace(Hs, f, u - hw - 1.6, top + 1.6, .4), onFace(Hs, f, u + hw + 1.6, top + 1.6, .4), '#8a8290', zw(r));
+    if (lift > 1) {
+      // A little gable where the door breaks the line of the tiles. Light falls out over the boards.
+      const at = (d, h, out = .5) => onFace(Hs, f, u + d, h * lift, out);
+      quad(r, g, [at(-10, 19), at(0, 25), at(10, 19)], '#562f24');
+      for (const d of [-1, 1]) {
+        line3(r, g, at(0, 25), at(10 * d, 19), '#291924', 3 * zw(r));
+        line3(r, g, at(0, 26), at(10 * d, 20), '#cf7950', zw(r));
+        line3(r, g, at(6.5 * d, 18), at(6.5 * d, 0), '#89502c', zw(r));
+      }
+      px.blend(g, .22, 'add', () => quad(r, g, [at(-5, 0), at(4, 0), at(8, 0, 13), at(-8, 0, 13)], '#ffb450'));
+    }
     if (D.open) {   // an open doorway: warm light inside, the leaf swung in against the jamb
       quad(r, g, faceRect(Hs, f, u, hw, 0, top, .35), '#2a140c');
       const a = onFace(Hs, f, u + hw, 0, .4), b = onFace(Hs, f, u + hw, top, .4);
@@ -432,8 +447,8 @@ function drawDoor(r, Hs, t) {
     quad(r, g, faceRect(Hs, f, u, hw + 2.5, 0, .9, 2.5), '#8a8494');   // the step
   }, { bias: .002 });
   if (D.open) {
-    r.queue(p[0], p[1], 0, g => { quad(r, g, faceRect(Hs, f, u - 1.5, hw - 1.5, 1, top - 3, .5), '#c8702e'); quad(r, g, faceRect(Hs, f, u - 1.5, hw - 3, 2, top - 6, .55), '#f0a850'); }, { bias: .003 });
-    const gp = onFace(Hs, f, u, 9, 1), lp = onFace(Hs, f, u, 0, 16), fl = .9 + .12 * Math.sin(t * 5.3) * Math.sin(t * 2.1);
+    r.queue(p[0], p[1], 0, g => { quad(r, g, faceRect(Hs, f, u - 1.5, hw - 1.5, lift, top - 3 * lift, .5), '#c8702e'); quad(r, g, faceRect(Hs, f, u - 1.5, hw - 3, 2 * lift, top - 6 * lift, .55), '#f0a850'); }, { bias: .003 });
+    const gp = onFace(Hs, f, u, 9 * lift, 1), lp = onFace(Hs, f, u, 0, 16), fl = .9 + .12 * Math.sin(t * 5.3) * Math.sin(t * 2.1);
     glowAt(r, gp[0], gp[1], gp[2], 16, .85 * fl, '#ffb060'); L.add(lp[0], lp[1], 4, 60, .55 * fl, { color: '#ff9a4a' });
   }
 }
@@ -1704,7 +1719,7 @@ function houseThing(Hs) {
       const v = r.view, t = game.time;
       if (!r.visible(this.x, this.y, 0, 260, 260, 200)) return;
       let fx = Hs.X0 - 5, fy = Hs.Y0 - 5, best = -1e9; for (const [x, y] of [[Hs.X0 - 5, Hs.Y0 - 5], [Hs.X1 + 5, Hs.Y0 - 5], [Hs.X0 - 5, Hs.Y1 + 5], [Hs.X1 + 5, Hs.Y1 + 5]]) { const k = v.fx * x + v.fy * y; if (k > best) { best = k; fx = x; fy = y; } }
-      r.queue(fx, fy, 0, g => { drawBaked(Hs, r, g); drawSmoke(g, r, Hs.smoke); }, { bias: .01, occluder: true });
+      r.queue(fx, onTerrace(Hs, v) ? Hs.Y1 : fy, 0, g => { drawBaked(Hs, r, g); drawSmoke(g, r, Hs.smoke); }, { bias: .01, occluder: true });
       for (const W0 of Hs.windows) drawWindow(r, Hs, W0, t);
       if (Hs.door) drawDoor(r, Hs, t);
     } };

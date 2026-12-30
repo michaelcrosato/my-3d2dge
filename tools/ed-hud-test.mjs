@@ -1,16 +1,17 @@
 // What can be read and pressed on Emberdeep's actual screen. A phone turned either way and back (the buttons are HTML,
 // the HUD underneath is not), and a mouse aimed through the skill bar. See tools/hands/hud.mjs for the party and the card.
-// Usage: node tools/ed-hud-test.mjs [--page examples/emberdeep.html] [--only phone,mouse]   after node tools/build.mjs
+// Usage: node tools/ed-hud-test.mjs [--page examples/emberdeep.html] [--only phone,mouse,tavern]   after node tools/build.mjs
 import { launch, visit } from './ed-page.mjs';
 import { options, asked } from './asked.mjs';
 options(['page', 'only']);
-const tests = { phone, mouse }, only = asked('only', Object.keys(tests)), i = process.argv.indexOf('--page'), page = i >= 0 ? process.argv[i + 1] : undefined;
+const tests = { phone, mouse, tavern }, only = asked('only', Object.keys(tests)), i = process.argv.indexOf('--page'), page = i >= 0 ? process.argv[i + 1] : undefined;
 let fails = 0;
-function check(ok, what, detail) { if (!ok) fails++; console.log(' ', ok ? 'ok' : 'FAIL', what, ok ? '' : JSON.stringify(detail)); }
+function check(ok, what, detail) { if (!ok) fails++; console.log(' ', ok ? 'ok' : 'FAIL', what, ok ? '' : JSON.stringify(detail)); return !!ok; }
 const browser = await launch();
 try {
   for (const name of only) {
-    const V = await visit(browser, { page, at: 'depth-4', into: .15, ...(name === 'phone' && { view: 'side', width: 844, height: 390, touch: true }) });
+    const V = await visit(browser, name === 'tavern' ? { page, at: 'town', view: 'topdown', width: 640, height: 360, touch: true, dpr: 1 }
+      : { page, at: 'depth-4', into: .15, ...(name === 'phone' && { view: 'side', width: 844, height: 390, touch: true }) });
     try { await tests[name](V); check(!V.problems().length, name + ' plays without errors', V.problems()); }
     finally { await V.close(); }
   }
@@ -109,4 +110,40 @@ async function mouse(V) {
   await V.run(F => { F.clear(); F.X.UI.closeAll(); F.put(F.h.x, F.h.y).tick(3); F.foe('husk', 36).ai.aware = true; });
   await V.page.mouse.down(); const first = await V.run(F => { F.tick(2); return !F.X.UI.modal && F.h.act?.slot === 0; }); await V.page.mouse.up();
   check(first, 'the very first blow past a slot still lands when the foe wakes before the next draw');
+}
+
+// In the steep view a roof covered the player at the door and the first row of skills covered
+// Varr's tell. Read the pixels at the door and the real buttons as he takes his first breath.
+async function tavern(V) {
+  const use = () => V.page.locator('.ed-touch-actions [data-act="interact"]').tap();
+  const door = await V.run(F => {
+    const h = F.h, g = F.game; h.gold = 41; F.put(133, 132.6, Math.PI).tick(8);
+    const [x, y] = F.px(F.head(), h).map(Math.round), draw = h.rig.draw;
+    const frame = () => { g.advance(0, { draw: true }); return g.screen.ctx.getImageData(x - 4, y - 4, 9, 9).data; };
+    const on = frame(); let off;
+    try { h.rig.draw = () => {}; off = frame(); } finally { h.rig.draw = draw; }
+    let ink = 0; for (let i = 0; i < on.length; i += 4) if ([0, 1, 2].some(k => Math.abs(on[i + k] - off[i + k]) > 4)) ink++;
+    F.tick(1); return { prompt: F.prompt, ink, x, y, feet: [h.x, h.y] };
+  });
+  check(door.prompt?.includes('Last Coal') && door.ink > 45, 'the hero’s head is in front of the tavern roof at its open door', door);
+  await use();
+  const sit = await V.run(F => {
+    if (F.until(() => F.ED.L.inside === 'tavern', 2) < 0) return null;
+    F.tick(25); const a = F.ED.L.arm;
+    F.put(a.x - 23, a.y, 0).tick(5); return F.prompt;
+  });
+  if (!check(/wrestle/i.test(sit), 'a tap enters the Last Coal and Varr offers a bout', sit)) return;
+  await use(); await V.run(F => { F.tick(22); }); await use();
+  const cue = await V.run(F => {
+    const a = F.ED.L.arm;
+    if (F.until(() => a.match?.lit, 3) < 0) return null;
+    F.tick(7);
+    const [x, y] = F.px(F.head(a.varr), a.varr);
+    return { x, y, firstButton: F.X.UI.frame.actL, verb: F.X.UI.promptVerb, wager: F.h.gold };
+  });
+  check(cue && cue.firstButton > 0 && cue.x + 12 < cue.firstButton && cue.verb === 'Push' && cue.wager === 35,
+    'Varr’s face, both hands and the push stay clear of the skill buttons', cue);
+  if (!cue) return;
+  await use();
+  check(await V.run(F => { F.tick(8); return F.ED.L.arm.match?.wind[0] > 0; }), 'the touch press lands in the breath');
 }

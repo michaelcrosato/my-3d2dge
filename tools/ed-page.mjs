@@ -10,7 +10,7 @@
 //                     view ('iso', 'topdown', 'side'), query ('mechs=launch&moves=off'),
 //                     seed (1), page (examples/emberdeep.html), into (seconds of the way in; without it until he has landed in a depth or in
 //                     town and stands up straight, 1.5 anywhere else), width and height (1280 x 720: a buffer of 427 x 240, three screen pixels to one of the game's),
-//                     touch (true for a phone with its buttons, three device pixels to one CSS pixel),
+//                     touch (true for a phone with its buttons), dpr (device pixels to one CSS pixel on that phone, default 3),
 //                     early (a function run in the page before its scripts; window.__engineIn = E => { ... }, set there, is called as the engine is there and before the game's parts are: tools/yard-names.mjs, plays)
 //   -> run(fn, arg)     fn(F, arg) in the page, sent as its text: it knows F, arg and the page, nothing of the file it is written in
 //      problems()       what went wrong so far: page errors, what the game caught, warnings of the engine and the game, and every
@@ -151,9 +151,9 @@ function hand() {
 export const launch = async () => (await import('./browser.mjs')).chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
 
 /** a page of its own, the hero there and on his feet (the header) */
-export async function visit(browser, { at = 'depth-1', hero = 'wanderer', view = 'iso', query = '', seed = 1, page = 'examples/emberdeep.html', into = null, width = 1280, height = 720, touch = false, early = null } = {}) {
+export async function visit(browser, { at = 'depth-1', hero = 'wanderer', view = 'iso', query = '', seed = 1, page = 'examples/emberdeep.html', into = null, width = 1280, height = 720, touch = false, dpr = 3, early = null } = {}) {
   const file = resolve(root, page), side = /^playground\/side/.test(at), addr = at.replace(/\{hero\}/g, hero); if (!existsSync(file)) throw new Error(`${page} is not there: node tools/build.mjs builds the page`);
-  const ctx = await browser.newContext({ viewport: { width, height }, ...(touch && { hasTouch: true, isMobile: true, deviceScaleFactor: 3 }) }), p = await ctx.newPage(), told = [];
+  const ctx = await browser.newContext({ viewport: { width, height }, ...(touch && { hasTouch: true, isMobile: true, deviceScaleFactor: dpr }) }), p = await ctx.newPage(), told = [];
   p.on('pageerror', e => told.push('page error: ' + e.message)); p.on('console', m => { const t = m.text(); if (m.type() === 'error' || (m.type() === 'warning' && /^(my-3D2dge|EMBERDEEP):/.test(t) && !/sound is off|GPU lighting unavailable/.test(t))) told.push(m.type() + ': ' + t.slice(0, 300)); });
   const V = { page: p, at: addr, hero, view, problems: () => [...new Set(told)], close: () => ctx.close(),
     async run(fn, arg) {   // (what the page threw comes first in its own words, not in Playwright's)

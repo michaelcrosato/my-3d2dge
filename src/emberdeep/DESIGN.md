@@ -1588,6 +1588,8 @@ The town's people talk with their hands and use what stands there, whoever comes
 ### The Last Coal
 
 The open door under the mug in the north-west corner of Emberhold is a house of `57-quarter.js`, entered from the square or by `#tavern`. The party goes in as one and comes out on that doorstep. With `?moves=off` the door only shines, as it did. The square is still a straight run from the stone to the smith. The windows of the town are always at dusk.
+At the steep pitch, paint the roof in the order of the front wall. Raise the little gable over the open entrance and cast its light across the boards. The hero stays in front of the eaves at the first prompt.
+
 Inside, Finch has taken his evening seat on a table and the cat sleeps by the fire.
 
 - A dish hangs on the seat before it. At the first bite of the pepper pot, the moon dumplings or the trail cake (`addUse`, `TVN_dine`), that seat's hero pays `mealGold` and remembers one word, `h.supper`, in his own save. The stick or a tap gets him up, and before the bite the coin is still his. Listening is free, even to a guest who has already eaten.
@@ -1603,6 +1605,7 @@ Inside, Finch has taken his evening seat on a table and the cat sleeps by the fi
 
 ### Varr's table
 
+- Keep Varr’s breath in sight. When the room is narrower than the phone, the map limits can put a shoulder behind the touch controls. While everyone in the one view is wrestling, ease the table just inside the clear part of the picture. Keep the current zoom, seats and timing.
 - Take the west stool with Use. The next press puts down the stake. Leave before that press for free. Leave after it and Varr keeps the stake. Win both stakes or lose yours (`armStake`). Without the gold the bout is practice. The roll of honour on the east wall remembers each winner over Varr (`h.deeds.arm`, how many, absent on older saves).
   With the stake switched off it still remembers.
 - A second player's Use takes the opposite stool before the stake goes down. Between friends, no money or marks. Varr stands up to call the beats. Both players get their press on the same step. An even match ends in a draw. As elsewhere in Emberhold, local parties share it in all their views. The town is outside shared-world rounds, races and versus.
