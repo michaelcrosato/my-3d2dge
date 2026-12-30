@@ -55,7 +55,7 @@ const FAL = {
   many: 0, now: 0,
   high: new Set(['slash', 'backslash', 'thrust', 'jab', 'cross', 'hook', 'uppercut', 'haymaker', 'elbow', 'knee', 'kick', 'roundhouse', 'flyingkick', 'sweep']),   // the blows that go at the height of a chest
   frost: '#10243c',   // the line round what is of ice
-  dark: { burnt: ['#1c100c', .66], heap: ['#2c2434', .36], venom: ['#2c4a22', .4], void: ['#3a2460', .4], plain: ['#241c30', .3] },   // what the dead are darkened by, and how far
+  dark: { burnt: ['#0b1018', .84], heap: ['#2c2434', .36], venom: ['#2c4a22', .4], void: ['#3a2460', .4], plain: ['#241c30', .3] },   // what the dead are darkened by, and how far
   other: { back: 'face', face: 'back', left: 'right', right: 'left' }
 };
 const FAL_man = m => m.build === 'rig' && !MOV.off;
@@ -202,7 +202,8 @@ function foeLiesDraw(m, r, alpha) {
   if (L0.sunk) { r.actor(m.x, m.y, 0, (g, ox, oy) => { m.rig.draw(g, ox, oy, view); if (m.drawExtra) m.drawExtra(g, ox, oy, view); foeRubbed(g, ox, oy, view, m); }, { own: true, flash: fl ? FLASH : undefined, flashMix: .3, alpha, outline: OPT.outlines !== false && !PERF.low, rim: false, top: -99 }); return; }
   const lay = foeAslant(m, view, !L0.paired); if (m.deadT > .3 || L0.paired) foeLiesShadow(m, r, alpha, lay); else r.shadow(m.x, m.y, (m.r + 1) * S, .5 * alpha);
   const [col, k] = FAL_dim(m), n = Math.ceil(24 * S * (view.scale || 1.5));
-  r.actor(m.x, m.y, m.z, (g, ox, oy) => { m.rig.draw(g, ox, oy, lay); if (m.drawExtra) m.drawExtra(g, ox, oy, lay); if (L0.ice) FAL_iced(g, ox, oy, n, L0); else FAL_dark(g, ox - n, oy - n, 2 * n, Math.round(1.5 * n), col, k); },
+  // A giant dies on the blow, high above its feet. Keep its figure's room until it is down.
+  WYS_actor(r, m, m.z, (g, ox, oy) => { m.rig.draw(g, ox, oy, lay); if (m.drawExtra) m.drawExtra(g, ox, oy, lay); if (L0.ice) FAL_iced(g, ox, oy, n, L0); else FAL_dark(g, ox - n, oy - n, 2 * n, Math.round(1.5 * n), col, k); },
     { own: true, flash: fl ? FLASH : undefined, flashMix: .3, alpha, outline: OPT.outlines !== false && !PERF.low, outlineColor: L0.ice ? FAL.frost : undefined, rim: L0.ice, top: foeVeils(m), bias: m.EXE_x ? 0 : -1, every: fl || m.EXE_x ? 1 : L0.still ? 1e9 : FAL_every() / 2, key: L0.key || m });
 }
 

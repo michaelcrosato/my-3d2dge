@@ -21,7 +21,7 @@
  *      A crowd: AIL_thins has them posed every second step, over twenty at once every fourth, over forty every sixth, over eighty every tenth, but for the dozen nearest a hero; and what is painted beside them is a few
  *      dozen pictures, kept (AIL_print). So a hundred and fifty of them cost no more than as many did when a status was a tint (node tools/bench.mjs --only frames --at crowd).
  *      ailLeft(u, id)  how much is left of a status, 1 to 0: the pictures go by that and not by seconds. ailDazed(m) the same of whatever has it reel.
- *      u.AIL           what a copy remembers of a body for its picture alone (AIL_bag). Nothing in play reads it but wet (3).
+ *      u.AIL           what a copy remembers of a body (AIL_bag): the poses, wet (3) and a hero's struggles in the ice. AIL_newWorld keeps their ages when ED.t starts again.
  *      What drifts off them (AIL_PUFF: embers, bubbles, sparks) has dice of its own, and takes the place of the statuses' own puffs.
  *      Less motion (game.reduceMotion): no jerks and no crawling lightning, one still thread of it; the flames and the stars go slowly.
  * 3. WET  whoever comes out of deep water is wet for AIL.wet seconds, out of the shallows for less, until it has shaken itself dry (ailWet(u): seconds left, of a foe or a hero). It is seen on it from afar: dark with the water, the paler the
@@ -333,7 +333,18 @@ BUS.on('step', ({ dt, L: L0 }) => {
   for (const h of PTY.all || ED.heroes) { if (h.st.bleed && !h.dead && !(h.z > 2)) AIL_trail(h, 6, AIL_blood(h), 7); if (AIL.water || AIL.web || (h.AIL && h.AIL.wet > 0)) AIL_soaks(h, L0, dt); }
   const D = AIL.drops; while (D.length && !(ED.t - D[0].t < D[0].s && ED.t >= D[0].t)) D.shift(); AIL_arcsStep();
 }, 'global');
-BUS.on('levelStart', () => { AIL.drops.length = AIL.arcs.length = 0; AIL.scan = 0; }, 'global');
+/** Just before enterWorld sets ED.t to zero. A traveller keeps the time left of what ails him. Foes behind a portal wait exactly as they were.
+ *  A fresh depth alone says levelStart, but town, the Proving Grounds and a return through the portal all change the clock and clear the floor. */
+function AIL_newWorld() {
+  AIL.drops.length = AIL.arcs.length = 0; AIL.scan = AIL.quake = AIL.many = AIL.now = 0;
+  if (MOV.off) return;
+  const carry = u => {
+    const B = u.AIL; if (!B) return; B.d = null;
+    for (const k of ['rt', 't', 'z', 'h', 'pool', 'silk', 'cough', 'slipAt', 'tug', 'out']) if (B[k] !== undefined) B[k] -= ED.t;
+  };
+  ED.heroes.forEach(carry);
+  if (ED.savedLevel && ED.savedLevel.L === ED.L) ED.savedLevel.foes.forEach(carry);
+}
 BUS.on('hit', ({ tgt, hit }) => { if (MOV.off || tgt.team !== 'foe') return; const B = AIL_bag(tgt); B.h = ED.t; B.f = foeFrom(tgt, hit); }, 'global');
 BUS.on('kill', e => { if (!MOV.off && e.tgt.team === 'foe' && e.st && e.st.freeze && !e.tgt.rig) AIL_splinters(e.tgt); }, 'global');   // (a beast breaks with its ice; a man lies in it: 30-foe-falls.js)
 /** how long a guard broken open stays open (s): the stagger that goes with it (31-monsters.js). foeOpens(m): it is broken now */

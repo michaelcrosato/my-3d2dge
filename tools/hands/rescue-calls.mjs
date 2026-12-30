@@ -21,5 +21,23 @@ try {
       check(seen.length === 1 && seen.every(fits), view + ' hears Ketta clear of the map and tip' + (split ? ' on the rescuer’s half only' : ''), [seen, v, tip]);
     }
   }
+  // The second seat is off to the north-east. Its arrow and trailing P2 must
+  // stay clear even as the speaker approaches the right edge on the way up.
+  const text = E.font.text, marks = [], n = s.person, start = [n.x, n.y];
+  notices.feed.top.length = 0; X.OPT.zoom = 1.5;
+  g.setView('topdown'); g.setZoom(1.5); g.cam.snap = true; await G.step(4);
+  E.font.text = function (ctx, word, x, y) {
+    if (word === 'P2' && g.r.viewport?.i === 0) { const m = ctx.getTransform(); marks.push([x + m.e, y + m.f]); }
+    return text.apply(this, arguments);
+  };
+  try {
+    for (const [rise, north] of [[0, 170], [20, 225], [40, 300]]) {
+      const v = g.view, [dx, dy] = v.toGround(40, -rise), [a, b] = v.toGround(400, -north);
+      n.x = start[0] + dx; n.y = start[1] + dy; G.put(G.hs[1], h.x + a, h.y + b);
+      seen.length = marks.length = 0; g.advance(0, { draw: true });
+      const clear = ([x, y, w, t]) => marks.every(([u, v]) => u + 7 <= x || u - 7 >= x + w || v + 6 <= y || v >= y + t);
+      check(marks.length && seen.length === 1 && clear(seen[0]), 'the seat marker misses the rising call at ' + rise, [marks, seen]);
+    }
+  } finally { E.font.text = text; }
 } finally { E.ui.box = box; }
 done();

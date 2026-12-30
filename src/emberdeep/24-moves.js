@@ -351,7 +351,8 @@ def('moves', 'out_of_breath', { word: 'pant', rank: 0, gives: 'all', rate: 4, st
   codex(x, t, s, rig) { const k = rig.t, b = Math.sin(k * 5); return { L: [5.5, 7.5, 16 + .6 * b], R: [5.5, 7.5, 16 + .6 * Math.sin(k * 5 + .4)], add: { z: -3 + .7 * b, tilt: [.28, 0], nod: .35, shut: .12 + .1 * Math.sin(k * 16), leaves: [0, 2, 0] } }; },   // (sagged low, the hands hanging, the covers riffling, the leaves in a hurry)
   dan: (x, t, s, rig) => ({ arms: [3, 3.2, -8.5, -80, 12], add: { z: -1.4, tilt: [15 * E.DEG, 0], nod: .5, heave: 1, jaw: .45 + .25 * Math.sin(rig.t * 6) } }),   // (its scythes hanging, their tips near the floor, its maw open)
   ghost: { code: 6, keys: ['pant'], open: () => ({ pant: true }) },
-  stage: { name: 'pant', depth: 1, secs: 1.4, begin(h) { if (h.act) endAction(h); h.dodges = 0; h.dodgeRe = Math.max(h.dodgeRe, TUNE.dodgeRecharge); h.vx = h.vy = 0; return true; } } });   // (his rolls spent)
+  stage: { name: 'pant', depth: 1, secs: 1.4, begin(h) {   // (dry for this demonstration, since in play he shakes off a swim before he pants)
+    if (h.act) endAction(h); if (h.AIL) h.AIL.wet = 0; h.dodges = 0; h.dodgeRe = Math.max(h.dodgeRe, TUNE.dodgeRecharge); h.vx = h.vy = 0; return true; } } });
 // G-2: thrown off his feet (the hop, on his back, up again), a keg carried over his head, and one lifted and thrown
 def('moves', 'thrown', { when: s => s.down && s.hurt && s.z > 0, state: { down: 1, hurt: true, z: 8 }, secs: .3,
   gallery: t => { const c = t % 2.6, z = c < .27 ? 70 * c - 260 * c * c : 0; return { down: c < 1.9 ? 1 : 0, hurt: z > 0, z: Math.max(0, z), expr: z > 0 ? 'wince' : null }; },
@@ -713,6 +714,29 @@ function MOV_waters(h) {
   const a = h.act;
   if (h.z < 1 && h.dodgeT <= 0 && !(a && (a.swims || actPlaced(a))) && MOV_deep(L0, h.x, h.y) && MOV_swim(h) && !h.bot && !heroSeat(h)) tip('swim', CAPS(TX('tip.swim.water')), MOV_WATER[0]);   // (once: the save keeps it)
 }
+/** Walking distance between two banks. On flat ground every dry tile costs one step, in either
+ * direction. Lay out the floor just once for the whole level, with a closed rim, and stop each
+ * search at the opposite bank. Keep the full field where one could walk up onto something. */
+function MOV_bankWalk(m, mid) {
+  const w = m.w, h = m.h, stride = w + 2, cell = i => stride + 1 + i + 2 * Math.floor(i / w);
+  if (m.slopes || (m.solids && m.solids.length) || (m.types && Object.keys(m.types).some(k => +k > 0 && m.types[k].h <= E.HEIGHTS.step))) {
+    const F = new E.FlowField(m); return (a, b) => { F.update(...mid(a)); return F.d[b]; };
+  }
+  const open = new Uint8Array(stride * (h + 2)), dist = new Int32Array(open.length), queue = new Int32Array(w * h), steps = [1, -1, stride, -stride];
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (m.walkable(x, y)) open[(y + 1) * stride + x + 1] = 1;
+  return (a, b) => {
+    const start = cell(a), end = cell(b); dist.fill(-1); dist[start] = 0; queue[0] = start;
+    for (let k = 0, n = 1; k < n; k++) {
+      const i = queue[k], d = dist[i] + 1;
+      for (let j = 0; j < 4; j++) {
+        const next = i + steps[j]; if (!open[next] || dist[next] >= 0) continue;
+        if (next === end) return d;
+        dist[next] = d; queue[n++] = next;
+      }
+    }
+    return 1e9;
+  };
+}
 /**
  * The level's canals (connected deep cells), each with its best crossing, the one that saves the most walking first:
  * [{ near, far (a bank cell's middle each side, [x, y]), water (off the near bank, in), cells (how many to swim), gain (cells
@@ -728,15 +752,18 @@ function MOV_canals(L0) {
     const id = size.length, q = [s]; lab[s] = id; size.push(0); best.push(null);
     for (let k = 0; k < q.length; k++) { const c = q[k], cx = c % W; size[id]++; for (const j of [cx > 0 ? c - 1 : -1, cx < W - 1 ? c + 1 : -1, c - W, c + W]) if (j >= 0 && j < W * H && !lab[j] && deep(j)) { lab[j] = id; q.push(j); } }
   }
-  const F = size.length > 1 ? new E.FlowField(m) : null;
-  if (F) for (let cy = 0; cy < H; cy++) for (let cx = 0; cx < W; cx++) {
+  const walk = size.length > 1 ? MOV_bankWalk(m, mid) : null;
+  if (walk) for (let cy = 0; cy < H; cy++) for (let cx = 0; cx < W; cx++) {
     if (!m.walkable(cx, cy)) continue;
-    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-      let n = 0; const at = k => (cy + dy * k) * W + cx + dx * k, inside = k => cx + dx * k >= 0 && cx + dx * k < W && cy + dy * k >= 0 && cy + dy * k < H;
-      while (inside(n + 1) && deep(at(n + 1))) n++;
-      if (!n || n > 12 || !inside(n + 1) || !m.walkable(cx + dx * (n + 1), cy + dy * (n + 1))) continue;
-      const a = at(0), b = at(n + 1), id = lab[at(1)]; F.update(...mid(a)); const d = F.d[b], gain = d >= 1e9 ? 999 : d - n - 1, was = best[id - 1];
-      if (gain > 0 && (!was || gain > was.gain || (gain === was.gain && n < was.cells))) best[id - 1] = { near: mid(a), far: mid(b), water: mid(at(1)), cells: n, gain, n: size[id], id };
+    // Each crossing twice in the old scan. Its west or north end came first and wins the tie.
+    for (const step of [1, W]) {
+      const a = cy * W + cx, left = step === 1 ? W - cx - 1 : H - cy - 1;
+      let n = 0; while (n < left && deep(a + (n + 1) * step)) n++;
+      if (!n || n > 12 || n === left) continue;
+      const b = a + (n + 1) * step;
+      if (!m.walkable(b % W, Math.floor(b / W))) continue;
+      const id = lab[a + step], d = walk(a, b), gain = d >= 1e9 ? 999 : d - n - 1, was = best[id - 1];
+      if (gain > 0 && (!was || gain > was.gain || (gain === was.gain && n < was.cells))) best[id - 1] = { near: mid(a), far: mid(b), water: mid(a + step), cells: n, gain, n: size[id], id };
     }
   }
   const list = best.filter(Boolean).sort((a, b) => b.gain - a.gain || a.id - b.id); L0.MOV_cn = { src: m, v: m.version, list }; return list;

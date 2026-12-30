@@ -482,13 +482,46 @@ function drawTorches(L0, r) {
     L.caster(b.x, b.y, 4.5, 11);
   }
 }
-function drawProps(L0, r) { for (const p of L0.props) if (p.hidden) continue; else if (p.shape) r.shape(p.shape, p.x, p.y, p.z || 0, p.so); else r.prop(p.name, p.x, p.y, p.z || 0, p.o || {}); }   // (p.shape: WLD_shape's; p.hidden: a thing stands in its place, 17-hands.js)
+/** A low tomb or table can cover a whole grip even though the floor is clear. Project the
+ * actual footprint and top in this view. Let the player see through just the parting scenery,
+ * keeping the shape, shadow and the floor's collision exactly where they were. */
+function WLD_part(p, bodies, v, cv) {
+  let box, fade = 0, back = 0;
+  for (const u of bodies) {
+    if (Math.abs(p.x - u.x) > 64 || Math.abs(p.y - u.y) > 64) continue;
+    const depth = v.order(p.x, p.y) - v.order(u.x, u.y);
+    if (depth < -4) continue;
+    const b = box || (box = E.shapeBox(p.shape, p.x, p.y, p.z || 0, p.so));
+    if (!b || b.top < 6) break;
+    const reach = (x, y) => Math.abs(x * b.c + y * b.s) * b.hx + Math.abs(y * b.c - x * b.s) * b.hy;
+    const [x, y] = v.p(b.x - u.x, b.y - u.y, 0), feet = (u.z || 0) * cv.bz, spread = reach(cv.bx, cv.by), k = v.zoom || 1;
+    const cover = Math.min(reach(cv.ax, cv.ay) + 8 * k - Math.abs(x),
+      feet - (y - spread + b.top * cv.bz), y + spread + b.z * cv.bz - feet - (u.head || 26) * cv.bz);
+    fade = Math.max(fade, Math.min(1, (depth + 4) / 5, cover / (7 * k)));
+    if (cover > 0) back = Math.max(back, depth + 1);
+  }
+  return fade ? Object.assign({}, p.so, { bias: -back, hides: false, alpha: (p.so?.alpha ?? 1) * lerp(1, EXE_VEIL, fade) }) : p.so;
+}
+function drawProps(L0, r) {
+  const v = r.view, cv = !MOV.off && L0.kind === 'level' && !v.isSide && E.charView(v);
+  const bodies = [];
+  if (cv) for (const h of viewHeroes(r)) if (h?.alive && !h.dead) {
+    bodies.push(h);
+    const a = h.act, m = a?.holds;
+    if (m?.x !== undefined) bodies.push(m);
+    if (a?.x?.all?.[1]) bodies.push(a.x.all[1]);   // a second head
+  }
+  for (const p of L0.props) if (!p.hidden) {
+    if (p.shape) r.shape(p.shape, p.x, p.y, p.z || 0, bodies.length ? WLD_part(p, bodies, v, cv) : p.so);
+    else r.prop(p.name, p.x, p.y, p.z || 0, p.o || {});
+  }
+}
 /** the exit waystone: a crystal floating over its rune circle, a faint beam of light rising from it so it can be found
  *  across a room. While the level's boss lives it lies dormant, sunk in the floor (dark, small, no glow: the boss
  *  stands over it); when the boss falls it rises out of the floor and wakes */
 function drawExit(L0, r) {
   const e = L0.exit, t = game.time, open = e.open;
-  if (!open) e.shut = true; else if (e.shut) { e.shut = false; e.openAt = t; P.ring(e.x, e.y, 2, 34, '#6fd6cc', .5); P.glints(e.x, e.y, 6, 10, '#bff6ff', 16); }
+  if (!open) e.shut = true; else if (e.shut) { e.shut = false; e.openAt = t; TRS_quiet(() => { P.ring(e.x, e.y, 2, 34, '#6fd6cc', .5); P.glints(e.x, e.y, 6, 10, '#bff6ff', 16); }); }
   const u = open ? (e.openAt === undefined ? 1 : clamp((t - e.openAt) / 1.4, 0, 1)) : 0, k = E.ease.outBack(u);
   const way = open && e.way > 0 ? E.ease.inOut(e.way) : 0, bob = Math.sin(t * 2) * 2 * u, z = lerp(3, 18, k) + bob + 34 * way, sz = lerp(.7, 1, k) * (1 - (e.sink || 0));   // (way: somebody stands on it: the crystal lifts out of his way, and is gone as he goes in; the ring opens under him: 58-way-down.js)
   if (way > 0) DWN_shaft(r, e, way);
@@ -515,5 +548,9 @@ function drawExit(L0, r) {
     px.poly(g, [[x + 4 * s, y], [x, y + 7 * s], [x + 1 * s, y + 1 * s]], sh);
     if (!open) px.dot(g, x - 1 * s, y - 3 * s, '#8a6ab8');   // one cold spark left in it
   }, { gives, emissive: open });
-  if (open) { L.add(e.x, e.y, 20, 90, (.9 + .2 * Math.sin(t * 4)) * (.3 + .7 * u), { color: '#6fd6cc' }); if (Math.random() < (u < 1 ? .8 : .2)) P.glints(e.x, e.y, z, 1, '#bff6ff', 14); }
+  if (open) {
+    L.add(e.x, e.y, 20, 90, (.9 + .2 * Math.sin(t * 4)) * (.3 + .7 * u), { color: '#6fd6cc' });
+    // A visible exit used to change the next foe's choices with every extra paint.
+    if (viewOnce(r, e)) TRS_quiet(() => { if (Math.random() < (u < 1 ? .8 : .2)) P.glints(e.x, e.y, z, 1, '#bff6ff', 14); });
+  }
 }

@@ -34,7 +34,7 @@ for (const quiet of [false, true]) {
   h.inv = 0; G.X.dealDamage(h, { src: m, team: 'foe', amount: 2, var: 0, crit: false, el: 'phys', kb: 0 }); G.hold(h, 'interact', false); await G.step(60);
   check(!s.done && !L.DLV && !h.act && G.X.hands.useOf(h) === s.use, 'a blow interrupts, without spending the rescue');
   G.put(h, ...G.open(2), 0); G.page.key('keydown', 'KeyT'); await G.step(2); G.page.key('keyup', 'KeyT'); await G.step(130);
-  const portal = L.portal; portal.t = 1; G.put(h, portal.x, portal.y, 0);   // no draw loop here to open the oval
+  const portal = L.portal; portal.t = 1; G.put(h, portal.x, portal.y, 0);   // skip the rest of the opening
   await G.until(() => ED.mode === 'town', 600); await G.step(60);
   const back = ED.L.portal || ED.L.portals?.[0];
   if (check(ED.mode === 'town' && back, 'through the portal')) {

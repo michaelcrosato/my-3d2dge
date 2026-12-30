@@ -2,12 +2,13 @@
 // a second seat, and the ways a hero may turn down the opening. node tools/ed-hands-test.mjs brute-keys
 import { game, check, done } from './lib.mjs';
 
-const G = await game({ depth: 6, draw: 0 }), { X, E, h } = G, W = G.page.window, H = W.__edHold, EX = W.__edExe.EXE;
+const G = await game({ depth: 6, draw: 0 }), { X, E, h } = G, W = G.page.window, H = W.__edHold, tips = W.__edTips;
 const [x, y] = G.open(6), notices = W.__edUI.feed.top, I = X.game.input;
 G.put(h, x, y, 0); h.bot = null; h.inv = 99; h.tips = []; X.UI.cardT = 0;
 const giant = G.foe('brute', x + 18, y); H.dazed(giant, 5); await G.step(10);
 const climb = giant.HLD_use?.tip?.[1];
-G.clear(); EX.done = 4; EX.told.hurl = false;
+G.clear(); for (const deed of ['finish', 'finish:2', 'finish:3']) tips.did(h, deed);
+check(tips.finishes(h) === 3 && !tips.knows(h, 'hurl'), 'this hero has finished three foes and has yet to throw');
 const a = G.foe('husk', x + 18, y); a.hp = a.maxHp * .1; a.reelT = X.game.time + 9;
 G.foe('husk', x + 60, y); await G.step(9);
 const hurl = W.__edTips.S.q.find(q => q.id === 'hurl')?.text || notices.find(n => n.tip === 'hurl')?.text;
@@ -18,8 +19,10 @@ try {
     const words = [];
     E.font.text = function(g, s, ...rest) { words.push(String(s).toUpperCase()); return text.call(this, g, s, ...rest); };
     for (const line of [climb, hurl]) {
-      notices.length = 0; W.__edUI.notify(line || '', '#fff', 4); if (notices[0]) notices[0].t = .4;
-      I.lastDevice = device; X.game.advance(1 / 120, { draw: true });
+      // Like TIP_say, resolve the queued lesson on the device that actually displays it.
+      I.lastDevice = device; notices.length = 0;
+      W.__edUI.notify(typeof line === 'function' ? line() : line || '', '#fff', 4); if (notices[0]) notices[0].t = .4;
+      X.game.advance(1 / 120, { draw: true });
     }
     const actual = words.filter(s => /HOLD |DAZED GIANT/.test(s));
     check(actual.some(s => s.includes('HOLD ' + key + ' ')) && actual.some(s => s.includes('DAZED GIANT') && (device === 'touch' ? s.endsWith('CLIMBED') : s.includes('(' + key + ')'))),

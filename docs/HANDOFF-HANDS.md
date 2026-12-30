@@ -1,7 +1,7 @@
 # Handoff: hands
 
-> **Status (2026-12-30, UTC)** — Step 8 of 9, the show, is in #571. After the green merge and the built files, continue with **step 9, the six critics and the remaining finds**. The second 52in1 milestone is live through michaelcrosato/52in1#54. The plan is open.
-> Read `CLAUDE.md`, this handoff and [the builder notes](hands/builder.md) in full before working. Check the newest Tests run on main. A failure there comes first.
+> **Done · 30 December 2026 UTC** — The Playground and all nine Emberdeep steps are complete. The final step closes the earlier findings and the six independent reviews.
+> The working notes are retired. The [design](../src/emberdeep/DESIGN.md), [tuning guide](../src/emberdeep/TUNING.md), part headers and [tests](../tools/hands/) carry the decisions. [Owner decisions](HANDOFF-OWNER.md) remain separate.
 
 ## The goal, in the owner's words
 
@@ -12,134 +12,26 @@ The prompt this work was started with (2026-12-22, set as the session's goal):
 
 And its end (2026-12-23): "lets start winding what we have going on down now, make a handoff-whatever.md, so we can pick this up later [...] retain the original prompt [...] in the handoff, your goal will be consider cleared when you commit, push and merge."
 
-## Where it stands
+## What landed
 
-**The first half of the goal is done** (#560). Each of the engine's 429 actions, reactions, moves, fixtures and things has a place in the yard, or a reason why not, and `tools/yard-names-test.mjs` holds the two to each other. With the farm's beasts and tools, the works and the
-green and the Spring Court the yard has 131 stations that show one.
+The yard has 131 stations. `node tools/yard-names-test.mjs` accounts for 429 engine names. The Spring Court in [#563](https://github.com/michaelcrosato/my-3d2dge/pull/563) shows the jump variations. Emberdeep keeps the roll, the skill slots and one use button. Tap to act, hold to take something in hand and let go to throw.
 
-**Of the second half** the whole first wave is out (0.186.0): foes that fall and die by what struck them, 24 finishers, the lift and the throw, a dodge and a blade that answer the room, trunks that open (and one that bites), bridges that fall, ore carts, chains and cages, the light
-carried, the blade driven into a rune, the sluice, every ailment seen on the body that has it, seven depths with a shape of their own, the first two laid out by hand with the first art and a giant to ride, a town that is glad of him, a wheel of feelings, a hound, wolves, a boar, a pack's banner.
+| Step | What changed | Pull request |
+|---|---|---|
+| 1 | Review the boss openings, gates, sleeping packs, beasts and arts | [#564](https://github.com/michaelcrosato/my-3d2dge/pull/564) |
+| 2 | Put the books of the arts in the world | [#565](https://github.com/michaelcrosato/my-3d2dge/pull/565) |
+| 3 | Cross a chasm with the Silk Hook, walls and swinging bars | [#566](https://github.com/michaelcrosato/my-3d2dge/pull/566) |
+| 4 | Enter the Last Coal, hang trophies and work at the forge | [#567](https://github.com/michaelcrosato/my-3d2dge/pull/567) |
+| 5 | Use the weight of pillars, silk, gears, tables and doors | [#568](https://github.com/michaelcrosato/my-3d2dge/pull/568) |
+| 6 | Bring the eight delvers home and help a fallen player | [#569](https://github.com/michaelcrosato/my-3d2dge/pull/569) |
+| 7 | Build around a finish, throw, parry, vault or ride | [#570](https://github.com/michaelcrosato/my-3d2dge/pull/570) |
+| 8 | Film the show and let visitors play the new rounds | [#571](https://github.com/michaelcrosato/my-3d2dge/pull/571) |
+| 9 | Play through six independent reviews and close the findings | [#572](https://github.com/michaelcrosato/my-3d2dge/pull/572) |
 
-**Since the first wave** the bosses and their rides, rooms and gates, sleeping packs, beasts by hand and three arts with the Bulwark's shield (#561) have each had a new independent review in all three views with the three heroes. See Progress for the repairs.
-The Spring Court (#563) has handsprings, a handstand, a pike and a layout in the playground. Its jump and vault variations remain choices for builders. Emberdeep keeps its own roll and traversal rules.
-
-**What it costs** (`tools/bench.mjs`, this against 0.186.0, one run on a desktop, 2026-12-24): the middle frame in the town 3.2 to 3.4 ms, depth 1 3.9 to 4.6, depth 5 the same, depths 9 and 14 5.3 to 5.6 and 5.0 to 5.6, the Proving Grounds and a crowd of 150 the same. The longest frame on the way
-into a depth grew most in depth 8 (86 to 157 ms) and 12 (93 to 126): the placers of the rooms and of the packs at rest are where to look. The title is there some 40 ms later.
-
-**What six critics found** in the first wave: all ten that had to be mended before a release are, and 18 more. The eleven still open and a later finding about close views of a giant are in [`docs/hands/open-finds.md`](hands/open-finds.md).
-
-### Next, in this order
-
-9. **The six critics and the remaining finds.**
-
-An open find goes best with whatever of these touches the same part. Two packages that share no file can be built side by side: one at a time on a foe's body, one on the hero's, a few on the levels, the yard and the town. When all of it is done, `docs/hands/` goes, this file says so in its status, and the second half is done. The owner requested updates to the existing 52in1 wall and Lab entry at milestones and completion. There is no release or version bump.
-
-### Continuing after #571
-
-- Fetch all branches. Use the latest green main for the last review. Keep the eleven remaining original finds and the later close-up check in [the critics' list](hands/open-finds.md) until each has been verified.
-- Include the cloud run of the Playground plates in the engine-room review. In `tools/stations/ailments.mjs`, 42 pages opened together exceeded Chromium’s navigation limit both on unchanged main and on #570. Holding three contexts at once let all 213 visits pass the full suite. Keep every assertion and timeout. A visit that throws must report its own failure.
-- The wall and Lab have had both interim updates. Check the latest live catalogue against the pins before the final hand-in. On 29 December, during the second hand-in, 52in1 added its optional Saves v1 notice. Its updated checker accepted this package. Leave account sync to the owner.
-- An older branch, `claude/beautiful-heisenberg-i2lsbg`, preserved useful work that was missing from the earlier main. The first reviews and books have already been reconciled. For step 9 inspect `b14eb2df`, `51afe72e`, `f41f91df` and `40835416` on that history.
-  They contain earlier attempts at the remaining finds. Reproduce each on current main, port only what still holds and keep newer work. Leave the old branch alone. Never merge its older handoff or generated files.
-- Each numbered step has one pull request. The owner requires a builder, a separate reviewer who looks at the pictures before the code and plays, and a separate mender. The coordinator also inspects the three heroes in iso, top-down and side.
-  After the final push check the Codex bot's issue comments, reviews and inline threads. Request `@codex review` if the final head has no review. Resolve findings with tests, wait for the exact head's green `tests` job, squash and refresh main. Keep this file true on every merge.
-- The bot's **Built files** commit follows the squash. Fetch again before making the next branch or a package. For the final proof, if that latest main commit has no Tests run, dispatch `gh workflow run tests.yml --ref main` and wait for all shares and `tests` on that SHA.
-- The owner explicitly asked for the **existing 52in1 wall and Lab entry** to be refreshed at the pause, after step 6 and when finished. These are same-version updates. At resume, check both `data/games.json` and `data/lab.json` on 52in1 for `my-3d2dge`. The first milestone followed #566 in michaelcrosato/52in1#53. The second followed #569 in #54 there.
-  Build a clean checkout at the matching main tip, run `node tools/package.mjs --check --out check-output/hand-in`, then follow Part M of `git show c90d6af:docs/HANDOFF-52IN1.md` and the current hosting repository's replacement procedure.
-  Use a separate branch and pull request in `michaelcrosato/52in1`. Preserve the listing, first date and existing language tables. Update its caption and patch note, scan the wall and Lab, check the site and verify the deployed bytes and three covers. No release or version bump.
-  The original wall date matters to the challenge draw. Use 52in1’s `pickChallenges` on the deployed entry for both lists. Check that it deals the sprint, throw and climb together and that it still plays the older eleven singly.
-  No generated files belong in an engine pull request. Never push to main in either repository. If a merge is refused, keep the pull request green, note why and work on from that branch.
-- At the end, six independent critics play the whole game as a newcomer, a veteran, a pair, by touch, by eye and from the engine room. Mend all must-fixes and all still-valid open finds. Put owner-only questions in [the owner's list](HANDOFF-OWNER.md). Preserve decisions and reasons in the design notes.
-  Only then delete `docs/hands/`, remove its links and mark this plan done. The final reply needs fresh `gh api` proof for steps 1–9, Tests on the latest main SHA, a clean main build, `node tools/quick-check.mjs`, `node tools/yard-names-test.mjs`, no open task PRs, the handoff status and the player-facing outcome.
-
-### How to go on, in a cloud session
-
-- **The machine.** `.claude/hooks/session-start.sh` has run `npm ci` and set `CHROMIUM_PATH` to the image's own browser. Prove it once: `node tools/build.mjs && node tools/check.mjs examples/emberdeep.html`. (Playwright's own download may lie outside the network's list.) A command is cut off
-  after two minutes unless it asks for more, ten at the most: longer ones run in the background, their log read once they have ended.
-- **GitHub, by `gh api`.** There `gh pr` and `gh issue` may be refused; these are not (`R=repos/michaelcrosato/my-3d2dge`):
-  - open one: `gh api $R/pulls -f title="..." -f head=claude/<name> -f base=main -F body=@body.md --jq .number`
-  - its checks, till the job `tests` has ended: `gh api "$R/commits/$(git rev-parse HEAD)/check-runs?per_page=50" --jq '.check_runs[] | "\(.status) \(.conclusion) \(.id) \(.name)"'`; what a share says: `gh api $R/actions/jobs/<id>/logs | grep -E "FAIL"`
-  - what Codex wrote, some minutes after it was opened: `gh api $R/pulls/<n>/comments --jq '.[] | "\(.path):\(.line) \(.body)"'` (nearly always right: check it, mend it, give it a test)
-  - merge: `gh api -X PUT $R/pulls/<n>/merge -f merge_method=squash -f sha=$(git rev-parse HEAD) -f commit_title="... (#<n>)"`
-- **Branches** are `claude/<name>`, cut from today's main, one a package. A pull request that waits while main moves merges main in (`CLAUDE.md`, A conflict with main). GitHub deletes a merged one by itself; one that was given up may not let itself be deleted from there: name it in the last report, for the owner.
-- **Push after every step.** A cloud machine that stands idle can be taken away, and what was not pushed with it.
-- **How a package was built, and what paid off every time:** one agent builds, a second that owes it nothing reviews (pictures first), a third mends; whoever runs it looks at the pictures themself, runs the suites that hold it, and opens the request.
-
-## What was found
-
-Nine readers went over the engine, the playground and Emberdeep on 2026-12-22, each on a part of its own: four looked for what the hero cannot do (one name by name against
-the engine, one by 110 action games, one by 19 everyday ones, one by what is done to a body), five for how Emberdeep is made and tested and where a move would matter in play. They
-drew some 200 trial pictures and tried what they proposed on a running page. Then three critics read the plan: a player, an engineer, and one who looked for what was missing. All
-twelve reports are in [`docs/hands/maps/`](hands/maps/) (550 KB, their line numbers those of 2026-12-22): search them for what a package touches, never read them whole. What a builder needs
-of them is said here and in each package's pull request.
-
-- **Alone he can do nearly everything. With another body, almost nothing.** Of the engine's 82 actions one moves two bodies: the takedown.
-- **What is done to him hardly shows.** He falls one way (on his back, whatever struck him), dies one way, gets up like a plank; one status has a body (burning). In Emberdeep a stunned foe
-  stands and breathes, a frightened one runs as it always runs, and every foe with a person's body dies by one pose.
-- **The playground's movement is whole and its fighting is not there:** 18 of the engine's 24 blows have no station, nor has a spell, a fist, or a dodge that is not a roll. Out of doors
-  there is no tool, no animal to touch, no dance, no music, no cart; and the side view's body has every jump and not one verb.
-- **Emberdeep's levels are full of fights and empty of anything else.** Half of every level's rooms lie off the way to the waystone, with nothing in them but more foes. Some 23 props a level
-  look as if they held something, and none can be touched: the treasure is drawn already and does not open.
-- **The one execution is the most seen moment of the game** (the autopilot, which takes every one: 10 to 13 a minute at depth 1, a quarter of all play), always the same, and its two bodies never touch.
-- **Every boss with a person's body can be ridden, brought to its knees and thrown down with words the engine has today** (filmed; the Wyrm can be ridden and pinned, the Brood Mother folds her legs),
-  and none is: the only answer to a boss is where to stand.
-- **A play on 52in1 lasts 4.8 minutes.** The first two depths are the only ones most people see; every newcomer gets the same two levels there, and they are a poor stage.
-
-## How a package lands
-
-As a move of `docs/HANDOFF-MOVES.md` does (its [How a move lands](HANDOFF-MOVES.md#how-a-move-lands), [What every part stands on](HANDOFF-MOVES.md#what-every-part-stands-on) and
-[The rules of feel](HANDOFF-MOVES.md#the-rules-of-feel)), with these differences:
-
-1. **Three places:** the engine's part (behind its switch, in a section of its own), its station in the yard, and what Emberdeep does with it. The engine's half goes first, in a pull request of its own, so that
-   others can stand on it; the yard's and Emberdeep's half follows, by whoever will have looked at the move in the game it is for.
-2. **Emberdeep takes them** (the owner's word above): a move no longer waits for a word of its own. What it keeps: `?moves=off` plays the game as before Part G; the balance is the players'
-   (no old number is tuned; a new one is a knob in `01-tune.js` with its row in `TUNING.md`); no new button; a new blow is a skill in a slot.
-3. **One rule for the use button:** a tap does it, a hold takes it in hand, letting go throws it (at the cursor with a mouse, where the stick points on a pad). In a fight it offers only bodies, kegs and ways out.
-4. **It is met by itself, and costs no delay.** A wordless sign in the world for each new thing (a foe on its knees with the key over its head, a trunk ajar and lit, light behind a cracked wall, a bridge that creaks), no new tip
-   in depths 1 and 2, foes do it first where they can. No kneeling at lids, no waiting, no slow walks with something in his arms, no errands.
-5. **Three heroes.** Codex and Dan have a pose of their own for each word, one row a move (`def('moves', ...)`, 18-characters.js).
-6. **Everywhere it can be met:** a party, a split screen, versus (off where it would be unfair, and said so), a shared world, another's ghost, the Proving Grounds, a phone. The autopilot takes nothing new but in a show, and gets
-   itself out of whatever takes hold of it; the suites play the show.
-7. **Levels stay the levels they are:** what is new in one is placed after it is built, from a random stream of its own; not in a race's round, nor in a clip or a moment that does not ask for it by name.
-
-## The packages
-
-G: the ground. A: the engine, the yard and Emberdeep. B: Emberdeep alone.
-
-**G1a. One owner of a foe's body:** `foeAct`, a foe held, a foe thrown, one crash that strikes what it meets, the faults mended (an execution's victim shoved off its mark, a foe launched over the void that comes back, a boss that charges a wall unhurt). **G1b. One door for what a depth
-holds:** where new things may stand, uses, held uses, a floor that changes, the show autopilot in the suites. **G1c. One row a move for three heroes.** **G2. The yard's new grounds** (the ring, the row, the fair, the farm), racks, `tools/pose-strip.mjs`. **G3.** `tools/move-film.mjs`,
-`tools/stations/`, test filters that cannot run nothing. **G4.** One set of sounds, events and rumbles for hands.
-
-**A1. Falls.** Down by the way he was struck and up again from each; deaths that tell what killed (on the face, to the knees, stiff, burnt, a heap, blown away, down a wall); thrown through the air he turns over; against a wall he slides down it. *Emberdeep:* foes and heroes fall, tumble and die by what struck them; heavy blows lay a foe flat
-and it gets up again; packs rise out of the floor. The Wanderer's captured clips that lie over exactly this go, where the new is better.
-
-**A2. Finishers and the throw.** Paired actions: the heave and the hurl, a boot, into the wall, run through, a blade through one that lies, the cut whose foe stands a moment longer; the takedown done with hands on. *Emberdeep:* a tap finishes, by the place, the foe and the blade, never the same twice, short by rule and long by merit; a hold seizes the foe and letting go
-hurls it: into its pack, the wall, the pit, the keg, and what it meets answers. Beasts too. A Brute does it to him.
-
-**A3. The step and the blade.** A dodge that is a step; the blade's cut by how he stands; a dash that strikes, the shoulder charge, fists and kicks, a gathered burst. *Emberdeep:* the roll answers the room (over a low wall, off a tall one in a backflip, through a pack on ice); the chain's third blow goes where the stick says; a perfect dodge opens the one who struck; up off the floor
-swinging; a dive off a launch arc or a rope.
-
-**A4. What ails him.** One table of ailments with a body for each: shocked, frozen, held fast, reeling, afraid, deafened, sick, coughing, cold, hot, wet, blinded, lifted, asleep; a skin of ice, stone or gold. *Emberdeep:* every status on every body, so that a fight reads without colours.
-
-**A5. The whole body speaks.** Gestures with hips, feet, a hop, a turn and the music's beat: feelings, talk, prayer, dances, four instruments, pouring, a thing held high. *Emberdeep:* the town's people talk with their hands and use the place; a homecoming; feelings for a party (use held with no prompt up).
-
-**A6. The other hand.** A shield, a second blade, a torch, the bow drawn, a long gun; a guard that breaks; blows and shots from a saddle and out of cover; a spell cast at a station. *Emberdeep:* arts, skills nobody can buy with a level, found and read: a guard that parries, the shield ridden, the flat of the blade; a Bulwark's shield taken from it.
-
-**A7. Tools and beasts.** A tool's stroke, a thing strained out of the ground, an animal petted and held, a four-legged figure (`E.Beast`). *Emberdeep:* a pack's banner pulled out, the cat stroked, Duchess caught, a hound that comes along; wolves and a boar.
-
-**A8. Heavy things.** Loads that push back: toppled, hauled, held up overhead, held shut, walked round; a cart by its handles, a boulder rolled. *Emberdeep:* in B3 and B4. **A9. Ways.** A run along a wall, a board and a rail ridden standing, a sledge, a bar swung round, a hook, a rope down a wall, a belly crawl. *Emberdeep:* the hook as an art; bars over the void.
-**A10. Friends.** Over the shoulder, on the back, helped up, a high five, led by the hand, a leg up; fallen, he crawls. *Emberdeep:* lost delvers brought home, who then live there; a fallen friend pulled up by the hand; a friend thrown. **A11. The side view's verbs.** **A12. What flies, and loose ends**, with the closing check that every name the engine has can be met in the yard.
-
-**B1a. The Brute:** his hug and slam, and the hero up on his shoulders, his fists through his own pack. **B1b. The bosses** ridden, worn down, brought down, each with an end of its own; the crawler on his back, the Wyrm's jaws.
-
-**B2. Treasure.** Every trunk that is drawn answers a blow; one to three a depth hold a prize, one bites, one is cursed; barrels and crates burst; a great find held up; altars, a boon for a price; a camp's fire that fills him once.
-
-**B3a. The first two depths,** chosen and staged, with a cracked wall, the first vault and the first art behind it. **B3b. Rooms made by hand:** vaults shut by what the depth is about, a ring where the doors shut and three waves come, a cell with somebody in it, more low walls.
-
-**B4. One thing to do in every depth:** a) the light carried through the dark (11), the blade driven into a rune, a nest, a pylon (2, 7, 8), the sluice (14), the gale ridden (4); b) bridges that fall and fingers on the edge (3), the ore cart (8), chains and cages (9, 12); c) the pillar as bait, the Brood Mother's thread (10), the gear walked round (9).
-
-**B5. Down, and in.** He leaps into the waystone and lands in the next depth, each theme its own way; a new game falls straight into depth 1; packs at rest that a careful player can take. **B6. Emberhold:** the tavern and its true talk, trophies, the iron struck by hand. **B7. A depth's own shape:** new layouts for the planned depths that share the halls today.
-**B8. New verbs in a build:** triggers, powers, a keystone. **B9. Beasts by hand.** **B10. The show:** clips, moments, the gallery, the covers.
+The owner asked for the existing wall and Lab entry at three milestones, at version 0.186.0 throughout. The first two followed steps 3 and 6 in [52in1 #53](https://github.com/michaelcrosato/52in1/pull/53) and [#54](https://github.com/michaelcrosato/52in1/pull/54).
+The final hand-in follows the built files from step 9 in the [history of the same listing](https://github.com/michaelcrosato/52in1/commits/main/games/my-3d2dge-v0.186.0.html).
+The original date, 12 November 2026, is part of the challenge draw. The three short rounds can play together. The older eleven play singly.
+This work leaves releases to the owner. With `?moves=off`, the added moves and placements are absent. The reshaped levels, flight of launched bodies and starting place remain.
 
 ## Decided
 
@@ -297,64 +189,20 @@ Newest last. Pull requests are of `michaelcrosato/my-3d2dge`.
   - The wall frames follow the Wanderer extending the sword, Dan letting go just before the pack, and the book opening over the Wyrm. The dated listing can draw all three quick challenges. Keep its first date.
   - Read the staging decisions under **Scenes and the attract mode** in `src/emberdeep/DESIGN.md`. The checks are `ed-reel-test`, `ed-attract-test`, `show-depths`, the `show-` and `gallery-` files in `tools/hands/`, and `catalogue-test`. With moves off the previous loop, moments and Gallery entries remain.
 
-## Package specifications
-
-As they would have been given to a builder. `maps/` is [`docs/hands/maps/`](hands/maps/); a prefix such as `TVN_` marks a part's private names.
-
-### B6. Emberhold, inside and by hand
-
-Branch `claude/hands-town`. The town's life is `56b-town-life.js`: read its header whole. Reports: docs/hands/maps/ed-town.md (2, 4, 6.9, 6.10, 8, 9.6, 9.11, 9.12), gaps-life.md. A house one walks into: `INSIDE` in 57-quarter.js.
-The Notice Board is out of the square, "To check" out of the Workshop and the Mocap Lab out of everything, and the title, the menus, Settings and the character select are new (#558). Yours is a part of its own (`57b-tavern.js`, prefix TVN_, its lines beside it) and small hooks in 56-town.js.
-
-What it is for: the town is where he is somebody. Every one of these must be worth doing the fifth time, take no longer than he wants, and stand in nobody's way who only runs from the stone to the smith and back.
-
-1. **The tavern lets him in.** Its door is drawn open and lit already. Inside: a hearth, a bar, a keeper at work behind it (a new person: name, look, a manner), one who leans, two who eat, the cat, Finch by night on a table's edge. People in it use the place as the square's do.
-   - *He takes a stool and eats*: one of three meals, for gold: a boon for the next depth (an altar's twin, 54b-altars.js, with no price but the coin; the numbers are knobs). It is seen on him as he goes down (a warm breath, a full flask).
-   - *The room talks while he eats, and the talk is true*: the next depth's name, its element, its boss, what is shut there and how it opens (recipe(depth, visits + 1), measured right ten times in ten), in the voices of the people there. Never a wall of text: a line at a time over a head.
-   - *He buys the room a drink* (a word on the wheel, or the bar): everybody up, mugs high (E.gesture toast, E.together clink), one long cheer.
-   - *Up on the table*: he dances there, and the room stamps along (TWL's dance is the model).
-   - *An arm on the table*: one who has never been beaten sits with his sleeve rolled up. A stake in gold; two hands locked, elbows on the wood (section 31's tide between two is the engine's half of it; the picture is new: look at it from both views); presses against his weight, a shove when he breathes in, mugs jumping, the room round them. He can be beaten by whoever watches him, not by whoever hammers a key. Won: the stake, and his line on the wall. Two players may sit down at it against each other.
-2. **Trophies.** What a boss leaves the first time it falls (a crown, an egg sac, a tooth, a horn: one for each planned boss, in its own shape: `36-bosses.js` parts; bosses are held, ridden and brought down in 35a-boss-rides.js and 35b-giants.js: take the fall's event) he has over his head as he steps out of the stone, and the homecoming (56b, 6) is for it. He carries it into the tavern and hangs it up himself: a wall that fills, each with its place empty and named before. Whoever comes in later sees what has been done. Saved; older saves have theirs hung already.
-3. **Strike the iron.** At Harrow's, after the panel's Temper: the hammer is his if he takes it (use held by the anvil; walk on and Harrow does it, as now). Three blows on glowing steel, each best as it glows whitest; the steel is drawn longer by each; Harrow holds the tongs and says what he thinks of each by his face and hands. What a good blow gives is one knob, small. His hands know it after: the third time is quicker than the panel.
-4. **A straw man in the forge yard**: takes any skill, sways, sheds straw, loses its head (Pip runs after it and puts it back), shows its numbers. Worn powers work on it.
-Codex and Dan have no seat: give their bodies one (a book settles on a stool; Dan squats on it), it is wanted for all of this.
-Two players at once, a shared world (the square is shared: what of this is seen by a friend who stands there?), ?moves=off (the door is only drawn), a phone, a pad.
-
-### B4c. What is heavy, in the depths
-
-Branch `claude/hands-weights`, part `48e-heavy.js` (prefix HVY_). It stands on the bosses (B1b) and the rooms (B3b): read 35a-boss-rides.js, 35b-giants.js, 48c-room-book.js, 48d-gates.js (their headers) first, and the engine's section 34 ("Heavy things": topple, haul, bear, hold shut, walk round, roll) and what the yard's works makes of it (93-playground.js). Reports: docs/hands/maps/ed-levels.md (12), gaps-action.md (gap 21, 16, 17), ed-foes.md (openings 3, 9).
-1. **A pillar is bait** (3, 10, any depth with a Brute or a boss that charges): a cracked one stands where big things run. What runs into it brings it down along its own way: on itself, on its pack, or across a gap, where it lies as a bridge. By hand: he sets his shoulder to it and rocks it past its balance (held; whoever is near comes for him meanwhile), down it goes the way he pushed.
-2. **The Brood Mother's thread** (10): she waits high in the dark until she is woken. Before that, use held at the thread's end: hand over hand he hauls her down, and she lands on her back at his feet before she is ready (spent, as B1b has it: the first ride is his). Let go too soon and she is up again and awake.
-3. **The gears** (9, whose floor is three great gears since #546): a bar in the hub, he leans on it and walks: the gear turns with everybody on it, faster or back the way it came; run at the end it flings them. The middle gear had no axle for a bar: give it one where nothing stands on it.
-4. **A table thrown over** (the barracks, the throne room, a camp): on its side it stops bones and bolts for as long as it lasts, and a blow sends it sliding into them.
-5. **A door held shut** while a fuse burns or a friend winds: his back to it, it jumps under every blow from the other side; let go and they fall in over one another. Where a room by hand has a door that shuts.
-Each loads before it moves: he leans, his feet slip, then it goes. All three heroes. The bots finish every level without any of it.
-
-### A10g. The lost delvers, and friends
-
-Branch `claude/hands-friends-game`, after Emberhold inside (B6). The rooms have a cell and a cage over the void already, and tell of it (`48c-room-book.js`, `RMB_captive`; BUS `freed`). The engine's part (section 36, "Friends") and the yard's (93-playground.js: the wounded man carried home, the lost child led by the hand, the leg up, the villager greeted: tools/stations/) are on main. Reports: docs/hands/maps/gaps-life.md (gaps 10, 13, 17, 18, 25), gaps-action.md (gaps 15, 26, 32), gaps-reactions.md (11, 16, 28, 29), ed-town.md (6.10, 7), ed-hero.md (7.3).
-
-**Eight people went down before him.** They have names, and Emberhold asks after them before he finds the first. One is in some depths (never the first; the first of all by the third or the fourth), each somewhere that is a scene of its own: behind bars, in a cage over the void, under a beam he must bear while they crawl out, asleep in silk, at a lip by the fingers, frozen in ice, hidden among a camp's sleepers, on a throne's steps in chains.
-- *He frees them, and they are glad*: a hug, a hand up off the floor; then they cannot walk far. **Over his shoulder to the stone**: slower, one arm to fight by, no roll; the packs go for them, and they beat with their fists on whoever comes too near behind him. Set down they cower behind a pillar, throw what lies about, or fight a little; one of them holds a door. A child is led by the hand, and runs when he runs.
-- *It is his choice every time*: the hoard room or the waystone, a fight or a way round. Lose the fight and they are carried off, not killed: they are somewhere deeper another day.
-- **Whoever comes home stays for good** (a saved field): has a place in the square or the tavern, a line for each time he comes up, somebody who is glad of them, and something to give that he feels in the next depth: the cook a fourth meal, the map maker the hoards on his map, the archer a bolt from behind at the start of a fight, the mason a bridge that holds, a child for Pip to run with... each small, each a knob, none needed.
-- The eighth is the one nobody asks after.
-**A fallen friend** (two or more on one screen, or a shared world) crawls towards who comes, and is pulled up by the hand (60 % of the time it took); after a boss two side by side and one press: a high five; a friend lifted and thrown is in already.
-Not in rounds, races and versus. The show's autopilot can bring one home. Older saves: all eight are down there.
-
-### B8. New verbs in a build
-
-Branch `claude/hands-builds`. What it speaks of (A2, A3, A6, B1) is on main. Files: 28-progression.js, 40-loot-core.js, 41-loot.js, 15-stats.js, their lines, TUNING.md. In the endless game a move becomes a build: today the triggers of composed powers hold no finish, throw, parry, dodge-over or opened lid (40-loot-core.js 766 to 789).
-1. Triggers for the BUS's hands events (finished, hurled, crashed, parried, vaulted, opened, mounted) in the composed powers, with effects that suit them.
-2. Six or so named powers and two uniques that are about a verb: a hurled foe bursts where it lands; a finisher at a wall gives the roll back; a parry throws the blow's element back; the first blow off a vault or a wall kick cannot miss and staggers all it meets; what is thrown comes back to the hand; a rider's grip never tires while the boss bleeds...
-3. One keystone and three notables in the constellation for a hero who fights with his hands (Might), one who never touches the ground (Grace), one who lets the depth do the killing (Fortune).
-4. Harrow and the Mystic can put them on; the panel says them plainly.
-The seeded heroes (versus, 52in1's round, the clips, the moments) stay what they are: new triggers and powers are kept out of seeded kits.
-
-### B10. The show (last)
-
-Branch `claude/hands-show`. Files: 91-reel.js, 92-gallery.js, 91-attract.js, 93-autopilot.js, tools/ed-reel-test.mjs, ed-attract-test.mjs, package.mjs's covers. What a visitor of 52in1 sees first can hold none of it as the rules stand (staged scenes leave out what changes a level's making).
-1. New clips appended (the old takes keep their numbers), each a botStep that does it well: a throw into the pack and off the edge; three finishers by their places; the King climbed; the Wyrm's neck; the light carried through the Maw; a hoard opened, and the one that bites; a bridge brought down with a pack on it; the cart through the mines; the ring where the doors shut. A scene's spec may ask by name for what is otherwise off when staged.
-2. One or two moments for 52in1's round (a throw, a ride), measured as the others are (TUNING.md).
-3. The Gallery: every finisher, hold, ride, fall and ailment in its reels, for the three heroes: the one place to look at the animations that are Emberdeep's alone.
-4. The covers chosen again.
+- **The last playthroughs** (#572). The builders worked on the bodies, the words and the drawing surface. A separate reviewer played the combined game. A separate mender brought the far-side key into view. The review also caught a guest’s hidden price and a rare’s name across the key. All three passed on the reviewer’s next playthrough.
+  Three heroes in isometric, top-down and side views went through picture review and replay, including the coordinator's own checks. The six final critics saw the same built page at `27d98fb5` before the last corrections. Each looked at the pictures before the code.
+  - At depth 3 a wisp waiting over the void comes in over stone for a shot. Thareth can be beaten with a sword. A burnt coat stays charred in the light of depths 3, 4 and 13 as well as the dark of 6. The dog and sluice searches get the same answers on all 90 measured maps.
+  - Give the player half a second to see a kneeling foe. `exeGrace` can be set to zero. Leave the length of the stagger alone. Codex can close from 95 on clear ground. A swing held or repeated before a grab must never spend the throw. Keep a choice until release or a fresh attack.
+    In the opening field test 29 of 31 single presses a third of a second after the sign took an action. A full set of rare gear still gave all three heroes readable choices at depths 8 and 12. The three chest controls say how the rolls work and where their limits are.
+  - Give the short depth card and the notices room above a sideways phone's fight. A guest gets a sign and a party gets one result. All nine altar prices fit clear of either thumb. A strike over the skill bar remains a strike. The report names a hard earlier blow even if a scratch killed the hero.
+  - **Newcomer.** Keep comparisons from covering a fight on a passing hover. Keep the training total clear of the point reminder and Bram. One attempt at Dan's Brood gives one answer.
+  - **Veteran.** Give the portal reachable ground even by a wall or pit. Open it on the same step at 30, 60 and 120 Hz. Keep one deliberate leap through a topple. Draw the rings from the actual launch, flight and landing so a high throw can pass over a nearby skeleton and hit the far one.
+  - **Touch.** A long finish at a waystone gives the stick back before the player decides to leave. Make room for the last line of a star's description, the tavern entrance and the breath that tells when to push against Varr.
+  - **Two players.** After a wipe the old fight cannot strike again during the fade. Keep the gold loss true through a retry. Each camera follows its own climber. A player who leaves releases the dog. Give each friend a turn at its shoulder, and a clear line to read at a rescue or in the tavern.
+  - **Eye.** See the first finish through the tomb and the first pull of silk through the title. Carry the load on both wrists through the backswing. Let the King clear space with his sword while the rider takes hold. Keep the pair in the picture at 2.5× and the Gallery throw between its bands.
+    The last review caught a close approach cancelling the King’s title on its first frame. Keep his name through the roar. A nearby pack, the Mother’s landing and the Wyrm’s eruption still give the screen to the fight.
+  - **Engine room.** Clear a thrown foe's protection when it grabs a ledge. Keep the age of ice and wet across a change of clock. Keep lessons with their hero, clear stale notices on quit and show the chosen hero in profile. Give the waystone glints separate dice. Fall back cleanly if the graphics device goes away.
+    On the cloud machine 42 simultaneous Playground pages used to outrun Chromium, then the failed visit could disappear behind a second error. Share three places between all the checks. All 213 ailment visits run with the same assertions and deadlines. A failed page reports its own cause.
+  - The replay of Dan's show with seed 8191 cleared 17 depths and all three planned bosses, switching view on each descent. It used a fixed clock and occasional pictures. Camera checks use the actual frames. The original level and combat fixtures stay in place.
+  - Full CI caught a kick waiting inside a stun. The camp now shows the stagger at once, keeps the ambush advantage while stunned and leaves the fire alone. The pant demonstration starts dry even after a swim. A failed trip to the Playground leaves its own warning after the previous run’s notices clear. Cancelling stays silent.
+    A tip can wait in the queue for a different device and a wolf still flying backwards can be on its knees before it is in reach. The checks read the lesson on the device that shows it and press when the actual wolf has the sign. The same deadline and all six short and long finishes still apply.

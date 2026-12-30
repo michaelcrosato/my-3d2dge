@@ -770,22 +770,37 @@ function BOS_showCard(m) {
   if (c && (c.moment ? c.S.moment?.win === 'topple' : c.S.clip?.plan === 'hands')) return;
   if (UI.card && UI.cardT > .35) UI.cardT = .35;
   const s = game.view.p(m.x, m.y, (m.z || 0) + (m.head || 28) * (m.scale || 1) * .5), sy = s[1] - game.cam.y;
-  BOS_card = { name: CAPS(m.name || TX('arena.nameless')), title: m.title || '', el: m.el || 'fire', t0: game.real, low: sy < game.screen.H * .52 };
+  // At arm's length the low band would cover the hero instead. Give the name the open wing for this roar.
+  // Pick it once, clear of the phone's action keys, so the name stays put through the knockback.
+  const close = !c && !SPL.on && !UI_tall() && ED.heroes.some(h => h.alive && !h.dead && d2(h.x, h.y, m.x, m.y) < HND_K.fight ** 2);
+  const F = UI.frame, right = TOUCH.el && F.actR > F.actL ? F.actR < game.W * .5 : s[0] - game.cam.x < game.W * .5;
+  BOS_card = { m, name: CAPS(m.name || TX('arena.nameless')), title: m.title || '', el: m.el || 'fire', t0: game.real, low: sy < game.screen.H * .52, side: close ? (right ? 1 : -1) : 0 };
 }
 function BOS_drawCard(r) {
   const C = BOS_card; if (!C) return;
-  const t = game.real - C.t0, dur = 3.8; if (t > dur || t < 0) { BOS_card = null; return; }
+  // The roar owns this band. Once the boss fights, the bar still names it and
+  // the player needs to see its head, the first blow and the approach to its back.
+  const t = game.real - C.t0, dur = 3.8;
+  // A boss counts as awake before the roar. Ignore just that boss while it rises, unless its entrance
+  // has already struck (the Mother's landing, the Wyrm's eruption). A nearby pack still clears the card.
+  const m = C.m, rising = m.introT > 0 && m.bosIntro?.kind !== 'phase' && !m.bst?.landed && !m.bst?.burst;
+  const fighting = !ED.staged && ED.heroes.some(h => h.alive && !h.dead && inFight(h, HND_K.fight, rising ? m : null));
+  if (t > dur || t < 0 || fighting || !C.m.alive || C.m.act?.pair || C.m.act?.name === 'spent') { BOS_card = null; return; }
   const a = clamp(Math.min(t / .35, (dur - t) / .6), 0, 1), bars = E.ease.outQuad(clamp(Math.min(t / .4, (dur - t) / .5), 0, 1)), e = EL(C.el), c = BOS_tones(C.el);
   r.overlay(g => {
     // (over a split's views it stands where the upper ones meet the lower, or low on those side by side: SPL_hud)
     // (where the letters are taller the name's row and the title's grow, gr, and a card low on the screen stays over the
     // HUD's lines, which stand higher there: UI.overBar)
-    const W = r.W, H = r.H, cx = Math.round(W / 2), bh = Math.round(20 * bars), sc = E.font.width(C.name, { scale: 3 }) <= W - 30 ? 3 : E.font.width(C.name, { scale: 2 }) <= W - 30 ? 2 : 1, gr = UI_up(sc) + UI_up();
-    const yl = SPL.on && SPL.layout !== 'columns' ? Math.round(H / 2) - 13 : Math.round(H * .62), y = (C.low || SPL.on ? (E.lang.big ? Math.min(yl, (UI.overBar || H) - 40 - gr) : yl) : Math.round(H * .22)) + Math.round(6 * (1 - a));
+    const H = r.H, side = !SPL.on && C.side, W = side ? Math.floor(r.W * .44) : r.W, x = side > 0 ? r.W - W : 0, cx = x + Math.round(W / 2), bh = Math.round(20 * bars);
+    const room = W - (side ? 10 : 30), sc = E.font.width(C.name, { scale: 3 }) <= room ? 3 : E.font.width(C.name, { scale: 2 }) <= room ? 2 : 1, gr = UI_up(sc) + UI_up();
+    const F = UI.frame, map = side > 0 && HUD_map(r.W - F.l - F.r);
+    const sy = Math.max(Math.round(H * .4), map && map[2] ? F.t + map[1] + map[3] + 15 : 0);
+    const yl = SPL.on && SPL.layout !== 'columns' ? Math.round(H / 2) - 13 : Math.round(H * .62);
+    const y = (side ? sy : C.low || SPL.on ? (E.lang.big ? Math.min(yl, (UI.overBar || H) - 40 - gr) : yl) : Math.round(H * .22)) + Math.round(6 * (1 - a));
     C.top = y - 12;   // (its band's top: what else is drawn low keeps above it, a 52in1 moment's CLEARED or FAILED, 98-hub.js)
-    px.blend(g, .92, 'normal', () => { px.rect(g, 0, 0, W, bh, '#05030a'); px.rect(g, 0, H - Math.round(bh * .5), W, Math.round(bh * .5), '#05030a'); });
+    px.blend(g, .92, 'normal', () => { px.rect(g, 0, 0, r.W, bh, '#05030a'); px.rect(g, 0, H - Math.round(bh * .5), r.W, Math.round(bh * .5), '#05030a'); });
     px.blend(g, a, 'normal', () => {
-      px.blend(g, .5, 'normal', () => px.rect(g, 0, y - 12, W, 50 + gr, '#05030a'));
+      px.blend(g, .5, 'normal', () => px.rect(g, x, y - 12, W, (side ? 29 + 7 * sc : 50) + gr, '#05030a'));
       const rw = Math.round(Math.min(W * .38, 160) * E.ease.outQuad(clamp(t / .7, 0, 1)));
       E.font.title(g, C.name, cx, y - 6, { scale: sc, colors: [c[3], e.light, e.color, e.dark], depth: 2, align: 'center' });
       const ry = y + 7 * sc - 2 + UI_up(sc);
@@ -1035,7 +1050,7 @@ function BOS_kingEmbers(m, dt) {
   if (m.phase >= 2 && BRD_fire(m) > .5 && Math.random() < dt * 5) P.add({ kind: 'fire', x: m.x + (rnd() - .5) * m.r, y: m.y + (rnd() - .5) * m.r, z: (m.head || 60) * (.55 + rnd() * .3), vz: 26, g: -12, drag: 3, max: .4, size: 2.4 });
 }
 def('archetypes', 'cinderking', { name: TX('monster.cinderking.name'), tags: ['boss', 'fire'], noPack: true, minDepth: 999, weight: 0, hp: 60, dmg: 15, speed: 27, r: 6, head: 30, mass: 99, armor: 18, xp: 60, el: 'fire', res: { fire: .5 }, elTint: false,
-  rig: { build: 'bulky', weapon: 'sword', bladeLen: 19, outfit: 'coat', hair: 'long', hat: { style: 'crown', color: '#f0b030' }, sleeves: 'long', cape: { len: 9, width: 6.5, seg: 2.5 }, speedRef: 48, face: { bangs: .3 } },
+  rig: { build: 'bulky', weapon: 'sword', bladeLen: 19, armedMount: true, outfit: 'coat', hair: 'long', hat: { style: 'crown', color: '#f0b030' }, sleeves: 'long', cape: { len: 9, width: 6.5, seg: 2.5 }, speedRef: 48, face: { bangs: .3 } },
   palettes: [BOS_KING_PAL],
   ai: 'melee', attacks: [{ move: 'twohand', dmg: 1.4, kb: 200 }, { move: 'slash' }],
   onSpawn(m) {

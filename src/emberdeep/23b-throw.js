@@ -25,6 +25,7 @@ const THR = { mass: 2.5, light: 1.5, up: 62, near: 20 };
 const THR_HITS = { wall: { own: 0, life: 1, stun: .9, keep: -.12 }, thing: { own: 0, life: 1, stun: .5, hit: 1, kb: 60, keep: -.15 }, foe: { own: 0, hit: 1, kb: 235, up: 88, daze: .6, most: 9, keep: .93, heavy: -.2 }, floor: { own: 0, life: 1, stun: .7, round: 27, hit: .7, kb: 175, up: 72, keep: .3 } };
 /** may hero h take foe m up over his head */
 const THR_may = (h, m) => !MOV.off && !PTY.vs && TUNE.foeGrip > 0 && !holdNot(m, h, { act: 'aloft', mass: THR.mass });
+const THR_speed = m => (m.mass || 1) > THR.light ? 1.2 : 1.45;
 const THR_reach = m => TUNE.foeThrow * ((m.mass || 1) > THR.light ? .5 : 1);
 // in his grip, where the engine's action has it; and up over his head, where his hands are
 const THR_WORN = { blob: () => ({ squash: .22, squint: true, flap: .4 }), crawler: (m, u) => ({ curl: .5, hurt: 1, fang: 1 }), eye: () => ({ charge: 0 }) };
@@ -37,6 +38,32 @@ const THR_aloft = (m, by, o) => EXE_measured(m, () => E.aloft(by, m, Object.assi
 function THR_over(m, by) { const q = THR_aloft(m, by, EXE_lump(m)); return [q.x, q.y, q.z, q.facing]; }
 /** by's own words while he holds m up */
 const THR_hands = (h, m) => Object.assign({ expr: 'angry' }, THR_aloft(m, h, EXE_lump(m)).his);
+/** Centre the weight on the actual palms. The shoulder and the hip rest on either one. Account for the turn of the wrists as well as the turn of the body.
+ */
+function THR_palms(m, h) {
+  const q = THR_aloft(m, h, EXE_lump(m)), s = q.his, R = h.rig.hand('R'), L0 = h.rig.hand('L');
+  const a = q.x - (s.handLX + s.handRX) * .5, b = q.y - (s.handLY + s.handRY) * .5;
+  const tilt = m.rig ? clamp(E.angDiff(q.facing, Math.atan2(R[1] - L0[1], R[0] - L0[0])), -.48, .48) : 0, c = Math.cos(tilt), w = Math.sin(tilt);
+  return [(L0[0] + R[0]) * .5 + a * c - b * w, (L0[1] + R[1]) * .5 + a * w + b * c,
+    q.z + (L0[2] + R[2] - s.handLZ - s.handRZ) * .5, q.facing + tilt];
+}
+/** Take the weight on the wrists until the last beat, when the arc of the throw takes over. */
+function THR_send(m, h, a) {
+  const [x, y, z, angle] = THR_palms(m, h), k = clamp((.3 - a.u) * 10, 0, 1);
+  const face = E.lerpAng(m.facing, angle, k);
+  if (a.rig) a.rig.facing = face;   // the paired action says a facing of its own over the foe's
+  return [lerp(m.x, x, k), lerp(m.y, y, k), lerp(m.z, z, k), face];
+}
+// The engine bends the Wanderer's hands to his load through the hurl. For the other two, carry the same arc,
+// measured from their own overhead grip, right into their arms. A fixed hold here left the book's hands on empty air.
+function THR_swing(h, m, s) {
+  if (m.act?.by === h) m.act.at = THR_send;
+  if (h.rig instanceof E.Humanoid || !s.hold) return;
+  const q = THR_aloft(m, h, m.team === 'hero' ? null : EXE_lump(m)), [x, z, w, d] = q.his.hold;
+  const ahead = x + (m.x - q.x) * Math.cos(h.facing) + (m.y - q.y) * Math.sin(h.facing);
+  s.hold = [ahead, z + m.z - q.z, m.rig ? Math.max(1, w - 1.2) : w, d]; s.returnCast = clamp(s.pairU / .3, .001, 1);
+}
+
 /** what action A tells the figure of the one in his grip */
 function THR_told(m, A) { const a = m.act; if (a && (a.name === 'grabbed' || a.name === 'collared')) { a.rig = m.build === 'rig' ? EXE_words(A.otherState()) : null; a.u = A.u; } }
 
@@ -51,6 +78,7 @@ function THR_grab(h, m, dir = EXE_aside(h, m)) {
   const act = tapOrHold(h, { beat: { secs: A.beats[0][1] / 1.1 + (only ? 0 : .05), face: A.facing, rig: A.rigState(), update(dt, k, act2) { if (!only || A.beat === only) T.go(A, dt); act2.rig = A.rigState(); act2.z = h.z; act2.face = h.facing; h.inv = Math.max(h.inv, .08); THR_told(m, A); if (A.beat === 'strike' && !act2.took) { act2.took = true; sfxAt('hnd_grip', h, { vol: .9 }); m.flash = .05; } return m.alive; } },
     say: said, tap: () => { if (!THR_far(h)) exeStart(h, m, 'finish'); }, hold: () => THR_lift(h, m), stop: () => letGoFoe(m, { stun: .3 }), act: { name: 'THR_grab' /* not words */, holds: m, placed: true, leash: T.leash, clear: true, frail: false, interrupt: false, unsaid: true, z: h.z } });
   if (!holdFoe(m, h, { act: 'collared', lies, rig: {}, noHit: true })) { endAction(h); exeStart(h, m, 'finish'); return null; }
+  if (EXE_hand(h)) h.slotQ = null;   // (the blow he cut short may have another queued. Only a fresh press after the grab can throw what he lifts)
   m.reelT = Math.max(m.reelT || 0, game.time + 1); THR_told(m, A); return act;   // (it reels on for as long as he has it)
 }
 /** On a phone this button changes its name as the catch closes. Say the one under the finger now. */
@@ -80,11 +108,11 @@ function THR_lift(h, m, caught = false) {
         grip -= dt; this.grip = clamp(grip / TUNE.foeGrip, 0, 1); rumbleGrip(h, this.grip); this.rig = THR_hands(h, m); if ((tug -= dt) <= 0) { tug = .35 + .5 * this.grip; sfxAt('hnd_struggle', m, { vol: .55 }); if (m.rig) m.rig.kick(2.5); else if (m.blob) m.blob.kick(4); }
         if (beastSwells(m, h, this.grip)) return false; if (grip <= 0) { const a = h.facing + Math.PI; sfxAt('hnd_slip', m); letGoFoe(m, { vx: Math.cos(a) * 60, vy: Math.sin(a) * 60, vz: 90, stun: .25, why: 'force' /* not words */ }); m.reelT = 0; return false; }   // (it has torn itself free)
         if (!go) return true;
-        this.part = 'hurl'; this.to = this.told || THR_aim(h, m); if (ED.net === 'client') netDid('THR_hurl' /* not words */, h, h.aim, [netR1(this.to[0]), netR1(this.to[1])]); this.placed = this.clear = true; this.moveK = 0; A = EXE_measured(m, () => new E.Action('hurl', Object.assign({ body: h, other: m, at: { x: this.to[0], y: this.to[1] }, speed: heavy ? 1.2 : 1.45 }, lump)), h); T = EXE_tied(h, [m]); foeAct(m, { name: 'grabbed', by: h, rig: {}, noHit: true });
+        this.part = 'hurl'; this.to = this.told || THR_aim(h, m); if (ED.net === 'client') netDid('THR_hurl' /* not words */, h, h.aim, [netR1(this.to[0]), netR1(this.to[1])]); this.placed = this.clear = true; this.moveK = 0; A = EXE_measured(m, () => new E.Action('hurl', Object.assign({ body: h, other: m, at: { x: this.to[0], y: this.to[1] }, speed: THR_speed(m) }, lump)), h); T = EXE_tied(h, [m]); foeAct(m, { name: 'grabbed', by: h, rig: {}, noHit: true });
         sfxAt('hnd_heave', h, { pitch: (h.character === 'codex' ? 1.5 : h.character === 'dan' ? .65 : 1) * 1.15, vol: .9 });
       }
       T.go(A, dt); this.rig = A.rigState(); this.z = h.z; this.face = h.facing;
-      if (!out && (caught || hasPower(h, 'homeward'))) RTN_swing(h, m, this.rig);
+      if (!out) THR_swing(h, m, this.rig);
       if (!out) { THR_told(m, A); h.inv = Math.max(h.inv, .05); if (A.left) { out = true; const from = A.otherState().pairedU; this.holds = null; const flight = THR_fling(h, m, { to: this.to, pair: 'hurl' /* not words */, from }); this.free = true; if (flight && !caught) RTN_away(h, m, flight); } }
       return !A.done;
     },
@@ -110,7 +138,7 @@ const THR_flies = () => REG.foeActs.thrown;
  *  before it came anywhere; a foe's throw his blade may meet (struck, below). (And while he holds it up, what is shot at him) */
 function THR_meeting(a, fn) { const was = a.noHit; a.noHit = false; try { return fn(); } finally { a.noHit = was; } }
 def('foeActs', 'hurled', { rank: 4, noMind: true, noTarget: true,
-  end(why, m, a) { THR_flies().end(why, m, a); if (why === 'fell' && a.noHit) m.untargetable = true; if (why !== 'fell' && why !== 'dead') m.lies = null; else if (a.ice && !m.gone) shatterFoe(ED.L, m); else if (why === 'dead') EXE_bursts(m); },   // (what has gone over the edge is the dark's: his next swing has it no more. One that was solid ice flies apart where it strikes, and a slime is a splat there)
+  end(why, m, a) { THR_flies().end(why, m, a); if (why === 'fell' && a.noHit && !m.untargetable) m.untargetable = m.THR_void = true; if (why !== 'fell' && why !== 'dead') m.lies = null; else if (a.ice && !m.gone) shatterFoe(ED.L, m); else if (why === 'dead') EXE_bursts(m); },   // (what has gone over the edge is the dark's: his next swing has it no more. One that was solid ice flies apart where it strikes, and a slime is a splat there)
   update(dt, m, a) {
     if (a.RTN && RTN_step(a.RTN, dt)) return true;
     if (!a.down) { if (m.build === 'rig') { m.facing = E.lerpAng(a.f0, a.f1, Math.min(1, a.u * 1.4)); a.rig = { paired: a.pair, pairedU: lerp(a.from, THR_LAID[a.pair] || .74, a.u) }; } else m.facing += dt * 15; }
@@ -160,10 +188,67 @@ function THR_best(h, m, a, w, far) {
   if (ED.L) for (const t of ED.L.things) { const k = t.dead || t.hidden || t.fuse >= 0 ? 0 : t.takes || (t.hittable && (EXE_TAKES[t.kind] || EXE_NONE)[0]) || 0; if (!k || !ok(t.x, t.y) || Math.hypot(t.x - h.x, t.y - h.y) < 40) continue; const v = k * .6 + botCrowd(t.x, t.y, 34).n - .4; if (v > bv) { bv = v; best = [t.x, t.y]; } }
   return best;
 }
-/** what would answer foe m thrown to `at` by h: { foes, things }: on its way, and about where it comes down */
+/** The last wind-up pose of this pair, facing forward. Keep that measurement while his turn and speed stay the same.
+ * A shot from Codex's hand starts considerably higher than one from the Wanderer's. */
+const THR_casts = new WeakMap();
+function THR_from(h, m, a) {
+  const turn = E.angDiff(a, h.facing), dt = (game.o.step || 1 / 120) * THR_speed(m) * (statusSpeed(h) || 1);
+  const act = h.act, old = act && THR_casts.get(act);
+  if (old && old.m === m && old.dt === dt && Math.abs(turn - old.turn) < .001) return old;
+  const figure = q => ({ x: 0, y: 0, z: 0, facing: 0, r: q.r, mass: q.mass, rig: q.rig, h: q.h, head: q.head, scale: q.scale, character: q.character });
+  const body = figure(h), other = figure(m); body.facing = turn;
+  const A = EXE_measured(other, () => new E.Action('hurl', Object.assign({ body, other, dir: 0 }, EXE_lump(other))), body);
+  A.update((Math.ceil(A.beats[0][1] / dt) - 1) * dt);
+  const pose = { m, dt, turn, x: other.x, y: other.y * (Math.hypot(other.x, other.y) < 16 ? .4 : 1), z: Math.max(.5, other.z) };
+  if (act) THR_casts.set(act, pose); return pose;
+}
+/** Trace the first flight against the room as it stands now. Do not call the combat callbacks
+ * or advance any live body. The landing hits a wider circle than a body in flight. */
 function THR_meets(h, m, at) {
-  const on = (q, r) => EXE_on(h, { x: at[0], y: at[1] }, q, r) || Math.hypot(q.x - at[0], q.y - at[1]) < r + 14, foes = ED.foes.filter(q => q !== m && q.alive && !(q.spawnT > 0) && !q.untargetable && on(q, q.r + m.r + 2)).slice(0, 9);
-  return { foes, things: ED.L ? ED.L.things.filter(t => !t.dead && !t.hidden && (t.takes || t.kind === 'MKB_pad' /* not words */ || (t.hittable && EXE_TAKES[t.kind])) && on(t, (t.r || 5) + m.r)).slice(0, 6) : [] };
+  const foes = [], things = [], marks = { foes, things }, L0 = ED.L, f = THR_HITS.foe;
+  const end = { x: at[0], y: at[1] }, friend = m.team === 'hero', rad = friend ? MKB_LAND : THR_HITS.floor.round;
+  const inLane = q => Math.hypot(q.x - at[0], q.y - at[1]) <= rad + (q.r || 6) + 6 || (!friend && EXE_on(h, end, q, rad + (q.r || 6)));
+  const pack = ED.foes.filter(q => q !== m && q.alive && !(q.spawnT > 0) && !q.untargetable && !foeSpared(q, !friend) && inLane(q));
+  const props = (L0?.things || []).filter(t => !t.dead && (t.solid || t.hittable || t.takes || t.kind === 'MKB_pad') && inLane(t));
+  const mark = t => { if (!t.hidden && !things.includes(t) && things.length < 6 && (t.takes || t.kind === 'MKB_pad' || (t.hittable && EXE_TAKES[t.kind]))) things.push(t); };
+  const floor = (x, y) => {
+    for (const u of pack) if (foes.length < f.most && !foes.includes(u) && d2(u.x, u.y, x, y) <= (rad + u.r) ** 2) foes.push(u);
+    for (const t of props) if (t.hittable && d2(t.x, t.y, x, y) <= (rad + (t.r || 6)) ** 2) mark(t);
+    return marks;
+  };
+  if (friend) return floor(at[0], at[1]);   // a friend lands as from a launch pad
+  if (!L0?.map || !(pack.length || props.length)) return marks;
+  const a = Math.atan2(at[1] - h.y, at[0] - h.x), A = THR_from(h, m, a), c = Math.cos(a), s = Math.sin(a);
+  const p = { x: h.x + A.x * c - A.y * s, y: h.y + A.x * s + A.y * c, z: A.z, r: m.r, vz: THR.up };
+  if (foeWall(p.x, p.y, p.z)) { p.x = h.x; p.y = h.y; }
+  const T = foeAirTime(p.vz, p.z), dt = game.o.step || 1 / 120;
+  p.vx = (at[0] - p.x) / T; p.vy = (at[1] - p.y) / T;
+  // End even an unusually long preview. Four seconds covers the highest hands at minimum gravity.
+  const last = Math.min(4, T + dt) / dt;
+  for (let k = 0; k < last; k++) {
+    const on = foeFallsOn(p, dt, props);
+    if (on) { if (on.who) mark(on.who); return marks; }
+    const sp = Math.hypot(p.vx, p.vy);
+    if (sp >= 30) {
+      const ux = p.vx / sp, uy = p.vy / sp, d = p.r + 2.5;
+      if (foeWall(p.x + ux * d, p.y + uy * d, p.z)) return marks;
+      const t = foeThing(p, ux, uy, 3, props);
+      if (t) { mark(t); return marks; }
+      for (const q of props) if (!q.solid && q.hittable && !foeOver(p, q) && d2(q.x, q.y, p.x, p.y) <= (p.r + (q.r || 6)) ** 2) mark(q);
+      for (const u of pack) if (foes.length < f.most && !foes.includes(u) && d2(u.x, u.y, p.x, p.y) <= (p.r + 2 + u.r) ** 2 && foeInReach(p.z, u)) {
+        foes.push(u); const keep = foeKeeps(m, u, f); p.vx *= keep; p.vy *= keep;
+      }
+    }
+    foeArc(p, dt);
+    if (p.z > 0) continue;
+    const pad = (L0.MKB_pads || []).find(q => Math.hypot(q.x - p.x, q.y - p.y) < q.r + 3);
+    if (pad) { mark(pad); return marks; }
+    const tag = L0.map.floorAt(p.x, p.y);
+    if (tag === 'deep' || tag === 'lava' || tag === 'pit') return marks;
+    if (BHD_willRoll(m) && (h.net || !hasPower(h, 'homeward'))) return marks;   // no floor burst before a roll
+    return floor(p.x, p.y);
+  }
+  return marks;
 }
 const THR_CARRIES = { THR_carry: true, THR_friend: true };
 // the ring on the floor where it will come down, and one under whoever and whatever would answer: for the player who holds it up
@@ -184,9 +269,8 @@ BUS.on('draw', ({ r }) => {
 /** hero h would take foe m now: is there anything to throw it at (looked for five times a second), and is it time to say so in words. Without words the key over its head says it: EXE_key's bar */
 function THR_offer(h, m) {
   if (h.THR_lookT > game.time && h.THR_lookM === m) return; h.THR_lookT = game.time + .2; h.THR_lookM = m; h.THR_goal = THR_may(h, m) && (m.st.freeze || !!THR_best(h, m, h.aim, Math.PI, THR_reach(m)));
-  if (h.THR_goal && !EXE.told.hurl && EXE.done >= 3 && ED.mode === 'level' && ED.depth >= 3 && EXE_learns(h)) { EXE.told.hurl = true; tip('hurl', CAPS(TXS('tip.hurl.hold.mouse', 'tip.hurl.hold.pad', ['tip.hurl.hold.touch', { verb: TX('execution.verb.finish') }], 'tip.hurl.go')), '#ffb04a'); }   // (not in the first two depths, where there is enough to read)
+  if (h.THR_goal && ED.mode === 'level' && ED.depth >= 3 && EXE_learns(h) && TIP_finishes(h) >= 3) { tip('hurl', () => CAPS(TXS('tip.hurl.hold.mouse', 'tip.hurl.hold.pad', ['tip.hurl.hold.touch', { verb: TX('execution.verb.finish') }], 'tip.hurl.go')), '#ffb04a'); }   // (not in the first two depths, where there is enough to read)
 }
-BUS.on('execute', e => { if (e.h && e.kind === 'finish' && EXE_learns(e.h)) EXE.done = (EXE.done || 0) + 1; });
 
 /* ---------- a show's autopilot ---------- */
 /** in a show (h.bot.show) one in three is thrown, where there is a pack to throw it at; true: he has taken it so */
@@ -221,7 +305,7 @@ function THR_friend(h, f) {
         const q = THR_aloft(f, h); f.x = q.x; f.y = q.y; f.z = q.z; f.facing = q.facing; f.vx = f.vy = 0; words({ borne: 'over', down: 1 }); this.rig = Object.assign({ expr: 'smile' }, q.his);
         if (h.potionT > 0) return false; if (!go) return true; this.part = 'hurl'; this.to = THR_land(h, f); this.placed = true; this.moveK = 0; A = EXE_measured(f, () => new E.Action('hurl', { body: h, other: f, at: { x: this.to[0], y: this.to[1] }, speed: 1.3 }), h); T = EXE_tied(h, [f]); sfxAt('hnd_heave', h, { pitch: 1.15 });
       }
-      T.go(A, dt); this.rig = A.rigState(); this.face = h.facing; if (!out) { words(A.otherState()); if (A.left) { out = true; this.holds = null; this.free = true; THR_away(h, f, this.to); } } return !A.done;
+      T.go(A, dt); this.rig = A.rigState(); this.face = h.facing; if (!out) { THR_swing(h, f, this.rig); words(A.otherState()); if (A.left) { out = true; this.holds = null; this.free = true; THR_away(h, f, this.to); } } return !A.done;
     },
     end() { if (!out && f.act === borne) endAction(f); } });
 }
@@ -247,7 +331,7 @@ BUS.on('step', () => { if (ED.heroes.length > 1) THR_friendUses(); }, 'global');
 /* ---------- a shared world ---------- */
 /** foe g[0] of the host's, put where hero h's own copy had it (g[1], g[2]) as he laid hands on it; null: not to be had */
 function THR_told0(h, g) {
-  const m = NET.get('foe', g[0]), x = netNum(g[1]), y = netNum(g[2]); if (!netHaves(h, m, EXE.range.finish) || !(m.reelT > game.time - .6 || m.st.freeze) || !THR_may(h, m) || (h.act && !h.act.free && h.act.cancel === false)) return null;
+  const m = NET.get('foe', g[0]), x = netNum(g[1]), y = netNum(g[2]); if (!netHaves(h, m, EXE_reach(h, 'finish', m), x, y) || !netReeled(h, m) || !THR_may(h, m) || (h.act && !h.act.free && h.act.cancel === false)) return null;
   if (Math.hypot(m.x - x, m.y - y) < 90 && ED.L.map.los(m.x, m.y, x, y)) { m.x = x; m.y = y; collideUnit(m); } return m;
 }
 netFile({ makers: { THR_sinkFx: [() => THR_sinkFx, f => { THR_sinkFx = f; }] }, did: {

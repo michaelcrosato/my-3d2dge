@@ -111,6 +111,8 @@ function GAL_finish(h, S, play) {
   if (hurl || ['boot', 'swat', 'scruff', 'punt'].includes(id)) for (const [a, b] of [[38, 0], [50, 9], [54, -8]]) on('husk', a, b);
   if (id === 'cut' || id === 'struck' || id === 'fell') on('husk', k + 16, -13);
   S.zoom = sent || id === 'wall' || id === 'heads' ? 2 : 2.5;
+  // The Husk turns over higher than the grip. Fit the whole arc once, from each hero's own release.
+  if (hurl && !MOV.off) { S.high = h.character === 'codex' ? 64 : h.character === 'dan' ? 59 : 51; S.wide = 138; }
 }
 /** Cast and place the pair. The old single-body entries still have their own block and low wall. */
 function GAL_stage(h, S, play) {
@@ -159,8 +161,14 @@ function GAL_play(h, I, dt) {
   if (!h.act && GAL.fired && t > (k === 'hug' ? 1.4 : .8)) { if (GAL.doneT === null) GAL.doneT = t; if (t - GAL.doneT > S.wait) galReset(); }
 }
 function GAL_zoom(S) {
-  const room = game.H - 84 - (TOUCH.el ? UI_finger() * (GAL.rows || 1) : 0), height = Math.abs(E.charView(game.view).bz) / game.view.zoom;
-  return Math.min(S.zoom, Math.max(.75, room / ((S.high || 48) * height)), game.W / ((S.wide || 124) * game.view.scale / game.view.zoom));
+  const v = game.view, touch = TOUCH.el ? UI_finger() * (GAL.rows || 1) : 0, height = Math.abs(E.charView(v).bz) / v.zoom;
+  let room = game.H - 84 - touch, high = (S.high || 48) * height;
+  if (touch && S.k === 'hurl' && !MOV.off) {
+    // On a phone the menu stands above the reels. The nearest of the pack stands nine units towards the eye.
+    room -= Math.max(0, HUD_under() + UI.frame.t + UI.frame.b - 10);
+    high += Math.abs(v.p(-S.sr[1] * 9, S.sr[0] * 9)[1]) / v.zoom;
+  }
+  return Math.min(S.zoom, Math.max(.75, room / high), game.W / ((S.wide || 124) * v.scale / v.zoom));
 }
 function GAL_look(h, m, S) {
   if (S.trip) {
@@ -179,6 +187,11 @@ function GAL_look(h, m, S) {
     return [lerp(h.x, m.x, .48), lerp(h.y, m.y, .48), Math.max(up * .49, y * .72 + head * .16)];
   }
   const riding = GAL_rides(S.k), sent = m && m.act && m.act.name === 'hurled';
+  if (S.k === 'hurl' && !MOV.off) {
+    // Leave the pack in sight. Rise with the lift, ahead of the flight, only where it would cross the title.
+    const v = game.view, above = (game.H / 2 + (game.cam.offset?.[1] || 0) - (GAL.roof || 32)) / -E.charView(v).bz;
+    return [S.c.x, S.c.y, Math.max(16, foeTall(m) ? S.high - above : 0) * MOV_tall(v)];
+  }
   if (S.hold) return [lerp(S.c.x, h.x, .48), lerp(S.c.y, h.y, .48), 17 * MOV_tall(game.view) + MOV_drawZ(h, game.view) * .64];
   return riding || sent ? [lerp(h.x, m.x, .48), lerp(h.y, m.y, .48), (riding ? 22 : 16) * MOV_tall(game.view)] : [S.c.x, S.c.y, 16 * MOV_tall(game.view)];
 }
@@ -295,7 +308,9 @@ function GAL_frame(h, S) {
   game.cam.bounds = (v, H) => {
     const b = S.bounds(v, H), c = game.cam, m = GAL.mon || S.friend || S.delver; if (c.snap || c.y === undefined || !h.rigState) return b;
     const V = E.charView(v), R = h.rig, y = v.p(h.x, h.y, MOV_drawZ(h, v))[1], at = q => y + V.p(q[0] - R.x, q[1] - R.y, q[2] - R.z)[1];
-    const high = Math.min(at(R.head()) - (h.character === 'codex' ? 23 : 14), at(R.hand('L')) - 9, at(R.hand('R')) - 9), low = Math.max(y + 6, m && m.alive ? v.p(m.x, m.y, m.z || 0)[1] + 4 : y);
+    const thrown = S.k === 'hurl' && foeTall(m) ? WYS_box(m.rig, V, 0, v.p(m.x, m.y, m.z * MOV_tall(v))[1]) : null;
+    const high = Math.min(at(R.head()) - (h.character === 'codex' ? 23 : 14), at(R.hand('L')) - 9, at(R.hand('R')) - 9, thrown ? thrown.t - 8 : Infinity);
+    const low = Math.max(y + 6, thrown ? thrown.b + 6 : m && m.alive ? v.p(m.x, m.y, m.z || 0)[1] + 4 : y);
     const top = high - (GAL.roof || 32), bottom = low + (GAL.foot || 42) - H, next = Math.min(top, Math.max(bottom, c.y));
     if ((next - c.y) * c.vy < 0) c.vy = 0;
     c.y = next; return b;

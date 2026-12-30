@@ -85,7 +85,9 @@ function drawNPCWords(n, r) {
       const B = n.bubble, call = n === ED.L?.RSC?.person, [vx, , vw] = viewBox(r), wide = Math.min(tv ? 150 : 118, B.news || call ? Math.max(36, vw - 24) : 150);
       const lines = B.lines && B.tv === tv && B.wide === wide ? B.lines : (B.tv = tv, B.wide = wide, B.lines = E.font.wrap(B.text, wide, nf)), lh = UI_lh(tv ? 9 : 7, nf), w = Math.max(...lines.map(l => E.font.width(l, nf))) + 8, hh = lines.length * lh + 4;
       const age = B.max - B.t, pop = age < .12 ? age / .12 : 1, top = Math.round(y - 11 - hh + (1 - pop) * 3);
-      const [bx, by, edge] = call ? RSC_speech(r, x, top, w, hh) : B.news ? TVN_speech(r, x, top, w, hh) : [Math.round(clamp(x - w / 2, vx + 2, vx + vw - w - 2)), top, 0];
+      const town = ED.mode === 'town' && !MOV.off && r.visible(n.x, n.y, n.z || 0);
+      const [bx, by, edge] = call ? RSC_speech(r, x, top, w, hh) : B.news || town ? TVN_speech(r, x, top, w, hh) : [Math.round(clamp(x - w / 2, vx + 2, vx + vw - w - 2)), top, 0];
+      if (call && r.viewport) B.callBox = { x: bx, y: by, w, h: hh, frame: SPL.frame, i: r.viewport.i };
       if (!MOV.off && !B.news) LOT_bubbles.push(edge ? [bx + Math.min(0, 5 * edge), by, w + 5, hh] : [bx, by, w, hh + 4]);   // (the loot labels drawn next keep off the box and its tail)
       E.ui.box(g, bx, by, w, hh, { bg: '#f0e8d8', border: '#3a2a3a', shadow: false, gradient: false });
       if (edge) {

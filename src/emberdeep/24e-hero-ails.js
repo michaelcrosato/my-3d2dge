@@ -73,7 +73,7 @@ function HAI_iced(h, rs, B) {
   const f = h.st.freeze, inp = heroInput(h), m = MOV_stick(h); if (!B.i) { B.i = true; B.sw = undefined; B.face = h.facing; if (!h.bot && !heroSeat(h) && ED.depth > 2) tip('ice', () => CAPS(TX('tip.ice.shake'))); }
   let n = 0; if (Math.hypot(m[0], m[1]) > .5) { const a = Math.atan2(m[1], m[0]); if (B.sw === undefined || Math.abs(E.angDiff(B.sw, a)) > 2) { if (B.sw !== undefined) n++; B.sw = a; } }
   for (const a of HAI_TUGS) if (inp.pressed(a)) n++; if (h.dodgeQT === game.time) n++; ailLeft(h, 'freeze');   // (a roll pressed in the ice has been taken up to go off as he is free: updateHero)
-  if (n && TUNE.iceShake > 0 && ED.t - (B.tug || -9) > .04) { B.tug = ED.t; MOV.applied = true; f.t -= n * TUNE.iceShake; if (f.k !== undefined) f.k = Math.max(.02, f.k - .2 * n); rs.struggled = true; sfxAt('hnd_ice_take', h, { vol: .5, pitch: 1.35 }); TRS_quiet(() => P.bits(h.x, h.y, 14, 4, FAL_BLUE)); }
+  if (n && TUNE.iceShake > 0 && ED.t - (B.tug ?? -9) > .04) { B.tug = ED.t; MOV.applied = true; f.t -= n * TUNE.iceShake; if (f.k !== undefined) f.k = Math.max(.02, f.k - .2 * n); rs.struggled = true; sfxAt('hnd_ice_take', h, { vol: .5, pitch: 1.35 }); TRS_quiet(() => P.bits(h.x, h.y, 14, 4, FAL_BLUE)); }
   rs.frozen = Math.max(.01, ailLeft(h, 'freeze')); rs.skin = 'ice'; rs.skinK = ailIce(h); h.facing = rs.facing = B.face;   // (he looks where he looked, whichever way he throws the stick)
 }
 const HAI_TUGS = ['interact'].concat(SLOT_ACTS);

@@ -96,7 +96,10 @@ function ARM_award(a, m) {
     P.glints(a.x - 4, a.y, 16, 12, GOLD, 14); if (m.paid) sfxAt('pickup', h, { vol: .7 });
   }
   const result = !m.won ? TX('arm.draw') : m.p[1] ? TX('arm.take', { name: seatName(q) }) : win ? m.practice ? TX('arm.practice_won') : m.paid ? TX('arm.won', { gold: '+' + m.paid }) : TX('arm.won_free') : TX('arm.lost');
-  heroNote(h, result, q ? GOLD : '#ffd59c', 2); if (m.p[1]) heroNote(m.p[1], result, GOLD, 2);
+  // Two at the table share one verdict. During a story put it by the controls,
+  // out of the way of both the speaking guest and the players' hands.
+  if (m.p[1]) notify(result, GOLD, ED.L.TVN?.news ? 1.6 : 2);
+  else heroNote(h, result, q ? GOLD : '#ffd59c', 2);
   if (m.won) {
     a.hop = .44; sfxAt('hnd_body_wood', a, { pitch: .74 }); sfxAt('ppl_cheer', a, { vol: .66 }); shake(1.3); game.freeze(.033);
     for (const p of m.p) if (p) ARM_nudge(p, true);
@@ -203,6 +206,19 @@ TOWN.arm = (L0, add) => {
 };
 
 /* ---------- the whole of the bout on one table ---------- */
+/** Keep the two shoulders and the breathing tell beside the touch buttons. At a short table in
+ *  a small room the map itself can be narrower than the screen, so moving the focus alone fails.
+ *  Constrain only the horizontal limit, leaving the normal easing and the player's zoom alone. */
+function ARM_frame(a, v, b) {
+  if (!a.match || !TOUCH.el || SPL.on || ED.heroes.some(h => h.alive && !h.dead && !a.match.p.includes(h))) return;
+  const F = UI.frame, W = game.W, room = SPL_clear({ x: F.l, y: F.t, w: W - F.l - F.r, h: game.H - F.t - F.b });
+  if (!room) return;
+  const x = v.p(a.x, a.y, ARM_PAD)[0] - F.l, half = Math.min((ARM_SEAT + 14) * v.scale + 4, (room[1] - room[0]) / 2);
+  const limit = c => clamp(c, x + half - room[1], x - half - room[0]);
+  if (b.x1 - b.x0 < W) {
+    const c = (b.x0 + b.x1 - W) / 2, shift = limit(c) - c; b.x0 += shift; b.x1 += shift;
+  } else { b.x0 = limit(b.x0); b.x1 = limit(b.x1 - W) + W; }
+}
 /** The feet are at the boards, the two elbows on the red leather. The table uses the same projection as the seated
  * figures, including the height of a shoulder seen from above. No quill, shield or blade through the other face. */
 function ARM_draw(a, r) {

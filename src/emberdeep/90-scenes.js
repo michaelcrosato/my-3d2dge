@@ -34,13 +34,17 @@ function openTownPortal(h) {
   if (ED.L.portal) { notify(CAPS(TX('scene.portal_open')), '#8ab4ff', 1.5); return; }
   startAction(h, { name: 'portal', moveK: 0, cancel: true, rig: { pose: 'cast', expr: null }, update(dt) {
     this.t += dt; if (Math.random() < .6) P.glints(h.x + Math.cos(h.facing) * 12, h.y + Math.sin(h.facing) * 12, 12, 1, '#8ab4ff', 10);
-    if (this.t >= .9) { const x = h.x + Math.cos(h.facing) * 18, y = h.y + Math.sin(h.facing) * 18; ED.L.portal = { x, y, t: 0 }; sfx('portal'); P.ring(x, y, 2, 16, '#8ab4ff', .4); return false; }
+    if (this.t >= .9) {
+      if (ED.L.portal) return false;   // another player finished the cast first
+      const pt = DWN_portalSpot(ED.L, h);
+      if (!pt) { heroNote(h, CAPS(TX('scene.portal_floor')), '#8ab4ff', 1.5); return false; }
+      ED.L.portal = pt; sfx('portal'); P.ring(pt.x, pt.y, 2, 16, '#8ab4ff', .4); return false;
+    }
     return true;
   } });
 }
 function drawPortal(pt, r, home) {
   const t = game.time;
-  if (!r.viewport) pt.t = (pt.t || 0) + 1 / 60;   // (a split draws it once a view: there the step counts, SPL_step)
   const grow = clamp(pt.t * 3, 0, 1), c = home ? '#6fd6cc' : '#8ab4ff';
   r.decal(() => r.groundRing(pt.x, pt.y, 10 * grow, c, .7), { emissive: .7 });
   r.queue(pt.x, pt.y, 0, g => {
@@ -74,7 +78,9 @@ function worldStep(dt, o = {}) {
   for (const q of H) reveal(L0, q, Math.round(9 * TUNE.reveal));
   PTY_flow(L0);   // the level's paths lead to the heroes (cached per cell: 19-heroes.js)
   lookAfter(h);
-  SPL_step(dt);   // (a split's cameras, one a view, by the same rule)
+  // A portal opens once in the player's own time, however often or in how many views it is drawn.
+  if (L0.portal) L0.portal.t = (L0.portal.t || 0) + dt / Math.max(.05, game.timeScale);
+  if (SPL.on) SPL_cams();
 }
 /** where the camera of hero h looks: a little ahead of him where he aims, and as high as he has it (camUp); and part of the way to a wall near him that is about to fall, or has just (RMS_eye: 48-rooms.js) */
 function lookFor(h) {
@@ -144,8 +150,10 @@ function worldDraw(r) {
   drawFx(r);
   for (const id of L0.mechs || []) { const M = REG.mechanics[id]; if (M && M.draw) M.draw(L0, r); }
   if (L0.drawOver) L0.drawOver(r);
-  BUS.emit('draw', { r, L: L0 });
-  if (!UI.hideHud && !L0.noHud) { sideMarks(r); drawFoeBars(r); drawHUD(r); }   // (noHud: a world whose own band is its HUD, the playground's new version)
+  // The exact room used by this view's keys is known only as their overlay is painted.
+  const signs = [];
+  BUS.emit('draw', { r, L: L0, signs });
+  if (!UI.hideHud && !L0.noHud) { sideMarks(r); drawFoeBars(r, signs); drawHUD(r); }   // (noHud: a world whose own band is its HUD, the playground's new version)
   // On a split screen the arrow to a friend and the tags on twins may cross the story as they move.
   // Keep the one line of news legible in each view. The tavern has no drops to lay out around it.
   if (L0.TVN) for (const n of L0.npcs) if (n.bubble?.news) drawNPCWords(n, r);
@@ -153,7 +161,10 @@ function worldDraw(r) {
 }
 /** over the world and its HUD, once a frame: the developer's lines, the talk, the panels, the notices and the tooltip */
 function worldOver(r) {
-  devDraw(r);
+  // The buttons were dressed before the step. A first step in reach must show the button with the offer, even if
+  // there is only one step this frame. Do this once for the whole screen, without taking a press.
+  if (TOUCH.el && TOUCH.verb !== UI.promptVerb) touchLook();
+  HUD_result(r); devDraw(r);
   // a talk (Pip's, a shopkeeper's chat) draws over the HUD; while a modal panel is up (the pause menu opened mid-talk,
   // the talk frozen under it) it draws under the panels and their dim, so no row of the panel, which still takes taps,
   // hides under the box. With none up it draws after them, over the notices and the tooltip, as it always has
@@ -169,11 +180,16 @@ function sideMarks(r) {
   for (const n of L0.npcs || []) mark(n, '#ffe08a', 70); for (const q of [L0.exit, L0.waystone, L0.portal]) if (q) mark(q, '#6fd6cc', 160);
 }
 function enterWorld(L0) {
+  AIL_newWorld();   // (while ED.t still tells the age of the place he left)
   ED.L = L0; ED.fx.length = 0; ED.drops.length = 0; ED.corpses.length = 0; ED.foes.length = 0; ED.allies.length = 0; ED.boss = null; ED.t = 0;
   let zoom = game.zoom, framing = false;
-  game.cam.bounds = (v, tall) => {
+  game.cam.bounds = (v, tall, port) => {
     const b = L0.map.bounds(v, tall);
-    if (!MOV.off && !SPL.on && (ED.heroes.length === 1 || ED.net)) BRD_inFrame(ED.net ? netOwn() : viewHeroes(game.r)[0], v, tall);
+    // The side view normally rests the floor near the bottom edge. The title has its own stage.
+    if (L0.kind === 'title' && v.isSide) { b.y0 = -tall; b.y1 = tall; return b; }
+    if (L0.arm && !MOV.off) ARM_frame(L0.arm, v, b);
+    const own = MOV.off ? null : port ? SPL_heroAt(port.i) : ED.net ? netOwn() : ED.heroes.length === 1 ? viewHeroes(game.r)[0] : null;
+    if (!SPL.on && own) BRD_inFrame(own, v, tall);
     // A shared camera may zoom to fit a rider high over his friends. Its old corner is in pixels at the old zoom: keep the same centre as it widens and settles back.
     if (!MOV.off && !ED.net && PTY.frame.length && !SPL.on) {
       const rider = ED.heroes.find(h => h.act && h.act.BRD_cam), k = game.zoom / zoom, c = game.cam;
@@ -181,11 +197,17 @@ function enterWorld(L0) {
         const points = PTY.frame.map(p => v.p(p.x, p.y, p.z)), middle = i => { const a = points.map(p => p[i]); return (Math.min(...a) + Math.max(...a)) / 2; };
         c.x = middle(0) - game.W / 2; c.y = middle(1) - game.H / 2 - 8; c.vx = c.vy = 0; c.snap = false;
       } else if ((rider || framing) && k !== 1) { c.x = (c.x + game.W / 2) * k - game.W / 2; c.y = (c.y + game.H / 2) * k - game.H / 2; c.snap = false; }
+      if (rider) BRD_map(rider, v);
       framing = !!rider || (framing && k !== 1);
     }
     zoom = game.zoom;
+    // At the closest side view the boss bar already covers the halo while the player is lining up the climb.
+    // Settle the floor under that player's standing height. Leave room at the feet even on the smallest split.
+    if (own && v.isSide && ED.boss?.alive && !ED.boss.dormant && !ED.staged && !UI.hideHud)
+      b.y1 = Math.min(b.y1, Math.max(40, tall - 32 + (characterOf(own).aloft || own.head || 26) * v.bz));
+    // Each split needs room over its own giant. His ascent must not lift the floor in the other views.
     if (!MOV.off && v.id === 'side') for (const h of ED.heroes) {
-      const a = h.act; if (!a) continue;
+      const a = h.act; if (!a || (port && h !== SPL_heroAt(port.i))) continue;
       if (a.BRD_cam) { const up = Math.max(0, h.z); b.y0 += v.p(0, 0, up + (h.head || 26))[1]; b.y1 -= v.p(0, 0, up)[1]; break; }   // (room above a giant, and to follow him back to the floor before the blow lands)
       if (a.BRD && a.BRD.eye) { b.y0 += v.p(0, 0, a.BRD.eye)[1]; break; }
     }
@@ -352,7 +374,9 @@ function depthAheadPlan(depth) {
 }
 const titleScene = {
   enter() {
-    ED.mode = 'title'; UI.closeAll(); L.enabled = true; TITLE.t = 0; TITLE.idle = 0; OPN.on = qs.get('opening') !== 'off';   // (whoever begins here has the first two depths as they are chosen: 59-opening.js)
+    ED.mode = 'title'; UI.closeAll(); NT_title(); L.enabled = true; TITLE.t = 0; TITLE.idle = 0; OPN.on = qs.get('opening') !== 'off';   // (whoever begins here has the first two depths as they are chosen: 59-opening.js)
+    // A failed trip to the playground belongs to this title. Tell him once, after the last game's news has gone.
+    if (TITLE.doorLost) { TITLE.doorLost = false; DOOR_away(); }
     // the rune hall of the stress test, torch-lit, the hero waiting in its circle
     const rec = { depth: 1, seed: 5, name: 'The Rune Hall' /* not words: the title draws no HUD, so its name never shows */, theme: 'crypt', hue: 0, layout: 'halls', mechs: [], pool: [], size: [30, 24] };
     const w = 30, hh = 24, cells = new Array(w * hh).fill(0); for (let y = 0; y < hh; y++) for (let x = 0; x < w; x++) if (!x || !y || x === w - 1 || y === hh - 1) cells[y * w + x] = 1;
@@ -390,7 +414,8 @@ const titleScene = {
     // from) the camera until his feet sit there
     const v = game.view, fl = Math.hypot(v.fx || 0, v.fy === undefined ? 1 : v.fy) || 1, fx = (v.fx || 0) / fl, fy = (v.fy === undefined ? 1 : v.fy) / fl;
     const a = v.p(h.x, h.y, 0), b = v.p(h.x + fx * 10, h.y + fy * 10, 0), s = (b[1] - a[1]) / 10, k = Math.abs(s) > .05 ? clamp((game.H / 2 - M.feet) / s, -150, 150) : 0;
-    game.focus(h.x + fx * k, h.y + fy * k, 0);
+    // In profile a step towards the camera cannot change the height of his feet.
+    game.focus(h.x + fx * k, h.y + fy * k, v.isSide ? (game.H / 2 - M.feet) / v.bz : 0);
   },
   draw(r) {
     const L0 = ED.L, h = ED.titleHero;
@@ -539,7 +564,7 @@ function townLife(dt) {
     game.focus(mx + fx * k, my + fy * k, 8); PTY_lookAt(mx + fx * k, my + fy * k, 8);
   }
 }
-function reviveIfDead(h) { if (h.dead || !h.alive) reviveHero(h); }
+function reviveIfDead(h) { if (h.dead || !h.alive) { h.AIL = null; reviveHero(h); } }   // (carried out of the fight: no thaw or recoil to finish in the next place)
 function talkTo(n) {
   const S = n.S; n.talking = true;
   const lines = Array.isArray(S.lines) ? [S.lines[(n.talks = (n.talks || 0) + 1) % S.lines.length]] : typeof S.lines === 'function' ? S.lines(n, ED.hero) : ['...'];
@@ -569,7 +594,7 @@ const levelScene = {
         if (!m.alive) foeLiesBack(m);   // (slain in the last step, before the dead are gathered: updateFoes)
         else if (!MOV.off && m.kind === 'bloater' && m.ai.swell !== undefined) MON_swellRing(m);
       }
-      const pt = S.L.portal; h.x = pt.x; h.y = pt.y + 8; h.inv = 1; P.ring(pt.x, pt.y, 3, 20, '#8ab4ff', .45); P.dust(h.x, h.y, 0, 8, { speed: 34 }); S.L.portal = null; PTY_place(h); for (const q of ED.heroes) if (q !== h) q.inv = 1;
+      const pt = S.L.portal; h.x = pt.x; h.y = PTY_footing(S.L, pt.x, pt.y + 8, h.r || 5) ? pt.y + 8 : pt.y; h.inv = 1; P.ring(pt.x, pt.y, 3, 20, '#8ab4ff', .45); P.dust(h.x, h.y, 0, 8, { speed: 34 }); S.L.portal = null; PTY_place(h); for (const q of ED.heroes) if (q !== h) q.inv = 1;
       if (DWN_on()) DWN_partyOut(pt, true);   // (and it closes behind him)
       for (const id of S.L.mechs) { const M = REG.mechanics[id]; if (M && M.start) M.start(S.L); } HND_start(S.L, true);
       playSong(S.L.theme.music || 'deep'); game.cam.snap = true; return;
@@ -606,7 +631,7 @@ const levelScene = {
     if (L0.exit && !L0.exit.open && (!B || !B.alive)) { L0.exit.open = true; notify(CAPS(TX('scene.waystone_wakes')), '#6fd6cc', 3); sfx('chime'); }
     // the exit: stand on it for a moment and it takes you down. With several heroes it waits for every one who stands (a
     // fallen one comes along), and says whom it waits for
-    const S = standing(), on = L0.exit && L0.exit.open ? S.filter(q => !HLD_in(q) && !OPN_fights(q, L0) && Math.hypot(L0.exit.x - q.x, L0.exit.y - q.y) < 12) : [], down = clearedNow(L0);   // (not one who rides a giant over it, or is in its arms)
+    const S = standing(), on = L0.exit && L0.exit.open ? S.filter(q => DWN_onStone(q, L0)) : [], down = clearedNow(L0);   // (not one who rides a giant over it, or is in its arms)
     if (down) for (const q of S) heroPrompt(q, down, null, null);
     else if (on.length && on.length === S.length) {
       // Keep counting, but let a hand already offered on the stone finish the lift. DLV_walk brings them home before the leap.
@@ -711,17 +736,19 @@ function PROVE_line(r, y = 4) {
 
 /* ---------- the camera, the view, mute, hide HUD: fixed keys (INPUT camView, camIn...), a pinch, the wheel ---------- */
 const ZOOMS = [.75, 1, 1.25, 1.5, 2, 2.5];
-function zoomStep(d) { const i = ZOOMS.findIndex(z => z >= (SPL.on ? OPT.zoom : game.zoom) - 1e-6), z = ZOOMS[clamp((i < 0 ? 2 : i) + d, 0, ZOOMS.length - 1)]; game.setZoom(SPL_zoom(z)); OPT.zoom = z; saveOpts(); game.note(TXCAPS('scene.cam.zoom', null, { zoom: E.lang.num(z) + 'x' })); }   // (the x after the zoom stays small: put in after the capitals)
+/** Leave the name above the boss bar clear when changing the view mid-fight. */
+function camNote(text) { if (ED.boss?.alive && !ED.boss.dormant) notify(text, '#fff2c4', 1.2); else game.note(text); }
+function zoomStep(d) { const i = ZOOMS.findIndex(z => z >= (SPL.on ? OPT.zoom : game.zoom) - 1e-6), z = ZOOMS[clamp((i < 0 ? 2 : i) + d, 0, ZOOMS.length - 1)]; game.setZoom(SPL_zoom(z)); OPT.zoom = z; saveOpts(); camNote(TXCAPS('scene.cam.zoom', null, { zoom: E.lang.num(z) + 'x' })); }   // (the x after the zoom stays small: put in after the capitals)
 game.input.pinches = true;   // two fingers pinch Emberdeep's own zoom steps (and the passive tree's): input.zoom() reads them
 const PINCH = { k: 1 };
 game.hook('input', () => {
   const inp = game.input, z = inp.zoom();
   if (UI.modal || hubCardHeld()) { PINCH.k = 1; return; }   // (a 52in1 round's own card, and its hold before it, holds the camera's keys and the pinch: 98-hub-card.js)
-  if (inp.pressed('camView')) { chooseView(VIEW_IDS[(VIEW_IDS.indexOf(game.baseView.id) + 1) % VIEW_IDS.length]); game.note(CAPS(TX('scene.cam.view', { view: game.view.label }))); }
+  if (inp.pressed('camView')) { chooseView(VIEW_IDS[(VIEW_IDS.indexOf(game.baseView.id) + 1) % VIEW_IDS.length]); camNote(CAPS(TX('scene.cam.view', { view: game.view.label }))); }
   else if (inp.pressed('camOut')) zoomStep(-1);
   else if (inp.pressed('camIn')) zoomStep(1);
-  else if (inp.pressed('camLeft') || inp.pressed('camRight')) { game.rotateView(inp.pressed('camLeft') ? -45 : 45); game.note(CAPS(TX('scene.cam.turn', { yaw: NUM(game.yaw) }))); }
-  else if (inp.pressed('camReset')) { resetCamera(); game.note(CAPS(TX('scene.cam.reset'))); }
+  else if (inp.pressed('camLeft') || inp.pressed('camRight')) { game.rotateView(inp.pressed('camLeft') ? -45 : 45); camNote(CAPS(TX('scene.cam.turn', { yaw: NUM(game.yaw) }))); }
+  else if (inp.pressed('camReset')) { resetCamera(); camNote(CAPS(TX('scene.cam.reset'))); }
   else if (inp.pressed('mute')) A.mute();
   else if (inp.pressed('hud')) UI.hideHud = !UI.hideHud;
   // a pinch in play steps the zoom each time it has grown (or shrunk) by a sixth

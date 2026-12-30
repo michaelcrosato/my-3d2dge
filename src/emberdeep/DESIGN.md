@@ -371,6 +371,9 @@ What a part puts into a depth for hands to find (a chest, a crank, a lantern, a 
   The packs at rest and the crossings go after the first pass with `last: true`. A second pass after both (`last: 2`) leaves a choice of banks for a pillar without moving the wall or rings that were there already.
   A prop it makes real is hidden (`p.hidden`) and a thing put in its place, never taken out of `L.props`.
   Whatever waits for something to happen puts its `'level'` listeners on in `start`, which is told again when he comes back through the town portal; `levelStart` is not.
+- **Cost on entry.** These searches run in one frame. The hound counts open floor once and groups the crowd by squares of five cells, keeping the original order within each. Even a foe behind a wall counts for two fifths of its weight. Stop testing sight as soon as the place cannot win.
+  The sluice searches from the west or north bank to the other, stopping there. On a flat map all the crossings share one picture of the floor. Keep the engine’s field when a step, slope or solid could change the walk.
+  Bound distances before measuring them. Keep the same ties, down to the order of points along the path. See `tools/hands/banks.mjs` for the searches and `levels.mjs` for where everything stands.
 - **A use** is something the use button works: `addUse(L, { thing, text, verb, can(h), press(h), hold: { secs, tick, done }, rank, fight })`; `u.dead = true` takes it away.
   Set `saysHold` on an order that already says to hold. The reminder after a short tap will leave it alone.
   A hero sees one offer at a time. Within `PTY_REACH` the fallen friend comes first, unless the stick or the cursor points at a foe that can be had. The press takes that very foe, even with another nearer.
@@ -418,6 +421,8 @@ Whatever a depth draws that looks as if it held something answers (`54-treasure.
 
 - **Chests.** One to three a depth hold something (`chestLeast`, `chestMost`), ajar and lit from within: the scenes' own trunks that lie off the way first, else one of ours beside it.
   At depth 1 the first stands three cells from where he lands. The minimap marks one once its cell is seen, and the depth's last line says how many he opened.
+  - *One roll a chest.* `TRS_deal` gives the first chest of depths 1 and 2 a plain lid. For the rest, read one roll against the shares in order, barred, cursed and mimic, skipping kinds still to come.
+    A repeat gives a plain chest. Even at 1 a slider can put its kind on only one chest a depth. The knobs describe the draw that places the chest, before an altar can change it.
   - *Two ways in*: any blow, a roll into it, a blast or a thrown body splits it at once; a tap of the use key kicks it open in .3 s. No lid is offered while a foe that knows of him is within 90; a blow opens one all the same.
     A hand gets more out of it: the flask that was in it whole, and a pile of gold more (`chestHand`). Split, the glass is broken, red on the floor, and the coins fly wide.
   - *Four kinds*, told apart before a hand is laid on them (`TRS_KINDS`): plain; barred with iron (his hands do nothing, and it holds more: three blows take its irons, and with the last its lid springs open by itself; one keg or body splits it);
@@ -464,12 +469,13 @@ What hands find in a chasm, a mine, and wherever chains hang: `48b-hands-b.js`, 
   The long one over a gulf (`plan.causeway`) goes by itself once he is a third of the way over it, always just behind his heels (`HNB_behind`); of several friends it is the last who has it there.
 - **Fingers on the edge** (`fingers`): whatever part sends a monster over the side need do nothing. `HNB_catches` is asked in the one place each fall begins, and one with a person's body may catch the lip.
   It falls by itself after two seconds (the fall stays won, paid once); a heel on its fingers or a blow pays more; only a champion or a rare climbs back. One shoved to the brink totters, and any touch sends it over.
+  A throw’s protection in a fall ends when a hand catches the stone. An elite that climbs back can be hurt. Taking a portal keeps the grip and its remaining time on this depth. Dropping that action left a live attacker under the floor.
   For a part of your own: `HNB_hang(L, m, to, 'falls' | 'climbs')`, `HNB_loose(m, by)`, and the foe acts `fingers` and `totters` to ask for by name.
 - **The ore cart** (`carts`): ridden along the mine's rails (`L._wrd`), through whoever stands on them; he strikes left and right from it (section 30's seat that `fights`), turns it on a turntable, leaps off or is thrown at the end.
   Nothing touches him on it, so one ride is one round: at the station of a ring it brakes and he steps down (`HNB_arrives`), and its brakes cool for three seconds; a push is good for once round, wherever he steers it.
   In a shared world his own copy says where he comes down (`hnb_off`). For whoever leaps off a thing of your own: `HNB_down`, `HNB_touches`, the words `hnbFly` and `hnbSkid`.
 - **Chains and cages** (`chains`): he swings round a chain that hangs to his hands, boots out, and flies on boots first as he lets go; a blow at a ring brings a cage down and shuts in whoever lives under it (the foe act `caged`).
-- **Tests:** `node tools/ed-hands-test.mjs edge-bridges edge-fingers edge-carts edge-chains edge-net` (no browser).
+- **Tests:** `node tools/ed-hands-test.mjs edge-bridges edge-fingers lip-return edge-carts edge-chains edge-net` (no browser).
 
 ### Hands: pillars and silk
 
@@ -479,6 +485,7 @@ It stays out of the opening, races and versus, and respects `?moves=off` and `?p
 - **A road on end.** The cracks of a pillar shine and its shadow points the way it will fall. Take two heaves at it or draw a charge through it. The first heave wakes the pack. The charge still gives a chance to ride and carries the stone on along its line.
   The Brute can take his own pillar on his head, as can whoever lured him there. At a gap, both banks have to be within the pillar’s reach before `changeFloor` opens even one cell. Nobody needs that crossing.
 - **The loose end.** Two pulls at her silk from outside the Brood Mother’s wake distance. If he lets go early or a friend enters her nest, she climbs back up and drops as before. Finish both and she lands spent and on her back.
+  The first pull clears the depth card so both catches and the slip are in view. At the far side of a pillar a knockback can hide someone well outside pushing range. Use its projected height to part the upper drums for them on both screens.
   While the nest is quiet a press can take the silk in the middle of a swing. A stroke already waiting gives way to the press. A fresh blow or a roll lets go.
   After a successful pull the life bar alone gives her name. A second title would hide the first climb as the view comes down with her. Letting go early leaves the old entrance and its title.
   Her name, her opening, her ride and her life are the boss’s own. She cannot be shot down. The thread is there only where a ride is possible. The Hook art still lies with her chest after the fight.
@@ -497,6 +504,7 @@ A pack that a cage hangs over (Hands: edges, rails and chains) has its fire righ
   Blows, blasts, what breaks, a bolt on stone and a light thrown down say it already; `makeNoise` (23-executions.js) reaches them too. A new trap, bell or thing that falls near them: one line.
   A chest kicked open beside them is heard (`RST.lid`): there, and there alone, a hold lifts its lid unheard.
 - **Woken** they start up in the act `startles`, half a second, each its own way (`RST_UP`), then fight as any pack does. A blow on one at rest or on its way up is worth `restHit`. One that sleeps can be had from any side, the others from behind (`exeKind`: silent); a pack that is gone before any living member finishes getting up leaves a Warden's tithe (`restSpoils`), and an unkicked fire is his.
+  Ice holds the pose. A stun puts an end to a rise and any kick or shove still to come. The stagger should be visible immediately. The surprise bonus lasts through that stun. A whole pack stunned on the way up has yet to stand, so the tithe is still in play.
 - **More of them:** `def('rests', id, { on, asleep, watch, eyes, rig | blob | crawler: (m, t, P) => words, hears })` is a way to rest, `def('camps', id, { share, may(g), lay(L, R, g, W), first(P) })` a place for a pack: `lay` finds room (`RST_spot`, `RST_wall`, `RST_near`) and puts each there with `RST_put`. Nothing in `lay` may ask what view it is seen from.
   A kind of foe that is to be left out says `noPack: true` in its `def()`; one with an act of its own already is never taken.
 - **A Warden that never rang** lies there with its bell: a tap rings it (whoever hears it and knows of nobody comes to the bell, the act `called`, and finds him, or a keg), a hold drags it by the heels out of another's light, which would send that one to see, and ring.
@@ -556,7 +564,8 @@ The waystone remains reachable without crossing the new chamber.
 
 Every local player reads separately, including a guest whose companion already knows the art. The first reading rouses the watch or the rank once for the party. The book stays lit for the others.
 A loose item at the reader's feet can wait for the next tap, even with a full bag. A guest's small plate shows the new skill's own key above its slot until first use. Choosing a slot in Skills moves the sign with it.
-If all six slots are full, the next direct visit to Skills selects the newly learned art. An explicit choice on the skill bar still opens that slot. Each hero remembers a separate selection.
+If all six slots are full, the next direct visit to Skills selects the newly learned art. Outside a fight an explicit choice on the skill bar opens that slot. In combat a mouse click there attacks the foe behind the bar. Each hero remembers a separate selection.
+A drop can land under that same cursor while the fight is still going. Keep the name and the click that picks it up. Show the full comparison when the player holds Labels or Alt, or as soon as the fight ends. A deliberate finger hold still compares.
 The notice waits until the sign has cleared. Assigning the art dismisses just its notice. The guest's key follows it if its slot changes.
 When everyone already knows an art, the rock and the ice have a chest instead. If someone then joins who missed that book, the panel tells them to return. The King and the Mother still drop their own chests.
 
@@ -669,6 +678,7 @@ On four legs, all of them the engine's beasts (section 33): a friend, two foes, 
   The place is chosen so that it is seen (`HOU_place`): past the depth's title, by the way, no ward's light before it, hardly anybody else about. He comes, they turn on him, and it has one of them by the leg.
   In a shared world only the host plays the pack that has it at bay. A client gives them stand-in acts (`baits`, `net: true`) from the moment it builds the depth.
   Free, it sits, looks at him and whines; the use key from 58 off holds out his hand (whatever else is in his reach, as long as he looks its way), and in some two seconds it is his: `h.hound` `{ n: its name's number, c: its coat's }`, in his save, for good. Later a depth in two has one (`houndOdds`), until somebody of the party has it.
+  Turn the hand once toward dry ground if the usual sniff would be over a pit. A caller who leaves the party before the sniff is through leaves the stray free for another hand. One player at a time takes the place at the dog’s shoulder. The party can still help a hurt dog together.
   - *An ally* of the kind `hound` (`ED.allies`): no body stops at it, foes do not hunt it, and it can neither kill (`leaves: 1`) nor be lost. It keeps at his heel, leaps the gaps he crosses (an `E.FlowField` with `jump`), and comes up again when it is left far behind.
   - *In a fight* it takes whoever is about to hurt him, a shooter or one at his back, and holds it 1.8 s (`houndHold`; the foe act `dogged`). Only then is a blow for it: the others beat it off him, and the third time in a row it lies until his hand or `houndDown` seconds have it up. At his heel it is no target: it hops out from under a blow that is his.
     A foe's blow of your own reaches it by `AI.strike` or `eachEnemy`; a swing that asks `standing()` by itself says `HOU_swept(test, m)` too.
@@ -748,14 +758,17 @@ The thing's row (`def('moves', ...)`, `gives: 'hand'`) is for the other two and 
   Cut short (a press, the stick) it lets him go only once it has been seen, his feet on the floor, and from where he is; its set piece plays itself out without him.
 - **The camera** goes by `camUp(h)` (`90-scenes.js`) for his height, whichever holds him: one hero's, a party's frame, a split's, a shared world's. Never write `h.z * .7` of your own: in a fall it looks ahead of him, and a press makes
   the camera as much faster as him (`DWN_quick`), or he lands behind the skill bar.
+- The ring counts standing, not the time a grip or finishing blow plants someone there. Give the stick the same chance to lead him away that it gets when he walks up. A portal caught in that movement needs a fresh approach, as on arrival. The guest’s sign follows the host’s rule.
 - **Words while he leaps** stand at the foot of the picture (`L.cleared`, his prompt's place); the notices wait, as they do under a card (`NT_held`, `60-ui-core.js`).
 - **Elsewhere** (the town, the Proving Grounds, a friend joining) `dropIn(h, from)` is his character's own arrival, and a knee and a hand for one who has none.
 - **A portal** he steps through (`throughPortal`, `DWN_through`, `DWN_partyOut`), and the stick has him as soon as he is out of it. It takes nobody it has just let out (`DWN_taker`): the key that took him in may still be down.
+  A cast keeps the stride the player aimed at when a hero can walk it. At a wall, pit or post the stride turns, then shortens. If no stride fits, the cast stays available. The way home must be reachable on foot in both directions.
+  Time the opening once in the world step, in the player’s seconds. Counting paints made a 30 Hz screen take four times as long as a 120 Hz screen and meant special rules for a split.
 - **The line of light:** who is gone and there again is drawn into it and out of it. A hero says `thin` (0 to 1) in his rig's words (Blink; `DWN_appear`, a rival's way back in versus); a monster only fades while `m.MON_bl` or
   `m.bosVanish` is set (`DWN_thinOf`), and a new blink of yours needs no more than that.
 - **A new game** falls straight into depth 1 (`startGame`; the level is chosen for him: Hands: the opening); the town's card and its two notices wait for the first homecoming (`h.newcomer`, saved until then).
 - With `?moves=off` he cheers on the stone and drops in as before, walks through a portal and fades. Two things stay: a new game begins below, and the Wanderer's captured landing is gone (a crouch in its place).
-- **Tests:** `node tools/ed-hands-test.mjs descent descent-seen descent-wire portal vanish newgame`; its pictures: `node tools/move-film.mjs descent --only leap` (or a theme, `portal`, `line`).
+- **Tests:** `node tools/ed-hands-test.mjs descent descent-seen descent-wire portal portal-ground vanish newgame`; its pictures: `node tools/move-film.mjs descent --only leap` (or a theme, `portal`, `line`).
 
 ## Core concepts you will use
 
@@ -981,9 +994,11 @@ A part plays and tells these, and makes none of its own while one here says it. 
     nothing pushes him, the town portal's key does nothing, and the level's end ends it) and `alpha` (how solid he is drawn, over his mercy's blink: the fall into the dark).
   - **Floor blocked while a level is played** goes through `map.setFloor(cx, cy, tag, block)` or `map.block(cx, cy, on)`, which count it in `map.version`:
     the swimmer's map and every flow field are read again then, and go stale after a bare write to `map.blocked` (those are for the build alone).
-  - **`?moves=off`** (or `__ed.MOV.off = true`) makes every hook do nothing: the game exactly as before Part G (but that the keg toss's moment is still in the head and set up, and no keg can win it: D175;
-    the Drowned Aqueduct's keeps its halls dry, and is walked; the spire lines' keeps its bridges), and the gallery's POSES reel without the moves' rows (`tools/ed-moves-test.mjs` plays the autopilot with them off and
-    on, step by step, and casts from every pose; filmstrip comparisons use it).
+  - **`?moves=off`** (or `__ed.MOV.off = true` in a test) switches off the moves and their placements. The Gallery skips their rows and the attract mode keeps its first fourteen clips.
+    The page still advertises the keg toss, which needs a throw to win (D175). In the Aqueduct he can walk the dry halls. In the spires the bridges stay up.
+    The present layouts remain. Depths 3, 4, 6–9 and 11–14 have changed since Part G began. The same flight rules still carry a launched body over low objects and into the void. A new game still starts down in a depth.
+    For a comparison run both builds with the moves off. `tools/ed-print-test.mjs` checks that run, including every draw from the random stream. `tools/ed-moves-test.mjs` compares the two settings up to the first change a move makes.
+    The panting demonstration needs a dry hero with the rolls spent. Dry that demonstration only. In ordinary play the hero shakes off water before panting, including after travel.
     `MOV.stage(name)` puts the hero where a move shows (`'teeter'`, `'pant'`, `'knock'`, `'carry'`, `'throw'`, `'swim'`, `'ledge'`, `'letgo'`, `'rope'`, `'cable'`, `'roll'`), for filmstrips, clips and tests.
   - **The seam** (D173: an exception to the core files above, each the smallest change that lets a pose reach the body or an action own it):
     `20-hero.js` calls `MOV_lively` in `updateHero` every step (told whether an action or a roll has him), holds the cape's settling back while a move's pose bends him (`MOV_capeFree`),
@@ -1007,6 +1022,15 @@ A part plays and tells these, and makes none of its own while one here says it. 
   An item name notified right after BUS `'pickup'` goes to the pickup log.
   Level-up lines merge. Everything else goes to the top column, which waits for level and boss cards.
   Buffs may carry `icon(g, x, y, s)`, a `glyph` ('sword', 'shield', 'flame', 'bolt', 'up', 'right', 'heart', 'drop', 'stars'...) or `mech` for their HUD icon.
+- **The fight takes precedence.** Let the hero read the depth card until an aware foe comes within 100 units or lands a hit. Keep the reach of all actions, the opening’s short card and the clocks of timed scenes.
+  In a shared world keep the card on a copy where its player is still reading. As soon as the Brute lets go, let the reminder to struggle fade too.
+- **Space for signs.** On a sideways phone the title, rules and notices use the space between the depth and Menu. When a long rule needs more room, use the space beside the map and let the place at the left name the depth. In profile the title follows the falling hero through that strip.
+  Wrap an altar’s whole price clear of either thumb. Show the touch button on the first frame of the offer. A change of verb refreshes the button without taking another press.
+  A guest with a small plate has a key and grip bar of their own. Keep extra words off those signs. Keep long offers below their feet, clear of the map, depth card and controller reminder.
+  Guests at the very same object with the same price and key can share a line. Show their seat names in their own colours. Two objects or two different buttons still get separate signs. Show the depth result once at the foot of the screen.
+- **What killed the hero.** Keep the last blow and its owner. If another foe struck at least twice as hard just before that, make room for the strongest such blow and its owner among the numbers. It may have been three scratches ago.
+  The Proving Grounds have waves. Leave the depth record to the descent, where the number means something and has room beside the clock.
+  See `tools/ed-hud-test.mjs` and the `hud` files in `tools/hands/` for actual presses, the first frame, the different screens in a party and the death panel.
 - **Stash and crafting** (42-inventory.js): `UI.open('stash')` (the chest in Emberhold).
   `h.stash = { tabs: [4 x 40], mats: { scrap, dust, core }, ess: { powerId: n } }`.
   Crafting costs gold plus materials. Salvaging returns materials. Seren can imprint any fitting essence. Harrow can set a hands power in a worn rare.
@@ -1270,6 +1294,7 @@ The boss still bucks, wounds still close and the rider can let go. Only the host
 The seeded rounds have no such amulet. Their remote riders still spend grip as before. With no one turning the page the autopilot still spends points on the original roads.
 The totals can run past the page. While they do, use the same shoulders or page keys as in the bag and keep the camera still.
 The twelve additions cost ordinary points. They count separately, so they neither move the 199-star threshold for the deep nor give a shorter route to it. Hidden stars keep their save IDs.
+A finger can pan any star next to Allocate. Keep its description clear of the buttons by measuring the wrapped lines, including the cost to buy it or take it back. This applies to every road on the chart.
 
 **An essence follows the equipment.** Harrow cannot salvage a piece still being worn. On a worn rare that same control can instead accept the first matching hands essence.
 A second press confirms the price. Seren lets the player pick from all that fit or replace an old power. Both leave the other lines alone and charge the same gold and cores.
@@ -1288,6 +1313,10 @@ The edge cases are in `wing-spells`, `throw-powers`, `fuses`, `ice-credit`, `rol
 
 One thing at a time has a monster's body, and one place says what it wears. `30-foe-acts.js` holds both, with hands, throws and the crash; its header is the manual.
 
+- **A wisp over a drop.** At the first waystone of depth 3 a sword could hardly reach the rare one in a whole minute. Leave all nine, their fire and their health alone. Give the swordsman a chance to answer.
+  A wisp that watches him from above the void for `TUNE.wispBank` seconds dips in to charge over stone, pulls up with its bolt and circles out again. It aims a tile to his side if the near edge has no floor. Give up the chase after two shot intervals.
+  Leave a bolt that is already forming alone. On clear floor keep the ordinary orbit. Set the wait to 0 to keep it everywhere. The host flies it in a shared world. Leave races, versus, staged scenes and `?moves=off` alone.
+  `tools/hands/wisps.mjs` watches a whole pack, then answers one wisp with the starter blade.
 - **An act** (`m.act`) is for a monster what `startAction` is for a hero: `foeAct(m, { name, dur, update, end(why, m) })`, the kind filed once with `def('foeActs', id, { rank, flags, wear })`.
   It begins by stopping what the monster was about, warnings on the floor included, and lets go through `end(why)` alone: its length, a higher act, a death, a pit, a boss's next phase, the level's end.
   Never a new field of the monster that `updateFoes` has to look at: an act and its flags (`noMind noPush noFall noFlinch noTarget noHit placed`). What is off the floor as its mind stops comes down, a slime out of its hop, a bat out of the air, unless `noFall`.
@@ -1344,6 +1373,7 @@ the rules are `30-foe-falls.js` for whatever has a person's body among the monst
   by the element, a blast (or any burst that throws) blows it away, a great blow turns it over in the air, a wall it meets it goes down, a skeleton comes apart into bones,
   frost leaves a statue that the next blow shatters over whoever stands about it, into lumps that lie and melt. Nobody a blow slays goes less far than one it leaves alive.
   The slain lie for `TUNE.corpseTime` (160 at the most, the oldest go), darkened, one kept picture each, worked out no more: what lies about after a fight tells how it was fought. A corpse is looked for as before (`ED.corpses`), only longer: what counts the freshly slain asks `deadT < DEAD_T`.
+  A burn leaves charcoal. Keep a little of the coat under the cool tint so the limbs still read on a dark floor. Check it on the white stone of depth 13 as well as in depth 6.
 - **Laid flat**: a blow of `TUNE.floorKb` for a man's weight (more by the root of a heavier one's, for a champion, for a rare) puts a foe on the floor in the act `floored`, for `TUNE.floorTime`, and it gets up by the way it fell. Steady for `TUNE.floorRest` after.
   A new skill needs nothing for it: its `kb` says it. One that shoves little and lays its man flat all the same says so on its hit: `fells: true`, or how many times as hard to fell, and `pins` where he goes down on the spot (10-combat.js).
   `foeFloor(m, { from | lie, by })` lays one down from code (a trip, a slam), `foeWalled(m, ang)` flat on a wall and down it, `m.lying` says how it lies.
@@ -1364,6 +1394,15 @@ The moment a player sees every few seconds. `23-executions.js` (the reel, the ch
 
 - **The offer is in its body.** On its knees, swaying, the key as a cap over the head of the one the button would take. No line at the foot of the screen (an action or an offer that says itself where it is has `unsaid: true`, or is `h.exeCur`);
   the touch Use button has the word.
+  A foe in reach of Codex can be out of the picture on a short phone. If the cap would be cut off or hidden by controls, keep it in the same view and point the arrow at the foe. Slide it past the corners of the map and buttons.
+  Each view passes its own `signs` list through the draw event. As the keys are painted they reserve their actual rectangles. Keep a neighbouring rare’s name and life together above a sign or below it at the top edge. See `knee-edge` and `rare-name`.
+- **Time to read it.** One more swing or a bolt already on the way could kill the foe while the player was deciding. On the ground let ordinary blows, burns and aim pass it by for `TUNE.exeGrace` seconds. A body thrown into it still lands the blow.
+  If the first offer comes later, give the same time once on that offer. The original reel still ends on time. A second player, a return to the same foe or a new aim buys no further time. Leave the opening’s own protection alone. Zero disables this grace.
+  On taking hold, forget any attack queued before the grab. A fresh press can still throw the body. Otherwise keep it up until release.
+  Let the key follow its head down and put the number off the other shoulder. Hold the key steady when two foes slide past each other. Honour a change of aim, the fallen friend and whatever has a prior claim on Use.
+  In a shared world the host sends the key with the protected pose (bit 2048 in the foe flags). Allow one trip there and back and the display delay for a guest close enough to answer. A shot that passes by earns no flash or ember on either copy.
+- **Reach.** Codex meets a staggered foe where the quill strikes. A hero’s `finishes` is 40 unless its row says otherwise, 95 for Codex. The extra ground must be clear all the way. From the opposite bank the quill can still hit it, but a grab would catch the lip instead.
+  Check the lane on the host too. Keep the separate reaches for a sleeping foe, a boss and the pilot. See `read-knee`, `knee-sign`, `codex-reach`, `codex-bank` and `knee-wire` in `tools/hands/`, and `tools/films/read-knee.mjs`.
 - **One grab, two ends.** The press begins it (`THR_grab`, a `tapOrHold`): let go by its end he finishes it, still down it goes up over his head; let go of in the first beat of that, with only its collar in his hand, it was a slow tap and he finishes it too. A bar under the key that fills
   says so without a word, where there is something to throw it at; a tip, once, from the third depth. It stays on its knees till his hand has it, and comes up with that (`knees: true`, the engine's section 26; a beast sags till then: the act `collared`).
 - **A finisher is a row**: `def('finishers', id, { pair, fits(h, m, at), place, kicks, who, bodies, strike, ... })`. `fits` answers how well it goes here (`k`) by what is about the two (`at`: the wall, the edge, the thing, the other that reels, its back, his blade); never the last one again.
@@ -1378,10 +1417,14 @@ The moment a player sees every few seconds. `23-executions.js` (the reel, the ch
   At the edge of what one screen holds a party's leash holds him, and his foe comes with him (`leash(dx, dy)` on the action, `EXE_tied`). What hangs over a monster's head (its life bar, the key) hangs where the head is now, on its knees or across his hands: `foeCrown`. The name of what falls out of it waits till that lies there.
 - **It dies as the blow lands**, and lies as it was left: `m.lies`, `{ paired }` (the pair's last picture), `{ dieBy }` or `{ lie }`. Whoever fells a monster with a picture of its own sets it before the blow; the corpse reads it. In a shared world it dies as it comes to rest.
   A slime trodden on, or thrown to its death, is a splat on the floor (`m.EXE_flat`, `EXE_splat`); what Codex's folio draws in goes small and to paper (`EXE_paged`), by its act alone, so on every copy.
+- **In front of a grip.** A monster in the way gives up its solid bar with its body. Scenery in a depth yields to the bodies in this view. Project the turned footprint and height and paint it faintly behind them, leaving its shadow, collision and the nearby action alone. In profile the scenery already parts. A translucent shape is still scenery for x-ray purposes.
 - **Up over his head** it stops what is shot at him (`takes(hit, amt)` on the action, asked by `heroBeforeHit`), for `TUNE.foeGrip` seconds; he walks. Let go, or a skill's press, and it flies where he aims (`THR_aim`): the ring on the floor says where, and whoever and whatever would answer has a ring of its own.
+  Trace that first flight through the room as it stands. `THR_from` measures the pair’s last wind-up pose on copies. `THR_meets` uses the flight’s gravity, body heights, speed after impact and landing circle.
+  A body can clear a nearer head or keg and hit one past the aim point on landing. A friend hits the ground as from a launch pad. Nobody moves and no hit fires in the preview. Someone who moves before it lands can escape.
   `THR_fling(by, m, o)` is the ground's flight with a finisher's numbers: through its pack like pins, dead where it comes down. A thing a body may be sent at says so itself: `takes: 3` (how gladly), beside the kinds `EXE_TAKES` knows.
 - **A friend** of this device who stands by him, doing nothing, may be lifted and thrown as well (`THR_friend`: a use of each hero for the others, the last of all that asks for the button), and comes down as off a launch pad. Any press of his own lets him down.
 - **How high he holds it** is the same for the lift, the walk and the throw (`EXE_measured`, `E.aloft`): a character whose body is no Humanoid says it as `aloft` (18-characters.js), or it is over his head by 4.
+  The same wind-up works with bare hands and the Ferryman’s Gloves. The shoulders and hips follow the palms through the backswing, then ease onto the release trajectory. A fixed grip left Codex and Dan holding air while the load moved. Only the enchanted throw comes back.
 - **A Brute does it too** (31-monsters.js, `MON_heft`): a husk, a bat out of the air or a keg from beside it, a ring on the floor from the first moment; a blow on the body in the air sends it back.
 - **Off** in versus (the throw; and a friend's in a shared world), with `?moves=off` (all of it: the leap as it was), with `TUNE.foeGrip` at 0 (the lift).
 - **Tests:** `node tools/ed-hands-test.mjs finish hurl pressed heft hurl-wire mends`, `node tools/stations-test.mjs finish`; pictures: `node tools/move-film.mjs execution`, `hurl`.
@@ -1399,6 +1442,8 @@ The pictures are the engine's (section 28) and a few poses of the game's own.
 - **How much is left**: `ailLeft(u, id)`, 1 to 0, on every copy of a shared world. Who puts a daze of its own on a monster says so in one number, `m.dazeK` (1 falling to 0: the Brute's, the charger's).
 - **A crowd** of more than twenty that ail is posed seldomer, of more than forty in plainer poses but for the dozen nearest a hero; a statue is not posed at all, and its picture is kept. `node tools/bench.mjs --only frames --at crowd` is a hundred and fifty of them.
 - **Less motion** (`game.reduceMotion`): lightning is one held pose, and nothing flickers.
+- **Across a portal.** The world clock starts at zero in town and again on the way back. Keep the age of the last struggle in ice and the last contact with web or water.
+  A living traveller keeps the time left on a burn. A monster in a saved room waits there, unchanged. Leave the sparks and the blood on the old floor. See `AIL_newWorld` and `tools/hands/ail-travel.mjs`.
 - **Wet** (`ailWet(u)`): out of water a body is dark with it and drips for some seconds, or until it has shaken itself (whoever stands still does), so that he sees who is; and lightning finds it: it always shocks one that is wet, and leaps from it to the next (`TUNE.wetLeap`; not in versus).
 - **A hero** says all he has through `heroAils`, the last thing told to his body: and never anything that moves the hand a shot leaves from. What he does on purpose, a chest, a rest, goes before what he wears. A new hero shows them by the rows of `def('moves')` (24a-stand-ins.js has most).
   He shakes himself out of the ice (`TUNE.iceShake`); a boss's roar has him hold his ears unless he rolls (`heroRoared(m)`: a new boss's roar calls it); a Bulwark's shield throws his blade back (`heroRecoils(h, m)`): that is the rest of his action, so a press meanwhile waits for it, and what ends the action ends it.
@@ -1420,7 +1465,12 @@ a word where its mind decides); what it does to the two bodies is the engine's (
 - **He gets out by force** within `TUNE.holdTime`: presses of any button, or the stick from side to side, which a hammered key and two arrows over the two of them say. A friend's blow frees him at once. Left alone he is slammed down: a scratch, and the time on the floor. Whoever is torn free of is dazed, and so can be climbed.
 - **A back to climb.** One grown Brute in a pack offers its back at half life, as the first giant did. The first blow through that mark stops there, even with mastery or several cuts on one step. It stands dazed for `bruteReel` seconds (zero leaves the blow alone) and if it comes to it reaches for the hero first.
   A fallen one stands first. Nothing that has the body already gives it up. The host decides, and the dazed act tells the others. Ordinary autopilots do not ask for an opening. The one in depth 2 keeps its own rule.
+- The bar always tells the player which boss is awake. A phone held sideways can fit its name, life and balance beside the menu. Use that space to keep a close rider’s head clear and put camera changes with the quick notices.
+  Give a waking boss its great title even at arm’s length. For the card alone leave that boss out of the count until it can fight. Another foe in reach still clears the band.
+  Up close the low band would cover the hero. In a wide view put the name beside the two of them, clear of the buttons and the map. Keep it there as the roar throws the hero back.
+  The Mother lands hard and the Wyrm strikes as it erupts. Once that blow has come, either can clear its own card. At a distance the title still plays in full.
 - **His first moment on its shoulders.** It is easy to press once too often to climb it. For the first 1.2 s the use button cannot leap, nor can a run of presses less than .45 s apart. A roll leaves at once.
+  When the boss topples, the last actual press still sets that interval. A lone Leap on the way down takes him off on landing. Restarting the wait during the fall used to discard a tap on a visible button.
   A climb by the hook starts at the cast. Counting again at the shoulders would swallow the first deliberate dismount. On a phone the button says what it does and tips name it that way.
 - **The use button at a giant**: dazed on its feet (`HLD_dazed`), it is for climbing, at whatever life. On its knees a tap finishes it, as every foe on its knees, and a hold takes him up: a tap does it, a hold takes it in hand, and a tap may last a quarter of a second (people press a prompt so long). The key over its head has the colour of what
   it does, and its body says it before any key: dazed it has a green line round it and an arrow over it, seen from across the room. Nothing else is written where a key hangs: a rare's name is left out meanwhile (`drawFoeBars`).
@@ -1429,6 +1479,8 @@ a word where its mind decides); what it does to the two bodies is the engine's (
   stab is an execution (BUS `execute`, `how: 'ride'`).
 - **One picture**: `HLD_one` draws the two through `E.drawTogether`, limb before limb, as one actor; `drawHero` leaves the hero out meanwhile (`HLD_joined`), and what hangs over the foe's head hangs over both (`foeCrown`). That is for a foe with a person's rig: a beast of many parts
   paints itself as ever, and he is drawn by himself among them, on its back or in its mouth. `HLD_whom(m)` is who that hero is, on every copy.
+  When a giant falls away from the eye, its feet can stand a row beyond its rider. Queue their shared picture at the cut through the rider, with its true depth order. A wall between the rows could otherwise remove both bodies.
+  Use `worldOffset(p, { physical: true })` for the back the hero lands on. The cosmetic turn in the last picture cannot change that landing.
 - **The end of either** is `HLD_ends(p, why)` alone, called by whichever of the two acts ends first, for whatever reason: a death, a phase, the level's end, a portal, a seat that is left. Both have their bodies back, he on open floor (`tools/hands/hold-ends.mjs` tries every one of them at every moment).
 - **In a shared world** his presses, his seat and where he rides it are his own copy's; what the giant does to him and to its pack is the host's. The hold goes with the blow, the ride's place with his frames (`says()` on his action), a lurch by a count in the foe's record (`HLD_n`: a boss that is to be ridden names it in its `net`).
 - **The autopilot** throws itself about in a hold and never climbs, but in a show. Off in versus, with `?moves=off`, with `TUNE.holdTime` or `TUNE.rideGrip` at 0.
@@ -1444,6 +1496,15 @@ What they add to a boss's fight is written there, and nothing of it costs one wh
 - **It is seen from across the room**: on a knee, its light gone out, slow motion, the green line and the arrow of every ride. The King's fire says how long one has: it comes back as the grip goes.
 - **Keep him in the picture.** The camera follows the rider's motion in the chosen view. In a top-down view the long flip back from the Brood Mother can cross the life bar just as a high leap can in the side view.
   The Wyrm's rearing neck leads its rider up. A close-up keeps room for the face and both hands. In a party on one screen, use the group's positions for the zoom and the rider's path to aim the camera.
+- **A close view.** The head can be inside the screen but outside the image the engine draws first. `WYS_actor` asks for a larger image for a close view of a humanoid boss and when it carries another body. Even at ordinary zoom the King’s sword needs that room as he falls.
+  The renderer shares one larger image on demand. The pair still sorts at the giant’s feet. Keep the grip and attack key together beside the head where the boss bar would cover them. Place a displaced climb key clear of the hero coming for it.
+  `tools/hands/boss-ink.mjs` checks the bodies, `boss-signs.mjs` the signs and `tools/ed-rider-test.mjs` the paint that reaches the screen.
+  For the last blow, look up the King's blade before the jump. The camera cannot catch up once the hero has left the hilt. In a split, make room in that window alone.
+  Keep the hands in frame, the face clear of the map and the fallen King in the same large drawing area through the impact. Let the news wait for the landing. See `boss-last-view.mjs`.
+  At the closest side view leave room for the whole crown as the player takes aim. At the leap, ease in the last of that room. A camera cut on the first step looks like a hit.
+- **A sword for a counterweight.** The Cinder King reaches for the climber with his empty hand. Keep the blade out to the other side, let it swing as he bucks and take the push of a departing rider in the direction of the leap.
+  The engine's `armedMount` option uses the ordinary climb's beats and grip points. Sit back on the hands and bring up a knee. Hold both figures to the same turn, or the nearer shoulder sweeps across the rider and the grips part.
+  As the climber hangs, sort the folio and the beast at the shoulders. The middle of the body can put the face inside the cape. Follow the feet as the climber sits, so the crown can hide the lower legs again. See `tools/moves/holds.mjs` and the King in `tools/films/bosses.mjs`.
 - **A back near the ground.** A grip at arm's length under a low neck would put the rider through the floor. `HLD_lowBack` takes him straight to the moving handholds on the Brood Mother and the Wyrm. He vaults up, plants both hands and settles into the same seat on the same beat.
 - **A reason of its own** for each to stay up there (`mounted`, `rides`, `wounded`, `walled`), and something that is off it for good once it has been down (`part`, `m.BRD_x`, drawn by its own part), with the pattern that went with it.
 - **Its last** is held in `killUnit` (`BRD_stays`): 1 life, on its knees, the finisher's key over it. The use button or a fresh press of his attack is the last blow; a held key is not (it carries him somewhere), it merely slays it a second later. A blow that must kill a boss outright says `tags: ['execute']`.
@@ -1555,7 +1616,11 @@ The town's people talk with their hands and use what stands there, whoever comes
 
 ### The Last Coal
 
+The road story owns the top of the room until its last line. Earlier controls and directions keep their reading time for afterwards. Both players share a verdict at the table. A guest’s rescue goes to the party’s notice feed so standing loot cannot cover it. Keep labels off a grip and seat markers outside a call from the cage.
+
 The open door under the mug in the north-west corner of Emberhold is a house of `57-quarter.js`, entered from the square or by `#tavern`. The party goes in as one and comes out on that doorstep. With `?moves=off` the door only shines, as it did. The square is still a straight run from the stone to the smith. The windows of the town are always at dusk.
+At the steep pitch, paint the roof in the order of the front wall. Raise the little gable over the open entrance and cast its light across the boards. The hero stays in front of the eaves at the first prompt.
+
 Inside, Finch has taken his evening seat on a table and the cat sleeps by the fire.
 
 - A dish hangs on the seat before it. At the first bite of the pepper pot, the moon dumplings or the trail cake (`addUse`, `TVN_dine`), that seat's hero pays `mealGold` and remembers one word, `h.supper`, in his own save. The stick or a tap gets him up, and before the bite the coin is still his. Listening is free, even to a guest who has already eaten.
@@ -1571,6 +1636,7 @@ Inside, Finch has taken his evening seat on a table and the cat sleeps by the fi
 
 ### Varr's table
 
+- Keep Varr’s breath in sight. When the room is narrower than the phone, the map limits can put a shoulder behind the touch controls. While everyone in the one view is wrestling, ease the table just inside the clear part of the picture. Keep the current zoom, seats and timing.
 - Take the west stool with Use. The next press puts down the stake. Leave before that press for free. Leave after it and Varr keeps the stake. Win both stakes or lose yours (`armStake`). Without the gold the bout is practice. The roll of honour on the east wall remembers each winner over Varr (`h.deeds.arm`, how many, absent on older saves).
   With the stake switched off it still remembers.
 - A second player's Use takes the opposite stool before the stake goes down. Between friends, no money or marks. Varr stands up to call the beats. Both players get their press on the same step. An even match ends in a draw. As elsewhere in Emberhold, local parties share it in all their views. The town is outside shared-world rounds, races and versus.
@@ -1605,7 +1671,8 @@ With `?moves=off` the smith carries on working as before, and a piece with hamme
   A press belongs to the heat he saw when he pressed it, the sound and the sparks to the impact. The smith keeps the tongs on the tang and answers with his other hand. The blade draws out with every stroke.
 - **What he keeps.** Each good blow of the three gives its wearer `TUNE.forgeMark` increased damage, written on the piece (`it.marks`, best of any one set so he can never spoil it or build a stack on the same blade). After two pieces (`deeds.iron`) he can take his weapon straight to the anvil. The price stands there, and the first blow pays it.
   Each time he has more practice he is quicker.
-- **The post** has the Gallery dummy's spring and takes real hits. Each hero's running total stays close to it until there is a break in their blows. The powers that wait for play below can answer the player here too, close to it, so he can try them on a target that gives no kills, drops or experience. With the third hit the sack on its head comes off.
+- **The post** has the Gallery dummy's spring and takes real hits. Each hero's running total stays close to it until there is a break in their blows. At range it can stand by the shoulder, out of the way of the points and the talk prompt.
+  The powers that wait for play below can answer the player here too, close to it, so he can try them on a target that gives no kills, drops or experience. With the third hit the sack on its head comes off.
   Pip runs after it and jumps to fit it back on the peg. The fight can go on all the while.
 - **Checks.** `node tools/ed-hands-test.mjs forge` and `node tools/move-film.mjs forge --measure` use `window.__edForge`.
 
@@ -1708,6 +1775,8 @@ A party's rules (H-1b; 86-party.js and a line each where the thing is; D188 to D
   the one's who opened it.
 - **Falls.** When someone still stands, a fall tells the party (`heroFall`). Every fall tells `heroDie`. The next depth, the town and the portal raise everyone.
   The last one down is the wipe. `PTY_lastDown(h)` gates the death music, report and boss's scars. `PTY_down()` tells the death panel whose fall to wait for.
+  Accept the choice once and leave the report up through the fade. Otherwise the old fight gets a step to burn the party on the way out. Raise them on arrival.
+  Show player one's actual loss until then. With 95 gold the hero keeps 85, so the price is 10. Each player still pays from their own purse. See `tools/hands/wipe.mjs`.
 - **A hand up** (`86a-friends.js`). The blow still decides how a hero falls. On the ground the hero crawls on elbows towards the nearest friend in sight, stops short of a gap or a wall, and holds up a hand.
   A friend within `PTY_REACH` holds interact. A fresh press takes the offered hand. Keep holding and they lean apart, then up comes the fallen one on a knee. A blow or roll breaks the grip.
   If the rescuer keeps holding after a hit the pull starts over. Let go and it takes another press. Of two who reach for the same hand together the first gets it.
@@ -1963,6 +2032,7 @@ A round of **moments** (1 to 4) plays one longer challenge or three moments, eac
   The November 12 entry can be dealt a round of three such moments. The offline checker has no arrival date and assumes five. Test the dated entry with the hub's own `pickChallenges` too (`tools/catalogue-test.mjs`).
   The hands give it two. To make both playable, `rime-sprint` borrows the Rime Deep crossing with a 15 s clock. The take supplies the map, kit, stand and combat stream. Its own ID supplies the clock and goal. `rime-deep` still has 25 s.
   In `over-the-brink`, hold to lift and release into the pack. Count a foe once, on the way or in the landing shock. Exclude the lifted body. A finish is no throw.
+  A quick player can already have the husk overhead before GO has gone. On wide screens let the count stand off to the right. On a short phone its instruction goes with the goal. The limit and the moment the input opens are unchanged.
   In `break-the-crown`, the first grip is worth a point. Keep the best wounds from the saddle, with the last point reserved for a topple. In both, leave the space between the hero and the target clear of GO.
   The climb has its own framing. Follow the approach up to the crown, keeping room below the boots. Once the climb starts, hand over to the ride itself.
   Leave the full depth title out of the countdown. On a wide screen count to the right of the King's face. On the result frame clear the use key and touch button together. Keep them clear while the party waits, even on a ride.
@@ -2157,6 +2227,8 @@ On the bridge the far bank was too dark to see what fell. Use the east bank on v
 In the Maw throw at stone under the Eyes. An Eye can float over the pit, where the lamp would sink instead of lighting the pack.
 The big card naming the depth covered the first kick. Keep the little name at the corner and the key that leaves a demo.
 A demo or a Gallery rehearsal may run the action that teaches a player to finish. Only a player doing it in the game can spend a lesson or advance the three finishes that open up the throw tip (`EXE_learns`). Keep set-up, full contact and return in each shot. For the wall show the Wanderer's blade, Dan releasing the husk and the Codex above the Wyrm.
+The first three finishes belong to this hero’s save. Keep the first mark (`did:finish`) and the next two with the tips, so switching heroes, playing a guest or resetting the lessons cannot spend a different hero’s chances. Empty panel names store nothing. Clear notices on returning to the title so they cannot cross the character picker.
+
 
 ### The Gallery's own moves
 
@@ -2166,8 +2238,10 @@ For each of seven giants show the last strike from the ground, from the saddle a
 `raise-friend` and `take-hand` show both roles without taking an extra seat. `shoulder` and `lead` keep a delver on the far end of the grip.
 In Poses let all 21 ailments run to their release. Follow a fall into the landing or recovery. Keep the hands, the feet and the high point of a leap between the bands, including during slow motion.
 
+On a throw the tumbling husk rises above the hands, highest from the folio. Give each hero enough room for the whole arc from the start. Leave the landing in view so the throw reads as one motion. On a phone also allow for the extra row above and the feet of the nearest foe.
+
 `92a-gallery-hands.js` stages the pair, the ground and the action. Play the game’s movement rules with the shipped timings just during the step that needs them, restoring custom settings even on interruption. A companion here has no save.
-Replay, turn, move on or leave halfway through a ride. Clear grips, presses and calls to the hero. The seven `tools/hands/gallery-*.mjs` suites exercise these changes and the original selection with moves off.
+Replay, turn, move on or leave halfway through a ride. Clear grips, presses and calls to the hero. The `tools/hands/gallery-*.mjs` suites exercise these changes and the original selection with moves off.
 
 ## What Emberdeep shows of the engine
 Emberdeep is the engine's showcase: when the engine gains something a hack-and-slash can use, it should show here. The map, so the next feature finds its place (and so what is left out is left out on purpose):

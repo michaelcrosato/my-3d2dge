@@ -24,7 +24,7 @@ const PG_DOOR = (() => {
   const write = (hash, state = null) => { try { window.history.replaceState(state, '', location.pathname + location.search + hash); } catch (e) { /* no history: the address stays, and Back leaves the page */ } };
   let S = null;   // while he is at it: { o: whom he goes in as, t: how long he waits (s), up: can the file be had (null: no answer yet), gone: this page is let go of, ends: takes the question back, way: and the button }
   /** at the title again; told: with a word why */
-  const back = told => { if (!S) return; if (S.gone) window.stop(); if (told) DOOR_away(); game.go('title', {}, { fade: 0 }); };
+  const back = told => { if (!S) return; if (S.gone) window.stop(); TITLE.doorLost = !!told; game.go('title', {}, { fade: 0 }); };
   /** through it: the address turned to the playground's, which the play file answers by opening what it names */
   const through = () => {
     const { hero, version, station } = S.o, at = ['playground', 'yard' /* not words */, hero || ((version || station || qs.has('character')) && CHAR.selected), version, station].filter(Boolean).join('/');   // (a version and a station come after a hero there; and one named in the ?query is taken before the one he has chosen since, but for one named here)
@@ -53,5 +53,5 @@ try {
     const on = ['pointerup', 'keydown'], again = e => { if (e.key === 'Escape') return; for (const ev of on) window.removeEventListener(ev, again, true); if (FS.can() && !FS.on()) game.fullscreen.enter(true); };
     for (const ev of on) window.addEventListener(ev, again, true);
   }
-  if (s && s.lost) DOOR_away();
+  if (s && s.lost) TITLE.doorLost = true;
 } catch (e) { /* no history to ask */ }

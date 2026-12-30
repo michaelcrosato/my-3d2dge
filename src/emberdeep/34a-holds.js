@@ -512,7 +512,18 @@ function HLD_one(m, g, ox, oy, view) {
   const h = m.act && m.rig ? HLD_whom(m) : undefined; if (!h || HLD_apart(m.act.pair, view)) return false; const part = (u, near, draw) => ({ x: u.x, y: u.y, z: u.z || 0, near, draw }), cv = E.charView(view), deep = j => (m.rig && m.rig.J && m.rig.J[j] ? cv.depth(...m.rig.worldOffset(m.rig.J[j])) : 0);
   const X = m.drawExtra, own = !X ? [] : X.length < 5 ? [part(m, deep('head') + 1, X)] : [part(m, deep('head') + 1, (c, x, y, v) => X(c, x, y, v, 'head')), part(m, Math.max(deep('handL'), deep('handR'), deep('elbowL'), deep('elbowR')) + 1, (c, x, y, v) => X(c, x, y, v, 'arms'))];   // (what it wears goes with the part of it that wears it)
   const W = m.rig.bosWorn; if (W) { if (W[0]) own.push(part(m, -99, W[0])); if (W[1]) own.push(part(m, deep('head') + 1, W[1])); }   // (a boss's dress, 36-bosses.js)
-  E.drawTogether(g, ox, oy, view, [m.rig, ...own, h.rig instanceof E.Humanoid ? h.rig : part(h, 0, (c, x, y, v) => h.rig.draw(c, x, y, v)), h.drawExtra && part(h, 1, h.drawExtra)]); return true;
+  // A folio and a beast each paint in one piece. The shoulders hold its weight outside the cape. Sort it there, then by the feet as they come up to the seat.
+  const R = h.rig, man = R instanceof E.Humanoid, armed = m.rig.o?.armedMount, J = R.J, s = h.rigState?.pair ? h.rigState : h.act?.rig || {};
+  const near = armed && !man && s.pair === 'mount.armed' && J?.shC && R.worldOffset ? cv.depth(...R.worldOffset(J.shC)) * (1 - HLB_lift(s, .76)) : 0;
+  const rider = man ? R : part(h, near, (c, x, y, v) => R.draw(c, x, y, v)), pair = [m.rig, ...own, rider, h.drawExtra && part(h, near + 1, h.drawExtra)];
+  if (!armed) { E.drawTogether(g, ox, oy, view, pair); return true; }
+  // Turning the two separately towards the eye parts a grip and whips the sword across the rider as the giant turns through profile.
+  const u = E.ease.inOut(clamp((+s.pairU || 0) / .3, 0, 1));
+  const free = s.pair === 'mount.armed' ? 1 - u : /^(dismount|thrownOff)/.test(s.pair) ? u : 0, a = m.rig.o.cheat, b = man && R.o.cheat;
+  m.rig.o.cheat = free * a; if (man) R.o.cheat = free * b;
+  try { E.drawTogether(g, ox, oy, view, pair); }
+  finally { m.rig.o.cheat = a; if (man) R.o.cheat = b; }
+  return true;
 }
 /** is hero h drawn with the foe who has him, or whom he rides (drawHero leaves him out then) */
 function HLD_joined(h, r) {
@@ -542,16 +553,20 @@ BUS.on('draw', e => {
   for (const h of viewHeroes(r)) { const u = h && h.HND_u, m = u && u.id === 'ride' /* not words */ && u.of; if (m && m.alive && !h.dead && !h.exeCur && !(h.act && !h.act.free && !h.act.skill)) { const s = HLD_key(h); if (s) near.set(m, (near.get(m) || []).concat({ h, s, col: HLD_RIDE })); } }
   for (const m of ED.foes) {
     if (!m.HLD_use || (m.act && m.act.name === 'reeling') || !HLD_open(m) || !r.visible(m.x, m.y, m.z, 20, 20, 90)) continue; const top = foeCrown(m, r.view), C = near.get(m), bar = OPT.bars && (m.elite || m.hp < m.maxHp) ? 0 : 3;
-    r.overlay(g => { const [x, y0] = r.w(m.x, m.y, top + 5), y = y0 + bar, b = game.reduceMotion ? 0 : Math.round(Math.abs(Math.sin(game.time * 5)) * 3), Y = Math.round(y) - (!C ? 5 : C.length > 1 ? 20 : 17) - b; px.poly(g, [[x - 6, Y + 1], [x + 6, Y + 1], [x, Y - 7]], '#0c0818'); px.poly(g, [[x - 4, Y], [x + 4, Y], [x, Y - 5]], HLD_RIDE); if (C) EXE_caps(g, x, y - 8, C); });
+    r.overlay(g => { const [a, d] = r.w(m.x, m.y, top + 5), [x, y] = m.BRD ? BRD_climbSign(r, a, d + bar, C) : [a, d + bar], b = game.reduceMotion ? 0 : Math.round(Math.abs(Math.sin(game.time * 5)) * 3), Y = Math.round(y) - (!C ? 5 : C.length > 1 ? 20 : 17) - b; px.poly(g, [[x - 6, Y + 1], [x + 6, Y + 1], [x, Y - 7]], '#0c0818'); px.poly(g, [[x - 4, Y], [x + 4, Y], [x, Y - 5]], HLD_RIDE); if (C) EXE_caps(g, x, y - 8, C); });
   }
-  for (const p of HLD.pairs) if (p.kind === 'ride' && !p.over && r.visible(p.m.x, p.m.y, p.m.z, 20, 20, 90)) { if (p.fist && p.its && p.m.rig && p.m.rig.drawSmear) p.m.rig.drawSmear(r, CLAW_SMEAR); if (p.his && p.E0.phase === 'on') HLD_ridesign(r, p); }
+  for (const p of HLD.pairs) if (p.kind === 'ride' && !p.over) {
+    const seen = r.visible(p.m.x, p.m.y, p.m.z, 20, 20, 90);
+    if (seen && p.fist && p.its && p.m.rig && p.m.rig.drawSmear) p.m.rig.drawSmear(r, CLAW_SMEAR);
+    if (p.his && p.E0.phase === 'on' && (p.m.BRD ? BRD_inView(r, p) : seen)) HLD_ridesign(r, p);
+  }
 });
 /** what he sees of his own hold on it: the notches, and which way to lean */
 function HLD_ridesign(r, p) {
-  const { h, m, E0: R } = p, F = p.fist, z = foeCrown(m, r.view) + (OPT.bars && (m.elite || m.hp < m.maxHp) ? 13 : 6), n = Math.ceil(R.grip * 3 - .02);
+  const { h, m, E0: R } = p, F = p.fist, z = m.BRD ? 0 : foeCrown(m, r.view) + (OPT.bars && (m.elite || m.hp < m.maxHp) ? 13 : 6), n = Math.ceil(R.grip * 3 - .02);
   const bound = p.RTN && RTN_bound(p); if (bound) RTN_knot(r, p);
   r.overlay(g => {
-    const [x, y] = r.w(m.x, m.y, z), X = Math.round(x), Y = Math.round(y); for (let i = 0; i < 3; i++) { const x0 = X - 8 + i * 6, on = i < n, part = clamp(R.grip * 3 - i, 0, 1); px.rect(g, x0 - 1, Y - 5, 6, 6, '#0c0818'); px.rect(g, x0, Y - 4, 4, 4, on ? (part < .5 && Math.sin(game.time * 22) > 0 ? '#ffffff' : HLD_RIDE) : '#4a3a3a'); }
+    const [x, y] = m.BRD ? BRD_sign(g, r, p) : r.w(m.x, m.y, z), X = Math.round(x), Y = Math.round(y); for (let i = 0; i < 3; i++) { const x0 = X - 8 + i * 6, on = i < n, part = clamp(R.grip * 3 - i, 0, 1); px.rect(g, x0 - 1, Y - 5, 6, 6, '#0c0818'); px.rect(g, x0, Y - 4, 4, 4, on ? (part < .5 && Math.sin(game.time * 22) > 0 ? '#ffffff' : HLD_RIDE) : '#4a3a3a'); }
     if (bound && viewHeroes(r).includes(h)) RTN_stitch(g, X, Y, p);
     if ((F && F.t / F.T < .84) || p.brink > 0) { const edge = !F, a = edge ? p.way + Math.PI : p.way + F.side * Math.PI / 2, d = r.view.p(Math.cos(a), Math.sin(a), 0), l = Math.hypot(d[0], d[1]) || 1, ux = d[0] / l, uy = d[1] / l, [cx, cy] = r.w(m.x, m.y, (m.head || 40) * .7 * MOV_tall(r.view)), k = 22 + (game.reduceMotion ? 0 : 3 * Math.sin(game.time * 18)), good = edge ? Math.sin(game.time * 26) > 0 : (R.lean * F.side) > .4, c = good ? '#ffffff' : edge ? '#ff6a5a' : HLD_RIDE;
       const top = uy < -.6, by = Math.abs(ux) > .35 ? ux : -r.view.p(Math.cos(p.way), Math.sin(p.way), 0)[0], ax = cx + (top ? (by < 0 ? -26 : 26) + ux * (k - 22) : ux * (k + 5)), ay = cy + (top ? uy * (k - 22) - 12 : uy * (k + 5)), v = (s, t) => [ax + ux * s - uy * t, ay + uy * s + ux * t]; px.poly(g, [v(10, 0), v(-7, 6), v(-3.4, 0), v(-7, -6)], '#0c0818'); px.poly(g, [v(7.4, 0), v(-5, 4), v(-2, 0), v(-5, -4)], c); }   // (one, longer than it is wide: two short ones pointed nowhere along a slanting axis of the floor. Up the screen it stands beside him, behind the giant's back, not across his face)
@@ -566,7 +581,7 @@ function HLD_there(h, g) {
 }
 netFile({ local: { foe: ['HLD_rest' /* not words */] }, makers: { HLD_sweeps: [() => HLD_sweeps, f => { HLD_sweeps = f; }], HLD_plunges: [() => HLD_plunges, f => { HLD_plunges = f; }] }, did: {
   HLD_out: { go(h, g) { const p = HLD_of(h, 'hold' /* not words */); if (p && !p.out) p.word = g[0] === 'free' ? 'free' : p.S.then; return true; } },
-  HLD_springs: { go(h, g) { const m = NET.get('foe', g[0]), x = netNum(g[1]), y = netNum(g[2]); if (!netHaves(h, m, EXE.range.finish) || !(m.reelT > game.time - .6) || !HLD_mount(m) || (h.act && !h.act.free && h.act.cancel === false)) return false; if (Math.hypot(m.x - x, m.y - y) < 90 && ED.L.map.los(m.x, m.y, x, y)) { m.x = x; m.y = y; collideUnit(m); } return !!netAs(h, () => HLD_springs(h, m)); }, missed(h, g) { netMissed(NET.get('foe', g[0])); } },
+  HLD_springs: { go(h, g) { const m = NET.get('foe', g[0]), x = netNum(g[1]), y = netNum(g[2]); if (!netHaves(h, m, EXE_reach(h, 'finish', m), x, y) || !(m.reelT > game.time - .6) || !HLD_mount(m) || (h.act && !h.act.free && h.act.cancel === false)) return false; if (Math.hypot(m.x - x, m.y - y) < 90 && ED.L.map.los(m.x, m.y, x, y)) { m.x = x; m.y = y; collideUnit(m); } return !!netAs(h, () => HLD_springs(h, m)); }, missed(h, g) { netMissed(NET.get('foe', g[0])); } },
   HLD_stab: { go(h, g) { const p = HLD_of(h, 'ride' /* not words */); if (p && p.its && p.E0.phase === 'on' && NET.get('foe', g[0]) === p.m) { p.E0.stab(); netAs(h, () => HLD_stabs(p)); } return true; } },
   HLD_off: { go(h, g) {
     const p = HLD_there(h, g), R = p && p.E0; if (!p || R.phase === 'out') return true; if (R.phase !== 'on') return false; if (g[0] === 'over') { if (typeof g[5] === 'string' && Object.hasOwn(EXE_FALLS, g[5])) netAs(h, () => HLD_over(p, g[5])); return true; }

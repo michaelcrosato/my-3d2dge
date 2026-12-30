@@ -12,7 +12,7 @@ import { readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { refuse, share } from './asked.mjs';
-import { close } from './stations/lib.mjs';
+import { close, report } from './stations/lib.mjs';
 
 const dir = join(dirname(fileURLToPath(import.meta.url)), 'stations'), all = readdirSync(dir).filter(f => f.endsWith('.mjs') && f !== 'lib.mjs').map(f => f.slice(0, -4)).sort();
 const args = process.argv.slice(2), file = args.indexOf('--file'); if (file >= 0) args.splice(file, 2);   // (the page: the library reads it off the same line)
@@ -29,7 +29,7 @@ for (const name of names) {
   process.exit = c => { throw new Ended(c || 0); };
   try { await import(pathToFileURL(join(dir, name + '.mjs')).href); }
   catch (e) { if (e instanceof Ended) code = e.code; else { code = 1; console.log(`  FAIL ${name} threw: ${e && e.stack || e}`); } }
-  finally { process.exit = exit; }
+  finally { process.exit = exit; if (report()) code = 1; }   // a suite that threw before done() owns the problems its pages found
   if (code === null) { code = 1; console.log(`  FAIL ${name} ended without done(): its last line says how it went`); }
   ran.push({ name, ok: code === 0, s: (Date.now() - t) / 1000 });
 }

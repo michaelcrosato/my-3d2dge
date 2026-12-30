@@ -37,6 +37,20 @@ for (const [kind, id] of KINDS) {
   let P = lay('beds'); away(P, 60); await G.step(10); let far = slid(P), most = 0; h.skills = Object.assign({}, h.skills, { warcry: { rank: 1, rune: null } }); h.slots[0] = 'warcry'; X.computeStats(h); h.act = null; h.cds = {}; const was = P.st, cries = X.useSlot(h, 0); await G.step(90, () => { most = Math.max(most, far()); }); check(cries && was === 0 && P.st === 2 && most < 6 && P.all.some(m => m.st.fear), 'a war cry has them up and running: nobody slides over the floor in his sleep', [cries, was, P.st, most]);
   P = lay('beds'); away(P, 150); await G.step(10); far = slid(P); most = 0; const m = P.all.find(q => q.RST.as === 'sleeps'); X.FX.pull({ team: 'hero', src: h, x: m.x + 34, y: m.y, r: 60, force: 290, dur: 1 }); await G.step(120, () => { most = Math.max(most, far()); }); check(P.st === 2 && most < 8, 'nor does one sleep on whom a rift has pulled from his blanket', [P.st, most]); T.restEye = eye; }
 
+// A stun catches a boot on its way to the fire. The kick cannot wait for the stun to wear off.
+// The pack has yet to stand up. The ambush still pays while they reel.
+{
+  const P = lay('fire', 'bonethrower', 6); away(P); await G.step(20); R.wakes(P, P.all[0], h); await G.step(18);
+  const m = P.all.find(q => q.act?.rig?.rstAs === 'kick');
+  const worth = () => m?.onBeforeHit({ src: h, tags: ['melee'] }, 100);
+  check(m && m.act.u < .48 && P.fire.st === 1, 'one is about to kick the fire', [m?.act?.u, P.fire.st]);
+  for (const q of P.all) q.st.stun = { t: 1 };
+  await G.step(24);
+  check(m && !m.act && m.st.stun && G.page.window.__edFoe.foeWears(m).dizzy > 0, 'the full stun owns the body instead of a paused kick', [m?.act?.name, m?.st.stun?.t]);
+  check(!P.rose && worth() === 100 * T.restHit, 'a stunned pack is still caught in the ambush', [P.rose, worth()]);
+  await G.step(168);
+  check(P.rose && P.fire.st === 1 && worth() === 100 && P.all.every(q => !q.st.stun && q.act?.name !== 'startles'), 'all recover on their feet without a late kick', [P.rose, P.fire.st, worth()]);
+}
 // ---------- taken out of it on the way ----------
 { const P = lay('fire', 'skeleton', 6); away(P); await G.step(20); R.wakes(P, P.all[0], h); await G.step(12); const m = P.all.find(q => q.RST.laid && q.act && q.act.name === 'startles'); G.page.window.__edFoe.endFoeAct(m); await G.step(30); check(m && m.rig.o.weapon === m.armed0 && m.ai.aware, 'whose start is cut short has his blade in his hand all the same', m && [m.rig.o.weapon, m.ai.aware]); }
 done();

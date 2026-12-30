@@ -22,7 +22,7 @@
  *                       noFall    nothing pulls it down, nor into a pit. (Without it whatever is off the floor when its mind stops comes down: a slime out of its hop, a bat out of the air)
  *                       noFlinch  a blow hurts it, and neither staggers nor shoves it
  *                       noTarget  no hero's aim, no autopilot and no power that looks for a foe picks it (aimable; whoever gathers foes to choose among them asks eachAimed, 10-combat.js)
- *                       noHit     blows pass it by, and what eats at its life waits
+ *                       noHit     blows pass it by, and what eats at its life waits (EXE_grace: except a body that hits it)
  *                       placed    its place is somebody else's to write (its holder's, an E.Action's): nothing of its own step moves it
  *                       room      (on the act itself, 0 to 1) how much of its own room it takes: a hero and its neighbours are kept off it by that share of the way they are else, so that one that
  *                                 gets up among them is put aside by and by, never in one step (foeRoom)
@@ -119,7 +119,12 @@ function foeActStep(m, dt) {
   if (S.update) says(S.update(own, m, a, dt)); if (on && a.update && m.act === a) says(a.update(own, m));
   if (!on && m.act === a) endFoeAct(m, 'done'); else if (S.show && m.act === a) S.show(own, m, a);
 }
-BUS.on('levelEnd', () => { for (const m of ED.foes) if (m.act) endFoeAct(m, 'level'); }, 'global');
+// A portal sets this same depth aside. An independent grip on its lip can wait there.
+// Releasing it with the others left a live foe walking and attacking below the floor.
+BUS.on('levelEnd', ({ L: L0 }) => {
+  const away = ED.savedLevel?.L === L0;
+  for (const m of ED.foes) if (m.act && !(away && m.act.spec.waitAtPortal)) endFoeAct(m, 'level');
+}, 'global');
 /** a BUS event about foe m: with where it was, and h, the hero whose doing it is (e.by, or whose e.by is), or null */
 const foeTold = (ev, e) => handsEvent(ev, Object.assign({ h: heroOf(e.by), x: e.m.x, y: e.m.y }, e));   // (71-hands.js: held to its table)
 /** may a hero's aim, the autopilot or a power that looks for a foe pick m */
@@ -232,11 +237,16 @@ const FOE_FLING = { wall: { own: 1.4, life: .12, stun: .9, keep: -.25 }, thing: 
 function flingFoe(m, o = {}) {
   const giver = o.by || (m.act && m.act.by), by = giver || foeCredit(m), indirect = !giver && HPW_incidental(m), had = !!m.act && !!m.act.by && m.act.by === by; if (had) endFoeAct(m, 'flung');
   if (had && ED.L && ED.L.map && foeWall(m.x, m.y, m.z || 0)) { m.x = by.x; m.y = by.y; }   // (held low into the wall he stands before: it starts from where he is)
-  const up = o.up === undefined ? 60 : o.up, g = 520 * TUNE.gravity, z = Math.max(m.z || 0, .5), T = (up + Math.sqrt(up * up + 2 * g * z)) / g;
+  const up = o.up === undefined ? 60 : o.up, z = Math.max(m.z || 0, .5), T = foeAirTime(up, z);
   const ang = o.to ? Math.atan2(o.to[1] - m.y, o.to[0] - m.x) : o.ang || 0, speed = o.to ? Math.hypot(o.to[0] - m.x, o.to[1] - m.y) / T : o.speed === undefined ? 240 : o.speed;
   const a = foeAct(m, Object.assign({}, o, { name: o.act || 'thrown', by: undefined, act: undefined, to: undefined, up: undefined, dur: T, thrower: by, indirect, hits: Object.assign({}, FOE_FLING, o.hits), met: new Set([m, by]), left: 0 })); if (!a) return null;
   m.vx = Math.cos(ang) * speed; m.vy = Math.sin(ang) * speed; m.vz = up; m.z = z; m.air = true; m.kbT = T; m.flungBy = by; foeTold('hurled', { m, by, ang, speed, how: o.how, indirect }); return a;
 }
+/** The throw and its preview share the arc, the tops of obstacles and the reach of a flying body. */
+function foeAirTime(up, z) { const g = 520 * TUNE.gravity; return (up + Math.sqrt(up * up + 2 * g * z)) / g; }
+function foeArc(m, dt) { m.vz -= 520 * TUNE.gravity * dt; m.z += m.vz * dt; m.x += m.vx * dt; m.y += m.vy * dt; }
+function foeInReach(z, u) { const over = z - (u.z || 0); return over >= -22 && over <= Math.max(22, foeTop(u) - (u.z || 0) - 6); }
+const foeKeeps = (m, u, n) => !(u.boss || (u.mass || 1) > 2.5 * (m.mass || 1)) ? n.keep : n.heavy === undefined ? -.25 : n.heavy;
 /** k of a thrower's own hits: his weapon's, or a foe's blow */
 const flungHit = (by, k) => { const h = heroOf(by); return h ? heroHit(h, k, { el: 'phys', tags: ['aoe'] }).amount : ((by && by.dmg) || 20) * k; };
 /** a wall higher than this is the level's own rock, or a house: no body in the air gets over it, however high it is, but one off a pad (the deep's stand 36 to 44 high, its low walls 9 to 12) */
@@ -245,10 +255,10 @@ const FOE_ROCK = 24;
 const foeWall = (x, y, z) => { const h = ED.L.map.heightAt(x, y); return (h > z + 4 || h > FOE_ROCK) && h < 1e6; };
 /** what foe m, in the air, comes down on in this step (dt) before it is at the floor: the low wall or the solid thing its middle is over, the higher of them, as it sinks to the top of it: { top, who: the
  *  thing, or null for a wall }; else null */
-function foeFallsOn(m, dt) {
+function foeFallsOn(m, dt, things) {
   const L0 = ED.L, vz = m.vz - 520 * TUNE.gravity * dt, z = m.z || 0; if (!L0 || !L0.map || vz >= 0) return null;
   const x = m.x + m.vx * dt, y = m.y + m.vy * dt, h = L0.map.heightAt(x, y); let U = h > 0 && h <= FOE_ROCK ? { top: h, who: null } : null;
-  for (const t of L0.things || []) if (t.solid && !t.dead && !(U && U.top >= thingTop(t)) && Math.hypot(t.x - x, t.y - y) < (t.r || 5) + m.r / 2) U = { top: thingTop(t), who: t };
+  for (const t of things || L0.things || []) if (t.solid && !t.dead && !(U && U.top >= thingTop(t)) && Math.hypot(t.x - x, t.y - y) < (t.r || 5) + m.r / 2) U = { top: thingTop(t), who: t };
   return U && z >= U.top - 3 && z + vz * dt < U.top ? U : null;
 }
 /** foe m has come down on the top of it (U: foeFallsOn's): it hops off by the nearest side that is open, or the way it was going where that is nearly as near. (Left in it, a body is put outside in
@@ -276,9 +286,9 @@ function foeFlight(m, a, dt) {
   const t = N.thing && foeThing(m, ux, uy); if (t && !a.met.has(t)) { thing(t); return; }
   if (N.thing) eachThing(m.x, m.y, m.r, q => { if (q.solid || a.met.has(q) || foeOver(m, q)) return; a.met.add(q); hitThing(q, bodyHit({ src: by, amount: flungHit(by, N.thing.hit), el: 'phys', kb: N.thing.kb, ang })); });   // (an egg, a vent: it goes through them)
   if (N.foe) eachEnemy('hero', m.x, m.y, m.r + 2, u => {
-    const over = z - (u.z || 0); if (m.act !== a || a.met.has(u) || a.left >= N.foe.most || over < -22 || over > Math.max(22, foeTop(u) - (u.z || 0) - 6)) return; a.met.add(u); a.left++; const to = E.lerpAng(ang, Math.atan2(u.y - m.y, u.x - m.x), .55);
-    foeCrash(m, { into: 'foe', who: u, by, shown: by, ang, own: N.foe.own ? own(N.foe, ang + Math.PI) : null, hit: { src: by, amount: flungHit(by, N.foe.hit), el: 'phys', kb: N.foe.kb, up: N.foe.up, stun: N.foe.daze, ang: to, tags: ['body'] }, keep: !(u.boss || (u.mass || 1) > 2.5 * (m.mass || 1)) ? N.foe.keep : N.foe.heavy === undefined ? -.25 : N.foe.heavy });
-  });
+    if (m.act !== a || a.met.has(u) || a.left >= N.foe.most || !foeInReach(z, u)) return; a.met.add(u); a.left++; const to = E.lerpAng(ang, Math.atan2(u.y - m.y, u.x - m.x), .55);
+    foeCrash(m, { into: 'foe', who: u, by, shown: by, ang, own: N.foe.own ? own(N.foe, ang + Math.PI) : null, hit: { src: by, amount: flungHit(by, N.foe.hit), el: 'phys', kb: N.foe.kb, up: N.foe.up, stun: N.foe.daze, ang: to, tags: ['body'] }, keep: foeKeeps(m, u, N.foe) });
+  }, true);   // (the flying body itself, even where a swing would pass by)
   if (N.hero && by && by.team === 'foe' && m.act === a) AI.strike(h => Math.hypot(h.x - m.x, h.y - m.y) < m.r + h.r + 3 && z < (h.z || 0) + (h.head || 26), h => foeCrash(m, { into: 'hero', who: h, by, shown: by, ang, hit: { src: by, amount: by.dmg * N.hero.hit, el: 'phys', kb: N.hero.kb, ang, knockdown: true }, keep: N.hero.keep }), a.met);
 }
 /** a thrown body comes down on the floor: the crash as it first does, and it is through with its flight once it lies still (a hard fall hops once) */
@@ -300,9 +310,9 @@ const thingTop = t => t.top || FOE_TOPS[t.deco || t.kind] || (t.deco && t.h) || 
 /** does foe m fly over thing t */
 const foeOver = (m, t) => (m.z || 0) >= thingTop(t);
 /** the solid thing foe m runs into, going (ux, uy): within `ahead` of its front, and not flown over; or null */
-function foeThing(m, ux, uy, ahead = 3) {
+function foeThing(m, ux, uy, ahead = 3, things) {
   const L0 = ED.L, x = m.x + ux * (m.r + ahead), y = m.y + uy * (m.r + ahead); if (!L0 || !L0.things) return null;
-  for (const t of L0.things) if (t.solid && !t.dead && !foeOver(m, t) && Math.hypot(t.x - x, t.y - y) < (t.r || 5) + 1) return t; return null;
+  for (const t of things || L0.things) if (t.solid && !t.dead && !foeOver(m, t) && Math.hypot(t.x - x, t.y - y) < (t.r || 5) + 1) return t; return null;
 }
 /** a hit that a body is, for the thing it meets: its tags with 'body' among them */
 const bodyHit = q => { q.tags = (q.tags || []).concat('body' /* not words */); return q; };
@@ -315,7 +325,7 @@ function foeCrash(m, o) {
   const get = q => mark(typeof q === 'function' ? q() : q);
   const own = () => { const q = m.alive && get(o.own); if (q) dealDamage(m, q); };
   if (o.into === 'foe' || o.into === 'hero') { const q = get(o.hit); if (q) dealDamage(o.who, q); own(); } else { own(); const q = o.who && o.who.hittable && get(o.hit); if (q) hitThing(o.who, bodyHit(q)); }   // (a foe it bowls over is struck first)
-  if (o.round) hitCircle('hero', m.x, m.y, o.round[0], u => u === m ? null : mark(o.round[1](u)));
+  if (o.round) hitCircle('hero', m.x, m.y, o.round[0], u => u === m ? null : mark(o.round[1](u)), null, true);
   if (o.heroes) for (const h of ED.heroes) if (h.alive && Math.hypot(h.x - m.x, h.y - m.y) < o.heroes[0]) dealDamage(h, mark(o.heroes[1](h)));
   if (typeof o.look === 'function') o.look(x, y, z); else foeCrashFx(o.look || (low && m.blob && BHD_is(m) ? 'flop' /* not words */ : o.into), x, y, z, o.shown || null);
   if (o.keep !== undefined) { m.vx *= o.keep; m.vy *= o.keep; }

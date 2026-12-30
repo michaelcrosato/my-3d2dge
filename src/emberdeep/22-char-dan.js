@@ -630,6 +630,16 @@ def('skills', 'dan_whirl', {
   }
 });
 
+/** A kill may ripen the brood while the press is buffered. Keep trying, but count only
+ * the press itself, or the first attempt of a press that waited for another action. */
+function DAN_empty(h, ctx) {
+  if (ctx.held) return null;
+  const q = h.slotQ;
+  if (q && q.i === ctx.slot) { if (q.said) return null; q.said = true; }
+  else if (h.act || !heroInput(h).pressed(SLOT_ACTS[ctx.slot])) return null;
+  heroNote(h, CAPS(TX('dan.no_brood')), DAN_COL.glow, 1.2);
+  return null;
+}
 def('skills', 'dan_hatch', {
   name: TX('skill.dan_hatch.name'), kind: 'core', tags: ['spell', 'summon'], el: 'void', cost: 6, cd: 1.5, unlock: 1, color: '#4a2a5a', character: 'dan', bot: { ready: h => (h.brood || 0) > 0 },
   runes: [{ id: 'swarm', name: TX('skill.dan_hatch.rune.swarm.name'), desc: TX('skill.dan_hatch.rune.swarm.desc') }, { id: 'volatile', name: TX('skill.dan_hatch.rune.volatile.name'), desc: TX('skill.dan_hatch.rune.volatile.desc') }],
@@ -638,7 +648,7 @@ def('skills', 'dan_hatch', {
   icon: (g, x, y, s) => { DAN_ICON.eggs(g, x, y, s, 3); px.line(g, x + 6 * s, y + 4 * s, x + 9 * s, y + 8 * s, '#ffffff'); },
   cast(h, ctx) {
     const n = (h.brood || 0) + (ctx.rune === 'swarm' ? 2 : 0);
-    if (!(h.brood > 0)) { heroNote(h, CAPS(TX('dan.no_brood')), DAN_COL.glow, 1.2); return null; }
+    if (!(h.brood > 0)) return DAN_empty(h, ctx);
     h.facing = h.aim; let done = false;
     return SKM_act(h, { name: 'dan_hatch', moveK: .3, cancel: true, rig: { dan: 'hatch' }, dur: .45,
       update(dt) {
@@ -686,7 +696,7 @@ def('skills', 'dan_burst', {
   icon: (g, x, y, s) => { for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; px.line(g, x + 8 * s, y + 8 * s, x + (8 + Math.cos(a) * 6.5) * s, y + (8 + Math.sin(a) * 6.5) * s, i % 2 ? DAN_COL.glow : DAN_COL.ripe, Math.max(1, s)); } px.disc(g, x + 8 * s, y + 8 * s, 2.5 * s, '#ffffff'); },
   cast(h, ctx) {
     const n = h.brood || 0;
-    if (n <= 0) { heroNote(h, CAPS(TX('dan.no_brood')), DAN_COL.glow, 1.2); return null; }
+    if (n <= 0) return DAN_empty(h, ctx);
     let done = false;
     return SKM_act(h, { name: 'dan_burst', moveK: .1, cancel: false, rig: { dan: 'burst' }, dur: .6,
       update(dt) {

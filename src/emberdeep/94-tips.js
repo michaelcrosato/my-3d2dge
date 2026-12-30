@@ -10,7 +10,8 @@
  *      - it still holds: ok(h) (life low and a flask left; he stands at the rope). One that does not waits until it does, and those after it go before it. Of those that hold the lowest rank goes first, the bag's before all
  *    A fight that comes takes it away, and if he can hardly have read it by then it is said again another time.
  * 2. AT ONCE. One with now(h) is about this very moment: a Warden is about to ring, ice has him, arms hold him, he hangs by the edge. It waits for a title at most, stands first and alone (60-ui-core.js, NT), over a fight too, and
- *    goes when its moment has passed and it has stood long enough to be read. One whose moment passes before it can be said is not spent. With those there are never more than TIP_K.most in a minute.
+ *    goes when its moment has passed and it has stood long enough to be read. With onlyNow it goes as soon as the moment ends: do not tell someone to mash buttons when a press would already roll or swing.
+ *    One whose moment passes before it can be said is not spent. With those there are never more than TIP_K.most in a minute.
  * 3. NEVER WHAT HE KNOWS. TIP_did(h, what) keeps what player 1 has done by his own hand, with his save ('did:...' in h.tips), in the two depths of the opening too, where no tip is said (tipHush). did names the deed that makes
  *    a tip needless: it is not said after it, and goes if it stands. too: another tip that this one says as well.
  * TIPS says all that of each tip by its id. A part that comes later gives its own as tip's last argument ({ rank, ok, now, did }); one that says nothing of when it holds is said within TIP_K.late seconds, or unspent not this time.
@@ -29,7 +30,7 @@ let TIP_hold = 0;   // game.real until which tips wait (a boss's roar and name c
 const TIP_at = (h, id) => !!(h.HND_u && h.HND_u.tip && h.HND_u.tip[0] === id);
 /** the tips of the game, each by its id (its save key): the header, 1 to 3 */
 const TIPS = {
-  warden: { now: () => ED.foes.some(TIP_rings) }, ice: { now: h => !!h.st.freeze }, held: { did: 'free', now: h => !!h.act && h.act.name === 'HLD_held' /* not words */ }, ride: { did: 'ride', now: h => TIP_at(h, 'ride') },
+  warden: { now: () => ED.foes.some(TIP_rings) }, ice: { now: h => !!h.st.freeze }, held: { did: 'free', onlyNow: true, now: h => !!h.act && h.act.name === 'HLD_held' /* not words */ }, ride: { did: 'ride', now: h => TIP_at(h, 'ride') },
   ledge: { now: h => !!h.act && h.act.name === 'MOV_hang' /* not words */ && h.act.part !== 'climb' }, swim: { now: h => !!(h.act && h.act.swims) },
   'lot:legend': { rank: 0, too: 'lot:bag', ok: h => LOT_betters(h).some(it => it.rarity >= 3) }, 'lot:bag': { rank: 0, did: 'bag', ok: h => LOT_betters(h).length > 0 },
   potion: { rank: 1, did: 'potion', ok: h => h.potions > 0 && !(h.potionT > 0) && h.hp < h.maxHp * .45 }, points: { rank: 1, did: 'skills', ok: h => HUD_points(h).some(n => n > 0) },
@@ -53,7 +54,7 @@ function tip(id, text, color = '#bff6ff', dur = 5, o = null) {
 /** the queue is hero h's: another hero (another game, another character) begins with none */
 function TIP_whose(h) { if (TIP.h !== h) Object.assign(TIP, { h, q: [], t: 0, free: 0, said: [], up: null }); }
 /** hero h has done `what` by his own hand: what would have told him of it is needless from now on */
-function TIP_did(h, what) { if (!h || h !== ED.hero || ED.demo || PTY.vs || HUB.active || !HND_hand(h) || TIP_knows(h, what)) return; (h.tips || (h.tips = [])).push('did:' + what); }
+function TIP_did(h, what) { if (!what || !h || h !== ED.hero || ED.demo || PTY.vs || HUB.active || !HND_hand(h) || TIP_knows(h, what)) return; (h.tips || (h.tips = [])).push('did:' + what); }
 const TIP_knows = (h, what) => !!what && !!h.tips && h.tips.includes('did:' + what);
 /** seconds till no title has his eye: the level card, a panel, a boss's name, a boss that fell (its kill hands out the level-ups before 'bossDown' is heard) */
 function TIP_title() {
@@ -82,7 +83,7 @@ BUS.on('step', ({ dt }) => {
   const h = ED.hero; TIP_whose(h); if (!TIP_may(h) || (ED.mode !== 'level' && ED.mode !== 'proving')) return; TIP.t += dt; TIP_sees(h);
   if (TIP.up) {
     const { n, q } = TIP.up, S = q.S; if (!NT.top.includes(n)) { TIP.up = null; TIP.free = TIP.t + TIP_K.gap; }   // (its time was up, or a flick swept it away: read)
-    else if (TIP_knows(h, S.did)) TIP_ends(); else if (S.now) { if (n.t > TIP_K.read && !S.now(h)) TIP_ends(); } else if (TIP_busy(h) || TIP_fight()) TIP_ends(true);
+    else if (TIP_knows(h, S.did)) TIP_ends(); else if (S.now) { if ((S.onlyNow || n.t > TIP_K.read) && !S.now(h)) TIP_ends(); } else if (TIP_busy(h) || TIP_fight()) TIP_ends(true);
   }
   if (!TIP.q.length) return; while (TIP.said.length && TIP.said[0] < TIP.t - 60) TIP.said.shift();
   TIP.q = TIP.q.filter(q => !h.tips.includes(q.id) && !TIP_knows(h, q.S.did) && !(q.S.until < TIP.t) && !(q.S.now && !q.S.now(h))); const title = TIP_title() > 0, most = TIP.said.length;
@@ -95,7 +96,15 @@ function TIP_sees(h) {
   const a = h.act; if (ED.L.portal) TIP_did(h, 'portal'); if ((heroKeys(h) || PTY_NONE).down('labels')) TIP_did(h, 'labels');
   if (a) { if (a.name === 'MOV_rope') TIP_did(h, 'rope'); else if (a.name === 'MOV_cable') TIP_did(h, 'cable'); else if (a.keg && a.toss >= 0) TIP_did(h, 'keg'); }   // (not words: the actions' names, 24-moves.js)
 }
-BUS.on('dodge', e => TIP_did(e.h, 'dodge')); BUS.on('perfectDodge', e => TIP_did(e.h, 'perfect')); BUS.on('potion', e => TIP_did(e.h, 'potion')); BUS.on('execute', e => TIP_did(e.h, e.kind));   // (kind: 'finish' or 'silent')
+BUS.on('dodge', e => TIP_did(e.h, 'dodge')); BUS.on('perfectDodge', e => TIP_did(e.h, 'perfect')); BUS.on('potion', e => TIP_did(e.h, 'potion'));
+// Three real finishes open the throw lesson. Keep the existing first mark and the next
+// two with this save, so a new hero or Show the tips again starts with an empty hand.
+const TIP_finishes = h => TIP_knows(h, 'finish:3') ? 3 : TIP_knows(h, 'finish:2') ? 2 : TIP_knows(h, 'finish') ? 1 : 0;
+BUS.on('execute', ({ h, kind }) => {
+  if (!h || !EXE_learns(h)) return;
+  const n = kind === 'finish' ? TIP_finishes(h) : 0;
+  if (n < 3) TIP_did(h, n ? 'finish:' + (n + 1) : kind);
+});
 BUS.on('hurled', e => { const h = heroOf(e.by); if (h && h.act && THR_CARRIES[h.act.name]) TIP_did(h, 'hurl'); }); BUS.on('mounted', e => { if (e.on && e.on.arch) TIP_did(e.h, 'ride'); }); BUS.on('freed', e => { if (!e.m && e.why === 'force') TIP_did(e.h, 'free'); });
 BUS.on('kill', e => { if (e.tgt && e.tgt.elite === 2) TIP_did(heroOf(e.src), 'elite'); }); BUS.on('panel', e => TIP_did(e.h, e.id === 'inventory' ? 'bag' : e.id === 'skills' || e.id === 'tree' ? 'skills' : ''));
 
@@ -113,4 +122,4 @@ BUS.on('heroLevel', e => { if (!heroSeat(e && e.h)) tip('points', () => CAPS(TXS
 // the loot tips (the bag, a first legendary) live with the loot, in 41-loot.js
 BUS.on('spawn', e => { if (e.m.elite === 2 && ED.mode === 'level') tip('elite', () => CAPS(TX('tip.elite')), '#ffd36a'); });
 /* for tests and tools: window.__edTips */
-window.__edTips = { K: TIP_K, S: TIP, TIPS, tip, did: TIP_did, knows: TIP_knows, fight: TIP_fight, title: TIP_title, may: TIP_may };
+window.__edTips = { K: TIP_K, S: TIP, TIPS, tip, did: TIP_did, knows: TIP_knows, finishes: TIP_finishes, fight: TIP_fight, title: TIP_title, may: TIP_may };

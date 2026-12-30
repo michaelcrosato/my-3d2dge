@@ -28,20 +28,31 @@
 // check(ok, what, detail)   a line of the report; a false one fails the file, its detail printed.  every(rows, test, what)   one check over all the rows, the ones that
 //   fail it printed.  note(text)   a line that checks nothing.  secs(v)   .35 s, or never.  HEROES   the three.  done()
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { cpus } from 'node:os';
+import { availableParallelism } from 'node:os';
 import { join } from 'node:path';
 import { HEROES, launch, root, visit as open } from '../ed-page.mjs';
 import { KIND, YARD, plays } from '../yard-names.mjs';
 
 export { HEROES };
-const at = process.argv.indexOf('--file'), FILE = at >= 0 ? process.argv[at + 1] : 'examples/emberdeep.html', OUT = join(root, 'check-output/stations'), AT_ONCE = Math.max(2, Math.min(4, cpus().length - 1));
+const at = process.argv.indexOf('--file'), FILE = at >= 0 ? process.argv[at + 1] : 'examples/emberdeep.html', OUT = join(root, 'check-output/stations'), AT_ONCE = Math.max(1, Math.min(4, availableParallelism() - 1));
+// The plates and other groups of stations can ask for dozens of single visits at once. Bound the
+// number of open pages across the whole browser, even for visits made outside visits(list).
+const waiting = [];
+let free = AT_ONCE;
+async function enter() { if (free) free--; else await new Promise(resolve => waiting.push(resolve)); }
+function leave() { if (waiting.length) waiting.shift()(); else free++; }
+
 let fails = 0, told = [], browser = null;
 const say = v => v === undefined ? '' : ': ' + (typeof v === 'string' ? v : JSON.stringify(v, (k, x) => typeof x === 'number' ? +x.toFixed(3) : x));
 export function check(ok, what, detail) { if (!ok) fails++; console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${what}${ok ? '' : say(detail)}`); return !!ok; }
 export function every(rows, test, what) { const bad = rows.filter(r => !test(r)); return check(rows.length > 0 && !bad.length, `${what} (${rows.length - bad.length} of ${rows.length})`, bad.length ? bad.slice(0, 4) : 'no row to look at'); }
-export const note = text => console.log('       ' + text), secs = v => v >= 0 ? v.toFixed(2) + ' s' : 'never';
+export const note = text => console.log('       ' + text), secs = v => Number.isFinite(v) && v >= 0 ? v.toFixed(2) + ' s' : 'never';
 /** the file's end: what the pages reported (an error, a warning, a line that is none) fails it. The runner takes the exit for the file's turn */
-export function done() { if (told.length) check(false, 'nothing went wrong in the pages', [...new Set(told)].slice(0, 6).join(' | ')); const n = fails; fails = 0; told = []; process.exit(n ? 1 : 0); }
+export function report() { if (told.length) check(false, 'nothing went wrong in the pages', [...new Set(told)].slice(0, 6).join(' | ')); const n = fails; fails = 0; told = []; return n; }
+// A directly run suite can throw while inspecting a missing result, before it calls done().
+// The grouped runner drains this report after each suite. Print any remainder at exit.
+process.once('exit', () => { if (told.length && report()) process.exitCode = 1; });
+export function done() { process.exit(report() ? 1 : 0); }
 /** the runner's: the browser every file shares, shut */
 export const close = async () => { if (browser) await (await browser).close(); browser = null; };
 
@@ -50,14 +61,19 @@ export function station(id) {
   /** a page at the station; what fn gives there. An error in it is the case's: printed, and null */
   async function visit(o = {}, fn = () => null, arg) {
     const { hero = 'wanderer', size = 1, version = 'new', view = 'iso', query = '', into = 1.5 } = o, addr = `playground/yard/${hero}/${version}/${id}`; let V = null;
+    await enter();
     try {
       V = await open(await (browser || (browser = launch())), { at: addr, hero, view, query, into, page: FILE, early: plays }); const there = await V.run((F, [id, size]) => { if (!F.PG.spots[id]) return Object.keys(F.PG.spots); if (size !== 1) F.size(size).spot(id).tick(12); F.zero(); return null; }, [id, size]);
       if (there) throw new Error(`no station "${id}" in the yard (there are ${there.join(', ')})`);
       const out = await V.run(fn, arg), shots = await V.run(F => F.shots); for (const n of await V.run(() => [...window.__played])) played.add(n); for (const name in shots) { const file = join(OUT, `${id}-${name}.png`); mkdirSync(OUT, { recursive: true }); writeFileSync(file, Buffer.from(shots[name].split(',')[1], 'base64')); note('picture: ' + file.slice(root.length + 1).replace(/\\/g, '/')); }
       return out;
-    } catch (e) { told.push(`${addr}: ${e.message}`); return null; } finally { if (V) { for (const p of V.problems()) told.push(`${addr}: ${p}`); await V.close(); } }
+    } catch (e) { told.push(`${addr}: ${e.message}`); return null; } finally {
+      try { if (V) { for (const p of V.problems()) told.push(`${addr}: ${p}`); await V.close(); } }
+      catch (e) { told.push(`${addr}: ${e.message}`); }
+      finally { leave(); }
+    }
   }
-  async function visits(list) { const out = [], left = list.map((q, i) => [q, i]); await Promise.all(Array.from({ length: AT_ONCE }, async () => { for (let q; (q = left.shift());) out[q[1]] = await visit(...q[0]); })); return out; }
+  const visits = list => Promise.all(list.map(args => visit(...args)));
   /** its address, for each hero */
   async function stands(heroes = HEROES) {
     const R = await visits(heroes.map(hero => [{ hero, into: .3 }, (F, id) => { const s = F.PG.spots[id], h = F.h, how = F.PG.howto(id); return { off: Math.hypot(h.x - s[0], h.y - s[1]) + Math.abs((h.z || 0) - s[2]), v: Math.hypot(h.vx || 0, h.vy || 0, h.vz || 0), turn: Math.abs(F.E.angDiff(h.facing, s[3])), sign: F.PG.station, plate: F.line('sign.' + id), how, act: F.act }; }, id]));

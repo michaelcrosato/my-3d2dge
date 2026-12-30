@@ -149,6 +149,39 @@ console.log('6. the rules of the ground views\' body');
 
 console.log('7. the ride');
 {
+  // A giant with a blade balances against its rider. Its empty hand still reaches, its boots and the seat move as before.
+  {
+    const bad = [];
+    for (const lefty of [true, false]) for (const side of [-1, 1]) {
+      const make = armedMount => own(100, 100, 0, { build: 'bulky', size: 2.3, bladeLen: 19, lefty, armedMount }), m = make(true), plain = make(false), W = watch();
+      let hand = -99, grab = -99, reach = 99, off = 0, step = 0, low = 0, high = 0, tip;
+      for (let i = 0; i < 244; i++) {
+        const buck = (i - 130) / 78, on = buck >= 0 && buck < 1, s = { ...still(m), ...(i >= 24 && i < 230 ? { seized: 'neck', gripLeft: 1 } : null), ...(on ? { bucks: side * Math.max(.001, buck) } : null) };
+        for (const a of [m, plain]) a.rig.update(DT, s);
+        const J = m.rig.J, point = E.V3.add(J.handR, E.V3.mul(J.bladeDir, 19)); W.see(m.rig);
+        for (const k of ['shC', 'head', 'footL', 'footR']) off = Math.max(off, dist(J[k], plain.rig.J[k]));
+        if (tip) step = Math.max(step, dist(tip, point)); tip = point;
+        if (i > 45 && i < 125) { hand = Math.max(hand, J.handR[2] - J.shR[2]); grab = Math.max(grab, J.handL[2] - J.shL[2]); reach = Math.min(reach, J.handL[2] - J.shL[2]); }
+        if (on) { low = Math.min(low, J.bladeDir[1]); high = Math.max(high, J.bladeDir[1]); }
+      }
+      if (W.nan || W.bone > .02 || W.leap > 7.5 || off > 1e-6 || step > 9 || hand > 2 || grab < 4 || reach > 1 || low > -.6 || high < .6) bad.push([lefty, side, W.nan, ...[W.bone, W.leap, off, step, hand, grab, reach, low, high].map(v => fx(v))].join(' '));
+    }
+    check('armedMount reaches with its free hand and sweeps the blade either way without a jump, right- or left-handed', !bad.length, bad.join('; '));
+    for (const dir of [0, PI / 2, -PI / 2, 2.25, PI]) {
+      const m = own(100, 100, 0, { build: 'bulky', size: 2.3, bladeLen: 19, armedMount: true }), h = own(68, 100, 0); m.rig.update(DT, still(m)); h.rig.update(DT, still(h));
+      const ride = new E.Ride(h, m, { map: FLAT, onto: 'neck', every: 0 });
+      let grips = 0, gap = 0, press = 0, jump = 0, last;
+      for (let i = 0; i < 220; i++) {
+        if (i === 150) ride.off(dir);
+        const s = ride.mountState(); m.rig.update(DT, { ...still(m), ...s }); press = Math.max(press, s?.rideOff || 0);
+        const tip = m.rig.tip(); if (last && i >= 150) jump = Math.max(jump, dist(last, tip) / m.rig.o.size); last = tip;
+        if (!ride.update(DT, S)) break;
+        const a = ride.riderState(); h.rig.update(DT, { ...still(h), ...a });
+        if (a.pair === 'mount.armed' && a.hang && a.handR === 1) for (const hand of ['L', 'R']) { grips++; gap = Math.max(gap, dist(h.rig.hand(hand), ['X', 'Y', 'Z'].map(axis => a['hand' + hand + axis]))); }
+      }
+      check('both hands catch before he climbs and the blade follows his push off at ' + fx(dir), grips > 10 && gap < .1 && press > .75 && jump < 9 && ride.over === 'off', [grips, gap, press, jump, ride.over].join(' '));
+    }
+  }
   const CAPE = { cape: { len: 6 } }, pairUp = (o = {}, k = 1.5, a = PI, d = 24, more = CAPE) => { const m = mover(300, 300, 0, { size: k, build: 'bulky', weapon: null }), h = mover(300 + Math.cos(a) * d, 300 + Math.sin(a) * d, a + PI, more), step = (c = S, b = S, n = 1, each) => { for (let i = 0; i < n; i++) { m.update(DT, FLAT, b); m.rig.update(DT, m.rigState()); h.update(DT, FLAT, c); h.rig.update(DT, h.rigState()); if (each && each(i) === false) break; } }; step(S, S, 4); const R = h.mount(m, { every: 0, ...o }); return { m, h, R, step }; }, on = q => { q.step(S, S, 90, () => q.R.phase === 'leap'); return q; };
   { const off = []; for (const [i, a] of [0, .8, 1.6, 2.4, PI, -2.4, -1.2].entries()) for (const k of i % 2 ? [1, 2.3] : [1.5, 3]) for (const run of [false, true]) { const q = pairUp({}, k, a, 14 + 8 * k); if (!q.R) { off.push(`${fx(a)} ${k}: refused`); continue; } let near = 99; q.step(S, run ? { move: [1, .3] } : S, 130, () => { if (q.R.phase === 'leap' && q.R.action.beat === 'leap') { const M = q.m.rig.J, mid = at(q.m.rig, q.m.rig.J.shC); near = Math.min(near, Math.hypot(q.h.x - q.m.x, q.h.y - q.m.y) - 0 * mid[0] * M.head[0]); } return q.R.phase === 'leap'; }); const S0 = E.backOf(q.m, 'neck'); if (q.R.phase !== 'on' || dist([q.h.x, q.h.y], [S0.x, S0.y]) > 3) off.push(`${fx(a)} ${k}${run ? ' running' : ''}: ${q.R.phase}, ${fx(dist([q.h.x, q.h.y], [S0.x, S0.y]))} off`); } check('up on it from seven sides, on one of 1 to 3 times his size, standing or running', !off.length, off.slice(0, 4).join('; ')); }
   { const cost = c => { const q = on(pairUp()); q.step(S, S, 3); q.R.buck(1, { side: 1 }); q.step(c, S, 90); return 1 - q.R.grip; }, none = cost(S), against = cost({ move: [Math.cos(-2.45 + PI) * -1 * -1, 0].map((v, i) => (i ? -Math.sin(2.45) : -Math.cos(2.45))) }), along = cost({ move: [Math.cos(2.45), Math.sin(2.45)] }); check('a lurch wears his grip; leant right against it he keeps his seat, leant with it he pays the more', none > .25 && none < .55 && against < .05 && along > none * 1.2, `${fx(none)}, ${fx(against)}, ${fx(along)}`); }

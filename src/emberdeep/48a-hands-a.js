@@ -676,6 +676,17 @@ function HNA_crossings(L0) {
   const S = MOV_canals(L0).map(({ near: a, far: b }) => { const w = a[0] === b[0] ? [12, 24] : [24, 12]; return [Math.min(a[0], b[0]) - w[0], Math.min(a[1], b[1]) - w[1], Math.max(a[0], b[0]) + w[0], Math.max(a[1], b[1]) + w[1]]; });
   return (x, y) => S.some(q => x > q[0] && y > q[1] && x < q[2] && y < q[3]);
 }
+/** How far from the wheel to the adventurer's path? Compare squares first. Measure contenders
+ * for the minimum (including near ties) in exactly the units the old ordering used. */
+function HNA_offWay(way, x, y) {
+  if (!way.length) return 99;
+  let best = Infinity, dx = 0, dy = 0;
+  for (const p of way) {
+    const a = p[0] - x, b = p[1] - y, d = a * a + b * b;
+    if (d < best - 1e-6 || (d <= best + 1e-6 && Math.hypot(a, b) < Math.hypot(dx, dy))) { dx = a; dy = b; best = d; }
+  }
+  return Math.hypot(dx, dy);
+}
 /** where a canal's wheel stands: on the bank by the water, open floor all round, off whatever stands there and off every crossing (over: HNA_crossings), as near the way (HNA_wayOf) as may be and not on it, and turned so that he who works it stands before it as a player looks (east of it or south), whichever side the
  *  water is: [x, y, the way its front looks, x, y: where its gate goes into the canal, the way that looks, how far from the way it is], or null */
 function HNA_wheelAt(L0, cells, way, over) {
@@ -684,8 +695,8 @@ function HNA_wheelAt(L0, cells, way, over) {
   for (const i of cells) for (const [dx, dy] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) {   // (dx, dy: from the water to the bank)
     const cx = i % W + dx, cy = ((i / W) | 0) + dy, face = dx + dy > 0, [fx, fy] = face ? [dx, dy] : [Math.abs(dy), Math.abs(dx)]; if (set.has(cy * W + cx)) continue; let ok = true;
     for (let k = -1; k < 2 && ok; k++) for (let q = 0; q < (face ? 3 : 2) && ok; q++) ok = free(cx + dx * q + dy * k, cy + dy * q + dx * k); if (!ok || (!face && !free(cx + 2 * fx, cy + 2 * fy))) continue;
-    const [x0, y0] = mid(cy * W + cx), x = x0 - dx * (face ? 5.5 : 1.5), y = y0 - dy * (face ? 5.5 : 1.5), off = way.length ? Math.min(...way.map(p => Math.hypot(p[0] - x, p[1] - y))) : 99, d = off + (face ? 0 : 20); if (d >= bs || off < HNA_S.off || over(x, y) || Math.hypot(x - L0.start.x, y - L0.start.y) < 44 || (L0.exit && Math.hypot(x - L0.exit.x, y - L0.exit.y) < 48)) continue;
-    if (L0.things.some(t => !t.dead && !t.mark && Math.hypot(t.x - x, t.y - y) < Math.min(t.r || 5, 34) + 15) || L0.torches.some(b => Math.hypot(b.x - x, b.y - y) < 18) || L0.props.some(q => !((q.z || 0) > 0) && !q.hidden && Math.hypot(q.x - x, q.y - y) < 14)) continue; bs = d; best = [x, y, Math.atan2(fy, fx), x0 - dx * 9, y0 - dy * 9, Math.atan2(-dy, -dx), off];
+    const [x0, y0] = mid(cy * W + cx), x = x0 - dx * (face ? 5.5 : 1.5), y = y0 - dy * (face ? 5.5 : 1.5), off = HNA_offWay(way, x, y), d = off + (face ? 0 : 20); if (d >= bs || off < HNA_S.off || over(x, y) || Math.hypot(x - L0.start.x, y - L0.start.y) < 44 || (L0.exit && Math.hypot(x - L0.exit.x, y - L0.exit.y) < 48)) continue;
+    if (L0.things.some(t => !t.dead && !t.mark && HND_within(t.x - x, t.y - y, Math.min(t.r || 5, 34) + 15)) || L0.torches.some(b => HND_within(b.x - x, b.y - y, 18)) || L0.props.some(q => !((q.z || 0) > 0) && !q.hidden && HND_within(q.x - x, q.y - y, 14))) continue; bs = d; best = [x, y, Math.atan2(fy, fx), x0 - dx * 9, y0 - dy * 9, Math.atan2(-dy, -dx), off];
   }
   return best;
 }

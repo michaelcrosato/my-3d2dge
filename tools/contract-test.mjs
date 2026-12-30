@@ -1979,13 +1979,15 @@ const DRAW3P = () => {
 // outline is on by default and outline: false leaves it out
 const XRAY = () => {
   const E = My3D2dge, out = {}, mode = {}, T = 16, C = 3.5 * T, trans = E.style.trans;
+  const box = { mats: { w: 'oak' }, parts: [['box', 'w', [0, 0, 0], [18, 18, 30]]] };
   const map = new E.TileMap({ rows: ['.......', '.......', '.......', '.......', '.......', '.......', '.......'], legend: {}, types: { 2: { h: 48 }, 3: { h: 6 } } });
   const game = new E.Game({ canvas: 'screen', res: 'snes', view: 'iso', loop: false });
   const count = hex => { const c = game.screen.buf, d = c.getContext('2d').getImageData(0, 0, game.screen.W, game.screen.H).data, [R, G, B] = E.hex(hex); let n = 0;
     for (let i = 0; i < d.length; i += 4) if (d[i] === R && d[i + 1] === G && d[i + 2] === B) n++; return n; };
   game.start({ update() {}, draw(r) {
     r.sky(['#000', '#000']); map.drawFloor(r); map.queueWalls(r);
-    r.actor(C, C, 0, (g, ox, oy) => E.px.rect(g, ox - 4, oy - 30, 8, 30, '#00ff00'), { xray: { color: '#ff00ff', outline: mode.ol } });
+    r.actor(C, C, 0, (g, ox, oy) => E.px.rect(g, ox - 4, oy - 30, 8, 30, '#00ff00'), { xray: { color: '#ff00ff', outline: mode.ol, actors: !!mode.box } });
+    if (mode.box) r.shape(box, C + 8, C + 8, 0, mode.box);
     if (mode.prop) r.prop(mode.prop, C + 9, C + 9, 0, Object.assign({ size: 2 }, mode.po));
   } });
   game.follow({ x: C, y: C, z: 0 }, { z: 16 });
@@ -1996,6 +1998,8 @@ const XRAY = () => {
   frame(0, { prop: 'grass' }); out.grass = count('#ff00ff');
   frame(0, { prop: 'grass', po: { hides: true } }); out.grassHides = count('#ff00ff');
   frame(0, { prop: 'pillar', po: { size: 1 } }); out.pillar = count('#ff00ff');
+  frame(0, { box: { alpha: .4, hides: true } }); out.solid = count('#ff00ff');
+  frame(0, { box: { alpha: .4, hides: false } }); out.seen = count('#ff00ff');
   frame(2, { ol: undefined }); out.outline = count('#e8fdff');
   frame(2, { ol: false }); out.noOutline = count('#e8fdff');
   E.style.trans = trans; game.dispose();
@@ -2119,9 +2123,27 @@ const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PAT
   check('types[id].decorate(face) is called for each face with its side, u0..u1, z1, at and quad, and paints it', D.faces.length >= 4 && new Set(D.faces.map(f => f.side)).size >= 2 && D.faces.every(f => f.du === 16 && f.z1 === 60 && f.fns === 'functionfunction') && D.green > 20, JSON.stringify(D.faces.slice(0, 2)) + ' green ' + D.green);
   check('a footprint sorts a canopy over every block under it', D.footprint > D.plain + 20, D.plain + ' -> ' + D.footprint);
   check('r.sightCone stops at a wall (with map)', D.coneMap > 0 && D.coneMap < D.coneOpen / 4, D.coneOpen + ' -> ' + D.coneMap);
+  // Two pending frames, no physical adapter required. The completion promises can
+  // both reject when the device is lost. Chromium must have no unhandled rejection.
+  const lost = await run(async () => {
+    const game = new My3D2dge.Game({ canvas: 'screen', loop: false });
+    let calls = 0, draws = 0;
+    game.start({ update() {}, draw(r) { draws++; r.sky(['#000', '#000']); } });
+    const lamp = game.enableGPU({ enabled: false, onStatus() { calls++; } });
+    lamp.ready = true;
+    const queue = { onSubmittedWorkDone: () => Promise.reject(new Error('lost in flight')) };
+    const first = lamp._submitted(queue), second = lamp._submitted(queue), pending = lamp._inflight;
+    await Promise.all([first, second]);
+    lamp._fail(new Error('device lost'));
+    game.advance(1 / 60, { draw: true });
+    const state = { pending, free: lamp._inflight, calls, reason: lamp.failed, active: lamp.ready, draws };
+    game.dispose(); return state;
+  });
+  check('two rejected GPU submissions free both slots and report one failure', lost.pending === 2 && !lost.free && lost.calls === 1 && lost.reason === 'lost in flight' && !lost.active && lost.draws > 0, JSON.stringify(lost));
   const X = await run(XRAY);
   console.log('  x-ray:', JSON.stringify(X));
   check('x-ray: a tall wall or a tall prop in front shows the hero through it; a cut-down wall or low grass doesn\'t', X.tall > 20 && X.pillar > 20 && X.low === 0 && X.grass === 0, JSON.stringify(X));
+  check('x-ray: a translucent shape in front of a crowd respects hides', X.solid > 20 && X.seen === 0, JSON.stringify(X));
   check('x-ray: hides: true makes a low prop hide; the outline is on by default, outline: false leaves it out', X.grassHides > 0 && X.outline > 10 && X.noOutline === 0, JSON.stringify(X));
   const CODE = FENCED('docs/ASSETS.md').map(x => x.code), K = await run(CARD, CODE);
   console.log('  the asset card:', JSON.stringify(Object.assign({}, K, { warns: K.warns.length })));

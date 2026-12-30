@@ -124,6 +124,9 @@ const HND_KNEEL = Object.freeze({ pose: 'kneel', expr: null });
 const HND_of = L0 => L0.HND || (L0.HND = { uses: [], n: 0, placed: [], ended: [], gone: [], log: null });
 
 /* ---------- 1. where new things may stand ---------- */
+/** Many places, a long list of things that might be near. Only measure those inside the square.
+ * Keep Math.hypot for the answer, even at a boundary. A tie can change the whole depth. */
+const HND_within = (dx, dy, r) => dx < r && -dx < r && dy < r && -dy < r && Math.hypot(dx, dy) < r;
 function mayPlace(id) {
   if (MOV.off || MOV.noPlace) return false; const only = ED.L && ED.L.rec && ED.L.rec.only; if (only && !only.includes(id)) return false;
   if (REG.placers[id] && REG.placers[id].anywhere) return true;
@@ -184,9 +187,9 @@ const useHeld = (u, h) => useGap(u, h, HND_K.slack + (h.net && !h.bot ? HND_K.fa
 /** the use h is at, or whose press he has just made, before it is a tap or a hold (tapOrHold); HND_take: it is his from now on, and nobody else is offered it, until a step finds him at it no more */
 const useAt = h => (h.act && (h.act.atUse || h.act.toUse)) || null;
 function HND_take(u, h) { if (!u.who) { u.who = h; HND.his.push(u); } }
-/** is h in a fight: a foe that knows of him (a boss awake), or a rival, within HND_K.fight */
-function inFight(h) {
-  const R2 = HND_K.fight * HND_K.fight; for (const m of ED.foes) if (m.alive && !m.dormant && !(m.spawnT > 0) && (m.boss || (m.ai && m.ai.aware)) && d2(m.x, m.y, h.x, h.y) < R2) return true;
+/** is h in a fight: a foe that knows of him (a boss awake), or a rival, within HND_K.fight (the depth's card gives way a little sooner). Only the name card skips the boss that is waking. */
+function inFight(h, reach = HND_K.fight, except = null) {
+  const R2 = reach * reach; for (const m of ED.foes) if (m !== except && m.alive && !m.dormant && !(m.spawnT > 0) && (m.boss || (m.ai && m.ai.aware)) && d2(m.x, m.y, h.x, h.y) < R2) return true;
   return rivalsOf(h).some(q => d2(q.x, q.y, h.x, h.y) < R2);
 }
 /** of the level's uses that which(u) lets through, the one h is offered: the highest rank, then the nearest, cur kept while none is clearly nearer (nor

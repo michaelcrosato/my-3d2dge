@@ -2,12 +2,16 @@
 // The first opponent, the key over the knee and the space for the lift must all be readable.
 import { game, check, done } from './lib.mjs';
 
-for (const [id, w, h] of [['over-the-brink', 1280, 720], ['over-the-brink', 390, 844], ['break-the-crown', 1280, 720], ['break-the-crown', 844, 390], ['rime-sprint', 1280, 720]]) {
-  const G = await game({ at: 'title', keep: true, draw: 0, size: [w, h], search: '?moment=' + id + '&seed=1&limit=' + (id === 'over-the-brink' ? 12 : 15) });
+for (const [id, w, h, lift] of [['over-the-brink', 1280, 720], ['over-the-brink', 1280, 720, true], ['over-the-brink', 390, 844], ['break-the-crown', 1280, 720], ['break-the-crown', 844, 390], ['rime-sprint', 1280, 720]]) {
+  const G = await game({ at: 'title', keep: true, draw: 0, size: [w, h], search: '?moment=' + id + '&seed=' + (lift ? 11 : 1) + '&limit=' + (id === 'over-the-brink' ? 12 : 15) });
   const { X, ED, E } = G, g = X.game;
   await G.until(() => ED.staged?.fp, 600);
   check(!X.UI.card || X.UI.cardT <= 0, id + ' opens on the playfield during the countdown');
-  await G.until(() => X.HUB.now >= .29, 1440);
+  if (lift) {
+    await G.until(() => X.HUB.now > 0 && G.h.exeCur, 1440);
+    G.page.key('keydown', 'KeyE');
+    await G.until(() => G.h.act?.part === 'up', 135);
+  } else await G.until(() => X.HUB.now >= .29, 1440);
   const title = E.font.title, text = E.font.text;
   if (id === 'break-the-crown' && w === 844) {
     for (const k of ['KeyW', 'KeyA', 'KeyJ']) G.page.key('keydown', k);
@@ -35,6 +39,11 @@ for (const [id, w, h] of [['over-the-brink', 1280, 720], ['over-the-brink', 390,
   check(go && clock >= 0 && go[0] > clock + 10 && go[1] < where(q, q.head) &&
     goal > where(q, q.z) && goal < X.UI.barTop, tag + ' gives the hero the middle of the screen',
     { go, clock, goal, head: where(q, q.head), foot: where(q, q.z), bar: X.UI.barTop });
+  if (lift) {
+    const m = q.act?.holds, at = m && g.r.w(m.x, m.y, m.z);
+    check(label && at && Math.abs(label[0] - at[0]) > label[1] + 26, 'GO leaves both hands and the first lifted husk clear', [label, at]);
+    G.page.key('keyup', 'KeyE');
+  }
   if (ED.boss) {
     const crown = where(ED.boss, ED.boss.head), x = g.r.w(ED.boss.x, ED.boss.y, 0)[0] - X.UI.frame.l;
     check(label && (Math.abs(label[0] - x) > label[1] + 15 || go[1] < crown), tag + ' keeps GO clear on the approach', [label, go, x, crown]);

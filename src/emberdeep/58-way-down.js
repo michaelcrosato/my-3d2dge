@@ -102,6 +102,16 @@ const DWN_LEAP = {
 };
 /** does the autopilot play him (a scripted hand is a player's: h.bot.manual) */
 const DWN_auto = h => !!h.bot && !h.bot.manual;
+/** A grab can plant him inside a ring for longer than the whole wait. Start counting when
+ * he can walk again. A foe he can walk with, a rescue, a pilot and the old game keep their rules. */
+function DWN_gripped(h) {
+  const a = h.act;
+  return !!a && DWN_on() && EXE_hand(h) && (a.name === 'execute' || !!(a.placed && a.name?.startsWith('THR_' /* not words */)));
+}
+/** The host tells guests who has yet to join the others by the same test that takes them down. */
+function DWN_onStone(h, L0) {
+  return Math.hypot(L0.exit.x - h.x, L0.exit.y - h.y) < 12 && !HLD_in(h) && !DWN_gripped(h) && !OPN_fights(h, L0);
+}
 /** has his player asked for less of it: a skill or a roll pressed since from (it waits, and goes off as he is free), or the use key */
 function DWN_pressed(h, from) { const K = !DWN_auto(h) && heroInput(h); return !!K && ((h.slotQ && h.slotQ.at >= from) || (h.dodgeQ > 0 && h.dodgeQT >= from) || K.pressed('interact') || K.pressed('confirm')); }
 /** hero h leaps into the ring at `at`. o: wait (s: he gathers so long first, the ones before him go), secs, seat and of (his place round the rim, in a party), done() as he is in */
@@ -472,8 +482,48 @@ def('landings', 'cavern', {   // out from under a fall of rock: down, over his s
 });
 
 /* ---------- 4. a portal: he steps in, and out ---------- */
+/** The usual stride ahead first. Turn the same stride around a wall, pit or post before
+ * taking a shorter step. No camera or dice decide where the party will come back. */
+function DWN_portalSpot(L0, h) {
+  const r = h.r || 5;
+  for (const reach of [18, 14, 10]) {
+    for (let i = 0; i < 16; i++) {
+      const a = h.facing + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * Math.PI / 8, dx = Math.cos(a), dy = Math.sin(a);
+      const x = h.x + dx * reach, y = h.y + dy * reach;
+      if (!PTY_footing(L0, x, y, r) || (L0.exit && d2(x, y, L0.exit.x, L0.exit.y) < 21 * 21)) continue;
+      let open = true;
+      for (let k = 2; k < reach; k += 2) if (!PTY_footing(L0, h.x + dx * k, h.y + dy * k, r)) { open = false; break; }
+      if (open) return { x, y, t: 0 };
+    }
+  }
+  return null;
+}
+/** How far his feet can go that way. Leave the waystone for a deliberate step. */
+function DWN_portalRoom(L0, pt, dx, dy) {
+  let far = 0;
+  for (let d = 1; d <= 21; d++) {
+    const x = pt.x + dx * d, y = pt.y + dy * d;
+    if (!PTY_footing(L0, x, y, 5) || (L0.exit && d2(x, y, L0.exit.x, L0.exit.y) < 13 * 13)) break;
+    far = d;
+  }
+  return far;
+}
 /** the side of portal pt he goes in or comes out by: s, -1 or 1 along the picture's own right (u, over the ground), the one he is on, or where there is room; far: how much */
-function DWN_side(pt, x, y, L0) { const v = game.view, l = Math.hypot(v.ax, v.ay) || 1, u = [v.ax / l, v.ay / l], d = (x - pt.x) * u[0] + (y - pt.y) * u[1]; let s = d < -1 ? -1 : 1; const room = q => DWN_room(L0, pt.x, pt.y, Math.atan2(u[1] * q, u[0] * q), 21); if (room(s) < 15 && room(-s) > room(s)) s = -s; return { s, u, far: room(s) }; }
+function DWN_side(pt, x, y, L0) {
+  const v = game.view, l = Math.hypot(v.ax, v.ay) || 1, u = [v.ax / l, v.ay / l], d = (x - pt.x) * u[0] + (y - pt.y) * u[1];
+  const room = q => DWN_portalRoom(L0, pt, u[0] * q, u[1] * q);
+  let s = d < -1 ? -1 : 1, far = room(s);
+  if (far < 15) { const other = room(-s); if (other > far) { s = -s; far = other; } }
+  // A narrow bridge may have no room in either screen direction. Step along it instead.
+  if (far < 6) {
+    const angle = Math.atan2(u[1], u[0]);
+    for (const turn of [1, -1, 2, -2, 3, -3]) {
+      const a = angle + turn * Math.PI / 4, reach = DWN_portalRoom(L0, pt, Math.cos(a), Math.sin(a));
+      if (reach >= 6) return { s, u: [s * Math.cos(a), s * Math.sin(a)], far: reach };
+    }
+  }
+  return { s, u, far };
+}
 /** hero h goes in at portal pt, then then() */
 function DWN_through(h, pt, then) {
   const L0 = ED.L, K = DWN_K, { s, u, far } = DWN_side(pt, h.x, h.y, L0), x0 = h.x, y0 = h.y, t0 = game.time, a = Math.atan2(-u[1] * s, -u[0] * s); let t = 0, went = false; h.vx = h.vy = 0; h.dodgeT = 0;
@@ -489,7 +539,7 @@ function DWN_stick(h) { const K = heroInput(h); if (!K) return [0, 0]; if (K.wor
 /** hero h comes out of portal pt: sideways to the eye, as he went in, then to where he stands now (own: his own place, a seat's round player 1's), else a step from the portal, on the side he walks to where the key he
  *  went in with is still down: it takes him on, not back in. wait: s, for the next of a party */
 function DWN_out(h, pt, o = {}) {
-  const L0 = ED.L, m = DWN_stick(h), at = DWN_side(pt, o.own ? h.x : pt.x + m[0] * 9, o.own ? h.y : pt.y + m[1] * 9, L0), { s, u } = at, step = clamp(at.far, 6, 16), ex = pt.x + u[0] * step * s, ey = pt.y + u[1] * step * s, x1 = o.own ? h.x : ex, y1 = o.own ? h.y : ey, K = DWN_K, a = Math.atan2(u[1] * s, u[0] * s), far = Math.hypot(x1 - ex, y1 - ey), walk = far / 90, b = Math.atan2(y1 - ey, x1 - ex);
+  const L0 = ED.L, m = DWN_stick(h), at = DWN_side(pt, o.own ? h.x : pt.x + m[0] * 9, o.own ? h.y : pt.y + m[1] * 9, L0), { s, u } = at, step = at.far < 6 ? 0 : Math.min(at.far, 16), ex = pt.x + u[0] * step * s, ey = pt.y + u[1] * step * s, x1 = o.own ? h.x : ex, y1 = o.own ? h.y : ey, K = DWN_K, a = Math.atan2(u[1] * s, u[0] * s), far = Math.hypot(x1 - ex, y1 - ey), walk = far / 90, b = Math.atan2(y1 - ey, x1 - ex);
   let t = -(o.wait || 0), said = false; h.inv = Math.max(h.inv, 1); h.facing = h.aim = a; h.x = pt.x; h.y = pt.y; h.DWN_shy = true;
   startAction(h, { name: 'portalout', placed: true, arrives: true, cancel: false, interrupt: false, noDown: true, quiet: true, moveK: 0, face: a, pt, side: s, rig: { through: .999 }, update(dt) {
     this.t += dt; t += dt; h.vx = h.vy = 0; h.traction = 0; const k = clamp(t / K.step, 0, 1), w = far > 1 ? clamp((t - K.step) / walk, 0, 1) : 1, d = lerp(-9, step, k * (1.6 - .6 * k)) * s;
@@ -505,7 +555,12 @@ function DWN_partyOut(pt, shut) { const H = ED.heroes; H.forEach((h, k) => DWN_o
  *  stick at rest, or well away; for the key that took him in is often still down. Nor, while the town is glad of him (56b-town-life.js), one who only runs through it on his way: who wants to go back stops in it */
 function DWN_taker(pt, d) {
   const W = ED.L.TWL, glad = !!(W && W.C && W.C.on); let best = null;
-  for (const h of standing()) { const q = Math.hypot(h.x - pt.x, h.y - pt.y); if (!h.DWN_shy && !HLD_in(h) && q < d && !(glad && !(h.DWN_stays >= DWN_K.stays))) { d = q; best = h; } } return best;
+  for (const h of standing()) {
+    const q = Math.hypot(h.x - pt.x, h.y - pt.y);
+    if (q < d && DWN_gripped(h)) h.DWN_shy = true;   // he was pulled through it. Wait for him to leave it as on arrival.
+    if (!h.DWN_shy && !HLD_in(h) && q < d && !(glad && !(h.DWN_stays >= DWN_K.stays))) { d = q; best = h; }
+  }
+  return best;
 }
 BUS.on('step', ({ dt, L: L0 }) => { for (const h of ED.heroes) h.DWN_stays = L0 && L0.portal && Math.hypot(h.vx, h.vy) < 12 && Math.hypot(h.x - L0.portal.x, h.y - L0.portal.y) < 10 ? (h.DWN_stays || 0) + dt : 0; }, 'global');
 BUS.on('step', ({ L: L0 }) => { for (const h of ED.heroes) if (h.DWN_shy && !(h.act && h.act.pt)) { const p = L0 && L0.portal, d = p ? Math.hypot(h.x - p.x, h.y - p.y) : 99; if (d > 26 || (d > 12 && Math.hypot(...DWN_stick(h)) < .1)) h.DWN_shy = false; } }, 'global');

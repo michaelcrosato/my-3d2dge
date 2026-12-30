@@ -11,9 +11,14 @@ await G.step(15); await tap(G, G.h);
 const n = G.L.TVN.who.ness;
 check(await G.until(() => n.bubble && n.bubble.text.includes(X.REG.bosses.broodmother.name), 1250) >= 0, 'the Warden named from across the room');
 const box = E.ui.box, words = E.font.text, seen = [], order = [];
+const U = G.page.window.__edUI;
+U.feed.top.length = 0; U.notify('P2 CONTROLS', '#fff', 3);
+const controls = U.feed.top[0];
+let over = false;
 const record = what => { const v = X.game.r.viewport; if (v) order.push([v.i, what]); };
 E.font.text = function(g, s) {
   if (/^P[1-4]$/.test(s)) record('seat');
+  if (s === 'P2 CONTROLS') over = true;
   return words.apply(this, arguments);
 };
 E.ui.box = function(g, x, y, w, h, o) {
@@ -28,6 +33,10 @@ try {
     check(views.length === 2 && views.every(v => seen.some(([x, y, w, h]) => x >= v.x && x + w <= v.x + v.w && y >= v.y && y + h <= v.y + v.h &&
       (x + w < v.x + v.w - 78 || y > v.y + 58))), view + ': room for what she says in both views, clear of both little maps', [seen, views]);
   }
+  check(!over && controls.t === 0, 'the legend waits its full turn while Ness speaks on a split', [over, controls.t]);
+  X.party.split(false); X.game.cam.snap = true; await G.step(28);
+  X.game.advance(1 / 120, { draw: true });
+  check(!over && controls.t === 0, 'on one screen too', [over, controls.t]);
   // Two Dans share a view with Ness. The names that tell them apart and the arrow to the other players went over her words.
   for (const character of ['wanderer', 'dan']) { const h = X.party.add({ character }); G.hand(h); G.put(h, 110, 80); }
   X.party.split(true);
@@ -37,5 +46,7 @@ try {
     const last = new Map(order);
     check(last.size === 4 && order.some(a => a[1] === 'seat') && [...last.values()].every(q => q === 'story'), view + ': every view reads the line over the party markers', order);
   }
+  await G.until(() => !G.L.TVN.news, 1350); await G.step(40); X.game.advance(1 / 120, { draw: true });
+  check(over && controls.t > 0 && controls.t < 1, 'the whole controls notice follows the last voice', [over, controls.t]);
 } finally { E.ui.box = box; E.font.text = words; }
 done();

@@ -290,10 +290,27 @@ function TRN_sackStep(F, dt) {
 function TRN_drawPost(r, F) {
   const m = F.m, q = F.sack, s = r.view.scale, z = MOV_tall(r.view);
   if (F.counts.size && OPT.numbers && !UI_bare() && r.visible(m.x, m.y, 0)) r.overlay(g => {
-    const [x, y] = r.w(m.x, m.y, 0); let i = 0;
-    for (const h of ED.heroes) { const t = F.counts.get(h); if (!t || !viewHeroes(r).includes(h)) continue;
-      const group = ED.heroes.length > 1, word = (group ? seatName(h) + ' ' : '') + TX('forge.total', { amount: fmt(t.dmg) });
-      E.font.text(g, word, x, y + 6 + 9 * i++, group ? seatColor(h) : '#ffdf90', { align: 'center', outline: '#241724' });
+    const group = ED.heroes.length > 1, lines = [];
+    for (const h of viewHeroes(r)) {
+      const t = F.counts.get(h); if (t) lines.push({ h, word: (group ? seatName(h) + ' ' : '') + TX('forge.total', { amount: fmt(t.dmg) }) });
+    }
+    if (!lines.length) return;
+    const [x, y] = r.w(m.x, m.y, 0), V = SPL_size(r.viewport || { x: 0, y: 0, w: r.W, h: r.H }), K = SPL_clear(V) || [0, V.w];
+    const step = UI_lh(10), height = step * lines.length, half = Math.max(...lines.map(l => E.font.width(l.word))) / 2 + 3;
+    // At bow range the post's foot can be right behind the points, a conversation or the skill bar.
+    // In that case write the score beside the post, on the side away from the player if it fits.
+    const floor = V.y + V.h - height - (r.viewport && !V.hud ? PTY_plateH() + 6 : 65 + (UI.chipLift || 0));
+    const left = V.x + K[0] + half, right = V.x + K[1] - half;
+    let cx = x, cy = y + 6;
+    if (cy > floor) {
+      const h = lines[0].h, off = half + 13 * s;
+      cx = x < r.w(h.x, h.y, 0)[0] ? x - off : x + off;
+      if (cx < left || cx > right) cx = 2 * x - cx;
+      cy = Math.min(floor, y - 14 * s - height / 2);
+    }
+    cx = clamp(cx, left, right); cy = Math.max(V.y + 3, cy);
+    for (const { h, word } of lines) {
+      E.font.text(g, word, cx, cy, group ? seatColor(h) : '#ffdf90', { align: 'center', outline: '#241724' }); cy += step;
     }
   });
   for (const p of F.chaff) r.queue(p.x, p.y, 0, g => {

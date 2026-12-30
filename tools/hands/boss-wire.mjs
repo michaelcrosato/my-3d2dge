@@ -38,5 +38,21 @@ if (!only || only === 'rest') { console.log('the key heard before the word of it
   check(!cut.length, 'its last blow, given by the use key: his own copy plays it to the blow every time, and the host with it', cut); }
 { const m = await boss('wyrm', .9); still(); H.dealDamage(h2, { src: m, amount: 3, el: 'phys', kb: 0, hold: 'jaws' }); const t = await until(() => act(own) === 'HLD_held' && act(h2) === 'HLD_held', 1500); for (let i = 0; i < 12 && act(own) === 'HLD_held'; i++) { await tap('KeyJ', 40); await go(80); } const o = await until(() => act(own) !== 'HLD_held' && act(h2) !== 'HLD_held', 3000); await go(900); check(t >= 0 && o >= 0, 'in its jaws on both, and out of them by his own presses', [t, o]); check(act(m) === 'spent' && act(eye(m)) === 'spent' && one(), 'and it is spent of it', [act(m), act(there(m)), act(eye(m)), own.x - h2.x, own.y - h2.y]); await clear(); }
 { await stand(-20); const m = H.spawnMonster('crawler', x, y, { instant: true, level: 1 }); m.hp = m.maxHp = 60; m.dmg = 5; m.ai.aware = true; m.arch = Object.assign(Object.create(m.arch), { ai: q => { q.vx = q.vy = 0; } }); await go(500); still(); giants[0].clings(h2, m); await go(500); const a = [m, there(m), eye(m)].map(act), d = Math.hypot(there(m).x - own.x, there(m).y - own.y); check(a.every(q => q === 'clings') && d < 8 && there(m).z > 6, 'on his back on all three', [a, d, there(m).z]); key('KeyD', true); await go(60); await tap('Space'); key('KeyD', false); const t = await until(() => !m.alive, 1500); await go(900); check(t >= 0 && !C.ED.foes.includes(there(m)) && !own.dead, 'he rolls on his own, and it is crushed', [t, m.alive]); await clear(); } }
+// The rider is a guest. His host runs the mount, the third seat only hears about it. Catch the short gather before the leap as well as the climb.
+if (!only || only === 'cinderking') {
+  const m = await boss('cinderking', .9); await spends(m);
+  const seen = [m, there(m), eye(m)].map(q => ({ q, up: false, off: 0 }));
+  const watch = () => {
+    for (const a of seen) {
+      const h = a.q.act?.by, s = h?.rigState?.pair ? h.rigState : h?.act?.rig;
+      if (s?.pair === 'mount.armed' && s.handL) a.up = true;
+      a.off = Math.max(a.off, a.q.act?.rig?.rideOff || 0);
+    }
+  };
+  await tap('KeyE'); await until(() => { watch(); return [0, 1].every(i => seen[i].q.act?.pair?.E0?.phase === 'on'); }, 2600);
+  await go(120); await tap('Space'); await until(() => { watch(); return seen.every(a => a.off > .2); }, 1700);
+  check(seen.every(a => a.q.rig.o.armedMount && a.up && a.off > .2 && a.off <= 1), 'all three see the same grip and the King spread his arms as the rider leaps', seen.map(a => [a.up, a.off]));
+  await go(1000); await clear();
+}
 const errs = R.cells.flatMap(c => R.errors(c)), S = C.net.stats; check(!errs.length && !S.faults && !S.bad && !C.HUB.stats.refused, 'no error, no fault, nothing refused', [errs.slice(0, 2), S.faults, S.bad, C.HUB.stats.refused]); note('done');
 done();

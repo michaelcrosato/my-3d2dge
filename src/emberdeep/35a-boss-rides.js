@@ -138,7 +138,7 @@ function BRD_way(m, a) {
 /** it goes down, all of its length, and he rides it to the floor and stands on it. way: which way, as another copy has it */
 function BRD_topples(p, way = BRD_way(p.m, p.m.facing)) {
   const { h, m } = p, at = [h.x, h.y, h.z]; if (ED.net === 'client') netDid('BRD_topples' /* not words */, h, way, [p.off || 'on' /* not words */, NET.idOf(m), netR1(m.x), netR1(m.y), netR2(p.way), netR2(way)]); HLD_ends(p, 'felled' /* not words */); h.x = at[0]; h.y = at[1]; h.z = at[2];
-  const Q = { kind: 'atop' /* not words */, h, m, his: true, over: null, act: null, its: null, far: p.far }, a = foeAct(m, { name: 'toppled', by: h, pair: Q, way, s: 0, rig: {} }); if (!a) return; Q.its = a; m.BRD_h = 0; BRD_atop(Q, at); handsEvent('toppled', { m, by: h });
+  const Q = { kind: 'atop' /* not words */, h, m, his: true, over: null, act: null, its: null, far: p.far }, a = foeAct(m, { name: 'toppled', by: h, pair: Q, way, s: 0, rig: {} }); if (!a) return; Q.its = a; m.BRD_h = 0; BRD_atop(Q, at, p.t - (p.useT || 0)); handsEvent('toppled', { m, by: h });
   BRD_breaks(m, h);
 }
 /** what comes off it as it goes down, once (or before that, where stabs alone have it off: the Brood Mother's sac): G.part { off(m, h): the picture of it, pattern: what it can no longer do, gold: how much it leaves } */
@@ -173,13 +173,16 @@ function BRD_lands(m, a) {
 
 /* ---------- on top of it ---------- */
 /** the middle of a fallen giant's back as it is posed now, k of the way from its hips to its shoulders: [x, y, z] */
-function BRD_back(m, k) { const R = m.rig, J = R && R.J, G = BRD_row(m); if (!J || !J.shC) return G && G.top ? G.top(m) : [m.x, m.y, 8]; const o = R.o, q = E.V3.lerp(J.hipC, J.shC, k), p = R.worldOffset(q); return [m.x + p[0], m.y + p[1], (m.z || 0) + p[2] + o.torsoW * .5 * (o.size || 1)]; }
+function BRD_back(m, k) { const R = m.rig, J = R && R.J, G = BRD_row(m); if (!J || !J.shC) return G && G.top ? G.top(m) : [m.x, m.y, 8]; const o = R.o, q = E.V3.lerp(J.hipC, J.shC, k), p = R.worldOffset(q, { physical: true }); return [m.x + p[0], m.y + p[1], (m.z || 0) + p[2] + o.torsoW * .5 * (o.size || 1)]; }
 const BRD_STAB = .4;   // (how long one of his blows takes, down on it)
 /** hero Q.h on boss Q.m, from where he sat (at) down to the floor on its back, and there for as long as it lies: he stabs down into it, held down or pressed; a roll, the use button or another skill takes him off it, and so does it, as it gets up */
-function BRD_atop(Q, at) {
-  const { h, m } = Q, me = { shaken: false, gone: false }; let st = -1, struck = false, off = null, pressed = 0;
+function BRD_atop(Q, at, since) {
+  const { h, m } = Q, me = { shaken: false, gone: false }; let st = -1, struck = false, off = false, pressed = -since;
+  // A topple is part of the ride. Carry the time since the actual press across it.
+  // One early tap waits for the landing. A run of taps still keeps him aboard.
+  const ready = () => act.t - pressed >= HLD_K.again, leap = () => { off = ready(); pressed = act.t; };
   const act = Q.act = startAction(h, Object.assign({}, HLD_ACT, { name: 'BRD_atop' /* not words */, tall: !!m.rig, pair: Q, holds: m, BRD: me, face: m.facing, z: at[2], rig: { air: true }, t: 0,
-    use: () => ['{key:interact} ' + TX('holds.prompt.leap'), TX('holds.verb.leap'), () => { if (act.t - pressed >= HLD_K.again) off = 'leap' /* not words */; pressed = act.t; }],   // (not a press that is one of a run: HLD_used, 34a-holds.js. Whoever hammers the key was off it the moment it lay)
+    use: () => !off && ready() ? ['{key:interact} ' + TX('holds.prompt.leap'), TX('holds.verb.leap'), leap] : [null, null, leap],
     takes: (hit, amt) => ((hit.tags || []).includes('proj') ? amt * .5 : 0),
     update(dt) {
       this.t += dt; h.inv = Math.max(h.inv, .05); const a = Q.its; if (!a || m.act !== a || me.gone || me.shaken || !ED.foes.includes(m)) { BRD_hops(Q, null); return h.act !== this; }
@@ -256,19 +259,70 @@ function BRD_look(h, dt) {
   const a = h.act, m = a && a.holds; if (!m || !m.boss || !(a.name === 'execute' || (a.name === 'HLD_rides' && m.build !== 'worm') || (a.name === 'BRD_atop' && m.build !== 'worm'))) return;
   const v = game.view, tall = MOV_tall(v), k = a.tall ? tall : 1, p = a.BRD_cam || (a.x && a.x.A.start) || h, q = a.BRD_cam || (a.BRD_cam = {});
   const rise = v.p(h.x - p.x, h.y - p.y, (h.z - p.z) * k)[1] / v.bz, head = (h.head || 26) * tall, height = Math.max(0, h.z) * k;
-  const room = SPL.on ? game.viewports[SPL_viewOf(h)].h : game.H, short = clamp((240 - room) / 60, 0, 1);
-  q.x = h.x; q.y = h.y; q.z = h.z; q.snap = game.cam.snap; q.smooth = Math.min(game.cam.smooth, SPL.on ? lerp(.2, .04, short) : .2);
+  const port = SPL.on && game.viewports[SPL_viewOf(h)], room = port ? port.h : game.H;
+  // Open the extra room for a tall crown over the first tenth of the approach. A cut of twenty pixels on the first step reads as a hit.
+  q.room = a.name === 'BRD_atop' ? 1 : Math.min(1, (q.room || 0) + dt * 10);
+  q.close = port && a.name === 'execute' ? clamp((76 - Math.min(port.w / v.scale, room / (-v.bz * tall)) / 2) / 30, 0, 1) : 0;
+  const short = Math.max(q.close * .3, clamp((240 - room) / 60, 0, 1));
+  q.x = h.x; q.y = h.y; q.z = h.z; q.snap = game.cam.snap; q.smooth = Math.min(game.cam.smooth, SPL.on ? lerp(.2, .04, Math.max(short, q.close * .68)) : .2);
   q.eye = height + head * lerp(v.isSide ? .22 : .44, .62, short) + clamp(rise / dt, -900 * tall, 900 * tall) * q.smooth * .86;
+  // Look up the King's blade as he runs along it. By the time he leaves the hilt the leap is too fast to catch up.
+  if (q.close && a.x.A.o.ramp && a.x.A.beat === 'run') q.eye += q.close * clamp(h.z - BRD_RAMP[1], 0, BRD_RAMP[3] - BRD_RAMP[1]) * k;
   q.top = Math.max(height + head * 1.2, (q.top || 0) - dt * 120 * tall, Math.min(height + head * 1.8, q.eye + head));   // (a party frames the whole leap. Ease out of its widest view, even as he comes down fast)
+}
+/** In a narrow split a turn of the stick can look a whole screen away from the last blow.
+ *  Look partway to the boss along the screen's horizontal, keeping the lead up the arc.
+ *  On a short screen make room for the hero's head as the offer comes up. */
+function BRD_split(h, port, at) {
+  const a = h.act, q = a && a.BRD_cam, m = q ? a.holds : h.exeCur?.m, v = game.view;
+  if (!m || !m.boss || (q ? a.name !== 'execute' : m.act?.name !== 'last') || !h.rig.J?.head || !h.rig.worldOffset) return;
+  const c = port.cam, V = E.charView(v), W = port.w, H = port.h, side = Math.min(20, W * .1), [sx, sy] = v.p(...at);
+  const [x, y] = v.p(h.x, h.y, MOV_drawZ(h, v)), b = WYS_box(h.rig, V, x, y);
+  // Leave room for a turn. Following the very tip of Dan's swinging tail whips the camera back the other way.
+  if (q) q.span = Math.max(q.span || 0, Math.max(x - b.l, b.r - x) / v.scale);
+  const room = q && a.x.A.beat !== 'recover' ? clamp(W / 2 - q.span * v.scale - side, 0, W * .22) : 0;
+  const aim = q && q.close ? lerp(sx, x + clamp((v.p(m.x, m.y)[0] - x) * .4, -room, room), q.close) : sx;
+  // Keep the face under the bar. On a grid even the claws and tail can take almost the whole height.
+  const head = y + V.p(...h.rig.worldOffset(h.rig.J.head))[1], high = Math.min(b.t - 34, head - (m.alive || H >= 180 ? 48 : 34));
+  const top = Math.min(b.t - 7, Math.max(high, b.b + 8 - H)), direct = !q || c.snap || !c.smooth || c.x === undefined;
+  const cx = direct ? aim - W / 2 : c.x, cy = direct ? sy - H / 2 : c.y;
+  const ox = clamp(cx, b.r + side - W, b.l - side), oy = Math.min(top, Math.max(b.b + 24 - H, cy));
+  const d = (aim - sx + (direct ? ox - cx : 0)) / (v.scale * v.scale);
+  at[0] += d * v.ax; at[1] += d * v.ay;
+  if (direct) {
+    at[2] += (oy - cy) / v.bz;
+    if (!q && (ox !== cx || oy !== cy)) c.smooth = Math.min(c.smooth, .04);
+  } else {
+    if ((ox - c.x) * c.vx < 0) c.vx = 0;
+    if ((oy - c.y) * c.vy < 0) c.vy = 0;
+    c.x = ox; c.y = oy;
+    BRD_map(h, v, port);
+  }
+}
+/** At the edge of an arc the face can be inside the picture and behind the map. Keep just that corner
+ *  clear. On a shared screen stop while the friend on the left still has room. */
+function BRD_map(h, v, port) {
+  const c = port ? port.cam : game.cam;
+  if (h.act.name !== 'execute' || c.snap || UI.hideHud || ED.staged || ED.mode === 'gallery') return;
+  const F = UI.frame, S = port && SPL_size(port), M = (!S || S.map) && HUD_map(S ? S.w : game.W - F.l - F.r);
+  if (!M || !M[2]) return;
+  const R = h.rig, q = R.head(), [dx, dy] = E.charView(v).p(q[0] - R.x, q[1] - R.y, q[2] - R.z), [x, y] = v.p(h.x, h.y, MOV_drawZ(h, v));
+  const right = (S ? S.x - port.x : F.l) + M[0], bottom = (S ? S.y - port.y : F.t) + M[1] + M[3];
+  let shift = Math.min(x + dx - c.x - right + 22, bottom + 42 - (y + dy - c.y));
+  if (shift > 0 && !port && !ED.net) for (const p of PTY.frame) shift = Math.min(shift, v.p(p.x, p.y)[0] - c.x - F.l - PTY_MARGIN);
+  if (shift > 0) { c.x += shift; if (c.vx < 0) c.vx = 0; }
 }
 /** At close zoom even the lead can leave his face in the life bar. Stop only the part of the camera's lag that would lose his face or his hands.
  *  Its ordinary damped step follows. A party needs the whole group in view instead (PTY_look). */
 function BRD_inFrame(h, v, H) {
   const c = game.cam, a = h && h.act; if (!a || !a.holds || !a.holds.boss || !(a.BRD_cam || a.BRD || a.name === 'HLD_rides') || c.snap || c.y === undefined) return;
   const R = h.rig, V = E.charView(v), foot = v.p(h.x, h.y, MOV_drawZ(h, v))[1], dy = p => V.p(p[0] - R.x, p[1] - R.y, p[2] - R.z)[1];
-  const top = foot + Math.min(dy(R.head()) - 48, dy(R.hand('L')) - 37, dy(R.hand('R')) - 37), y = Math.min(top, Math.max(foot + 26 - H, c.y));
+  // At full zoom the halo reaches another 36 pixels above the mask. Its ticks and Dan's tallest horn must clear the bar too.
+  const head = dy(R.head()), rim = R.haloR ? (R.haloR + 2) * V.scale : R.J?.crest ? head - V.p(...R.worldOffset(R.J.crest))[1] : 0;
+  const above = 48 + Math.max(0, rim - 16) * (a.BRD_cam ? a.BRD_cam.room : 1);
+  const top = foot + Math.min(head - above, dy(R.hand('L')) - 37, dy(R.hand('R')) - 37), y = Math.min(top, Math.max(foot + 26 - H, c.y));
   if ((y - c.y) * c.vy < 0) c.vy = 0;
-  c.y = y;
+  c.y = y; BRD_map(h, v);
 }
 BUS.on('step', ({ dt }) => {
   if (!MOV.off && dt > 0) for (const h of ED.heroes) if (!h.net) BRD_look(h, dt);
@@ -292,13 +346,45 @@ function BRD_bar(g, x, y, w, m) {
 }
 /** the slot his attack is in, or 0 */
 const BRD_slot = h => { const i = SLOT_ACTS.findIndex((q, k) => BRD_basic(h, k)); return i < 0 ? 0 : i; };
-/** what there is to do up there, without a word: the cap of his attack's key over the two of them, a blade by touch, between two lurches, until he has struck; and the same as it lies under him */
+/** The feet can be well out of frame while the rider fills it. In a split the signs belong in his view. */
+const BRD_inView = (r, p) => (!r.viewport || viewHeroes(r).includes(p.h)) && r.visible(p.h.x, p.h.y, MOV_drawZ(p.h, r.view), 24, 24, 90);
+// The cap, arrow and grip are screen pixels. Leave the name and both bars their first 28 pixels under the touch buttons,
+// a little air, then room for the whole sign at the top of its bounce. If it will not fit above, move it to one side.
+function BRD_place(r, x, above, beside, half, rise, climb = false) {
+  const F = UI.frame, S = r.viewport && SPL_size(r.viewport), left = S ? S.x : F.l, width = S ? S.w : r.W - F.l - F.r, top = S ? S.y : F.t;
+  const under = top + HUD_under() + UI_up() + 32 + rise, bottom = top + (S ? S.h : r.H - F.t - F.b) - 36;
+  const side = above < under, Y = Math.round(clamp(side ? beside : above, under, Math.max(under, bottom))), M = (!S || S.map) && HUD_map(width);
+  const low = left + half + 3, high = left + (M && M[2] && Y - rise < top + M[1] + M[3] + 3 ? M[0] : width) - half - 3, gap = 11 * r.view.scale + half;
+  let X = side ? (x - gap >= low ? x - gap : x + gap) : x;
+  if (climb && side) {   // (the one looking for the climb key may be standing just where it would go)
+    const feet = viewHeroes(r).filter(h => h && !h.dead).map(h => r.w(h.x, h.y)[0]);
+    X = [X, x, x + gap].find(q => q >= low && q <= high && feet.every(t => Math.abs(t - q) >= gap)) ?? X;
+  }
+  return [Math.round(clamp(X, low, high)), Y];
+}
+/** The arrow and every nearby player's climb key, before he has hold of it. */
+function BRD_climbSign(r, x, y, C) {
+  const w = C ? C.reduce((n, c) => n + Math.max(9, E.font.width(c.s) + 4) + 6, -6) : 12;
+  return BRD_place(r, x, y, y, Math.ceil(w / 2) + 3, C ? 31 : 16, true);
+}
+/** Keep the grip and attack key together. The pair is one picture on a giant. Even the offset from the giant's feet
+ *  is in the view for figures (HLD_one). Stay beside him throughout a close-up so the signs don't jump with each buck. */
+function BRD_sign(g, r, p) {
+  const { m, h } = p, ride = p.kind === 'ride' /* not words */, ready = m.alive && !h.net && !(h.bot && !h.bot.manual) && (!ride || (!p.fist && !(p.brink > 0) && !p.wounds));
+  const I = heroKeys(h), key = !I || ctlDevice(I) === 'touch' ? '' : keyLabel(SLOT_ACTS[BRD_slot(h)], true, undefined, I), half = Math.max(12, Math.ceil(E.font.width(key) / 2) + 3);
+  const v = r.view, V = E.charView(v), R = m.rig || h.rig, head = h.rig.head(), d = V.p(head[0] - R.x, head[1] - R.y, head[2] - (R.z || 0));
+  const root = m.rig ? r.w(m.x, m.y, m.z) : r.w(h.x, h.y, MOV_drawZ(h, v)), x = root[0] + d[0], y = root[1] + d[1];
+  const above = v.zoom >= 1.5 ? 0 : Math.min(y - 8 * v.scale - (ride ? 0 : 8), ride ? r.w(m.x, m.y, foeCrown(m, v) + 4)[1] : Infinity);
+  const [X, Y] = BRD_place(r, x, above, y + (ride ? 5 : -4), half, ride ? 31 : 15);
+  if (ready) { const b = game.reduceMotion ? 0 : Math.round(Math.abs(Math.sin(game.time * 6)) * 2); EXE_key(g, X, Y - (ride ? 16 : 0) - b, key, '#ff8a4a'); }
+  return [X, Y];
+}
+/** The same attack shown again as it lies under him. On the way up HLD_ridesign draws both marks. */
 BUS.on('draw', ({ r }) => {
   if (MOV.off || UI_bare()) return;
   for (const h of viewHeroes(r)) {
-    const a = h && h.act, p = a && a.pair, m = p && p.m; if (!m || !m.alive || !m.BRD || h.net || (h.bot && !h.bot.manual) || !(p.kind === 'ride' /* not words */ ? !p.over && p.E0.phase === 'on' && !p.fist && !(p.brink > 0) && !p.wounds : p.kind === 'atop' /* not words */ && a.landed && !p.struck) || !r.visible(m.x, m.y, m.z, 20, 20, 90)) continue;
-    const I = heroKeys(h), key = !I || ctlDevice(I) === 'touch' ? '' : keyLabel(SLOT_ACTS[BRD_slot(h)], true, undefined, I), z = p.kind === 'ride' /* not words */ ? foeCrown(m, r.view) + 6 : (h.z || 0) * (m.rig ? MOV_tall(r.view) : 1) + ((h.head || 26) + 4) * MOV_tall(r.view);
-    r.overlay(g => { const [x, y] = r.w(p.kind === 'ride' /* not words */ ? m.x : h.x, p.kind === 'ride' /* not words */ ? m.y : h.y, z), b = game.reduceMotion ? 0 : Math.round(Math.abs(Math.sin(game.time * 6)) * 2); EXE_key(g, x, y - 13 - b, key, '#ff8a4a'); });
+    const a = h && h.act, p = a && a.pair, m = p && p.m;
+    if (m && m.alive && m.BRD && p.kind === 'atop' /* not words */ && a.landed && !p.struck && BRD_inView(r, p)) r.overlay(g => BRD_sign(g, r, p));
   }
 });
 /** how much of its fire a boss has, 1 all, 0 none: it goes out as it is spent, and comes back while somebody rides it (each copy's own, eased) */

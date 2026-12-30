@@ -199,6 +199,9 @@ def('foeActs', 'rests', { rank: 1, noMind: true, noPush: true, noFall: true,
     blob: (m, u) => { const W = RST_way(m); if (!W) return {}; const P = m.RST.P, s = W.blob(m, RST_t(m), P); if (u >= .7 && P.at) { s.squint = false; s.look = [P.at[0] - m.x, P.at[1] - m.y]; } return s; }, crawler: m => { const W = RST_way(m); return W ? W.crawler(m, RST_t(m), m.RST.P) : {}; } } });
 def('foeActs', 'startles', { rank: 1, noMind: true,
   update(dt, m, a) {
+    // Ice holds the pose. A stun interrupts it: give the body to the stagger and lose the pending kick
+    // or shove. The surprise lasts through this stun, without another rise after it.
+    if (m.st.stun && !m.st.freeze) { m.st.stun.rstCaught = true; endFoeAct(m, 'stun'); return false; }
     const q = m.RST; a.u = clamp((a.t - a.wait) / a.secs, 0, 1); if (!q) return a.u < 1; const at = q.P.at, K = RST_upAs(m, a), F = q.P.fire;
     if (a.u > .1 && at && K !== 'kick' && K !== 'flip') m.facing = E.approachAng(m.facing, Math.atan2(at[1] - m.y, at[0] - m.x), dt * 11);
     if (K === 'kick' && F && a.u > .05 && a.u < .4) { const d = Math.hypot(F.x - m.x, F.y - m.y); if (d > 11) { m.x += (F.x - m.x) / d * 34 * dt; m.y += (F.y - m.y) / d * 34 * dt; } }
@@ -307,7 +310,12 @@ const RST_TELLS = {
 };
 let RST_tells = (m, what) => { if (m && Object.hasOwn(RST_TELLS, what)) TRS_quiet(() => RST_TELLS[what](m)); };
 /** a blow has met one that was at rest, or not yet up: it is worth more, and wakes them all */
-function RST_caught(hit, amt) { const q = this.RST, a = this.act; if (!q || !a || (a.name !== 'rests' && a.name !== 'startles')) return amt; const still = a.name === 'rests'; if (still) { RST_wakes(q.P, this, heroOf(hit.src) || hit.src); if (heroOf(hit.src)) RST_tells(this, 'caught' /* not words */); } return amt * TUNE.restHit; }
+function RST_caught(hit, amt) {
+  const q = this.RST, a = this.act;
+  if (!q || (a ? a.name !== 'rests' && a.name !== 'startles' : !this.st.stun?.rstCaught)) return amt;
+  if (a?.name === 'rests') { RST_wakes(q.P, this, heroOf(hit.src) || hit.src); if (heroOf(hit.src)) RST_tells(this, 'caught' /* not words */); }
+  return amt * TUNE.restHit;
+}
 
 BUS.on('step', ({ dt, L: L0 }) => {
   const S = L0 && L0.RST; if (!S || !S.packs.length) return; const H = standing(), look = (S.look -= dt) <= 0; if (look) S.look = RST.look; for (const h of H) { RST_paces(h, dt); RST_treads(S, h); }
@@ -328,7 +336,7 @@ BUS.on('risen', ({ m }) => RST_rose(m), 'global');
 function RST_ends(P) {
   let left = false; for (const m of P.all) {
     const q = m.RST; if (!m.alive || (P.rose && q.armed && q.open)) continue;
-    if (m.act || m.air || m.falling || m.fallT > 0 || foeOverPit(m)) { left = true; continue; }
+    if (m.act || m.st.stun?.rstCaught || m.air || m.falling || m.fallT > 0 || foeOverPit(m)) { left = true; continue; }
     P.rose = q.armed = q.open = true; RST_dress(m);
   } P.over = !left;
 }

@@ -39,6 +39,7 @@ function SPL_fit() {
   const n = PTY.view === 'split' && ED.heroes.length > 1 ? ED.heroes.length : 0; if (!n && !SPL.on) return;
   if (n !== SPL.n) { SPL.n = n; SPL.on = n > 0; SPL.quake.fill(0); SPL.flash.fill(null); if (!n) SPL.who.length = 0; }
   applyPixels(); SPL.layout = n ? SPL_layout(n) : null; game.splitScreen(n, { layout: SPL.layout || 'auto' }); SPL_cams(true);   // (another size, another picture: no glide to it)
+  for (const p of game.viewports) p.cam.bounds = (v, H) => game.cam.bounds && game.cam.bounds(v, H, p);
 }
 game.screen.listeners.push(() => { if (SPL.on) SPL_fit(); });
 /** the zoom z of the player's choice as the views have it: three or four stand one step further out (zoomStep, 90-scenes.js) */
@@ -56,8 +57,8 @@ function SPL_size(v) {
   const [l, t, r, b] = SPL_inset(v), w = v.w - l - r, h = v.h - t - b, holds = need => w >= need[0] - 2 && h >= need[1] - 2;
   return { i: v.i, x: v.x + l, y: v.y + t, w, h, hud: holds(SPL_WHOLE), map: holds(SPL_MAPPED) };
 }
-/** the part of view S's width that the words in its middle have, [left, right], beside the grid of touch buttons where that
- *  stands in it (player 1's own, on a phone on its side), else null: all of it */
+/** the part of the HUD frame S (one screen, or a view) that words have beside the grid of touch buttons, [left, right].
+ *  On a phone on its side the grid stands in player 1's view. Else null: all of it. */
 function SPL_clear(S) {
   const F = UI.frame, l = F.actL - S.x, r = F.actR - S.x; if (!TOUCH.el || !(F.actT > 0) || S.y + S.h - F.actT < 40 || r <= 0 || l >= S.w) return null;
   return l > S.w - r ? [0, l - 4] : [r + 4, S.w];
@@ -68,15 +69,10 @@ function SPL_cams(snap) {
   if (!SPL.on) return;
   for (const v of game.viewports) {
     const h = SPL_heroAt(v.i), [l, t, r, b] = SPL_inset(v), g = (l || t || r || b) && game.view.inv ? game.view.toGround((r - l) / 2, (b - t) / 2) : [0, 0], at = lookFor(h);
-    v.focus(at[0] + g[0], at[1] + g[1], at[2]);
     v.cam.smooth = h.act && h.act.BRD_cam ? h.act.BRD_cam.smooth : (h.act && h.act.WYS_smooth) || game.cam.smooth; if (snap || game.cam.snap || SPL.who[v.i] !== h) v.cam.snap = true; SPL.who[v.i] = h;
+    if (!MOV.off && (h.act?.BRD_cam || h.exeCur?.m?.boss)) BRD_split(h, v, at);
+    v.focus(at[0] + g[0], at[1] + g[1], at[2]);
   }
-}
-/** the end of the world's step (worldStep) */
-function SPL_step(dt) {
-  if (!SPL.on) return;
-  const pt = ED.L.portal; if (pt) pt.t = (pt.t || 0) + dt / Math.max(.05, game.timeScale);   // (its opening, in the player's own seconds: drawPortal counts them on one screen)
-  SPL_cams();
 }
 game.hook('input', dt => {
   SPL_calm(); if (!SPL.on) return;
@@ -190,7 +186,14 @@ function SPL_friends(g, f, h, S) {
   const F = UI.frame, T = ED.mode === 'proving' && S.y <= F.t ? SPL_feed(game.W - F.l - F.r) : null, under = x => Math.max(S.map && x > f.W - 90 ? 66 + HUD_under() : 0, T && Math.abs(S.x - F.l + x - T.x) < T.w / 2 ? T.y + 6 : 0); const put = [];   // (put: where the arrows before stand: one that would cover another goes under it)
   for (const q of ED.heroes) {
     const [x, y] = f.w(q.x, q.y, (q.z || 0) + 12); if (q === h || (x > 0 && x < f.W && y > 0 && y < f.H)) continue;
-    const cx = f.W / 2, cy = (top + f.H - foot) / 2, dx = x - cx, dy = y - cy, k = Math.min((cx - 9) / Math.abs(dx || 1e-3), (f.H - foot - top) / 2 / Math.abs(dy || 1e-3)), K = SPL_clear(S), ax = K && cy + dy * k > UI.frame.actT - S.y - 12 ? clamp(cx + dx * k, K[0] + 9, K[1] - 9) : cx + dx * k, ay = put.reduce((y, p) => Math.abs(ax - p[0]) < 24 && Math.abs(y - p[1]) < 9 ? p[1] + 10 : y, Math.max(cy + dy * k, under(ax))), a = Math.atan2(dy, dx), c = q.dead ? '#ff6a5a' : seatColor(q), o = UI_tf({ align: 'center', outline: '#0c0818' });
+    const cx = f.W / 2, cy = (top + f.H - foot) / 2, dx = x - cx, dy = y - cy, k = Math.min((cx - 9) / Math.abs(dx || 1e-3), (f.H - foot - top) / 2 / Math.abs(dy || 1e-3)), K = SPL_clear(S), ax = K && cy + dy * k > UI.frame.actT - S.y - 12 ? clamp(cx + dx * k, K[0] + 9, K[1] - 9) : cx + dx * k, a = Math.atan2(dy, dx), c = q.dead ? '#ff6a5a' : seatColor(q), o = UI_tf({ align: 'center', outline: '#0c0818' });
+    let ay = put.reduce((y, p) => Math.abs(ax - p[0]) < 24 && Math.abs(y - p[1]) < 9 ? p[1] + 10 : y, Math.max(cy + dy * k, under(ax)));
+    // Keep the arrow and its trailing seat name outside the cage call in this view.
+    const b = ED.L?.RSC?.person?.bubble?.callBox;
+    if (b && b.frame === SPL.frame && b.i === S.i && Math.abs(S.x + ax - b.x - b.w / 2) < b.w / 2 + 24 && Math.abs(S.y + ay - b.y - b.h / 2) < b.h / 2 + 21) {
+      const up = b.y - S.y - 21, down = b.y - S.y + b.h + 21;
+      ay = up >= Math.max(top, under(ax)) && (ay - up < down - ay || down > f.H - foot) ? up : down;
+    }
     put.push([ax, ay]); const tri = (s, col) => px.poly(g, [[ax + Math.cos(a) * 6 * s, ay + Math.sin(a) * 6 * s], [ax + Math.cos(a + 2.4) * 5 * s, ay + Math.sin(a + 2.4) * 5 * s], [ax + Math.cos(a - 2.4) * 5 * s, ay + Math.sin(a - 2.4) * 5 * s]], col);
     tri(1.35, '#0c0818'); tri(1, c); UI_say(g, seatName(q), clamp(ax - Math.cos(a) * 12, 8, f.W - 8), ay - Math.sin(a) * 12 - 3 - UI_nm(seatName(q), o), c, o);
   }

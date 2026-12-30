@@ -406,7 +406,7 @@ const FS = {   // the engine's game.fullscreen (new E.Game({ fullscreen: 'button
 };
 for (const ev of ["fullscreenchange", "webkitfullscreenchange"])
 	document.addEventListener(ev, () => syncTouchControls(true));
-const TOUCH = { el: null, key: "", feel: NaN };   // (feel: when the bar's Emote was pressed, until a step has taken it: touchFeels)
+const TOUCH = { el: null, key: "", feel: NaN, verb: null };   // (feel: when the bar's Emote was pressed, until a step has taken it: touchFeels. verb: the Use button as last drawn, worldOver)
 let TOUCH_any = null;
 /** has the bar's Emote just been pressed: the wheel of feelings is that button's alone (89-feelings.js FLS_step asks, each
  *  step). It has a press of its own, not the use button's, which would go to whatever there is to use as well; and it is
@@ -521,6 +521,7 @@ function touchLook() {
 		h = ED.hero,
 		was = TOUCH.look || (TOUCH.look = {});
 	if (!root || !h) return;
+	TOUCH.verb = UI.promptVerb;
 	for (const b of root.querySelectorAll("[data-act]")) {
 		const a = b.dataset.act,
 			i = SLOT_ACTS.indexOf(a);

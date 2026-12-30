@@ -2834,6 +2834,9 @@ E.Particles = Particles;
  *                    y0, x1, y1] } lifts a canopy or a cart over every block under it (r.prop and r.sprite take it too)
  *      3. lighting   darkens the picture; what is emissive is drawn again over it, behind what stands in front of it
  *      4. overlays   unlit, in screen pixels: r.overlay, r.text, r.textAt, dialogs, menus, damage numbers
+ *    LARGE FIGURES  r.actor fits 200 pixels above the feet in a 256 by 256 image. For a giant with a rider, or a beast up close,
+ *    { large: true } gives it a 768 by 768 image with 512 pixels above the feet, still sorted by the feet. The renderer makes one such scratch
+ *    image the first time it is needed, and shares it among the large figures, as it shares the small one among the others.
  *    A CROWD  Pose every figure every step, seen or not, and queue every one every frame: r.actor leaves out what is off the screen (on a
  *    split screen, off the viewport being drawn), and a figure that is drawn costs ten times what posing it does, or more. Where dozens are on the
  *    screen at once, have those that matter least drawn anew every third frame only; they move every frame all the same, and take turns:
@@ -2841,7 +2844,8 @@ E.Particles = Particles;
  *    THE NEXT PLACE  A place's first frame makes every picture it shows, the floor under it, its walls, its trees, and stands still for it: a fifth of a second and more on a phone. A scene with time to spare
  *    before it (a title, a menu, a shop) can have them made ahead, a few milliseconds a frame, by its own drawing: ready = ready || r.ahead(r => { town.drawFloor(r); town.queueWalls(r); }, { x, y })
  * ============================================================================= */
-const AS = 256, AOX = 128, AOY = 200;  // scratch image per character: room for bosses up to about 250 px, capes, lying bodies
+const AS = 256, AOX = 128, AOY = 200, BIG_AS = 768, BIG_AOY = 512;   // actor scratch images, the feet centred across each
+const actorVisible = (r, x, y, z, o) => o.large ? r.visible(x, y, z, o.margin || BIG_AS / 2, BIG_AS - BIG_AOY, BIG_AOY) : r.visible(x, y, z, o.margin || 60);
 /** a prop's options: r.prop's, then those some props take (section 21c) */
 const PROP = ['size', 'color', 'flip', 'light', 'anchor', 'halo', 'haloR', 'haloColor', 'cone', 'lightColor', 'lightRadius', 'lightIntensity', 'shadow', 'bias', 'hides', 'footprint', 'color2', 'colors', 'open', 'broken', 'variant', 'emblem', 'flame', 'flameOut', 'berries', 'blossom'];
 /* in order of depth: a queue by k, a figure's parts by d (by comparing, not by the difference: a fraction handed to a sort is a thing to clear away, ten thousand a frame) */
@@ -2880,25 +2884,27 @@ class Renderer {
   // x-ray's layers, the glow mask, the afterimages
   _surfaces(mem) {
     const mk = mem ? memCanvas : plainCanvas; this._mem = mem;
-    this._aCv = mk(AS, AS); this._aG = ctx2d(this._aCv);
-    // track what each actor actually draws, so outlines, tints and rim light only touch that rectangle
-    const aG = this._aG, bb = this._bb = [AS, AS, 0, 0];
-    if (mem) aG._bb = bb; else this._track(aG, bb);
-    this._R = [0, 0, AS, AS];
-    this._mCv = mk(AS, AS); this._mG = ctx2d(this._mCv);
+    this._small = this._scratch(AS, AOY); this._large = null; this._aCv = this._small.cv;
     this._xCv = mk(8, 8); this._xG = ctx2d(this._xCv); this._xoCv = mk(8, 8); this._xoG = ctx2d(this._xoCv);   // x-ray silhouettes (checkered fill) and their solid outlines
     this._oCv = mk(8, 8); this._oG = ctx2d(this._oCv);
     this._eCv = mk(8, 8); this._eG = ctx2d(this._eCv); this._sCv = mk(8, 8); this._sG = ctx2d(this._sCv);   // canvas lighting: the glow mask, a scratch layer
-    this._kCv = mem ? mk(AS + 2, AS + 2) : null;   // (in memory: an actor's finished picture, where it can't go straight into the frame)
     this._ghostPool = Array.from({ length: 10 }, () => { const c = mk(AS, AS); return { cv: c, g: ctx2d(c) }; }); this._ghosts = [];
     this._sheets = null; this._kept = null; this._xrPrev = null; if (this._stamps) this._stamps.clear();
+  }
+  // Each size remembers the rectangle it drew into last, the only part to clear. m: a tint of it; k: in memory, the finished
+  // picture where it can't go straight into the frame. The same origin and stride apply all the way through the masks.
+  _scratch(n, y) {
+    const mk = this._mem ? memCanvas : plainCanvas, cv = mk(n, n), g = ctx2d(cv), bb = [n, n, 0, 0], m = mk(n, n);
+    if (n > AS) g._largeActor = true;   // (a beast may rub out a part of its own image, never of a frame that happens to be the same size)
+    if (this._mem) g._bb = bb; else this._track(g, bb);
+    return { n, x: n / 2, y, cv, g, bb, R: [0, 0, n, n], m, tint: ctx2d(m), k: this._mem ? mk(n + 2, n + 2) : null };
   }
   _track(aG, bb) {
     const fr = aG.fillRect.bind(aG), di = aG.drawImage.bind(aG);
     const grow = (x, y, w, h) => { if (x < bb[0]) bb[0] = x; if (y < bb[1]) bb[1] = y; if (x + w > bb[2]) bb[2] = x + w; if (y + h > bb[3]) bb[3] = y + h; };
     aG.fillRect = (x, y, w, h) => { grow(x, y, w, h); fr(x, y, w, h); };
     aG.drawImage = (img, ...a) => { if (a.length >= 8) grow(a[4], a[5], a[6], a[7]); else if (a.length >= 4) grow(a[0], a[1], a[2], a[3]); else grow(a[0], a[1], img.width, img.height); di(img, ...a); };
-    for (const m of ['fill', 'stroke', 'fillText', 'strokeText', 'putImageData']) { const f = aG[m].bind(aG); aG[m] = (...a) => { grow(0, 0, AS, AS); return f(...a); }; }
+    for (const m of ['fill', 'stroke', 'fillText', 'strokeText', 'putImageData']) { const f = aG[m].bind(aG); aG[m] = (...a) => { grow(0, 0, aG.canvas.width, aG.canvas.height); return f(...a); }; }
   }
   /** current draw target for ground helpers (switches during GPU info and overlay passes) */
   get tgt() { return this._tg || this.ctx; }
@@ -3182,10 +3188,10 @@ class Renderer {
     return gr;
   }
   _actorInfo(gI, x, y, z, o) {
-    const [sx, sy] = this.w(x, y, z), bx = Math.round(sx) - AOX, by = Math.round(sy) - AOY;
-    const R = this._R; if (!R[2]) return;
-    this._tint(this._mG, this._aCv, this._infoVert(this._mG, 0, 0, z, 10, o.emissive || 0, AOY), R);
-    gI.drawImage(this._mCv, R[0], R[1], R[2], R[3], bx + R[0], by + R[1], R[2], R[3]);
+    const a = o.large ? this._large : this._small, R = a.R; if (!R[2]) return;
+    const [sx, sy] = this.w(x, y, z), bx = Math.round(sx) - a.x, by = Math.round(sy) - a.y;
+    this._tint(a.tint, a.cv, this._infoVert(a.tint, 0, 0, z, 10, o.emissive || 0, a.y), R);
+    gI.drawImage(a.m, R[0], R[1], R[2], R[3], bx + R[0], by + R[1], R[2], R[3]);
   }
   /**
    * pictures made ahead: r.ahead(fn, { x, y, z, zoom, ms }) runs fn(r), the drawing of a place the player is about to come to, or of a part of it, for the pictures that needs and for nothing else: the floor's
@@ -3219,7 +3225,7 @@ class Renderer {
    * Queue a character. drawFn(g, ox, oy) must draw with (ox, oy) as the projected
    * position of world point (x, y, z). The engine adds outline, rim light, hit flash,
    * afterimages and x-ray silhouettes.
-   * opts: {outline=true, rim=true, flash=false, alpha=1, xray=false, ghost:{color, life, alpha, owner}, hides, top, bias, every, key, own,
+   * opts: {outline=true, rim=true, flash=false, alpha=1, xray=false, ghost:{color, life, alpha, owner}, hides, top, bias, every, key, own, large,
    *   emissive (it stays bright under lighting, as r.queue's)}
    * - xray: true shows the actor's hidden part (a translucent tint with a 1-px outline, r.xrayColor and r.xrayOutline; a
    *     checker in E.style.trans 'dither') wherever a wall, a prop or shape at least chest high, or anything queued with
@@ -3237,6 +3243,8 @@ class Renderer {
    * - own: true: its drawing rubs out or tints what it finds (clearRect, 'source-atop', pixels read and put back), so g is always a
    *     picture of its own. Left out, one with no outline, no rim and nothing else to be made of it is handed the frame itself, which
    *     is quicker: what it rubbed out there would be the floor, and whoever stands behind it
+   * - large: true gives it a 768 by 768 image of its own with 512 pixels above the feet. Its feet may
+   *     be that much farther out of the frame, without moving its place in the queue (a rider up on a giant at close zoom)
    * - wrap: [w, h], as r.sprite's: a world that wraps round shows the actor across each edge it crosses
    * - footprint: [x0, y0, x1, y1], as r.sprite's: the ground under one wider than a cell, up on wall blocks or on a hill: the next
    *     block would cover an end of it (rig.footprint: a rider's board, a man flat on his belly)
@@ -3245,10 +3253,10 @@ class Renderer {
     if (BUILDING) advise('r.actor', o, Renderer); if (AHEAD.on) return;   // (nothing of an actor is kept)
     if (o.wrap) { const [ww, wh] = Array.isArray(o.wrap) ? o.wrap : [o.wrap, 0], q = Object.assign({}, o, { wrap: null }); for (const i of [-1, 0, 1]) for (const j of wh ? [-1, 0, 1] : [0]) this.actor(x + i * ww, y + j * wh, z, drawFn, q); return; }
     const st = this.game.stats;
-    if (!this.visible(x, y, z, o.margin || 60)) { st.culled++; return; }
+    if (!actorVisible(this, x, y, z, o)) { st.culled++; return; }
     st.actors++;
     // fast path: nothing needs the offscreen composite, so draw straight into the frame (but for one whose picture is to be its own, or kept)
-    if (o.outline === false && !o.own && !o.flash && !o.ghost && !o.xray && (o.rim === false || this.gpu) && (o.alpha === undefined || o.alpha >= 1) && !(o.every > 1 && o.key && !this.gpu)) {
+    if (o.outline === false && !o.own && !o.large && !o.flash && !o.ghost && !o.xray && (o.rim === false || this.gpu) && (o.alpha === undefined || o.alpha >= 1) && !(o.every > 1 && o.key && !this.gpu)) {
       const info = o.emissive ? gI => { gI._mat = this._infoCol(z, 10, o.emissive); gI._c = null; const [a, b] = this.w(x, y, z); drawFn(gI, Math.round(a), Math.round(b)); } : undefined;
       this.queue(x, y, z, g => { const [a, b] = this.w(x, y, z); drawFn(g, Math.round(a), Math.round(b)); }, { bias: o.bias, info, solid: true, actor: true, gives: !!o.gives, hides: o.hides, footprint: o.footprint });
       return;
@@ -3258,11 +3266,11 @@ class Renderer {
   /** draw an actor at once, over what is drawn so far, not sorted by depth (a pass of the game's own: a body falling into
    *  a void painted over the level), with r.actor's options (outline, flash, alpha, ...) */
   actorNow(x, y, z, drawFn, o = {}) { if (!AHEAD.on) this._composite(this.ctx, x, y, z, drawFn, o); }
-  _tint(dst, src, color, R = [0, 0, AS, AS]) {
+  _tint(dst, src, color, R) {
     const [x0, y0, w, h] = R, M = src._mem;
     if (M && dst instanceof Mem2D && !dst._out && !M._out) {   // (in memory: the colour by the shape's own alpha)
       const s = M._pix, d = dst._pix, C = _ink(color) || _INK0, c = C.a === 255 ? C.i : _ink1(C, Math.round(C.a * 256 / 255)); dst._v++;
-      for (let y = y0; y < y0 + h; y++) for (let i = y * AS + x0, e = i + w; i < e; i++) { const a = s[i] >>> 24; d[i] = a === 255 ? c : a === 0 ? 0 : _part(c, a); }
+      for (let y = y0; y < y0 + h; y++) for (let i = y * M._w + x0, e = i + w, j = y * dst._w + x0; i < e; i++, j++) { const a = s[i] >>> 24; d[j] = a === 255 ? c : a === 0 ? 0 : _part(c, a); }
       return;
     }
     dst.globalCompositeOperation = 'source-over'; dst.clearRect(x0, y0, w, h); dst.drawImage(src, x0, y0, w, h, x0, y0, w, h);
@@ -3272,41 +3280,43 @@ class Renderer {
   // the images kept for a view (with its zoom and turn): another viewport's, or the last zoom's, is another picture
   _keptIn(view) { const M = this._kept || (this._kept = new WeakMap()); let m = M.get(view); if (!m) M.set(view, m = new WeakMap()); return m; }
   _composite(g, x, y, z, drawFn, o) {
+    const a = o.large ? this._large || (this._large = this._scratch(BIG_AS, BIG_AOY)) : this._small, { n: AS, x: AOX, y: AOY } = a;
+    this._aCv = a.cv;   // (the actor just drawn, for the glow and x-ray masks)
     const keep = o.every > 1 && o.key && g === this.ctx && !this.gpu && !o.flash && !o.ghost && !o.xray ? this._keptIn(this.view) : null;
     let K = keep && keep.get(o.key);
-    if (K && (this._frameNo === K.n || (this._frameNo - K.n < o.every && (this._frameNo + K.turn) % o.every))) {   // its kept image, where it stands now (turn: not all of a crowd's on the same frame)
+    if (K && K.size === AS && (this._frameNo === K.n || (this._frameNo - K.n < o.every && (this._frameNo + K.turn) % o.every))) {   // its kept image, where it stands now (turn: not all of a crowd's on the same frame)
       const [sx, sy] = this.w(x, y, z); g.globalAlpha = o.alpha === undefined ? 1 : o.alpha;
       const X = Math.round(sx) - AOX + K.x0, Y = Math.round(sy) - AOY + K.y0; g.drawImage(_shown(g, K.cv), 0, 0, K.w, K.h, X, Y, K.w, K.h); g.globalAlpha = 1; this._comp = g === this.ctx ? { cv: K.cv, x0: 0, y0: 0, w: K.w, h: K.h, bx: X, by: Y, ol: false, all: false } : null; return;   // (its shape for the masks below is that image's, its outline with it: the body is not drawn again for them)
     }
-    const aG = this._aG, bb = this._bb, P = this._R;
+    const aG = a.g, bb = a.bb, P = a.R;
     if (this._mem) { aG._fresh(); aG._pix.fill(0, P[1] * AS, (P[1] + P[3]) * AS); } else aG.clearRect(P[0], P[1], P[2], P[3]); aG._c = null;   // (nothing else is on those rows)
     bb[0] = AS; bb[1] = AS; bb[2] = 0; bb[3] = 0;
     drawFn(aG, AOX, AOY); const went = !!(aG._went || aG._wide), mem = this._mem && !aG._back()._out;   // (went: the browser drew some of it, which counted as all of its scratch for the masks below, as it did)
     if (aG._wide) { aG._wide = false; if (mem) { const s = aG._pix; let a = AS, b = AS, c = 0, e = 0; for (let y = 0, i = 0; y < AS; y++) for (let x = 0; x < AS; x++, i++) if (s[i] !== 0) { if (x < a) a = x; if (x >= c) c = x + 1; if (y < b) b = y; e = y + 1; } bb[0] = a; bb[1] = b; bb[2] = c; bb[3] = e; } }   // (the browser drew it over all its scratch: where it really drew)
     const x0 = Math.max(0, Math.floor(bb[0]) - 2), y0 = Math.max(0, Math.floor(bb[1]) - 2), x1 = Math.min(AS, Math.ceil(bb[2]) + 2), y1 = Math.min(AS, Math.ceil(bb[3]) + 2);
-    if (x1 <= x0 || y1 <= y0) { this._R = [0, 0, 0, 0]; return; }
-    const R = this._R = [x0, y0, x1 - x0, y1 - y0], w = R[2], h = R[3];
+    if (x1 <= x0 || y1 <= y0) { a.R = [0, 0, 0, 0]; return; }
+    const R = a.R = [x0, y0, x1 - x0, y1 - y0], w = R[2], h = R[3];
     const [sx, sy] = this.w(x, y, z), bx = Math.round(sx) - AOX, by = Math.round(sy) - AOY, al = o.alpha === undefined ? 1 : o.alpha;
     if (g === this.ctx) this._comp = { x0, y0, w, h, bx, by, ol: o.outline !== false, all: went };
     let T = g, tx = bx, ty = by, ta = al;   // where the layers go: the frame, or the kept image (a pixel of margin for the outline), drawn into it after
     if (keep) {
       if (!K) keep.set(o.key, K = { cv: (mem ? memCanvas : plainCanvas)(8, 8), turn: this._turn = (this._turn || 0) + 1 });
       if (!K.g || K.cv.width < w + 2 || K.cv.height < h + 2) { K.cv.width = Math.max(K.cv.width, w + 2); K.cv.height = Math.max(K.cv.height, h + 2); K.g = ctx2d(K.cv); }
-      Object.assign(K, { n: this._frameNo, w: w + 2, h: h + 2, x0: x0 - 1, y0: y0 - 1 }); K.g.clearRect(0, 0, K.w, K.h);
+      Object.assign(K, { n: this._frameNo, size: AS, w: w + 2, h: h + 2, x0: x0 - 1, y0: y0 - 1 }); K.g.clearRect(0, 0, K.w, K.h);
       T = K.g; tx = 1 - x0; ty = 1 - y0; ta = 1;
     }
     if (g === this.ctx && !keep && !o.ghost && !o.xray) { const v = this.viewport, X = bx + x0, Y = by + y0; if (X + w < (v ? v.x : 0) || Y + h < (v ? v.y : 0) || X > (v ? v.x + v.w : this.bw) || Y > (v ? v.y + v.h : this.bh)) return; }   // (near the frame, and none of it inside)
     if (mem) {   // in one pass, straight into the frame where that is in memory too and plainly drawn on; else as a finished picture
-      const M = T instanceof Mem2D && !T._out && T._no === 0 && T._op === 0 && !T._tf ? T : null, k = M ? null : this._kCv, G = M || ctx2d(k), cut = M && M === this.ctx && this._cut && (went ? this._cut(bx, by, bx + AS, by + AS) : this._cut(bx + x0, by + y0, bx + x0 + w, by + y0 + h)) ? this._eG : null;   // (its shape goes into the glow mask with it, where it goes straight into the frame: _flush)
+      const M = T instanceof Mem2D && !T._out && T._no === 0 && T._op === 0 && !T._tf ? T : null, k = M ? null : a.k, G = M || ctx2d(k), cut = M && M === this.ctx && this._cut && (went ? this._cut(bx, by, bx + AS, by + AS) : this._cut(bx + x0, by + y0, bx + x0 + w, by + y0 + h)) ? this._eG : null;   // (its shape goes into the glow mask with it, where it goes straight into the frame: _flush)
       if (!M) G.clearRect(0, 0, AS + 2, AS + 2);
-      this._dress(G, M ? tx : 1 - x0, M ? ty : 1 - y0, R, o, ta, al, cut); if (cut) this._cutDid = true;
+      this._dress(a, G, M ? tx : 1 - x0, M ? ty : 1 - y0, R, o, ta, al, cut); if (cut) this._cutDid = true;
       if (!M) { T.globalAlpha = 1; if (T instanceof Mem2D && T._out) { k._mem.flush(0, 0, w + 2, h + 2); T._g.drawImage(k, 0, 0, w + 2, h + 2, tx + x0 - 1, ty + y0 - 1, w + 2, h + 2); } else T.drawImage(_shown(T, k), 0, 0, w + 2, h + 2, tx + x0 - 1, ty + y0 - 1, w + 2, h + 2); }   // (the browser's: only the part of k it fills handed over)
       T.globalAlpha = 1; T._c = null;
     } else {
     // the pictures it is made of, side by side on a sheet no larger than they need (q: one's side): its outline's color, itself, its lit edge or its flash. A
     // browser keeps each picture drawn into the frame until the frame is painted, so three of AS x AS a body cost more than all the rest of it. (They begin a
     // pixel in: Chromium rounds one taken from a canvas's very corner another way, which shows where alpha is under 1)
-    const q = w > 128 || h > 128 ? AS : w > 64 || h > 64 ? 128 : 64, N = this._sheets || (this._sheets = {}), S = N[q] || (N[q] = ctx2d(plainCanvas(q * 3 + 1, q))), body = _shown(S, this._aCv);
+    const q = w > 384 || h > 384 ? AS : w > 256 || h > 256 ? 384 : w > 128 || h > 128 ? 256 : w > 64 || h > 64 ? 128 : 64, N = this._sheets || (this._sheets = {}), S = N[q] || (N[q] = ctx2d(plainCanvas(q * 3 + 1, q))), body = _shown(S, this._aCv);
     const cell = (i, color, lit) => {
       const X = i * q + 1; S.drawImage(body, x0, y0, w, h, X, 0, w, h); if (i === 1) return;
       S.save(); S.beginPath(); S.rect(X, 0, w, h); S.clip();
@@ -3322,18 +3332,19 @@ class Renderer {
     if (keep) { g.globalAlpha = al; g.drawImage(_shown(g, K.cv), 0, 0, K.w, K.h, bx + K.x0, by + K.y0, K.w, K.h); g.globalAlpha = 1; }
     if (o.ghost) {
       const gp = this._ghostPool[this._ghostIdx++ % this._ghostPool.length];
+      if (gp.cv.width < AS) { gp.cv = (this._mem ? memCanvas : plainCanvas)(AS, AS); gp.g = ctx2d(gp.cv); }
       gp.g.clearRect(0, 0, AS, AS); this._tint(gp.g, this._aCv, o.ghost.color || '#62d8ff', R);
       this._ghosts = this._ghosts.filter(q => q.gp !== gp);
-      this._ghosts.push({ gp, R, x, y, z, t: this.game.time, life: o.ghost.life || .22, alpha: o.ghost.alpha === undefined ? .5 : o.ghost.alpha, owner: o.ghost.owner || null });
+      this._ghosts.push({ gp, R, x, y, z, ox: AOX, oy: AOY, t: this.game.time, life: o.ghost.life || .22, alpha: o.ghost.alpha === undefined ? .5 : o.ghost.alpha, owner: o.ghost.owner || null });
     }
     if (o.xray) {
       const X = o.xray === true ? null : o.xray;
-      this._tint(this._mG, this._aCv, X && X.color || this.xrayColor, R); this._xG.drawImage(this._mCv, x0, y0, w, h, bx + x0, by + y0, w, h); this._xrayUsed = true;
+      this._tint(a.tint, this._aCv, X && X.color || this.xrayColor, R); this._xG.drawImage(a.m, x0, y0, w, h, bx + x0, by + y0, w, h); this._xrayUsed = true;
       const B = this._xrB || (this._xrB = [1e9, 1e9, -1e9, -1e9]); B[0] = Math.min(B[0], bx + x0 - 2); B[1] = Math.min(B[1], by + y0 - 2); B[2] = Math.max(B[2], bx + x0 + w + 2); B[3] = Math.max(B[3], by + y0 + h + 2);   // where silhouettes are: occluders elsewhere need not join the mask
       const ol = X && X.outline !== undefined ? X.outline : this.xrayOutline;
       if (ol) {   // the ring just outside the silhouette: four shifted copies, less the silhouette itself
-        const xo = this._xoG; this._tint(this._mG, this._aCv, ol, R);
-        for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) xo.drawImage(this._mCv, x0, y0, w, h, bx + x0 + dx, by + y0 + dy, w, h);
+        const xo = this._xoG; this._tint(a.tint, this._aCv, ol, R);
+        for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) xo.drawImage(a.m, x0, y0, w, h, bx + x0 + dx, by + y0 + dy, w, h);
         xo.globalCompositeOperation = 'destination-out'; xo.drawImage(this._aCv, x0, y0, w, h, bx + x0, by + y0, w, h); xo.globalCompositeOperation = 'source-over';
         this._xrayOl = true;
       }
@@ -3342,8 +3353,8 @@ class Renderer {
   // an actor's scratch (R of it) put into T, a picture in memory, a pixel of the scratch at tx, ty from where it was: four copies of it in the
   // outline's colour, itself, and its lit edge (what has nothing to its right) or its flash, all in one pass over it. ta: how solid it
   // is; al: that of its flash; cut: the glow mask, which gets its shape too, or null
-  _dress(T, tx, ty, R, o, ta, al, cut) {
-    const [x0, y0, w, h] = R, s = this._aG._pix, d = T._pix, W = T._w, m = cut ? cut._pix : null, name = c => _ink(String(c)) || _INK0, L = o.outline !== false ? name(o.outlineColor || this.outline) : null, F = o.flash ? name(typeof o.flash === 'string' ? o.flash : '#fff6ea') : null, E1 = !F && o.rim !== false ? name(o.rimColor || this.rim) : null, fm = o.flashMix === undefined ? .5 : o.flashMix;
+  _dress(A, T, tx, ty, R, o, ta, al, cut) {
+    const AS = A.n, [x0, y0, w, h] = R, s = A.g._pix, d = T._pix, W = T._w, m = cut ? cut._pix : null, name = c => _ink(String(c)) || _INK0, L = o.outline !== false ? name(o.outlineColor || this.outline) : null, F = o.flash ? name(typeof o.flash === 'string' ? o.flash : '#fff6ea') : null, E1 = !F && o.rim !== false ? name(o.rimColor || this.rim) : null, fm = o.flashMix === undefined ? .5 : o.flashMix;
     const line = L ? L.i : 0, glow = F ? F.i : E1 ? E1.i : 0, much = Math.round((F ? fm : this.rimAlpha) * 256), edge = x0 === 0 || y0 === 0 || x0 + w === AS || y0 + h === AS, plain = ta === 1 && (!L || L.a === 255) && (F ? F.a === 255 && fm >= 0 && fm <= 1 : !E1 || E1.a === 255);
     const e1 = edge ? 1 : 0, xa = Math.max(x0 - e1, T._x0 - tx), ya = Math.max(y0 - e1, T._y0 - ty), xb = Math.min(x0 + w + e1, T._x1 - tx), yb = Math.min(y0 + h + e1, T._y1 - ty), SOLID = 255 << 24; if (xa >= xb || ya >= yb) return; T._v++; if (cut) { cut._v++; cut._grow(tx + xa, ty + ya, tx + xb, ty + yb); }
     // any pixel, whatever is half clear: each layer over the last, as a canvas lays them
@@ -3396,7 +3407,7 @@ class Renderer {
       const w = q.owner, ahead = w && v.order(q.x, q.y, q.z) > v.order(w.x, w.y, w.z || 0) - .05, at = ahead ? [w.x, w.y, w.z || 0] : [q.x, q.y, q.z];
       this.queue(at[0], at[1], at[2], g => {
         const [sx, sy] = this.w(q.x, q.y, q.z);
-        g.globalAlpha = q.alpha * (1 - (t - q.t) / q.life); const [x, y, w, h] = q.R; if (w && h) g.drawImage(_shown(g, q.gp.cv), x, y, w, h, Math.round(sx) - AOX + x, Math.round(sy) - AOY + y, w, h); g.globalAlpha = 1;   // (where it is on its canvas: the rest is clear)
+        g.globalAlpha = q.alpha * (1 - (t - q.t) / q.life); const [x, y, w, h] = q.R; if (w && h) g.drawImage(_shown(g, q.gp.cv), x, y, w, h, Math.round(sx) - q.ox + x, Math.round(sy) - q.oy + y, w, h); g.globalAlpha = 1;   // (where it is on its canvas: the rest is clear)
       }, { bias: -.05, noInfo: true });
     }
   }
@@ -3439,7 +3450,7 @@ class Renderer {
         } else if (this._cutDid) kOn = true;
         else if (eOn && it.solid) {
           const c = this._comp; let hit;
-          if (c) hit = c.all ? cell(c.bx, c.by, c.bx + AS, c.by + AS, false) : cell(c.bx + c.x0, c.by + c.y0, c.bx + c.x0 + c.w, c.by + c.y0 + c.h, false);
+          if (c) hit = c.all ? cell(c.bx, c.by, c.bx + this._aCv.width, c.by + this._aCv.height, false) : cell(c.bx + c.x0, c.by + c.y0, c.bx + c.x0 + c.w, c.by + c.y0 + c.h, false);
           else { const [sx, sy] = this.w(it.x, it.y, it.z), s = this.view.scale || 1; hit = cell(sx - 24 * s | 0, sy - 72 * s | 0, sx + 24 * s | 0, sy + 16 * s | 0, false); }
           if (hit) { this._emCut(eG, it); kOn = true; }
         }
@@ -3452,7 +3463,7 @@ class Renderer {
       else if (xr && (it.occ || it.hides || (xa && it.actor)) && !(it.top !== undefined && it.top < xz + HEIGHTS.level)) {   // (a top under the knees hides nothing: the roof he stands on, a cut-down wall)   // x-ray occluders go into the mask: walls and props drawn again, bodies from their composite
         const c = this._comp;   // (props and bodies only where they overlap a silhouette: a crowd redrawn in full cost a third of the frame)
         if (it.actor && !it.occ) {
-          if (c) { if (c.all ? xOver(c.bx, c.by, c.bx + AS, c.by + AS) : xOver(c.bx + c.x0, c.by + c.y0, c.bx + c.x0 + c.w, c.by + c.y0 + c.h)) this._oG.drawImage(_shown(this._oG, c.cv || this._aCv), c.x0, c.y0, c.w, c.h, c.bx + c.x0, c.by + c.y0, c.w, c.h); }
+          if (c) { if (c.all ? xOver(c.bx, c.by, c.bx + this._aCv.width, c.by + this._aCv.height) : xOver(c.bx + c.x0, c.by + c.y0, c.bx + c.x0 + c.w, c.by + c.y0 + c.h)) this._oG.drawImage(_shown(this._oG, c.cv || this._aCv), c.x0, c.y0, c.w, c.h, c.bx + c.x0, c.by + c.y0, c.w, c.h); }
           else { const [sx, sy] = this.w(it.x, it.y, it.z), s = this.view.scale || 1; if (xRe < 4 && xOver(sx - 12 * s, sy - 30 * s, sx + 12 * s, sy + 4 * s)) { xRe++; this._oG.globalAlpha = 1; it.fn(this._oG); this._oG.globalAlpha = 1; } }   // a body drawn straight to the frame is drawn again: only the few right in front
         } else if (it.box ? xOver(it.box[0], it.box[1], it.box[2], it.box[3]) : !it.occ || (() => { const [sx, sy] = this.w(it.x, it.y, 0), s = this.view.scale || 1; return xOver(sx - 24 * s, sy - 120 * s, sx + 24 * s, sy + 20 * s); })()) { this._oG.globalAlpha = 1; it.fn(this._oG); this._oG.globalAlpha = 1; }   // (a wall block far from every silhouette is skipped: a generous box, a block is 16 wide and rarely 70 tall)
       }
@@ -5229,8 +5240,9 @@ class Humanoid {
   _point(p, on = this._hOn) { const w = this._w(p, on ? this._slS : this.spin, !drawing ? 0 : on ? this._eyed() : this._cheat); return [this.x + w[0], this.y + w[1], this.z + w[2]]; }
   /** where a point in the rig's own frame ([forward, right, up]; a joint such as rig.J.head, or one offset from it)
    *  sits in the picture, in world units from the rig's feet: add rig.x, y, z for the world point, or project it to draw at a
-   *  joint (what play goes by is hand(), tip() and head()) */
-  worldOffset(p) { return this._w(p); }
+   *  joint. Pass { physical: true } for a point in play, without the turn towards the eye
+   *  from the last drawing. hand(), tip() and head() already make that choice. */
+  worldOffset(p, o) { return o && o.physical ? this._w(p, this.spin, 0) : this._w(p); }
   // how far draw turned it to the eye, a hand that holds a thing or none (section 11j takes some of it back)
   _eyed() { const H = this._ho; return H && H.turn !== undefined ? H.turn : this._cheat; }
   /** local (f, r, z) -> world offset */
@@ -9626,7 +9638,7 @@ const bsLimb = (g, A, B, ra, rb, t, far) => { bsCap(g, A, B, ra, rb, far ? t.dee
 // what it does no longer of its own will: said of it or played on it, whatever it was at is over
 const BS_LOST = ['down', 'die', 'borne', 'tumble'];
 // is g an actor's own scratch (r.actor's: clear but for what is drawn of it)? There a part of a picture can be cut out again, or laid on what is there alone; on a frame drawn on straight that would cut the ground
-const bsScratch = g => !!g.canvas && g.canvas.width === AS && g.canvas.height === AS && !g._info;
+const bsScratch = g => !!g.canvas && (g._largeActor || (g.canvas.width === AS && g.canvas.height === AS)) && !g._info;
 
 /* ---- small sums ---- */
 const bsLen = (x, y, z) => Math.sqrt(x * x + y * y + z * z), bsFrac = x => x - Math.floor(x), bsWay = (a, b) => bsFrac(b - a + .5) - .5;   // (bsWay: the shorter way round a clock of 1)
@@ -9961,7 +9973,7 @@ class Beast {
    */
   actor(r, o = {}) {
     const v = r.view, x = this.x, y = this.y, z = this.z, draw = (g, a, b) => this.draw(g, a, b, v), by = this._ridden(); if (by) { const under = v.order(by.x, by.y || 0, by.z || 0) - v.order(x, y, z) - .02; r.actor(x, y, z, draw, under < (+o.bias || 0) ? Object.assign({}, o, { bias: under }) : o); return; }
-    const L = this._aloft || this._air || o.wrap || o.ghost || o.xray || AHEAD.on ? null : this._pieces(v, r._map); if (!L) { r.actor(x, y, z, draw, o); return; } if (BUILDING) advise('r.actor', o, Renderer); const st = r.game.stats; if (!r.visible(x, y, z, o.margin || 60)) { st.culled++; return; } st.actors++;
+    const L = this._aloft || this._air || o.wrap || o.ghost || o.xray || AHEAD.on ? null : this._pieces(v, r._map); if (!L) { r.actor(x, y, z, draw, o); return; } if (BUILDING) advise('r.actor', o, Renderer); const st = r.game.stats; if (!actorVisible(r, x, y, z, o)) { st.culled++; return; } st.actors++;
     // the finished picture is kept while the frame lasts, and each piece is some columns of it (K.n: the frame it was made in; an older one is made anew)
     const own = !(o.every > 1 && o.key), p = own ? Object.assign({}, o, { every: 2, key: this._P }) : o, K = own ? r._keptIn(v).get(this._P) : null; if (K && K.n !== r._frameNo) K.n = -9; const at = Math.round(r.w(x, y, z)[0]);
     for (const [X, Y, a, b] of L) { const cut = (g, f) => { g.save(); g.beginPath(); g.rect(at + a, 0, b - a, r.bh); g.clip(); try { f(); } finally { g.restore(); g._c = null; } }; r.queue(X, Y, z, g => cut(g, () => r._composite(g, x, y, z, draw, p)), { bias: o.bias, info: g => cut(g, () => r._actorInfo(g, x, y, z, o)), solid: o.alpha === undefined || o.alpha > .5, actor: true, hides: o.hides, top: o.top }); }
@@ -24370,6 +24382,8 @@ ACTIONS.seat = { beats: [['on', .2]], stay: true, rank: 'move', fade: .14, out: 
  *      a rider's  buck 0 to 1 with buckDir (radians, 0: thrown ahead, + to his right), rideLean, ridePush -1 to 1, stabs 0 to 1 through one, backPitch, backBank (how the back under him is tipped, radians); seat, or hangZ, is how high he sits, or hangs, over
  *                 his z. With fights: true (they say it) an attack shows from up there too (section 30)
  *      a mount's  bucks 0 to 1 through one, below 0 the other way over; swats 0 to 1, below 0 the left hand
+ *                 armedMount: true on a Humanoid carrying a blade keeps it out to the side while the free hand reaches for a boot. A buck sweeps the blade as the trunk heaves. The rider leans back from the armour
+ *                 on the way up (pair 'mount.armed', the same beats and grips as 'mount'). On the way off, rideOff 0 to 1 through his crouch and hitFrom, his direction, brace the mount for his heels. E.Ride supplies both.
  *      lock       his share, .5 even (never 0), with lockX, lockY, lockZ: where the steel crosses
  *      bonds      'rope', 'net', 'web', 'vine', 'chain' or a colour: turns of it round him, fewer and looser as gripLeft goes (any figure, in any pose)
  *      They are the whole body's, a hit's rank, and hold while a blow lands on him: it jolts him in them (hurt with hitFrom and hitK). pose: 'die' ends them. Beside them they say the older words for a figure that has no such pose: hurt, air, flail, down, hang, seat.
@@ -24457,6 +24471,22 @@ const BOTHTOIT = { h: [.06, 0, .2], t: [1.08, 0, .1], n: [.15, 0], L: [.12, -.02
 /* ---- something on his back; a man on a giant's neck ---- */
 const CLAWS = { ...STAND, h: [-.08, 0, .84], t: [.52, 0, 0], n: [.5, 0], y: [0, -.1], R: [-.34, .3, .78], L: [-.34, .3, .78], r: [.22, .3, 0], l: [-.26, .3, 0], b: [-.5, .3, .8] };
 const GROPES = arms([-.02, .3, .93], { ...STAND, h: [-.04, 0, .84], t: [.3, 0, 0], n: [.6, 0], y: [0, .1], r: [.2, .34, 0], l: [-.24, .34, 0], b: [-.2, .4, .9] });
+// The sword stays in the same hand, whichever way he lurches. Bring its weight up after he feels the rider, the empty hand going for a knee and then a hip.
+const balanceBlade = (P, t, lift, w = sm(.5 + .9 * Math.sin(t * 3.4)), e = .07 * Math.sin(t * 16)) => {
+  P.L = V3.lerp([-.3, -.03, .56], [.34, .05, -.08], w); P.L[2] -= e;
+  P.R = [.56 + .1 * w, .5 - .1 * w, -.27 + (.48 + .1 * w) * lift + e]; P.b = [.84, .28 + .23 * (1 - w), -.5 + (.82 - .2 * w) * lift]; return P;
+};
+// Take his push in the direction he leaps. Along the weapon side the point dips as it changes from the forward guard to an arm thrown back.
+const braceBlade = (P, s) => {
+  const r = sm(+s.rideOff), a = Number.isFinite(+s.hitFrom) ? +s.hitFrom : PI, x = Math.cos(a), y = Math.sin(a), side = Math.abs(y), behind = sm((-.4 - x) / .3);
+  const under = y > 0 ? sm((-.48 - x) / .12) * sm((.72 + x) / .12) : 0;
+  const brace = (front, left, right, back) => V3.lerp(V3.lerp(front, y < 0 ? left : right, side), back, behind);
+  P.R = V3.lerp(P.R, brace([.36, .5, .16], [-.14, .8, .36], [.16, .12, .16], [-.53, .71, -.14]), r);
+  P.L = V3.lerp(P.L, brace([.12, .5, .48], [.12, .08, .1], [-.33, .7, .48], [-.48, .53, -.12]), r);
+  const blade = brace([.88, .3, -.29], [.48, .85, -.09], [.88, -.22, -.29], [-.08, .91, -.36]);
+  P.b = V3.lerp(P.b, V3.lerp(blade, [.14, .2, -.88], under), r);
+};
+Humanoid.prototype._rideWeapon = function () { const o = this.o; return o.armedMount && o.weapon && (HUMANOID_WEAPONS[o.weapon] || {}).blade; };
 const ATBOOT = [.5, .06, .3], OVERUP = [-.08, .16, .97];   // (a hand at his boot on its chest, a hand up behind its head for him)
 /* ---- by the neck, from behind ---- */
 const CHOKED = arms([.44, -.2, .04], { ...STAND, h: [.14, 0, 1.03], t: [-.34, 0, 0], n: [-.5, -.2], y: [0, .5], r: [.34, .16, .02], l: [.12, .18, .05], b: [.1, .6, -.8] });
@@ -24493,7 +24523,14 @@ const HELD = {
     P.R = V3.lerp([P.R[0] + q, P.R[1], P.R[2]], [-.12, .1 + .5 * q, .96], w); P.L = V3.lerp([P.L[0] - q, P.L[1], P.L[2]], [-.12, .1 - .5 * q, .96], w); P.r = [P.r[0] + .12 * c, P.r[1], .1 * Math.max(0, -c)]; P.l = [P.l[0] - .12 * c, P.l[1], .1 * Math.max(0, c)]; return legsOf(P, J, rig, s, .1);
   },
   neck(rig, s, M, v, J) {
-    const t = rig.t, c = M.c * M.d, a = t * 5, P = { ...GROPES }; P.t = [P.t[0] + .1 * Math.sin(a), .24 * c + .1 * Math.sin(a * .6), .4 * c]; P.n = [P.n[0], .2 * Math.sin(a * .8)]; const w = sm(.5 + .9 * Math.sin(t * 3.4)), e = .07 * Math.sin(t * 16); P.R = V3.lerp(ATBOOT, OVERUP, w); P.L = V3.lerp(OVERUP, ATBOOT, w); P.R[2] += e; P.L[2] -= e; P.t[2] += .3 * (w - .5); return legsOf(P, J, rig, s, .06);
+    const t = rig.t, c = M.c * M.d, a = t * 5, P = { ...GROPES }; P.t = [P.t[0] + .1 * Math.sin(a), .24 * c + .1 * Math.sin(a * .6), .4 * c]; P.n = [P.n[0], .2 * Math.sin(a * .8)]; const w = sm(.5 + .9 * Math.sin(t * 3.4)), e = .07 * Math.sin(t * 16); P.t[2] += .3 * (w - .5);
+    if (rig._rideWeapon()) {
+      if (M.taken === undefined) M.taken = s.struggled ? t : t - .15;   // (low as the weight first comes on, partway up as he gathers after a sweep)
+      balanceBlade(P, t, sm((t - M.taken) / .34), w, e);
+      if (s.rideOff > 0) braceBlade(P, s);
+    }
+    else { P.R = V3.lerp(ATBOOT, OVERUP, w); P.L = V3.lerp(OVERUP, ATBOOT, w); P.R[2] += e; P.L[2] -= e; }
+    return legsOf(P, J, rig, s, .06);
   },
   behind(rig, s, M, v, J) {
     const f = clamp(+s.faint || 0, 0, 1), t = rig.t, c = M.c * M.d * (1 - f), q = Math.sin(t * 16) * .06 * (1 - f), a = t * 9, P = mix(CHOKED, PRIESOFF, sm((.55 - v) / .5) * (1 - f));   // (his fingers get under the arm, his chin comes clear, his feet find the floor)
@@ -24575,7 +24612,15 @@ const DIPS = arms([.5, .36, -.55], { h: [-.2, 0, .64], t: [1.02, .12, .12], g: [
 const BUCK = [[.27, DIPS, sq2], [.33, DIPS], [.52, HEAVES, oq], [.64, HEAVES], [.84, SAGS], [1, {}]];
 const ARMOUT = { h: [0, -.06, .9], t: [.14, -.26, .55], g: [.2], n: [.1, .35], y: [.5, .6], R: [-.25, .9, .4], L: [.3, .45, -.5], r: [.2, .34, 0], l: [-.2, .32, 0], b: [-.5, .7, .5] }, OVERHEAD = { h: [0, .04, .9], t: [.2, .16, -.3], g: [0], n: [.62, -.25], y: [-.2, -.1], R: [.05, -.2, 1], L: [.2, .5, -.5], r: [.2, .34, 0], l: [-.2, .32, 0], b: [.1, -.7, .7] }, SWEPTBY = { ...OVERHEAD, h: [.04, .08, .84], t: [.3, .26, -.7], n: [.7, -.2], R: [.42, -.75, .5], b: [.5, -.8, .1] };
 const SWAT = [[.34, ARMOUT, oq], [.42, ARMOUT], [.56, OVERHEAD, sq2], [.66, SWEPTBY, oq], [.76, SWEPTBY], [1, {}]];
-const acts = K => (J, w, rig, A) => { const B = { ...STAND, ...numbersOf(J, rig.o) }, P = A.side < 0 ? flip(goes(flip(B), [[0, flip(B)], ...K], A.all)) : goes(B, [[0, B], ...K], A.all); lay(J, rig, P); face(rig, 'shout'); };
+// Duck into the wind, then sweep across at the height of the pack. The arm leads and the tip follows. A backhand takes the blade across his front, a forehand finishes wide.
+const bladeBuck = (P, t, side, u) => {
+  const B = balanceBlade({ ...P }, t, 1), wind = sm(u / .27) * sm((1 - u) / .37), hand = sm((u - .29) / .32), cut = sm((u - .335) / .29), a = side * (1.04 - (side > 0 ? 2.7 : 3.08) * cut);
+  const cross = [.71, -.42, .1 - .34 * hand], wide = [.38 - .4 * hand, .8, .08], fore = side < 0;
+  B.R = V3.lerp(B.R, V3.lerp(fore ? cross : wide, fore ? wide : cross, hand), wind);
+  B.L = V3.lerp(B.L, V3.lerp([.4, .53, -.34], [-.24, .3, .51], hand), wind);
+  B.b = V3.lerp(B.b, [Math.cos(a), Math.sin(a), -.16 + .39 * cut], wind); return B;
+};
+const acts = K => (J, w, rig, A) => { const B = { ...STAND, ...numbersOf(J, rig.o) }, P = A.side < 0 ? flip(goes(flip(B), [[0, flip(B)], ...K], A.all)) : goes(B, [[0, B], ...K], A.all); lay(J, rig, K === BUCK && rig._rideWeapon() ? bladeBuck(P, rig.t, A.side, A.all) : P); face(rig, 'shout'); };
 const signed = v => (v ? { all: clamp(Math.abs(+v) || 0, 0, .99999), side: v < 0 ? -1 : 1 } : null);
 /** bucks (0 to 1 through one, below 0 the other way over): a giant doubles over and throws itself up and back, to be rid of who is on it */
 ACTIONS.bucks = { word: (v, s) => (s.pose === 'die' || s.down > 0 ? null : signed(v)), rank: 'hit', fade: .06, out: .12, instead: ['seized', 'hurt', 'stance', 'crouch', 'pose', 'lean', 'bank'], beats: [['dips', .33], ['heaves', .31], ['sags', .36]], pose: acts(BUCK) };
@@ -24833,7 +24878,12 @@ const roundAbout = (p, q, u, least) => { const a = Math.atan2(p[1], p[0]), r0 = 
 // a row in a pair's keys, by the seconds of what it is drawn by; the clock it goes by
 const shareOf = (P, i, u) => { let t = u * P.beats[i][1]; for (let k = 0; k < i; k++) t += P.beats[k][1]; return clamp(t / wayOf(P), 0, 1); };
 const ONNECK = fromFeet(SITSNECK, UPTO.neck), ONBACK1 = fromFeet(SITSBACK, UPTO.neck);
-PAIRS.mount = { beats: [['gather', .1], ['leap', .3], ['strike', .14], ['climb', .28], ['recover', .06]], him: [[0, {}], [.85, SPRINGS, oq], [1.42, LEAPSUP], [1.8, LEAPSUP], [2.15, fromFeet(MEETS, UPTO.back), iq], [2.45, HANGS1, oq], [3, HANGS1], [3.6, fromFeet(HAULSUP, 1.1)], [4.2, ONNECK], [5, ONNECK]], it: [[0, {}], [5, {}]] };
+const mountRows = (hang, pull) => [[0, {}], [.85, SPRINGS, oq], [1.42, LEAPSUP], [1.8, LEAPSUP], [2.15, fromFeet(MEETS, UPTO.back), iq], [2.45, hang, oq], [3, hang], [3.6, fromFeet(pull, 1.1)], [4.2, ONNECK], [5, ONNECK]];
+PAIRS.mount = { beats: [['gather', .1], ['leap', .3], ['strike', .14], ['climb', .28], ['recover', .06]], him: mountRows(HANGS1, HAULSUP), it: [[0, {}], [5, {}]] };
+// A heavy blade out at the side gives him room: sit back on his hands and bring one knee up before going over the shoulder.
+const LEANSOUT = { ...HANGS1, h: [-.62, 0, 1.24], t: [-.14, 0, 0], n: [-.16, 0], r: [-.12, .32, .66], l: [-.12, .24, .54] };
+const PULLSUP = { ...HAULSUP, h: [-.58, .08, -.1], t: [-.16, .1, 0], n: [-.16, 0] };
+PAIRS['mount.armed'] = { ...PAIRS.mount, him: mountRows(LEANSOUT, PULLSUP) };
 PAIRS['mount.cling'] = { beats: [['gather', .1], ['leap', .3], ['strike', .16], ['recover', .08]], him: PAIRS.mount.him.filter(k => k[0] <= 2.5).concat([[4, HANGS1]]), it: [[0, {}], [4, {}]] };
 PAIRS['mount.astride'] = { ...PAIRS.mount, him: PAIRS.mount.him.filter(k => k[0] < 4).concat([[4.2, ONBACK1], [5, ONBACK1]]) };
 const paired = ACTIONS.pair.pose, ABOARD = /^(mount|dismount|thrownOff)(\.|$)/; ACTIONS.pair.pose = (J, w, rig, A) => {
@@ -24844,7 +24894,8 @@ const paired = ACTIONS.pair.pose, ABOARD = /^(mount|dismount|thrownOff)(\.|$)/; 
 /** up onto the back of a mount, wherever it goes meanwhile (section 31). other: the mount; onto: 'neck', 'astride' or 'back' (he stays clinging); seat: where that is */
 ACTIONS.mount = { beats: PAIRS.mount.beats, hold: true, cancel: ['recover'], setup(A) {
   const v = A.o.other; if (!v) throw new Error('E.Action("' + A.name + '") needs { other }: the mount');
-  const m = A.me = measure(A.body, A.o.rig), o = A.o, k = A.onto = o.onto || (v.rig instanceof Humanoid ? 'neck' : 'astride'); A.pair = k === 'back' ? 'mount.cling' : k === 'neck' ? 'mount' : 'mount.astride'; A.hip = m.o.hipZ * m.k; A.P = PAIRS[A.pair]; const S = E.backOf(v, 'back', o), up = Math.max(0, S.z - UPTO.back * A.hip - A.start.z), far = Math.hypot(S.x - A.start.x, S.y - (A.start.y || 0));
+  const m = A.me = measure(A.body, A.o.rig), o = A.o, k = A.onto = o.onto || (v.rig instanceof Humanoid ? 'neck' : 'astride'), mount = o.otherRig || v.rig;
+  A.pair = k === 'back' ? 'mount.cling' : k !== 'neck' ? 'mount.astride' : mount instanceof Humanoid && mount._rideWeapon() ? 'mount.armed' : 'mount'; A.hip = m.o.hipZ * m.k; A.P = PAIRS[A.pair]; const S = E.backOf(v, 'back', o), up = Math.max(0, S.z - UPTO.back * A.hip - A.start.z), far = Math.hypot(S.x - A.start.x, S.y - (A.start.y || 0));
   A.f0 = faceOf(A.body) || 0; A.beats = A.P.beats.map(b => b[0] === 'leap' ? ['leap', .3 * clamp(.62 + up / 90 + far / 110, .75, 1.7)] : b);
 }, at(A, b, u) {
   const v = A.other, m = A.me, o = A.o, i = A.beats.findIndex(q => q[0] === b), c = i + u, C = E.backOf(v, 'back', o), S = A.onto === 'back' ? C : E.backOf(v, A.onto, o), rel = p => { const x = p[0] - v.x, y = p[1] - (v.y || 0); return [x, y]; };
@@ -24868,6 +24919,7 @@ const handsOf = s => Object.fromEntries(Object.entries(s).filter(q => /^hand[LR]
 const ends = A => { const v = A.o.other; if (!v) throw new Error('E.Action("' + A.name + '") needs { other }: the mount'); const m = A.me = measure(A.body, A.o.rig), S = A.start; A.hip = m.o.hipZ * m.k; A.f0 = faceOf(A.body) || 0; A.on0 = seatNow(A); return v; };
 // where he is on it by now, had he stayed as he was: it goes on heaving under him till he is off (c: from there on it is where that left him)
 const seatNow = A => { const N = E.backOf(A.o.other, A.o.from || 'neck', A.o); return [N.x, N.y, N.z]; }, goesWith = (A, c) => { if (c < 1 || !A.with) A.with = V3.add([A.start.x, A.start.y || 0, A.start.z], V3.sub(seatNow(A), A.on0)); return A.with; };
+const heelFrom = (A, v) => angDiff(faceOf(v) || 0, A.f1 + (A.front ? 0 : PI));
 /** off a back: his feet up under him, a leap clear, over and down (section 31). other: the mount; dir: which way (behind it); dist (30); map; flip: false, no turn in the air; hangs: 1 or -1, he hangs down that side of it (1 its right), and kicks off its ribs */
 ACTIONS.dismount = { beats: PAIRS.dismount.beats, cancel: ['recover'], rise: 'recover', setup(A) {
   const v = ends(A), o = A.o, m = A.me.k, H = A.hangs = o.from === 'back' ? 0 : Math.sign(+o.hangs || 0), a = o.dir === undefined || o.dir === null ? A.f0 + (H ? H * 2.2 : PI) : _dir(o.dir), far = o.dist === undefined ? 30 * m + (v.r || 5) : +o.dist, P0 = [A.start.x, A.start.y || 0, A.start.z], G = comesTo(o.map, A.body, P0, a === a ? a : A.f0 + PI, far) || { x: v.x, y: v.y || 0, z: null, a }, d = angDiff(A.f0, G.a);
@@ -24876,7 +24928,7 @@ ACTIONS.dismount = { beats: PAIRS.dismount.beats, cancel: ['recover'], rise: 're
 }, at(A, b, u) {
   const i = A.beats.findIndex(q => q[0] === b), c = i + u, S = goesWith(A, c), Q = V3.add(S, A.kick), D = A.to, v = A.other, V = 4 * (7 * A.me.k), h = Q[2] - D[2]; let p = V3.lerp(S, Q, ease.inOut(clamp(c / .72, 0, 1))); if (c >= 2) p = D; else if (c > 1) p = [lerp(Q[0], D[0], u), lerp(Q[1], D[1], u), D[2] + h + V * u - (V + h) * u * u];
   const over = c <= 1.12 || c >= 1.9 ? 0 : A.over * sm((c - 1.12) / .78);
-  return { x: p[0], y: p[1], z: p[2], state: { facing: lerpAng(A.f0, A.f1, sm((c - .9) / .8)), ...(c < .9 ? { seat: UPTO.neck * A.hip, astride: true, crouch: true, ...(A.hangs ? lastGrip(A, A.hangs) : null) } : c < 2 ? { air: true } : { land: c < 2.3 ? .8 : 0, crouch: c < 2.6 }), pair: A.pair, pairU: shareOf(A.P, i, u), ...(over ? { pairOver: over } : null), ...(A.hangs ? { wrench: A.hangs } : null) }, other: { x: v.x, y: v.y || 0, z: v.z || 0, free: true, state: { facing: faceOf(v) || 0, ...(c > .9 && c < 1.5 ? { hurt: true, hitFrom: angDiff(faceOf(v) || 0, A.f1 + (A.front ? 0 : PI)), hitK: .6 } : c <= .9 ? { seized: 'neck' } : null) } } };
+  return { x: p[0], y: p[1], z: p[2], state: { facing: lerpAng(A.f0, A.f1, sm((c - .9) / .8)), ...(c < .9 ? { seat: UPTO.neck * A.hip, astride: true, crouch: true, ...(A.hangs ? lastGrip(A, A.hangs) : null) } : c < 2 ? { air: true } : { land: c < 2.3 ? .8 : 0, crouch: c < 2.6 }), pair: A.pair, pairU: shareOf(A.P, i, u), ...(over ? { pairOver: over } : null), ...(A.hangs ? { wrench: A.hangs } : null) }, other: { x: v.x, y: v.y || 0, z: v.z || 0, free: true, state: { facing: faceOf(v) || 0, ...(c > .9 && c < 1.5 ? { hurt: true, hitFrom: heelFrom(A, v), hitK: .6 } : c <= .9 ? { seized: 'neck' } : null) } } };
 } };
 const WHIPPED = fromFeet({ ...SITSNECK, ...FLUNGUP, h: [-.2, 0, .86], t: [1.35, 0, 0], r: [-.5, .4, 1], l: [-.62, .34, 1.1] }, .6);
 PAIRS.thrownOff = { goesOn: true, beats: [['whip', .11], ['strike', .5], ['recover', .3]], him: [[0, ONNECK], [.4, fromFeet({ ...SITSNECK, ...HOLDSON, t: [.62, 0, 0], n: [.9, 0], h: [-.02, 0, .04] }, .6), oq], [1, WHIPPED, iq], [3, WHIPPED]], it: [[0, {}], [3, {}]] };
@@ -25075,7 +25127,12 @@ class Ride {
   /** the words of the mount for its figure this step, to be laid on its own state: while he is up there, and after him till the lurch or the hand that threw him has gone through; then null */
   mountState() {
     if (this.over) return null; const A = this.action, b = this._lurch, s = this._sw; if (A && this.phase === 'leap') { const q = A.otherState(); return q && q.seized ? { seized: q.seized, gripLeft: 1, ...(q.struggled ? { struggled: true } : null) } : {}; }
-    const does = { ...(b ? { bucks: b.side * clamp(b.t / b.time, .001, .999) } : null), ...(s ? { swats: s.side * clamp(s.t / s.time, .001, .999) } : null) }; if (this.phase !== 'out' || (A && A.beat === A.beats[0][0])) return { seized: this.onto === 'back' ? 'back' : 'neck', gripLeft: this.grip, ...does };
+    const does = { ...(b ? { bucks: b.side * clamp(b.t / b.time, .001, .999) } : null), ...(s ? { swats: s.side * clamp(s.t / s.time, .001, .999) } : null) };
+    if (this.phase !== 'out' || (A && A.beat === A.beats[0][0])) {
+      const rig = this.o.mountRig || this.mount.rig;
+      if (this.phase === 'out' && this.onto === 'neck' && this.why === 'off' && !b && !s && rig instanceof Humanoid && rig._rideWeapon()) { does.rideOff = clamp(A.t / A.beats[0][1], 0, 1); does.hitFrom = heelFrom(A, this.mount); }
+      return { seized: this.onto === 'back' ? 'back' : 'neck', gripLeft: this.grip, ...does };
+    }
     if (b || s) return does; const q = A && this.why === 'off' ? A.otherState() : null; return q && q.hurt ? { hurt: true, hitFrom: q.hitFrom, hitK: q.hitK } : null;   // (rid of him, it goes through with what it was at; and his heels in its neck as he leaps from there)
   }
   /** it lurches to be rid of him: k: how hard (1); side: over which side of it he is thrown, 1 its right, -1 its left (left out: by turns), or dir: the way, an angle of the world; time: the seconds of it. False while it is at something, or he is not up */
@@ -27840,7 +27897,9 @@ Renderer.prototype.shape = function (id, x, y, z = 0, o = {}) {
   const hides = o.hides !== undefined ? !!o.hides : B[5] * k >= HEIGHTS.chest, top = z + B[5] * k;   // (low things hide no x-ray: a barrel, a crate)
   const big = comp && !(r.w <= AS - 8 && r.oy <= AOY - 4 && r.h - r.oy <= AS - AOY - 4 && r.ox <= AOX - 4 && r.w - r.ox <= AS - AOX - 4), b2 = big ? shapeRaster(id, rv, Object.assign({}, o, { outline: this.outline }), true) : r;   // (b2: one bigger than an actor's scratch image is drawn as it is, flash or not)
   if (!b2 || AHEAD.on) { if (AHEAD.made !== was) { touch(r.cv); if (b2 && b2 !== r) touch(b2.cv); if (r.lit) touch(r.lit.cv); } return; }
-  if (comp && !big) this.actor(x, y, z, (g, ox, oy) => g.drawImage(r.cv, ox - r.ox, oy - r.oy), { rim: false, gives: true, hides, top, bias: o.bias, flash: o.flash, alpha: o.alpha, xray: o.xray, margin: r.w });
+  // A translucent shape uses the actor compositor but is still scenery. A crowd x-ray
+  // must respect the same hides choice as the opaque shape in the queue below.
+  if (comp && !big) this.actor(x, y, z, (g, ox, oy) => g.drawImage(r.cv, ox - r.ox, oy - r.oy), { rim: false, gives: true, hides, top: hides ? top : -Infinity, bias: o.bias, flash: o.flash, alpha: o.alpha, xray: o.xray, margin: r.w });
   else {
     const b = b2, lit = b.lit && { cv: b.lit.cv, runs: b.lit.runs, ox: b.ox, oy: b.oy };
     const fill = (gI, p, c) => {   // GPU lighting's pass: its pixels in one color (the height gradient, as r.actor's composite gives them)
@@ -31035,8 +31094,9 @@ class GPULighting {
     return c.toDataURL('image/png');
   }
   /** give up on the GPU (an error): the canvas lighting takes over */
-  _fail(e) { this.failed = (e && e.message) || String(e); this.ready = false; this._loading = false; this._show(false); if (this.onStatus) this.onStatus(this); console.warn('my-3D2dge GPU lighting disabled:', this.failed); }
+  _fail(e) { if (this.failed) return; this.failed = (e && e.message) || String(e); this.ready = false; this._loading = false; this._show(false); if (this.onStatus) this.onStatus(this); console.warn('my-3D2dge GPU lighting disabled:', this.failed); }
   async _init() {
+    this.failed = null;
     try {
       if (!navigator.gpu) throw new Error('WebGPU is not available in this browser');
       const ad = await navigator.gpu.requestAdapter();
@@ -31055,8 +31115,9 @@ class GPULighting {
       const pipe = (m, fs, format) => dev.createRenderPipeline({ layout: 'auto', vertex: { module: m, entryPoint: 'vs' }, fragment: { module: m, entryPoint: fs, targets: [{ format }] }, primitive: { topology: 'triangle-list' } });
       this._pLight = pipe(m1, 'fsLight', 'rgba8unorm'); this._pFinal = pipe(m2, 'fsFinal', this._fmt);
       const err = await dev.popErrorScope(); if (err) throw new Error(err.message);
+      if (this.failed) return;   // lost during compilation
       this.ready = true;
-    } catch (e) { this.failed = e.message || String(e); console.warn('my-3D2dge GPU lighting unavailable:', this.failed); }
+    } catch (e) { if (this.failed) return; this.failed = e.message || String(e); console.warn('my-3D2dge GPU lighting unavailable:', this.failed); }
     this._loading = false;
     if (this.onStatus) this.onStatus(this);
   }
@@ -31159,8 +31220,16 @@ class GPULighting {
     pass.setPipeline(this._pFinal); pass.setBindGroup(0, this._bgF); pass.draw(3); pass.end();
     dev.queue.submit([enc.finish()]);
     /** frames: frames it has lit */
-    this._inflight = (this._inflight || 0) + 1; this._frames = (this._frames || 0) + 1;
-    dev.queue.onSubmittedWorkDone().then(() => { this._inflight--; });
+    this._frames = (this._frames || 0) + 1;
+    this._submitted(dev.queue);
+  }
+  // Device loss may reject both pending frames as well as notifying dev.lost.
+  // Release each slot and switch to the canvas once, whichever arrives first.
+  async _submitted(queue) {
+    this._inflight = (this._inflight || 0) + 1;
+    try { await queue.onSubmittedWorkDone(); }
+    catch (e) { this._fail(e); }
+    finally { this._inflight--; }
   }
 }
 

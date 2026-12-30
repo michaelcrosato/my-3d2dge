@@ -285,21 +285,57 @@ def('ai', 'pouncer', { stops(m) { const a = m.ai; if (a.state) { a.state = 'idle
 } });
 
 /* ---- orb (wisps): hover at range, circle the hero, charge and shoot ---- */
-def('ai', 'orb', { stops(m) { m.ai.charge = 0; m.ai.low = true; }, update(m, dt) {
+/** A wisp out over the chasm can fire all day at a swordsman who cannot follow. Let it cross the lip
+ * for the next charge, then turn out into its old circle. Leave a bolt already charging alone.
+ * Only the host chooses its course in a shared world. Its flight, height and charge travel as before. */
+function ORB_bank(m, h, dt, every) {
+  const a = m.ai;
+  if (MOV.off || !TUNE.wispBank || PTY.vs || ED.staged || (ED.round && !ED.net) || !h.alive) {
+    if (a.bank || a.over || a.swoop) a.over = a.bank = a.swoop = 0;
+    return false;
+  }
+  // A moving hero can circle an island faster than the wisp. After two shot intervals let it fire anyway.
+  if (a.bank > 0) return (a.bank -= dt) > 0;
+  if (!foeOverVoid(m)) { if (a.over) a.over = 0; return false; }
+  a.over = (a.over || 0) + dt;
+  if (a.over < TUNE.wispBank || a.fire > every || a.charge > 0) return false;
+  a.over = 0; a.bank = 2 * every; ORB_spot(m, h); MOV.applied = true;
+  return true;
+}
+/** Aim for a hand's breadth beyond the lip. At a narrow edge arc to a shoulder instead of sailing
+ * straight through the hero. Prefer the side it already circles on. Keep that bearing as the hero moves. */
+function ORB_spot(m, h) {
+  const a = m.ai, at = angTo(h, m), step = a.orbit * Math.PI / 4;
+  a.arcX = a.arcY = 0;
+  for (const turn of [0, 1, -1, 2, -2, 3, -3, 4]) {
+    const x = Math.cos(at + turn * step) * T16, y = Math.sin(at + turn * step) * T16;
+    if (botWalkable(ED.L, h.x + x, h.y + y) && ED.L.map.los(h.x, h.y, h.x + x, h.y + y)) { a.arcX = x; a.arcY = y; break; }
+  }
+}
+def('ai', 'orb', { stops(m) { m.ai.charge = 0; m.ai.low = true; m.ai.bank = m.ai.over = 0; }, update(m, dt) {
   const h = AI.target(m), a = m.ai, dx = h.x - m.x, dy = h.y - m.y, d = Math.hypot(dx, dy) || 1, sh = m.arch.shot || {};
   a.t = (a.t || Math.random() * 9) + dt; if (a.orbit === undefined) { a.orbit = Math.random() < .5 ? 1 : -1; a.fire = 1 + Math.random() * 2; }
-  let ax = 0, ay = 0;
+  let ax = 0, ay = 0, inward = false, bank = false;
   const see = AI.clear(m, h.x, h.y);
   if (AI.aware(m, 170) && m.stunT <= 0) {
     if (!see && ED.L && ED.L.flow) { const s = ED.L.flow.dir(m.x, m.y, h.x, h.y); ax = s[0] * 60; ay = s[1] * 60; }   // a wall between: float round it (the level's flow field), never hover pinned behind it
-    else { const want = d > (sh.far || 110) ? 1 : d < (sh.near || 70) ? -1 : 0; ax = dx / d * want * 60 + (-dy / d) * a.orbit * 34; ay = dy / d * want * 60 + (dx / d) * a.orbit * 34; }
+    else if (see && ORB_bank(m, h, dt, sh.every || 2.5)) {
+      // Coast as the sword comes within reach. Over a gap, seek solid floor before winding up.
+      bank = true; inward = d > T16 * 1.5 || foeOverVoid(m);
+      if (!botWalkable(ED.L, h.x + a.arcX, h.y + a.arcY)) ORB_spot(m, h);
+      const x = dx + a.arcX, y = dy + a.arcY, span = Math.hypot(x, y), walk = 60 / Math.max(T16, span);
+      const slow = clamp(2 - span / T16, 0, 2);
+      ax = x * walk - m.vx * slow; ay = y * walk - m.vy * slow;
+    } else { const want = d > (sh.far || 110) ? 1 : d < (sh.near || 70) ? -1 : 0; ax = dx / d * want * 60 + (-dy / d) * a.orbit * 34; ay = dy / d * want * 60 + (dx / d) * a.orbit * 34; }
   }
   const k = statusSpeed(m) * m.speed / 30;
   m.vx += (ax * k - m.vx * 1.6) * dt; m.vy += (ay * k - m.vy * 1.6) * dt;
-  const hov = (m.arch.hover || 20) + Math.sin(a.t * 2) * 3; if (a.low) { m.z = approach(m.z, hov, 60 * dt); a.low = m.z !== hov; } else m.z = hov;   // (low: an act has had it, off a pad or on the floor, and it climbs back to its height)
+  // A shallow dip into the last stride. Rise with the light as the bolt forms.
+  if (bank || a.swoop) a.swoop = approach(a.swoop || 0, bank && !(a.charge > 0) ? m.r : 0, 16 * dt);
+  const hov = (m.arch.hover || 20) + Math.sin(a.t * 2) * 3 - (a.swoop || 0); if (a.low) { m.z = approach(m.z, hov, 60 * dt); a.low = m.z !== hov; } else m.z = hov;   // (low: an act has had it, off a pad or on the floor, and it climbs back to its height)
   if (m.ai.aware && h.alive && m.stunT <= 0 && d < 180 && statusSpeed(m) > 0 && (see || a.charge > 0)) {
-    if (a.charge > 0) { a.charge -= dt; if (a.charge <= 0) { const n = sh.n || 1; for (let i = 0; i < n; i++) { const an = Math.atan2(dy, dx) + (n > 1 ? (i / (n - 1) - .5) * (sh.spread || .5) : 0); FX.bolt({ team: 'foe', src: m, x: m.x, y: m.y, z: m.z, ang: an, speed: sh.speed || 95, life: 3, r: 3, el: m.el === 'phys' ? 'void' : m.el, hit: { amount: m.dmg * (sh.dmg || .8), kb: 60 }, look: Object.assign({ kind: 'orb', size: 1.6 }, sh.look || {}), light: 30 }); } sfx('shoot', { vol: .35, pitch: .7 }); a.fire = (sh.every || 2.5) + Math.random() * 2; } }
-    else { a.fire -= dt; if (a.fire <= 0 && game.time >= AI.shotNext) { a.charge = .6; AI.shotNext = game.time + (.14 + Math.random() * .1) / DIFF.foeSpeed; } }   // a swarm's shots come one after another, never as one volley
+    if (a.charge > 0) { a.charge -= dt; if (a.charge <= 0) { const n = sh.n || 1; for (let i = 0; i < n; i++) { const an = Math.atan2(dy, dx) + (n > 1 ? (i / (n - 1) - .5) * (sh.spread || .5) : 0); FX.bolt({ team: 'foe', src: m, x: m.x, y: m.y, z: m.z, ang: an, speed: sh.speed || 95, life: 3, r: 3, el: m.el === 'phys' ? 'void' : m.el, hit: { amount: m.dmg * (sh.dmg || .8), kb: 60 }, look: Object.assign({ kind: 'orb', size: 1.6 }, sh.look || {}), light: 30 }); } sfx('shoot', { vol: .35, pitch: .7 }); a.fire = (sh.every || 2.5) + Math.random() * 2; if (a.bank) a.bank = 0; } }
+    else { a.fire -= dt; if (!inward && a.fire <= 0 && game.time >= AI.shotNext) { a.charge = .6; AI.shotNext = game.time + (.14 + Math.random() * .1) / DIFF.foeSpeed; } }   // a swarm's shots come one after another, never as one volley
   }
 } });
 
@@ -363,7 +399,7 @@ function updateFoes(dt) {
 const foeOverVoid = m => !!ED.L && !!ED.L.map.floorTags && ED.L.map.floorAt(m.x, m.y) === 'pit', foeOverPit = m => !m.canFly && !m.boss && foeOverVoid(m);
 /** a step of a foe in the air: an arc, what it comes down on (a low wall, a keg: it hops off, foeOffTop), the floor, walls, its body */
 function foeFlies(m, dt) {
-  const on = foeFallsOn(m, dt), M = ED.L && ED.L.map; m.vz -= 520 * TUNE.gravity * dt; m.z += m.vz * dt; m.x += m.vx * dt; m.y += m.vy * dt;
+  const on = foeFallsOn(m, dt), M = ED.L && ED.L.map; foeArc(m, dt);
   if (M) { m.x = clamp(m.x, 1, M.w * M.T - 1); m.y = clamp(m.y, 1, M.h * M.T - 1); }   // (at the map's edge there is the void, and it comes down in that)
   if (on) foeOffTop(m, on); if (m.z <= 0) foeLands(m); collideUnit(m); animFoe(m, dt);
 }
@@ -532,27 +568,59 @@ function drawWisp(g, ox, oy, m, r) {
   for (let i = 0; i < 3; i++) { const an = (a.t || 0) * 4 + i * TAU / 3; px.dot(g, ox + Math.cos(an) * 6 * k * zm, oy + Math.sin(an) * 3 * k * zm, e.light); }
 }
 /** health bars and names over damaged or elite monsters (screen space) */
-function drawFoeBars(r) {
+function drawFoeBars(r, signs) {
   if (!OPT.bars) return;
   r.overlay(g => {
-    const names = [];
+    // A rare can drift between the eye and the key over a different foe. Fit both the gold name and
+    // its life bar round the sign as actually drawn, including a key pulled in from the edge.
+    const clear = (x, y, half, height) => {
+      const past = up => {
+        let t = y;
+        for (let i = 0; i < signs.length; i++) {
+          const b = signs.find(q => x + half > q[0] && x - half < q[2] && t + height > q[1] && t - 1 < q[3]);
+          if (!b) break;
+          t = up ? b[1] - height - 1 : b[3] + 1;
+        }
+        return t;
+      };
+      const high = past(true);
+      // An arrow at the upper edge has no room on top. Fit the name immediately below it.
+      return high < y && high <= (r.viewport ? SPL_size(r.viewport).y : UI.frame.t) ? past(false) : high;
+    };
+    const names = [], nf = UI_tf({ align: 'center', outline: '#0c0818' }), ls = nf.font ? 8 : 10;
     for (const m of ED.foes) {
       if (!m.alive || m.spawnT > 0 || m.boss || (!m.elite && m.hp >= m.maxHp) || m.falling || m.z < -8 || (m.act && m.act.name === 'sinks')) continue;   // (none over one that falls, hangs from a lip or goes under: whatever life it has left, the dark has it, and its bar would stand there with nobody under it)
       if (!r.visible(m.x, m.y, m.z, 20, 20, 40) || !r.shows(m.x, m.y, m.z)) continue;
-      const [x, base] = r.w(m.x, m.y, foeCrown(m, r.view) + 4), w = m.elite ? 26 : 16, y = m.act && (m.act.RTN || m.act.by) ? RTN_bar(m, r, x, base, w) : base;
+      const [x, base] = r.w(m.x, m.y, foeCrown(m, r.view) + 4), w = m.elite ? 26 : 16;
+      const named = m.elite === 2 && !(!MOV.off && m.act && (HLD_whom(m) || m.act.name === 'reeling' || HLD_open(m)));
+      let y = m.act && (m.act.RTN || m.act.by) ? RTN_bar(m, r, x, base, w) : base;
+      if (signs.length) {
+        // Keep the two together as the rare dances past. A plain bar may sit just below the arrow.
+        if (named) y = clear(x, y - ls - 1, Math.max(w / 2 + 1, E.font.width(m.name, nf) / 2 + 2), ls + 4) + ls + 1;
+        else {
+          for (const b of signs) if (x + w / 2 + 1 > b[0] && x - w / 2 - 1 < b[2] && b[3] >= y && b[3] - y <= 4) y = b[3] + 1;
+          y = clear(x, y, w / 2 + 1, 3);
+        }
+      }
+      // The crowd in front gives way to a grip. Its bars and rare names must give way with it.
+      const alpha = g.globalAlpha, veil = EXE_veil(m);
+      if (veil < 1) g.globalAlpha = alpha * veil;
       px.rect(g, x - w / 2 - 1, y - 1, w + 2, 4, '#0c0818'); px.rect(g, x - w / 2, y, w, 2, '#3a1a26'); px.rect(g, x - w / 2, y, Math.max(0, Math.round(w * m.hp / m.maxHp)), 2, m.elite === 2 ? '#ffb040' : m.elite ? '#6a9aff' : '#e0463c');
-      if (m.elite === 2 && !(!MOV.off && m.act && (HLD_whom(m) || m.act.name === 'reeling' || HLD_open(m)))) names.push({ m, x, y: y - 9 });   // rares only (a champion pack reads by its blue bars; its names crowded the fight), and not where the use button's key hangs over it, or his hold on it who is up there: it lay across them
+      if (veil < 1) g.globalAlpha = alpha;
+      if (named) names.push({ m, x, y: y - 9, veil });   // rares only (a champion pack reads by its blue bars; its names crowded the fight), and not where the use button's key hangs over it, or his hold on it who is up there: it lay across them
     }
     // names never pile up: bottom to top on screen, a name that would overlap one already placed moves up a line (a few
     // at most), and a copy of a name already shown there (an illusionist's decoys) is left out: one name per group. Tiny,
     // or the normal font on a TV (its lines 10 px apart, not 8, the first 2 px higher: it keeps clear of the life bar)
-    names.sort((a, b) => b.y - a.y); const placed = [], nf = UI_tf({ align: 'center', outline: '#0c0818' }), ls = nf.font ? 8 : 10;
+    names.sort((a, b) => b.y - a.y); const placed = [];
     for (const n of names) {
       const hw = E.font.width(n.m.name, nf) / 2 + 2, hit = y => placed.find(p => Math.abs(p.x - n.x) < p.hw + hw && Math.abs(p.y - y) < ls);
       let y = n.y - (nf.font ? 0 : 2), p = hit(y); if (p && p.name === n.m.name) continue;
-      for (let k = 0; k < 3 && p; k++) { y = p.y - ls; p = hit(y); }
+      for (let k = 0; k < 3 && p; k++) { y = clear(n.x, p.y - ls, hw, ls); p = hit(y); }
       placed.push({ x: n.x, y, hw, name: n.m.name });
+      const alpha = g.globalAlpha; if (n.veil < 1) g.globalAlpha = alpha * n.veil;
       E.font.text(g, n.m.name, n.x, y, n.m.elite === 2 ? '#ffd36a' : '#9ab8ff', nf);
+      if (n.veil < 1) g.globalAlpha = alpha;
     }
   });
 }
