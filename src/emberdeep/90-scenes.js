@@ -375,6 +375,8 @@ function depthAheadPlan(depth) {
 const titleScene = {
   enter() {
     ED.mode = 'title'; UI.closeAll(); NT_title(); L.enabled = true; TITLE.t = 0; TITLE.idle = 0; OPN.on = qs.get('opening') !== 'off';   // (whoever begins here has the first two depths as they are chosen: 59-opening.js)
+    // A failed trip to the playground belongs to this title. Tell him once, after the last game's news has gone.
+    if (TITLE.doorLost) { TITLE.doorLost = false; DOOR_away(); }
     // the rune hall of the stress test, torch-lit, the hero waiting in its circle
     const rec = { depth: 1, seed: 5, name: 'The Rune Hall' /* not words: the title draws no HUD, so its name never shows */, theme: 'crypt', hue: 0, layout: 'halls', mechs: [], pool: [], size: [30, 24] };
     const w = 30, hh = 24, cells = new Array(w * hh).fill(0); for (let y = 0; y < hh; y++) for (let x = 0; x < w; x++) if (!x || !y || x === w - 1 || y === hh - 1) cells[y * w + x] = 1;
