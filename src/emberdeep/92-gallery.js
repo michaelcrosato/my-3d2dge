@@ -291,7 +291,7 @@ const galleryScene = {
   },
   exit() { GAL_clear(); [ED.stats.kills, RUN.kills, EXE.done, HLD.had] = GAL.counts; slowMoReset(1); ED.foes.length = 0; ED.boss = null; ED.hero = GAL.real || null; GAL.real = GAL.hero = null; GAL.own = null; },
   update(dt) {
-    const inp = game.input, L0 = ED.L, cx = L0.w * 8, cy = L0.h * 8;
+    const inp = game.input;
     const wh = UI.mouse.wheel; if (updateUI(dt) || ED.mode !== 'gallery') return;
     if (wh) { GAL.i += Math.sign(wh); galReset(); sfx('select'); }   // (the wheel steps through the reel)
     if (inp.pressed('cancel')) { game.go('title'); return; }
@@ -303,8 +303,9 @@ const galleryScene = {
       if (k === 'ArrowRight' || k === 'ArrowLeft') { GAL.i += k === 'ArrowRight' ? 1 : -1; galReset(); sfx('select'); }
       else if (k === 'ArrowUp' || k === 'ArrowDown') { GAL.reel = (GAL.reel + (k === 'ArrowDown' ? 1 : GAL.reels.length - 1)) % GAL.reels.length; GAL.i = 0; galReset(); sfx('confirm'); }
       else if (k === 'Enter') galReset(); }
-    const h = ED.hero;   // the Clips reel can change the hero under a press
-    if (GAL.play && (GAL.play.camera !== game.baseView.id || GAL.play.turn !== game.yaw)) GAL_turn();
+    // One press can change both the hero (Clips) and the size of the stage (the long rides).
+    const h = ED.hero, L0 = ED.L, cx = L0.w * 8, cy = L0.h * 8;
+    if (GAL.play && (GAL.play.camera !== game.baseView.id || GAL.play.turn !== game.yaw || GAL.play.width !== game.W || GAL.play.height !== game.H)) GAL_turn();
     GAL.t += dt; h.speedK = 0; if (h.drawExtra === GAL_held) h.drawExtra = undefined;   // the arrow keys browse here, so the hero stays put
     h.inv = 99; h.hp = h.maxHp; h.ember = h.maxEmber;
     const I = h.bot && h.bot.input; if (I && GAL.reel !== 0) { I.clear(); I._d = {}; I.worldMove = [0, 0]; I.aimAt = GAL.mon ? [GAL.mon.x, GAL.mon.y] : [h.x + 30, h.y]; }
@@ -336,7 +337,7 @@ const galleryScene = {
       if (K) { if (K.name || !K.playing) GAL.rest = K.name ? 0 : (GAL.rest || 0) + dt; if (GAL.rest > .7) { GAL.rest = 0; K.play(GAL_clipOf(GAL.cur)[1], { fade: .15 }); } }   // (played again a moment after it ends)
       h.rig.update(dt, st); h.rigState = st; h.z = 0; h.facing = st.facing; for (const b of ED.L.torches) b.t += dt;
     } else if (GAL.play) {
-      GAL_rules(() => worldStep(dt, { canAct: false, gallery: true }));
+      GAL_rules(() => GAL.play.friend ? GAL_help(GAL.play, dt) : worldStep(dt, { canAct: false, gallery: true }));
       // The caption names it. A second name and the damage figures rose straight through the grip.
       for (let i = P.list.length; i--;) if (P.list[i].kind === 'text') P.list.splice(i, 1);
     } else worldStep(dt, { canAct: false, gallery: true });
@@ -367,8 +368,8 @@ const galleryScene = {
     for (const a of ED.allies) if (a.draw) a.draw(r);
     drawHero(ED.hero, r); drawFx(r); drawThings(L0, r); if (GAL.reel === 3) galGrip(r);
     // Let the world draw all of its light and movement. A key over a hold here would ask for a press that cannot work.
-    const world = GAL.play && GAL.reel === 4 ? Object.create(r, { overlay: { value: () => {} } }) : r;
-    BUS.emit('draw', { r: world, L: L0 });
+    if (GAL.play && GAL.reel === 4) GAL_drawWorld(r, L0);
+    else BUS.emit('draw', { r, L: L0 });
     if (GAL.play && GAL.cam) {
       L.add(GAL.cam[0], GAL.cam[1], 22, 110, .58, { color: '#ffeac0' });
       const h = GAL.hero;

@@ -6,6 +6,8 @@
  * The fifth field of a move is its part here, absent on the old reel. Words in 92-gallery.lines.json.
  * ============================================================================= */
 const GAL_FOE = { fell: 'brute', tread: 'slime', flip: 'crawler', swat: 'bat', punt: 'bloater', blind: 'eye', haul: 'burrower', snuff: 'wisp', scruff: 'wolf', under: 'wolf', tusks: 'boar', silent: 'warden' };
+for (const k of ['shoulder', 'lead']) GAL_MOVES.push(GAL_move(k, k, null, { escort: true }));
+for (const k of ['raise_friend', 'take_hand']) GAL_MOVES.push(GAL_move(k, k, null, { friend: true }));
 const GAL_TRIPS = ['cart', 'gust_ride', 'shield_ride'];
 for (const k of ['jaws', 'clings', 'bitten', 'tongue', 'last_ride', 'buck', ...GAL_TRIPS]) GAL_MOVES.push(GAL_move(k, k, null, {}));
 const GAL_rides = k => k === 'ride' || k === 'last_ride' || k === 'buck';
@@ -20,22 +22,23 @@ for (const F of Object.values(REG.finishers)) if (!F.boss && F.id !== 'silent') 
  *  Outside a pose the blade is back in his hand. Even with the clips' stand-in on stage it is his own hand that counts. */
 function GAL_can(play) {
   if (!play) return true;
-  if (MOV.off) return false;
+  if (MOV.off || (play.escort && !HME_ok())) return false;
   const F = play.F, h = GAL.own || GAL.hero; if (!F) return true;
   return (!F.who || F.who.includes(h.character)) && !(F.not && F.not.includes(h.character)) &&
     (!['pierce', 'over', 'cut'].includes(F.id) || h.rig instanceof E.Humanoid || (F.id === 'cut' && h.character === 'dan'));
 }
 // The floor time or the grip may even be zero in a player's game. Borrow only the movement rules for
 // this take, never the settings of the screen or of the clock. No write to storage, no wait between the two.
-const GAL_TIMES = ['floorTime', 'exeLife', 'foeCarry', 'foeGrip', 'foeThrow', 'holdTime', 'rideGrip', 'ridePace', 'bossLast', 'bossSpent', 'bossDown', 'bossStabs', 'bossFall', 'clingTime', 'gravity', 'cartSpeed', 'boardFar', 'bossTempo'];
+const GAL_TIMES = ['floorTime', 'exeLife', 'foeCarry', 'foeGrip', 'foeThrow', 'holdTime', 'rideGrip', 'ridePace', 'bossLast', 'bossSpent', 'bossDown', 'bossStabs', 'bossFall', 'clingTime', 'gravity', 'cartSpeed', 'boardFar', 'bossTempo', 'coopCrawl', 'coopRaise', 'coopPull'];
 function GAL_rules(fn) {
   if (MOV.off) return fn();
-  const speed = DIFF.foeSpeed, h = GAL.hero, before = h.onBeforeHit, god = DEV.god, still = DEV.freezeFoes; let keep;
+  const speed = DIFF.foeSpeed, h = GAL.hero, before = h.onBeforeHit, push = notes.push, god = DEV.god, still = DEV.freezeFoes; let keep;
   for (const id of GAL_TIMES) if (TUNE[id] !== TUNE_DEFAULT[id]) { if (!keep) keep = {}; keep[id] = TUNE[id]; TUNE[id] = TUNE_DEFAULT[id]; }
   DIFF.foeSpeed = DIFF_DEFAULT.foeSpeed; DEV.freezeFoes = false;
   // The one blow the hero must take lands even in a veteran's best kit. Here it can cost only one.
+  if (GAL.play) notes.push = () => notes.length;   // a party's notices belong to a party, never to the next take
   if (GAL.play && GAL.play.hold) { DEV.god = false; h.onBeforeHit = () => 1; }
-  try { return fn(); } finally { h.onBeforeHit = before; DEV.god = god; DEV.freezeFoes = still; DIFF.foeSpeed = speed; if (keep) Object.assign(TUNE, keep); }
+  try { return fn(); } finally { notes.push = push; h.onBeforeHit = before; DEV.god = god; DEV.freezeFoes = still; DIFF.foeSpeed = speed; if (keep) Object.assign(TUNE, keep); }
 }
 // Even those called up from the floor give him no loot or experience. Nothing should interrupt a take.
 BUS.on('spawn', ({ m }) => { if (GAL.play) { m.noLoot = true; m.xp = 0; } }, 'global');
@@ -45,7 +48,8 @@ function GAL_clear() {
   MOV_sheathe(h, GAL, false);
   if (GAL.play) {
     if (GAL.play.bounds) game.cam.bounds = GAL.play.bounds;
-    endAction(h); h.lies = null; h.AIL = null;
+    if (GAL.play.friend) endAction(GAL.play.friend);
+    endAction(h); h.lies = null; h.AIL = null; h.HND_key = h.HND_did = h.FRD_retry = null;
     if (GAL.mon && GAL.mon.falling) REG.mechanics.chasm.update(ED.L, 1);   // finish a fall still drawn under the floor
     for (const p of HLD.pairs) if (p.h === h) HLD_ends(p, 'gone' /* not words */);
     h.dodgeT = h.dodgeQ = h.hurtT = h.hitT = h.flash = h.vz = 0; h.slotQ = h.exeCur = h.HND_u = h.drift = null; h.dodges = h.maxDodge;
@@ -69,7 +73,7 @@ function GAL_bank(S, pit, at) {
   const L0 = ED.L, cells = [], [c, s] = S.sr; L0.GAL_set = true;
   for (let cy = 1; cy < L0.h - 1; cy++) for (let cx = 1; cx < L0.w - 1; cx++) {
     const dx = (cx + .5) * T16 - S.c.x, dy = (cy + .5) * T16 - S.c.y, k = c * dx + s * dy, j = c * dy - s * dx;
-    if (k >= at && k < at + (pit ? 58 : 17) && Math.abs(j) <= (pit ? 64 : 29)) cells.push(pit ? { cx, cy, tag: 'pit' } : { cx, cy, wall: 1 });
+    if (k >= at && k < at + (pit ? 58 : 17) && Math.abs(j) <= (pit ? 64 : 29)) cells.push(pit ? { cx, cy, tag: 'pit' } : { cx, cy, wall: 2 });   // the high slab stays whole even in cutaway
   }
   changeFloor(L0, cells, { force: true });
 }
@@ -115,6 +119,8 @@ function GAL_stage(h, S, play) {
   GAL.play = S; game.cam.snap = true; S.face = h.facing = h.aim = Math.atan2(S.sr[1], S.sr[0]); S.zoom = 2; S.wait = 1.2;
   h.EXE_last = null; ED.L.EXE_seen = new Set();
   if (k === 'giant') GAL_giant(h, S, play);
+  else if (play && play.friend) GAL_friends(h, S);
+  else if (play && play.escort) GAL_escort(h, S);
   else if (GAL_TRIPS.includes(k)) GAL_road(h, S);
   else if (['hug', 'jaws', 'clings', 'bitten', 'tongue'].includes(k) && !MOV.off) GAL_hold(h, S);
   else if (GAL_rides(k) || k === 'hug') {
@@ -132,6 +138,8 @@ function GAL_strike(h, m, k) {
 }
 function GAL_play(h, I, dt) {
   const S = GAL.play, k = S.k, m = GAL.mon, t = GAL.t, p = h.act && h.act.pair;
+  if (S.friend) return;
+  if (S.delver && GAL_carry(h, S, I)) return;
   if (S.trip) GAL_travel(h, S, I);
   if (k === 'giant') GAL_climb(h, m, S, I, dt);
   if (k === 'finish' || k === 'hurl') EXE_reels();
@@ -159,8 +167,12 @@ function GAL_look(h, m, S) {
     const lead = h.act && ['HNB_ride' /* not words */, 'HNA_ride' /* not words */, 'SRD_ride' /* not words */].includes(h.act.name) ? S.cart ? S.cart.v * .16 : 34 : 10;
     return [h.x + S.sr[0] * lead, h.y + S.sr[1] * lead, 16 * MOV_tall(game.view) + MOV_drawZ(h, game.view) * .65];
   }
+  if (S.friend || S.delver) {
+    const q = S.friend || S.delver;
+    return [lerp(h.x, q.x, .5), lerp(h.y, q.y, .5), (q.carrier || S.friend ? 19 : 15) * MOV_tall(game.view)];
+  }
   if (S.way) return [h.x, h.y, 17 * MOV_tall(game.view) + h.z * .62];
-  if (S.pose) return [S.c.x, S.c.y, (S.pose === 'lifted' ? 23 : S.dies ? 13 : 16) * MOV_tall(game.view)];
+  if (S.pose) return [S.c.x, S.c.y, (S.pose === 'lifted' ? 23 : S.dies ? 13 : h.character === 'codex' ? 20 : 16) * MOV_tall(game.view)];
   if (m && m.boss) {
     const v = game.view, tall = MOV_tall(v), head = (h.head || 26) * tall, y = MOV_drawZ(h, v);
     const crown = m.rig ? m.head * tall : Math.max(m.hz || 0, (m.z || 0) + 18), up = Math.max(y + head, crown);
@@ -260,20 +272,28 @@ function GAL_caught(h, m, S, I, dt) {
   return !GAL.fired || h.dodgeT > 0;
 }
 
+// Draw on the actual renderer: it keeps its place in the queue, so a shadow and its actor must both
+// reach that queue. Only the gameplay overlays from this event sit out. The Gallery draws its own next.
+function GAL_drawWorld(r, L0) {
+  const own = Object.hasOwn(r, 'overlay'), overlay = r.overlay;
+  r.overlay = () => {};
+  try { BUS.emit('draw', { r, L: L0 }); }
+  finally { if (own) r.overlay = overlay; else delete r.overlay; }
+}
 /** A viewer can turn during any take. A ram about to begin needs a wall facing the new view:
  *  the finisher's chooser will quite rightly refuse one hidden from the camera. */
 function GAL_turn() {
   const S = GAL.play;
   if (!GAL.fired && GAL.how === 'wall') { if (!GAL_MOVES[GAL.cur][4]) GAL.fin--; galReset(); return; }
-  S.camera = game.baseView.id; S.turn = game.yaw; GAL.cam = null; game.setZoom(GAL_zoom(S)); game.cam.snap = true;
+  S.camera = game.baseView.id; S.turn = game.yaw; S.width = game.W; S.height = game.H; GAL.cam = null; game.setZoom(GAL_zoom(S)); game.cam.snap = true;
 }
 /** The stage is the space between the two bands. In a steep view count the figure's own height, even on
  *  a mount whose back stands at the floor's scale. As the camera trails a leap and then its landing,
  *  cut off only the part of its lag that would take the crown or the heels across the bands. */
 function GAL_frame(h, S) {
-  S.camera = game.baseView.id; S.turn = game.yaw; S.bounds = game.cam.bounds;
+  S.camera = game.baseView.id; S.turn = game.yaw; S.width = game.W; S.height = game.H; S.bounds = game.cam.bounds;
   game.cam.bounds = (v, H) => {
-    const b = S.bounds(v, H), c = game.cam, m = GAL.mon; if (c.snap || c.y === undefined || !h.rigState) return b;
+    const b = S.bounds(v, H), c = game.cam, m = GAL.mon || S.friend || S.delver; if (c.snap || c.y === undefined || !h.rigState) return b;
     const V = E.charView(v), R = h.rig, y = v.p(h.x, h.y, MOV_drawZ(h, v))[1], at = q => y + V.p(q[0] - R.x, q[1] - R.y, q[2] - R.z)[1];
     const high = Math.min(at(R.head()) - (h.character === 'codex' ? 23 : 14), at(R.hand('L')) - 9, at(R.hand('R')) - 9), low = Math.max(y + 6, m && m.alive ? v.p(m.x, m.y, m.z || 0)[1] + 4 : y);
     const top = high - (GAL.roof || 32), bottom = low + (GAL.foot || 42) - H, next = Math.min(top, Math.max(bottom, c.y));
@@ -337,12 +357,17 @@ function GAL_reaction(h) {
   const way = id === 'landing' || id === 'leap_in';
   if (MOV.off || !M || !(way || dies || M.of === 'ailment' || GAL_GROUND.includes(id) || GAL_FALLS.includes(id))) return;
   const S = GAL.play = galSet(); S.pose = id; S.dies = dies; S.way = way; S.face = Math.atan2(S.sr[1], S.sr[0]);
-  S.zoom = 2.5; S.high = ['tumble', 'crumple', 'lifted', 'die_blown'].includes(id) ? 68 : 48;
+  S.zoom = h.character === 'codex' ? 2.25 : 2.5; S.high = ['tumble', 'crumple', 'lifted', 'die_blown'].includes(id) ? 68 : 48;
   if (way) S.high = 76;
   if (id === 'die_side') GAL.side = !GAL.side;
   if (id === 'splat') { GAL_axis(h, S); GAL_bank(S, false, 18); }
   if (id === 'tottering') GAL_bank(S, true, 13);
-  if (id === 'hauls' || id === 'stuck') BST_webPatch(S.c.x + 2, S.c.y - 3, 24, true);
+  if (id === 'hauls' || id === 'stuck') {
+    BST_webPatch(S.c.x + 2, S.c.y - 3, 24, true);
+    // Leave the strands in the light on his legs. Behind them a white web would lose the white of the pages.
+    const M = ED.L.map, tex = M.floorTex;
+    M.floorTex = (x, y, tag) => { const p = tex(x, y, tag); return tag === 'web' && p ? [p[0] * .49, p[1] * .51, p[2] * .62, p[3]] : p; };
+  }
   if (id === 'hot_foot' || id === 'slip') {
     const cells = [];
     for (let j = -2; j < 2; j++) for (let i = -2; i < 2; i++) cells.push({ cx: ED.L.w / 2 + i, cy: ED.L.h / 2 + j, tag: id === 'hot_foot' ? 'lava' : 'ice' });
@@ -371,7 +396,7 @@ function GAL_drops(h, S, st, dt) {
 /** The pose says what the figure does. Move the body across the stage as it goes over and dress
  *  a status with its picture too. No combat clock is running while he is posed. */
 function GAL_shows(h, st, dt) {
-  const S = GAL.play, id = S.pose, t = GAL.t, q = t - .42; ED.t += dt;
+  const S = GAL.play, id = S.pose, t = GAL.t, q = t - .42; ED.t += dt; updateFx(dt); SPL.at = null;
   if (S.way) return;
   if (S.dies) { GAL_drops(h, S, st, dt); if (t > 4.17) galReset(); return; }
   st.facing = S.face + .81 + Math.sin(t * .87) * .51;
@@ -388,7 +413,8 @@ function GAL_shows(h, st, dt) {
   }
   const slide = id === 'scramble', crawl = id === 'crawl_to_help', wall = id === 'splat', tumble = id === 'tumble';
   st.facing = S.face + (wall || tumble || slide ? Math.PI : .22);
-  const x = tumble ? -26 + 52 * clamp(q / .6, 0, 1) : wall ? -18 + 29 * clamp(q / .25, 0, 1) : slide || crawl ? -10 + 20 * clamp((q - .35) / 1.35, 0, 1) : 0;
+  // At impact his head is behind the hips. As the chin comes down, slide the hips back against the stone.
+  const x = tumble ? -26 + 52 * clamp(q / .6, 0, 1) : wall ? -18 + 24 * clamp(q / .25, 0, 1) + 5 * E.ease.inOut(clamp((q - .36) / .24, 0, 1)) : slide || crawl ? -10 + 20 * clamp((q - .35) / 1.35, 0, 1) : 0;
   Object.assign(h, GAL_at(S, x)); st.x = h.x; st.y = h.y;
   if (!S.was && q >= (tumble ? .6 : wall ? .25 : 0)) {
     S.was = true;
@@ -443,4 +469,55 @@ function GAL_travel(h, S, I) {
     } else startAction(h, SRD_cast(h, Object.assign(skillCtx(h, 'shieldride', 2), { rank: 1, rune: null })));
   }
   if (S.cart && S.cart.rider && S.cart.v > 70) I._d.s0 = true;
+}
+
+/* ---------- THE FRIEND AT HIS FEET. Play the real helpUp in either part, from the blow that
+ *  takes the knees to the step up. No seat, no second save: the two are visible to the party's
+ *  rules only during their own step, as when the heroes on a shared screen take separate turns. ---------- */
+function GAL_friends(h, S) {
+  const friend = S.friend = makeHero(null, h.character === 'wanderer' ? 'codex' : 'wanderer');
+  friend.bot = { manual: true, input: makeBotInput() }; ED.allies.push({ draw: r => drawHero(friend, r) });
+  const a = S.rescuer = S.k === 'raise_friend' ? h : friend, b = S.fallen = h === a ? friend : h;
+  Object.assign(a, GAL_at(S, -12)); Object.assign(b, GAL_at(S, 15));
+  a.facing = a.aim = S.face; b.facing = b.aim = S.face + Math.PI; S.high = 56; S.zoom = 2.25;
+}
+function GAL_help(S, dt) {
+  const a = S.rescuer, b = S.fallen, I = heroInput(a), saved = PTY.all;
+  ED.t += dt; ED.L.t += dt; updateFx(dt); for (const q of ED.L.torches) q.t += dt;
+  a.speedK = b.speedK = 0; I.aimAt = [b.x, b.y]; heroInput(b).aimAt = [a.x, a.y];
+  PTY.all = [a, b];
+  try {
+    if (!GAL.fired && GAL.t > .34) {
+      GAL.fired = 1; b.hp = b.deadT = 0; b.alive = false; b.dead = true;
+      heroDiesBy(b, { ang: b.facing }); P.impact(b.x, b.y, 15, 5, '#ffc87a'); sfxBody(b, { hard: .45 });
+    }
+    // At the clasp he steps back. A press held from within reach stays down through the whole pull.
+    if (b.dead && b.lies.FRD && (a.act?.FRD?.f === b || Math.hypot(a.x - b.x, a.y - b.y) < PTY_REACH)) {
+      I._d.interact = true; if (!a.act) HND_begin(a, PTY_use(b));
+    }
+    updateHero(b, dt); updateHero(a, dt); FRD_pin(a); FRD_pin(b);
+  } finally { PTY.all = saved; SPL.at = null; }
+  if (GAL.fired && !b.dead) {
+    I._d.interact = false;
+    if (GAL.doneT === null) GAL.doneT = GAL.t;
+    if (GAL.t - GAL.doneT > .94) galReset();
+  }
+}
+/** A tired delver or the child. The closed exit is never a rescue. Lift, cross the stage and
+ *  let go by the same use, in reach of the same person. DLV_two paints them as one figure. */
+function GAL_escort(h, S) {
+  const L0 = ED.L; L0.GAL_set = true; L0.exit = Object.assign(GAL_at(S, 100), { open: false });
+  Object.assign(h, GAL_at(S, -38)); h.bot.show = true;
+  S.delver = DLV_free(L0, S.k === 'lead' ? 5 : 0, h, Object.assign(GAL_at(S, -22), { facing: S.face + Math.PI }));
+  S.high = 56; S.zoom = 2.25;
+}
+function GAL_carry(h, S, I) {
+  const d = S.delver, q = GAL_at(S, 76);
+  I.aimAt = d.carrier ? [q.x, q.y] : [d.x, d.y];
+  if (!GAL.fired && GAL.t > .54 && HND_begin(h, d.use)) GAL.fired = 1;
+  if (d.phase === 'walk') {
+    if (Math.hypot(q.x - h.x, q.y - h.y) > 46 && d.t < 1.25) { I.worldMove = S.sr; h.speedK = .78; }
+    else if (HND_begin(h, d.use)) GAL.fired = 2;
+  }
+  return GAL.fired < 2 || !!d.carrier;
 }

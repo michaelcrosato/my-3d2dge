@@ -331,7 +331,15 @@
     "gallery.move.gust_ride.name": "Ride the gale",
     "gallery.move.gust_ride.desc": "Let the wind carry you over the first rank. Land among the rest.",
     "gallery.move.shield_ride.name": "Ride the shield",
-    "gallery.move.shield_ride.desc": "Lean into the slide. A Brute can still throw you off."
+    "gallery.move.shield_ride.desc": "Lean into the slide. A Brute can still throw you off.",
+    "gallery.move.shoulder.name": "Over the shoulder",
+    "gallery.move.shoulder.desc": "Catch a tired delver, lift and walk on. Lower the legs first.",
+    "gallery.move.lead.name": "Hand in hand",
+    "gallery.move.lead.desc": "Tovi takes a hand and runs to keep up.",
+    "gallery.move.raise_friend.name": "A hand up",
+    "gallery.move.raise_friend.desc": "Meet a fallen friend on the floor. Keep hold until both feet are under them.",
+    "gallery.move.take_hand.name": "Back on your feet",
+    "gallery.move.take_hand.desc": "Crawl close enough to reach a friend's hand and rise with the pull."
   },
   "notes": {
     "monster.dummy.name": "A monster's name: the straw training dummy (a post with a stuffed body and a sack head) that the Gallery's hero strikes to show off each skill. It never fights back.",
@@ -665,7 +673,15 @@
     "gallery.move.gust_ride.name": "Title in capitals for Ride the gale in the Gallery’s Moves reel. The hero rides across the stage and lands in a crowd.",
     "gallery.move.gust_ride.desc": "Caption for Ride the gale in the Gallery’s Moves reel. The hero rides across the stage and lands in a crowd.",
     "gallery.move.shield_ride.name": "Title in capitals for Ride the shield in the Gallery’s Moves reel. The hero rides across the stage and lands in a crowd.",
-    "gallery.move.shield_ride.desc": "Caption for Ride the shield in the Gallery’s Moves reel. The hero rides across the stage and lands in a crowd."
+    "gallery.move.shield_ride.desc": "Caption for Ride the shield in the Gallery’s Moves reel. The hero rides across the stage and lands in a crowd.",
+    "gallery.move.shoulder.name": "Title in capitals for Over the shoulder in the Gallery’s Moves reel. The hero and a friend act together. Tovi is the name of a child in Emberdeep.",
+    "gallery.move.shoulder.desc": "Caption for Over the shoulder in the Gallery’s Moves reel. The hero and a friend act together. Tovi is the name of a child in Emberdeep.",
+    "gallery.move.lead.name": "Title in capitals for Hand in hand in the Gallery’s Moves reel. The hero and a friend act together. Tovi is the name of a child in Emberdeep.",
+    "gallery.move.lead.desc": "Caption for Hand in hand in the Gallery’s Moves reel. The hero and a friend act together. Tovi is the name of a child in Emberdeep.",
+    "gallery.move.raise_friend.name": "Title in capitals for A hand up in the Gallery’s Moves reel. The hero and a friend act together. Tovi is the name of a child in Emberdeep.",
+    "gallery.move.raise_friend.desc": "Caption for A hand up in the Gallery’s Moves reel. The hero and a friend act together. Tovi is the name of a child in Emberdeep.",
+    "gallery.move.take_hand.name": "Title in capitals for Back on your feet in the Gallery’s Moves reel. The hero and a friend act together. Tovi is the name of a child in Emberdeep.",
+    "gallery.move.take_hand.desc": "Caption for Back on your feet in the Gallery’s Moves reel. The hero and a friend act together. Tovi is the name of a child in Emberdeep."
   },
   "max": {
     "gallery.title": 14,
