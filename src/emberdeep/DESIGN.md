@@ -754,6 +754,7 @@ The thing's row (`def('moves', ...)`, `gives: 'hand'`) is for the other two and 
   Cut short (a press, the stick) it lets him go only once it has been seen, his feet on the floor, and from where he is; its set piece plays itself out without him.
 - **The camera** goes by `camUp(h)` (`90-scenes.js`) for his height, whichever holds him: one hero's, a party's frame, a split's, a shared world's. Never write `h.z * .7` of your own: in a fall it looks ahead of him, and a press makes
   the camera as much faster as him (`DWN_quick`), or he lands behind the skill bar.
+- The ring counts standing, not the time a grip or finishing blow plants someone there. Give the stick the same chance to lead him away that it gets when he walks up. A portal caught in that movement needs a fresh approach, as on arrival. The guest’s sign follows the host’s rule.
 - **Words while he leaps** stand at the foot of the picture (`L.cleared`, his prompt's place); the notices wait, as they do under a card (`NT_held`, `60-ui-core.js`).
 - **Elsewhere** (the town, the Proving Grounds, a friend joining) `dropIn(h, from)` is his character's own arrival, and a knee and a hand for one who has none.
 - **A portal** he steps through (`throughPortal`, `DWN_through`, `DWN_partyOut`), and the stick has him as soon as he is out of it. It takes nobody it has just let out (`DWN_taker`): the key that took him in may still be down.

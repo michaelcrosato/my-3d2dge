@@ -618,7 +618,7 @@ function netUseBack(N, u) {
 }
 /** the level's record: the level's clock against the hub's, the waystone open, taken, the Proving Grounds' wave, whom the waystone waits for, each mechanic's (and versus' clock, vs), and the uses' (u) */
 function netLevelPack(L0) {
-  const S = standing(), on = L0.exit && L0.exit.open && !L0.leaving ? S.filter(h => Math.hypot(L0.exit.x - h.x, L0.exit.y - h.y) < 12) : [], m = {};
+  const S = standing(), on = L0.exit && L0.exit.open && !L0.leaving ? S.filter(h => DWN_onStone(h, L0)) : [], m = {};
   for (const id of L0.mechs || []) if (NET_MECH[id] && NET_MECH[id].read) m[id] = NET_MECH[id].read(L0);
   if (L0.FRD) m.five = L0.FRD.map(([a, b]) => [a.pid, b.pid]);   // (the boss is down, and who has clapped hands: 86a-friends.js)
   if (PTY.vs) m.vs = netR1((PTY.vs.over ? PTY.vs.t : PTY.vs.t - HUB.now));   // (versus' clock against the hub's, until it is over)
@@ -879,7 +879,7 @@ function netClient(dt) {
 }
 /** what the waystone says to this copy's hero standing on it: going down, or whom it waits for (the host's record) */
 function netStairs(h, L0) {
-  const r = NET_X.level, down = clearedNow(L0); if (down) { heroPrompt(h, down, null, null); return; } if (!r || !r.o || !L0.exit || Math.hypot(L0.exit.x - h.x, L0.exit.y - h.y) >= 12) return;
+  const r = NET_X.level, down = clearedNow(L0); if (down) { heroPrompt(h, down, null, null); return; } if (!r || !r.o || !L0.exit || !DWN_onStone(h, L0)) return;
   const who = Array.isArray(r.q) ? r.q.map(netHero).filter(Boolean) : [];
   if (who.length && !r.l) heroPrompt(h, TX('party.stairs.waiting', { names: E.lang.list(who.map(seatName)) }), null, null); else if (!(ED.round && ED.round.done)) heroPrompt(h, CAPS(TX('scene.descending')), null, null);
 }

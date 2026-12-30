@@ -102,6 +102,16 @@ const DWN_LEAP = {
 };
 /** does the autopilot play him (a scripted hand is a player's: h.bot.manual) */
 const DWN_auto = h => !!h.bot && !h.bot.manual;
+/** A grab can plant him inside a ring for longer than the whole wait. Start counting when
+ * he can walk again. A foe he can walk with, a rescue, a pilot and the old game keep their rules. */
+function DWN_gripped(h) {
+  const a = h.act;
+  return !!a && DWN_on() && EXE_hand(h) && (a.name === 'execute' || !!(a.placed && a.name?.startsWith('THR_' /* not words */)));
+}
+/** The host tells guests who has yet to join the others by the same test that takes them down. */
+function DWN_onStone(h, L0) {
+  return Math.hypot(L0.exit.x - h.x, L0.exit.y - h.y) < 12 && !HLD_in(h) && !DWN_gripped(h) && !OPN_fights(h, L0);
+}
 /** has his player asked for less of it: a skill or a roll pressed since from (it waits, and goes off as he is free), or the use key */
 function DWN_pressed(h, from) { const K = !DWN_auto(h) && heroInput(h); return !!K && ((h.slotQ && h.slotQ.at >= from) || (h.dodgeQ > 0 && h.dodgeQT >= from) || K.pressed('interact') || K.pressed('confirm')); }
 /** hero h leaps into the ring at `at`. o: wait (s: he gathers so long first, the ones before him go), secs, seat and of (his place round the rim, in a party), done() as he is in */
@@ -555,7 +565,12 @@ function DWN_partyOut(pt, shut) { const H = ED.heroes; H.forEach((h, k) => DWN_o
  *  stick at rest, or well away; for the key that took him in is often still down. Nor, while the town is glad of him (56b-town-life.js), one who only runs through it on his way: who wants to go back stops in it */
 function DWN_taker(pt, d) {
   const W = ED.L.TWL, glad = !!(W && W.C && W.C.on); let best = null;
-  for (const h of standing()) { const q = Math.hypot(h.x - pt.x, h.y - pt.y); if (!h.DWN_shy && !HLD_in(h) && q < d && !(glad && !(h.DWN_stays >= DWN_K.stays))) { d = q; best = h; } } return best;
+  for (const h of standing()) {
+    const q = Math.hypot(h.x - pt.x, h.y - pt.y);
+    if (q < d && DWN_gripped(h)) h.DWN_shy = true;   // he was pulled through it. Wait for him to leave it as on arrival.
+    if (!h.DWN_shy && !HLD_in(h) && q < d && !(glad && !(h.DWN_stays >= DWN_K.stays))) { d = q; best = h; }
+  }
+  return best;
 }
 BUS.on('step', ({ dt, L: L0 }) => { for (const h of ED.heroes) h.DWN_stays = L0 && L0.portal && Math.hypot(h.vx, h.vy) < 12 && Math.hypot(h.x - L0.portal.x, h.y - L0.portal.y) < 10 ? (h.DWN_stays || 0) + dt : 0; }, 'global');
 BUS.on('step', ({ L: L0 }) => { for (const h of ED.heroes) if (h.DWN_shy && !(h.act && h.act.pt)) { const p = L0 && L0.portal, d = p ? Math.hypot(h.x - p.x, h.y - p.y) : 99; if (d > 26 || (d > 12 && Math.hypot(...DWN_stick(h)) < .1)) h.DWN_shy = false; } }, 'global');
