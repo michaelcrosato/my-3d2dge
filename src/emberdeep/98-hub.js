@@ -661,7 +661,9 @@ function momentHud(g, r) {
   // The three short starts put a hand, a knee or a turn directly under GO. Give the countdown the open space
   // below the clock and its hint instead. Keep the goal below the action and above the controls.
   const quick = c && (c.S.take || c.S.clip?.plan === 'hands');
-  const room = Math.min(UI.barTop ?? H - 24, pr ? UI.overBar - 1 : Infinity) - 3 - gh;
+  // On a short picture the King's head is just under the clock. Give his cue a line with the goal.
+  const below = M?.win === 'topple' && H < 300;
+  const room = Math.min(UI.barTop ?? H - 24, pr ? UI.overBar - 1 : Infinity) - 3 - gh - (below ? lh : 0);
   let foot;
   if (quick) {
     hubCount(g, r, Math.round(H * .29), Math.max(top + 2 * lh + 3, Math.round(H * .15)), 0);
@@ -680,7 +682,10 @@ function momentHud(g, r) {
   if (M && (win.startsWith('blasts:') || tossed) && now >= 0) { const N = +win.slice(7), k = Math.min((tossed ? MOV.tossKills : c.blasts) || 0, N); UI_say(g, CAPS(TX(tossed ? 'moment.keg_toss.progress' : 'moment.powder_vaults.progress', { count: k, goal: NUM(N) })), cx, y, k >= N ? '#8fe3a0' : '#ffd36a', O); y += lh; }   // (one keg's blast may slay more than he still needs: the count stops at its goal)
   if (M && now >= 0 && (win.startsWith('bowled:') || win === 'topple')) {
     const line = SFG_hint(c, win, R0.done);
-    if (line) { UI_say(g, CAPS(line), cx, y, R0.won ? '#8fe3a0' : '#ffd36a', O); y += lh; }
+    if (line) {
+      UI_say(g, CAPS(line), cx, below ? foot + gh + 1 : y, R0.won ? '#8fe3a0' : '#ffd36a', O);
+      if (!below) y += lh;
+    }
   }
   HUB_G.band = (UI.frame.t || 0) + y + 1;
   // this copy is done: CLEARED or FAILED, and that the others still play

@@ -169,7 +169,7 @@ function SFG_duel(c, h, look) {
   if (!b?.alive || h.act?.BRD_cam || !v.bz || b.act?.name === 'toppled') return;
   const y = v.p(...look)[1], mid = game.H / 2, crown = v.p(b.x, b.y, (b.z || 0) + b.head * MOV_tall(v))[1] - y + mid;
   const feet = v.p(h.x, h.y, 0)[1] - y + mid, spare = Math.min(game.H - 54, game.H * .73) - feet;
-  const raise = Math.min(38 - crown, spare);
+  const raise = Math.min(46 + HUD_under() - crown, spare);
   if (raise > 0) return [look[0], look[1], look[2] - raise / v.bz];
 }
 /** Approach from one of the flanks. Behind the throne there is a post that can hide the whole climb. */
