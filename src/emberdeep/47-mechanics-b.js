@@ -666,9 +666,10 @@ function MKB_padBurst(p, h) {
   for (let i = 0; i < 16; i++) { const a = i / 16 * TAU; P.add({ kind: 'spark', x: p.x + Math.cos(a) * 7, y: p.y + Math.sin(a) * 7, z: 1, vx: Math.cos(a) * 10, vy: Math.sin(a) * 10, vz: 140 + Math.random() * 140, g: 160, drag: 1, max: .45 + Math.random() * .2, color: p.col, hot: '#ffffff' }); }
   sfx('jump2', { vol: .5 }); sfx(MKB_SND.pad); shake(2);
 }
+const MKB_LAND = 50;
 function MKB_padLand(q, h) {
   q.flash = 1; h.x = q.x; h.y = q.y; h.rig.kick(-7);
-  FX.nova({ team: 'hero', src: h, x: q.x, y: q.y, r0: 6, r1: 50, dur: .3, el: 'phys', color: q.col, tags: ['aoe', 'melee'], hit: { amount: MKB_hit(1.8), kb: 230, up: 150 } });
+  FX.nova({ team: 'hero', src: h, x: q.x, y: q.y, r0: 6, r1: MKB_LAND, dur: .3, el: 'phys', color: q.col, tags: ['aoe', 'melee'], hit: { amount: MKB_hit(1.8), kb: 230, up: 150 } });
   P.dust(q.x, q.y, 0, 22, { speed: 95 }); P.ring(q.x, q.y, 4, 46, '#e8f4ff', .35); P.bits(q.x, q.y, 2, 10, ['#6a6070', '#8a8090', '#4a4050', q.col]);
   FX.scorch(q.x, q.y, 13); shake(6); game.freeze(.07); sfx('thud', { vol: .9 }); sfx('explode', { vol: .35, pitch: .7 });
 }

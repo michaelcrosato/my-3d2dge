@@ -399,7 +399,7 @@ function updateFoes(dt) {
 const foeOverVoid = m => !!ED.L && !!ED.L.map.floorTags && ED.L.map.floorAt(m.x, m.y) === 'pit', foeOverPit = m => !m.canFly && !m.boss && foeOverVoid(m);
 /** a step of a foe in the air: an arc, what it comes down on (a low wall, a keg: it hops off, foeOffTop), the floor, walls, its body */
 function foeFlies(m, dt) {
-  const on = foeFallsOn(m, dt), M = ED.L && ED.L.map; m.vz -= 520 * TUNE.gravity * dt; m.z += m.vz * dt; m.x += m.vx * dt; m.y += m.vy * dt;
+  const on = foeFallsOn(m, dt), M = ED.L && ED.L.map; foeArc(m, dt);
   if (M) { m.x = clamp(m.x, 1, M.w * M.T - 1); m.y = clamp(m.y, 1, M.h * M.T - 1); }   // (at the map's edge there is the void, and it comes down in that)
   if (on) foeOffTop(m, on); if (m.z <= 0) foeLands(m); collideUnit(m); animFoe(m, dt);
 }

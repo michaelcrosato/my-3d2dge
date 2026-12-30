@@ -514,7 +514,8 @@ EXE_moves('exeSnuff', [['reach', .2], ['strike', .07], ['recover', .34]], A => (
 /** a wisp: his two hands come round the last of it, and clap shut. A thread of smoke between his fingers */
 def('finishers', 'snuff', { pair: 'exeSnuff', bodies: ['wisp'], quick: 1.25, clean: true, leaves: { wisp: 'pinched' }, sounds: [['hnd_clap', 1, .85], ['bhd_snuff', 1]], fits: (h, m, at) => (at.frozen ? null : { k: 6 }), wear: { wisp: (m, u) => ({ dim: .45 + .2 * Math.sin(ED.t * 30), gut: 1, pale: u > .22 && u < .4 ? .6 : 0 }) } });
 /** a hurled eye has come down (the act 'hurled', land: 23b-throw.js): on it rolls, through whoever is in its way, and is done for as it comes to rest. True: it is a ball now */
-function beastRolls(m, a) { const h = heroOf(a.thrower); if (!BHD_is(m) || m.kind !== 'eye' || !h || m.st.freeze || !(TUNE.throwEnds > 0) || !(TUNE.bowlHit > 0)) return false; const v = Math.hypot(m.vx, m.vy), way = Math.atan2(m.vy, m.vx); a.noHit = false; endFoeAct(m, 'ball' /* not words */); m.air = false; m.z = 0; return !!BHD_bowl(m, way, clamp(v * .8, 130, 210), h, !!a.indirect, true); }
+const BHD_willRoll = m => m.kind === 'eye' && BHD_is(m) && !m.st.freeze && TUNE.throwEnds > 0 && TUNE.bowlHit > 0;
+function beastRolls(m, a) { const h = heroOf(a.thrower); if (!h || !BHD_willRoll(m)) return false; const v = Math.hypot(m.vx, m.vy), way = Math.atan2(m.vy, m.vx); a.noHit = false; endFoeAct(m, 'ball' /* not words */); m.air = false; m.z = 0; return !!BHD_bowl(m, way, clamp(v * .8, 130, 210), h, !!a.indirect, true); }
 /** the grip is the clock for this warning: how far the last third is spent, on the body itself (also on another player's copy) */
 function BHD_gripRing(m, a) {
   const f = a.ring = FX.telegraph({ shape: 'circle', x: m.x, y: m.y, r: MON_BURST_R * m.scale, dur: .35 * TUNE.foeGrip, owner: m, follow: m }), step = f.update;
