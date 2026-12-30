@@ -34,13 +34,17 @@ function openTownPortal(h) {
   if (ED.L.portal) { notify(CAPS(TX('scene.portal_open')), '#8ab4ff', 1.5); return; }
   startAction(h, { name: 'portal', moveK: 0, cancel: true, rig: { pose: 'cast', expr: null }, update(dt) {
     this.t += dt; if (Math.random() < .6) P.glints(h.x + Math.cos(h.facing) * 12, h.y + Math.sin(h.facing) * 12, 12, 1, '#8ab4ff', 10);
-    if (this.t >= .9) { const x = h.x + Math.cos(h.facing) * 18, y = h.y + Math.sin(h.facing) * 18; ED.L.portal = { x, y, t: 0 }; sfx('portal'); P.ring(x, y, 2, 16, '#8ab4ff', .4); return false; }
+    if (this.t >= .9) {
+      if (ED.L.portal) return false;   // another player finished the cast first
+      const pt = DWN_portalSpot(ED.L, h);
+      if (!pt) { heroNote(h, CAPS(TX('scene.portal_floor')), '#8ab4ff', 1.5); return false; }
+      ED.L.portal = pt; sfx('portal'); P.ring(pt.x, pt.y, 2, 16, '#8ab4ff', .4); return false;
+    }
     return true;
   } });
 }
 function drawPortal(pt, r, home) {
   const t = game.time;
-  if (!r.viewport) pt.t = (pt.t || 0) + 1 / 60;   // (a split draws it once a view: there the step counts, SPL_step)
   const grow = clamp(pt.t * 3, 0, 1), c = home ? '#6fd6cc' : '#8ab4ff';
   r.decal(() => r.groundRing(pt.x, pt.y, 10 * grow, c, .7), { emissive: .7 });
   r.queue(pt.x, pt.y, 0, g => {
@@ -74,7 +78,9 @@ function worldStep(dt, o = {}) {
   for (const q of H) reveal(L0, q, Math.round(9 * TUNE.reveal));
   PTY_flow(L0);   // the level's paths lead to the heroes (cached per cell: 19-heroes.js)
   lookAfter(h);
-  SPL_step(dt);   // (a split's cameras, one a view, by the same rule)
+  // A portal opens once in the player's own time, however often or in how many views it is drawn.
+  if (L0.portal) L0.portal.t = (L0.portal.t || 0) + dt / Math.max(.05, game.timeScale);
+  if (SPL.on) SPL_cams();
 }
 /** where the camera of hero h looks: a little ahead of him where he aims, and as high as he has it (camUp); and part of the way to a wall near him that is about to fall, or has just (RMS_eye: 48-rooms.js) */
 function lookFor(h) {
@@ -575,7 +581,7 @@ const levelScene = {
         if (!m.alive) foeLiesBack(m);   // (slain in the last step, before the dead are gathered: updateFoes)
         else if (!MOV.off && m.kind === 'bloater' && m.ai.swell !== undefined) MON_swellRing(m);
       }
-      const pt = S.L.portal; h.x = pt.x; h.y = pt.y + 8; h.inv = 1; P.ring(pt.x, pt.y, 3, 20, '#8ab4ff', .45); P.dust(h.x, h.y, 0, 8, { speed: 34 }); S.L.portal = null; PTY_place(h); for (const q of ED.heroes) if (q !== h) q.inv = 1;
+      const pt = S.L.portal; h.x = pt.x; h.y = DWN_footing(S.L, pt.x, pt.y + 8, h.r || 5) ? pt.y + 8 : pt.y; h.inv = 1; P.ring(pt.x, pt.y, 3, 20, '#8ab4ff', .45); P.dust(h.x, h.y, 0, 8, { speed: 34 }); S.L.portal = null; PTY_place(h); for (const q of ED.heroes) if (q !== h) q.inv = 1;
       if (DWN_on()) DWN_partyOut(pt, true);   // (and it closes behind him)
       for (const id of S.L.mechs) { const M = REG.mechanics[id]; if (M && M.start) M.start(S.L); } HND_start(S.L, true);
       playSong(S.L.theme.music || 'deep'); game.cam.snap = true; return;

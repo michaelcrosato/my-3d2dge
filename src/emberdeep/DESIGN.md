@@ -757,11 +757,13 @@ The thing's row (`def('moves', ...)`, `gives: 'hand'`) is for the other two and 
 - **Words while he leaps** stand at the foot of the picture (`L.cleared`, his prompt's place); the notices wait, as they do under a card (`NT_held`, `60-ui-core.js`).
 - **Elsewhere** (the town, the Proving Grounds, a friend joining) `dropIn(h, from)` is his character's own arrival, and a knee and a hand for one who has none.
 - **A portal** he steps through (`throughPortal`, `DWN_through`, `DWN_partyOut`), and the stick has him as soon as he is out of it. It takes nobody it has just let out (`DWN_taker`): the key that took him in may still be down.
+  A cast keeps the stride the player aimed at when a hero can walk it. At a wall, pit or post the stride turns, then shortens. If no stride fits, the cast stays available. The way home must be reachable on foot in both directions.
+  Time the opening once in the world step, in the player’s seconds. Counting paints made a 30 Hz screen take four times as long as a 120 Hz screen and meant special rules for a split.
 - **The line of light:** who is gone and there again is drawn into it and out of it. A hero says `thin` (0 to 1) in his rig's words (Blink; `DWN_appear`, a rival's way back in versus); a monster only fades while `m.MON_bl` or
   `m.bosVanish` is set (`DWN_thinOf`), and a new blink of yours needs no more than that.
 - **A new game** falls straight into depth 1 (`startGame`; the level is chosen for him: Hands: the opening); the town's card and its two notices wait for the first homecoming (`h.newcomer`, saved until then).
 - With `?moves=off` he cheers on the stone and drops in as before, walks through a portal and fades. Two things stay: a new game begins below, and the Wanderer's captured landing is gone (a crouch in its place).
-- **Tests:** `node tools/ed-hands-test.mjs descent descent-seen descent-wire portal vanish newgame`; its pictures: `node tools/move-film.mjs descent --only leap` (or a theme, `portal`, `line`).
+- **Tests:** `node tools/ed-hands-test.mjs descent descent-seen descent-wire portal portal-ground vanish newgame`; its pictures: `node tools/move-film.mjs descent --only leap` (or a theme, `portal`, `line`).
 
 ## Core concepts you will use
 

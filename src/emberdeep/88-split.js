@@ -72,12 +72,6 @@ function SPL_cams(snap) {
     v.cam.smooth = h.act && h.act.BRD_cam ? h.act.BRD_cam.smooth : (h.act && h.act.WYS_smooth) || game.cam.smooth; if (snap || game.cam.snap || SPL.who[v.i] !== h) v.cam.snap = true; SPL.who[v.i] = h;
   }
 }
-/** the end of the world's step (worldStep) */
-function SPL_step(dt) {
-  if (!SPL.on) return;
-  const pt = ED.L.portal; if (pt) pt.t = (pt.t || 0) + dt / Math.max(.05, game.timeScale);   // (its opening, in the player's own seconds: drawPortal counts them on one screen)
-  SPL_cams();
-}
 game.hook('input', dt => {
   SPL_calm(); if (!SPL.on) return;
   for (let i = 0; i < SPL.n; i++) { SPL.quake[i] *= Math.exp(-dt * 9); const f = SPL.flash[i]; if (f && (f.t += dt / Math.max(.05, game.timeScale)) >= f.dur) SPL.flash[i] = null; }   // (they fade as the engine's do)
