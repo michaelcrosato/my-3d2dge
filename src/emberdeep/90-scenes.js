@@ -184,6 +184,8 @@ function enterWorld(L0) {
   let zoom = game.zoom, framing = false;
   game.cam.bounds = (v, tall) => {
     const b = L0.map.bounds(v, tall);
+    // The side view normally rests the floor near the bottom edge. The title has its own stage.
+    if (L0.kind === 'title' && v.isSide) { b.y0 = -tall; b.y1 = tall; return b; }
     if (L0.arm && !MOV.off) ARM_frame(L0.arm, v, b);
     if (!MOV.off && !SPL.on && (ED.heroes.length === 1 || ED.net)) BRD_inFrame(ED.net ? netOwn() : viewHeroes(game.r)[0], v, tall);
     // A shared camera may zoom to fit a rider high over his friends. Its old corner is in pixels at the old zoom: keep the same centre as it widens and settles back.
@@ -402,7 +404,8 @@ const titleScene = {
     // from) the camera until his feet sit there
     const v = game.view, fl = Math.hypot(v.fx || 0, v.fy === undefined ? 1 : v.fy) || 1, fx = (v.fx || 0) / fl, fy = (v.fy === undefined ? 1 : v.fy) / fl;
     const a = v.p(h.x, h.y, 0), b = v.p(h.x + fx * 10, h.y + fy * 10, 0), s = (b[1] - a[1]) / 10, k = Math.abs(s) > .05 ? clamp((game.H / 2 - M.feet) / s, -150, 150) : 0;
-    game.focus(h.x + fx * k, h.y + fy * k, 0);
+    // In profile a step towards the camera cannot change the height of his feet.
+    game.focus(h.x + fx * k, h.y + fy * k, v.isSide ? (game.H / 2 - M.feet) / v.bz : 0);
   },
   draw(r) {
     const L0 = ED.L, h = ED.titleHero;
