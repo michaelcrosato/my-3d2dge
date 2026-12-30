@@ -56,6 +56,19 @@ function UI_fit(s, w, o, tail = '') {
   const out = L.join('').replace(/\s+$/, '') + '.', open = out.split('\u2068').length - out.split('\u2069').length;
   return out + '\u2069'.repeat(Math.max(0, open));
 }
+/** As few rows as will hold the line, nearly equal in length. A prompt (one per hero) or notice keeps its rows until
+ *  its words or the available room change. A level card already keeps its whole layout. */
+const UI_wrapped = new WeakMap();
+function UI_rows(s, w, owner) {
+  const last = owner && UI_wrapped.get(owner); if (last && last.s === s && last.w === w) return last.rows;
+  let rows = E.font.wrap(s, w);
+  if (rows.length > 1) {
+    let lo = w * .4, hi = w;
+    while (hi - lo > 3) { const mid = (lo + hi) / 2; if (E.font.wrap(s, mid).length <= rows.length) hi = mid; else lo = mid; }
+    rows = E.font.wrap(s, Math.ceil(hi));
+  }
+  if (owner) UI_wrapped.set(owner, { s, w, rows }); return rows;
+}
 /* ---------- room: the HUD and the windows are laid out in the pixel font's rows (9 px, 5 in the tiny one); a language
    the device's font draws (E.lang.big: Chinese, Arabic ...) has taller rows (section 6b), and a language whose words run
    right to left starts a box's rows at its right edge. Each helper gives the English exactly as it was ---------- */
@@ -662,14 +675,30 @@ function HUD_world(g, r, h, c) {
     // the notices are drawn after the panels (drawNoticeFeed); the HUD tells it where the left column ends
     UI.hudDrawn = true;
 }
+/** The sign over a foe and the ring under a throw speak for themselves, on a plate as well as on a full HUD. */
+const HUD_line = h => !MOV.off && (h.exeCur || h.act?.unsaid) ? null : promptOf(h);
+/** What every seat has done at the waystone goes once across the foot of the screen, even with player one down or
+ *  every view too small for a skill bar. Keep the prompts themselves for the use buttons and the shared world. */
+const HUD_cleared = () => ED.heroes.length > 1 && ED.L && clearedNow(ED.L);
+function HUD_result(r) {
+  const s = HUD_cleared(); if (!s || UI.modal || UI.hideHud || talk.open || ED.heroes[0].net) return;
+  HUD_pass(r, null, (g, f) => {
+    const y = SPL.on ? f.H - (game.viewports.some(v => SPL_size(v).hud) ? 62 : 44) : UI.overBar;
+    HUD_prompt(g, f, ED.heroes[0], { W: f.W, H: f.H, mid: Math.round(f.W / 2), over: y, result: s });
+  });
+}
 /** his interaction prompt, over his skill bar (not under a panel or a conversation: '[E] Talk to ILSA' while Ilsa is
  *  talking reads as a bug), named with his own keys; a fallen hero's says a friend can raise him, or in versus when he is back */
-function HUD_prompt(g, r, h, c) {   // (none for a foe that can be had, nor for one in his hands: the key is over its head, the ring on the floor: 23-executions.js, 23b-throw.js)
-    const down = h.dead && ED.heroes.length > 1 && !PTY_down(), line = down ? (PTY.vs ? VS_says(h) : TX('party.wait')) : !MOV.off && (h.exeCur || (h.act && h.act.unsaid)) ? null : promptOf(h), show = !!line && !!c.I && !UI.modal && !(typeof talk !== 'undefined' && talk.open);
+function HUD_prompt(g, r, h, c) {
+    if (!c.result && HUD_cleared()) return;
+    const down = !c.result && h.dead && ED.heroes.length > 1 && !PTY_down(), line = c.result || (down ? (PTY.vs ? VS_says(h) : TX('party.wait')) : HUD_line(h)), show = !!line && !!(c.result || c.I) && !UI.modal && !(typeof talk !== 'undefined' && talk.open);
     UI.promptShown = show || (heroSeat(h) > 0 && UI.promptShown);   // (the quick notices keep over it: either half's)
     if (!show) return;
     // (a line wider than its room, a half or the part of a view beside the touch buttons, on as many rows as it needs)
-    const s = promptText(line, c.I), K = c.clear || [0, c.W], room = K[1] - K[0] - 6, R = E.font.width(s) <= room ? [s] : E.font.wrap(s, room), w = Math.max(...R.map(l => E.font.width(l))), st = UI_lh(10); let x = c.clear ? clamp(c.mid, K[0] + 3 + w / 2, Math.max(K[0] + 3 + w / 2, K[1] - 3 - w / 2)) : PTY_clearOf(c, w);
+    const s = c.result || promptText(line, c.I), F = UI.frame, grid = c.view ? c.clear : SPL_clear({ x: F.l, y: F.t, w: c.W, h: c.H }), K = grid || [0, c.W];
+    // A second row would stand beside the plates. On a left-handed phone those start just beyond the buttons.
+    if (!c.view && !c.half && !SPL.on && ED.heroes.length > 1 && (c.over < c.H - 52 || E.font.width(s) > K[1] - K[0] - 6)) K[0] += PTY_right();
+    const room = Math.max(32, K[1] - K[0] - 6), R = UI_rows(s, room, h), w = Math.max(...R.map(l => E.font.width(l))), st = UI_lh(10); let x = clamp(c.mid, K[0] + 3 + w / 2, Math.max(K[0] + 3 + w / 2, K[1] - 3 - w / 2));
     if (c.half) { const L0 = c.goldR + 4 + w / 2, R0 = Math.min(c.W, K[1]) - 3 - w / 2; if (L0 <= R0) x = Math.max(x, L0); else { x = clamp(x, w / 2 + 3, Math.max(w / 2 + 3, R0)); UI.overBar = c.over = Math.min(c.over, c.goldY - st); } }   // (a half's gold stands at the line's left: beside it, or over it where the half is too narrow for both)
     if ((c.half || (c.view && HUD_tight(r))) && (h.character === 'codex' || h.character === 'dan') && x + w / 2 > c.W - 46) UI.overBar = c.over = Math.min(c.over, c.H - 62 - st);   // (his pages or his brood stand at its right)
     if (!MOV.off && c.touch && UI_tall() && r.view.id === 'side') {   // (held upright, the touch grid lifts this line across his face. Leave room above him for whoever is calling to him, too)
@@ -711,12 +740,11 @@ function drawLevelCard(g, W, H, cx, c) {
     const low = c.low || c.top ? 0 : HUD_tops() && HUD_tops() + 12 + UI_up();   // (what stands at the top in the middle, taller where the letters are: the line over the title starts under it)
     const key = W + ':' + H + ':' + ctlDevice(c.I) + ':' + (HUD_under() + VS_under()) + ':' + low + ':' + (c.keep || '') + ':' + (c.top || 0) + ':' + Math.round(UI.overBar || 0);   // (worked out again for another screen or another device: its {key:} tags)
     // rows wrap to balanced widths (no word left alone on a row), cut at whole sentences; worked out once per card
-    const balAt = ww => s => { const L = E.font.wrap(s, ww); if (L.length < 2) return L; let lo = ww * .4, hi = ww; while (hi - lo > 3) { const mid = (lo + hi) / 2; if (E.font.wrap(s, mid).length <= L.length) hi = mid; else lo = mid; } return E.font.wrap(s, Math.ceil(hi)); };
     // (every line whole, on as many rows as it takes, the rules before the tip: the card keeps to nMax rows where they fit
     // there, as English has them; else it takes the rows down to the prompt's line, then the screen's width, so no rule
     // is ever cut or left out)
     const layout = (n, ww) => {
-      const bal = balAt(ww), rows = [], lines = Array.isArray(M.lines) ? M.lines.filter(Boolean) : null;
+      const bal = s => UI_rows(s, ww), rows = [], lines = Array.isArray(M.lines) ? M.lines.filter(Boolean) : null;
       if (lines && lines.length) {
         const body = [], mids = M.ids || [];
         lines.forEach((l, li) => {

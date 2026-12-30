@@ -171,8 +171,9 @@ BUS.on('draw', ({ r }) => {
   }
   for (const d of ED.drops) if (d.rest && d.owner && H.includes(d.owner) && (d.kind !== 'item' || labelShown(d, viewKeys(r))) && r.visible(d.x, d.y, 0, 12, 12, 12)) r.decal(() => r.groundRing(d.x, d.y, 5, seatColor(d.owner), .85), { emissive: .4 });   // (whose it is)
   if (UI.hideHud) return;
-  const twin = h => H.some(q => q !== h && q.character === h.character), own = HUD_heroes(r), quiet = UI.modal || talk.open;
+  const twin = h => H.some(q => q !== h && q.character === h.character), own = HUD_heroes(r), quiet = UI.modal || talk.open || HUD_cleared();
   r.overlay(g => {
+    const put = [];
     for (const h of H) {
       if (DWN_gone(h) || !r.visible(h.x, h.y, h.z || 0, 20, 20, 40)) continue;
       const pulled = h.rigState?.takeHand, down = pulled ? lerp(15, (h.head || 26) + 7, FRD_ease(pulled, .31, .74)) * MOV_tall(r.view) : 10;
@@ -181,8 +182,8 @@ BUS.on('draw', ({ r }) => {
         const by = H.find(q => q.act && q.act.atUse && q.act.atUse.raise && q.act.atUse.of === h); if (by) { px.rect(g, Math.round(x) - 9, top + 8, 18, 4, '#0c0818'); px.rect(g, Math.round(x) - 8, top + 9, Math.round(16 * clamp(by.act.k, 0, 1)), 2, '#fff2c4'); }   // (and over him, where a body or a pillar hides the ring)
         top -= 4; }
       else if (twin(h) || (ED.net && h !== H[0])) { E.font.text(g, seatName(h), x, top, seatColor(h), f); top -= f.font ? 2 : 1; }
-      const line = !quiet && !own.includes(h) && !h.net && heroKeys(h) && (!r.viewport || h === SPL_heroAt(r.viewport.i)) && promptOf(h); if (!line) continue;   // (a guest without a HUD of his own; in a split only the view's own hero)
-      const s = promptText(line, heroKeys(h)), w = E.font.width(s), [vx, vy, vw] = viewBox(r); E.font.text(g, s, clamp(Math.round(x), vx + w / 2 + 3, vx + vw - w / 2 - 3), Math.max(vy + (x - vx - w / 2 < (UI.hudLeftW || 0) + 8 ? 23 + UI_up() * 2 : 3), top - UI_lh(10)), '#ffffff', { align: 'center', shadow: '#05040a', outline: '#0c0818' });
+      const line = !quiet && !own.includes(h) && !h.net && heroKeys(h) && (!r.viewport || h === SPL_heroAt(r.viewport.i)) && HUD_line(h);
+      if (line) PTY_prompt(g, r, h, promptText(line, heroKeys(h)), x, top, put);
     }
   });
 }, 'global');
@@ -214,11 +215,24 @@ const PTY_plateH = () => (UI_tv() ? 29 : 26) + UI_up(UI_tf());
 const PTY_right = () => Math.max(PTY_plateW, PTY.wide) + 8;
 /** where the highest plate begins in the HUD's frame f (its foot, with none): what stands at the left over them keeps clear */
 function PTY_platesTop(f) { const n = ED.heroes.length - 1; return n > 0 ? f.H - 48 - n * (PTY_plateH() + 4) - ED.heroes.slice(1).reduce((s, h) => s + PTY_capRoom(h), 0) : f.H; }
-/** where a line w wide over the skill bar is centred: the bar's middle, or right of the plates where it would run into them
- *  (c: HUD_of's). Alone, in a half, or in a split's view, the bar's middle */
-function PTY_clearOf(c, w) {
-  if (c.half || c.view || ED.heroes.length < 2 || c.over > c.H - 52) return c.mid;   // (in the pixel font's HUD it stands under them)
-  return Math.max(c.mid, Math.min(PTY_right() + w / 2, c.W - 3 - w / 2));
+/** A guest's own keys over their head, clear of the corners and the other guests' lines. A small view with only a
+ *  plate may use all its width. Of the rows free above or below its neighbours take the closest to the hero. */
+function PTY_prompt(g, r, h, s, x, top, put) {
+  const F = UI.frame, V = r.viewport ? SPL_size(r.viewport) : { x: F.l, y: F.t, w: r.W - F.l - F.r, h: r.H - F.t - F.b };
+  const K = SPL_clear(V) || [0, V.w], M = !r.viewport && HUD_map(V.w), st = UI_lh(10);
+  const rows = UI_rows(s, Math.min(K[1] - K[0] - 6, Math.max(210, V.w / 2)), h), w = Math.max(...rows.map(t => E.font.width(t))), hh = st * rows.length;
+  const low = V.y + V.h - (r.viewport ? PTY_plateH() + 6 : 58) - hh, y = clamp(top - hh - 3, V.y + 3, low);
+  const at = t => {
+    let edge = V.x + K[1] - 3;
+    if (M && M[2] && t < V.y + M[1] + M[3] + 3) edge = Math.min(edge, V.x + M[0] - 5);
+    if (F.barL && t < F.barB + 3) edge = Math.min(edge, F.barL - 4);
+    const l = Math.round(clamp(x - w / 2, V.x + K[0] + 3, edge - w)), near = l < V.x + 8 + (UI.hudLeftW || 0);
+    const high = V.y + (l < V.x + 5 + 16 * (ED.L.mechs || []).length ? 41 : near ? 23 : 3) + 2 * UI_up();
+    return { l, r: l + w, t, b: t + hh, high };
+  };
+  const options = [y, at(y).high, ...put.flatMap(p => [p.t - hh - 2, p.b + 2])].sort((a, b) => Math.abs(a - y) - Math.abs(b - y));
+  const box = options.map(at).find(b => b.t >= b.high && b.t <= low && put.every(p => b.r + 3 <= p.l || b.l >= p.r + 3 || b.b <= p.t || b.t >= p.b)) || at(Math.max(y, at(y).high));
+  put.push(box); rows.forEach((t, i) => E.font.text(g, t, box.l + w / 2, box.t + i * st, '#ffffff', { align: 'center', shadow: '#05040a', outline: '#0c0818' }));
 }
 /** where a row of player 1's HUD w wide from y down is centred: the bar's middle, or right of the plates where it would run
  *  under them (a language's longer words, or the bar standing higher under taller ones) */

@@ -153,7 +153,7 @@ function worldDraw(r) {
 }
 /** over the world and its HUD, once a frame: the developer's lines, the talk, the panels, the notices and the tooltip */
 function worldOver(r) {
-  devDraw(r);
+  HUD_result(r); devDraw(r);
   // a talk (Pip's, a shopkeeper's chat) draws over the HUD; while a modal panel is up (the pause menu opened mid-talk,
   // the talk frozen under it) it draws under the panels and their dim, so no row of the panel, which still takes taps,
   // hides under the box. With none up it draws after them, over the notices and the tooltip, as it always has

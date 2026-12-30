@@ -56,8 +56,8 @@ function SPL_size(v) {
   const [l, t, r, b] = SPL_inset(v), w = v.w - l - r, h = v.h - t - b, holds = need => w >= need[0] - 2 && h >= need[1] - 2;
   return { i: v.i, x: v.x + l, y: v.y + t, w, h, hud: holds(SPL_WHOLE), map: holds(SPL_MAPPED) };
 }
-/** the part of view S's width that the words in its middle have, [left, right], beside the grid of touch buttons where that
- *  stands in it (player 1's own, on a phone on its side), else null: all of it */
+/** the part of the HUD frame S (one screen, or a view) that words have beside the grid of touch buttons, [left, right].
+ *  On a phone on its side the grid stands in player 1's view. Else null: all of it. */
 function SPL_clear(S) {
   const F = UI.frame, l = F.actL - S.x, r = F.actR - S.x; if (!TOUCH.el || !(F.actT > 0) || S.y + S.h - F.actT < 40 || r <= 0 || l >= S.w) return null;
   return l > S.w - r ? [0, l - 4] : [r + 4, S.w];
