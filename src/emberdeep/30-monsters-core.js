@@ -568,25 +568,51 @@ function drawWisp(g, ox, oy, m, r) {
   for (let i = 0; i < 3; i++) { const an = (a.t || 0) * 4 + i * TAU / 3; px.dot(g, ox + Math.cos(an) * 6 * k * zm, oy + Math.sin(an) * 3 * k * zm, e.light); }
 }
 /** health bars and names over damaged or elite monsters (screen space) */
-function drawFoeBars(r) {
+function drawFoeBars(r, signs) {
   if (!OPT.bars) return;
   r.overlay(g => {
-    const names = [];
+    // A rare can drift between the eye and the key over a different foe. Fit both the gold name and
+    // its life bar round the sign as actually drawn, including a key pulled in from the edge.
+    const clear = (x, y, half, height) => {
+      const past = up => {
+        let t = y;
+        for (let i = 0; i < signs.length; i++) {
+          const b = signs.find(q => x + half > q[0] && x - half < q[2] && t + height > q[1] && t - 1 < q[3]);
+          if (!b) break;
+          t = up ? b[1] - height - 1 : b[3] + 1;
+        }
+        return t;
+      };
+      const high = past(true);
+      // An arrow at the upper edge has no room on top. Fit the name immediately below it.
+      return high < y && high <= (r.viewport ? SPL_size(r.viewport).y : UI.frame.t) ? past(false) : high;
+    };
+    const names = [], nf = UI_tf({ align: 'center', outline: '#0c0818' }), ls = nf.font ? 8 : 10;
     for (const m of ED.foes) {
       if (!m.alive || m.spawnT > 0 || m.boss || (!m.elite && m.hp >= m.maxHp) || m.falling || m.z < -8 || (m.act && m.act.name === 'sinks')) continue;   // (none over one that falls, hangs from a lip or goes under: whatever life it has left, the dark has it, and its bar would stand there with nobody under it)
       if (!r.visible(m.x, m.y, m.z, 20, 20, 40) || !r.shows(m.x, m.y, m.z)) continue;
-      const [x, base] = r.w(m.x, m.y, foeCrown(m, r.view) + 4), w = m.elite ? 26 : 16, y = m.act && (m.act.RTN || m.act.by) ? RTN_bar(m, r, x, base, w) : base;
+      const [x, base] = r.w(m.x, m.y, foeCrown(m, r.view) + 4), w = m.elite ? 26 : 16;
+      const named = m.elite === 2 && !(!MOV.off && m.act && (HLD_whom(m) || m.act.name === 'reeling' || HLD_open(m)));
+      let y = m.act && (m.act.RTN || m.act.by) ? RTN_bar(m, r, x, base, w) : base;
+      if (signs.length) {
+        // Keep the two together as the rare dances past. A plain bar may sit just below the arrow.
+        if (named) y = clear(x, y - ls - 1, Math.max(w / 2 + 1, E.font.width(m.name, nf) / 2 + 2), ls + 4) + ls + 1;
+        else {
+          for (const b of signs) if (x + w / 2 + 1 > b[0] && x - w / 2 - 1 < b[2] && b[3] >= y && b[3] - y <= 4) y = b[3] + 1;
+          y = clear(x, y, w / 2 + 1, 3);
+        }
+      }
       px.rect(g, x - w / 2 - 1, y - 1, w + 2, 4, '#0c0818'); px.rect(g, x - w / 2, y, w, 2, '#3a1a26'); px.rect(g, x - w / 2, y, Math.max(0, Math.round(w * m.hp / m.maxHp)), 2, m.elite === 2 ? '#ffb040' : m.elite ? '#6a9aff' : '#e0463c');
-      if (m.elite === 2 && !(!MOV.off && m.act && (HLD_whom(m) || m.act.name === 'reeling' || HLD_open(m)))) names.push({ m, x, y: y - 9 });   // rares only (a champion pack reads by its blue bars; its names crowded the fight), and not where the use button's key hangs over it, or his hold on it who is up there: it lay across them
+      if (named) names.push({ m, x, y: y - 9 });   // rares only (a champion pack reads by its blue bars; its names crowded the fight), and not where the use button's key hangs over it, or his hold on it who is up there: it lay across them
     }
     // names never pile up: bottom to top on screen, a name that would overlap one already placed moves up a line (a few
     // at most), and a copy of a name already shown there (an illusionist's decoys) is left out: one name per group. Tiny,
     // or the normal font on a TV (its lines 10 px apart, not 8, the first 2 px higher: it keeps clear of the life bar)
-    names.sort((a, b) => b.y - a.y); const placed = [], nf = UI_tf({ align: 'center', outline: '#0c0818' }), ls = nf.font ? 8 : 10;
+    names.sort((a, b) => b.y - a.y); const placed = [];
     for (const n of names) {
       const hw = E.font.width(n.m.name, nf) / 2 + 2, hit = y => placed.find(p => Math.abs(p.x - n.x) < p.hw + hw && Math.abs(p.y - y) < ls);
       let y = n.y - (nf.font ? 0 : 2), p = hit(y); if (p && p.name === n.m.name) continue;
-      for (let k = 0; k < 3 && p; k++) { y = p.y - ls; p = hit(y); }
+      for (let k = 0; k < 3 && p; k++) { y = clear(n.x, p.y - ls, hw, ls); p = hit(y); }
       placed.push({ x: n.x, y, hw, name: n.m.name });
       E.font.text(g, n.m.name, n.x, y, n.m.elite === 2 ? '#ffd36a' : '#9ab8ff', nf);
     }

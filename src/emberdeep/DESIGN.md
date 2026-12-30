@@ -1383,6 +1383,8 @@ The moment a player sees every few seconds. `23-executions.js` (the reel, the ch
 
 - **The offer is in its body.** On its knees, swaying, the key as a cap over the head of the one the button would take. No line at the foot of the screen (an action or an offer that says itself where it is has `unsaid: true`, or is `h.exeCur`);
   the touch Use button has the word.
+  A foe in reach of Codex can be out of the picture on a short phone. If the cap would be cut off or hidden by controls, keep it in the same view and point the arrow at the foe. Slide it past the corners of the map and buttons.
+  Each view passes its own `signs` list through the draw event. As the keys are painted they reserve their actual rectangles. Keep a neighbouring rare’s name and life together above a sign or below it at the top edge. See `knee-edge` and `rare-name`.
 - **Time to read it.** One more swing or a bolt already on the way could kill the foe while the player was deciding. On the ground let ordinary blows, burns and aim pass it by for `TUNE.exeGrace` seconds. A body thrown into it still lands the blow.
   If the first offer comes later, give the same time once on that offer. The original reel still ends on time. A second player, a return to the same foe or a new aim buys no further time. Leave the opening’s own protection alone. Zero disables this grace.
   On taking hold, forget any attack queued before the grab. A fresh press can still throw the body. Otherwise keep it up until release.
