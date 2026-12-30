@@ -323,7 +323,7 @@ function HOU_home(d, h, dt, far, v) {
 /** its use: his hand on it. Down, it is up; else, while he stands and nothing is on him, a stroke */
 function HOU_use(d) {
   const down = () => d.mood === 'down', free = h => ['sit', 'lie', 'sleep', 'scratch'].includes(d.mood) && Math.hypot(h.vx, h.vy) < 14;   // (once it has sat down by him: no prompt at every stop)
-  return { of: d, r: 17, get rank() { return down() ? 6 : -5; }, fight: true, many: true, can: h => (down() ? true : !inFight(h) && !h.act && free(h) && (ED.mode !== 'town' || !townUse(ED.L, h))), text: () => TX(down() ? 'hound.use.up' : 'hound.use.stroke', { name: HOU_name(d.K) }), verb: () => TX(down() ? 'hound.verb.up' : 'hound.verb.stroke'),
+  return { of: d, r: 17, get rank() { return down() ? 6 : -5; }, fight: true, get many() { return down(); }, can: h => (down() ? true : !inFight(h) && !h.act && free(h) && (ED.mode !== 'town' || !townUse(ED.L, h))), text: () => TX(down() ? 'hound.use.up' : 'hound.use.stroke', { name: HOU_name(d.K) }), verb: () => TX(down() ? 'hound.verb.up' : 'hound.verb.stroke'),
     press: h => { if (down()) { HOU_helps(h, d); return true; } return HOU_pets(h, d, 2); }, bot: (h, u) => down() && !inFight(h) };
 }
 /** hero h goes down to it and it is up: a touch, .45 s */
@@ -380,9 +380,9 @@ function HOU_strayed(t, dt) {
 }
 /** he has called it, and it comes: to the hand that is held out to it, the last of the way slower and lower, and sniffs; and where he has gone on meanwhile (the stick, a blow), after him. Either way it is his as it is there: a call is not taken back */
 function HOU_comes(t, dt) {
-  const h = t.by; if (!h || !h.alive || h.dead) { t.st = 1; t.by = null; t.sniffT = 0; return; } const waits = !!h.act && h.act.name === 'HOU_coax', far = HOU_far(h, t); if (far > HOU.lost || t.lostT > 1.6) { HOU_catches(t, h); return; }
+  const h = t.by; if (!h || !h.alive || h.dead || !(PTY.all || ED.heroes).includes(h)) { t.st = 1; t.by = null; t.sniffT = 0; return; } const waits = !!h.act && h.act.name === 'HOU_coax', far = HOU_far(h, t); if (far > HOU.lost || t.lostT > 1.6) { HOU_catches(t, h); return; }
   if (!waits) { t.sniffT = 0; if (far < 26) { HOU_won(t, h); return; } HOU_go(t, dt, h.x, h.y, HOU.run * 1.15, 18); HOU_mood(t, 'heel', 0, h); return; }
-  const a = h.facing, x = h.x + Math.cos(a) * 19, y = h.y + Math.sin(a) * 19, l = Math.hypot(x - t.x, y - t.y);
+  const { x, y } = h.act.sniff, l = Math.hypot(x - t.x, y - t.y);
   if (l > 3 && !(t.sniffT > 0)) { HOU_go(t, dt, x, y, l > 22 ? 160 : 70, 2.5); HOU_mood(t, l > 20 ? 'heel' : 'come', 0, h); return; } HOU_stands(t, dt); HOU_faces(t, h, dt, 10); t.sniffT = (t.sniffT || 0) + dt; HOU_mood(t, 'sniff', 0, null); if (t.sniffT > .34) HOU_won(t, h);
 }
 /** the stray is hero h's from now on */
@@ -399,10 +399,22 @@ function HOU_under(h, d) {
   for (const good of [-.39 + Math.PI / 2, -.39 - Math.PI / 2]) { const by = E.angDiff(h.facing, good), g = h.facing + Math.sign(by) * Math.max(0, Math.abs(by) - .5); for (const side of [1, -1]) { const f = B.facing = g + side * Math.PI / 2, S = B.petSpot(h, side), x = h.x - S.x, y = h.y - S.y; out.push({ x, y, f, g, cost: Math.abs(E.angDiff(h.facing, g)) * 16 + Math.abs(E.angDiff(d.facing, f)) * 8 + Math.hypot(x - d.x, y - d.y) + (side > 0 ? 7 : 0) + (HOU_open(x, y) ? 0 : 99) }); } }   // (at its left side it is his right hand that goes along it: the one he has held out)
   [B.x, B.y, B.facing] = was; const q = out.sort((a, b) => a.cost - b.cost)[0]; return Object.assign(q, { f0: d.facing, g0: h.facing, H0: [d.x + Math.cos(d.facing) * HOU_NECK, d.y + Math.sin(d.facing) * HOU_NECK], H1: [q.x + Math.cos(q.f) * HOU_NECK, q.y + Math.sin(q.f) * HOU_NECK] });
 }
+/** The easiest way to the hand is straight at it. At a lip turn together until there is
+ * room for all four paws. Pick it once, so a turn on the approach never moves the goal. */
+function HOU_hand(h, t) {
+  const face = angTo(h, t); let via = null;
+  for (const r of [19, 16, 13]) for (let i = 0; i < 24; i++) {
+    const a = face + (i % 2 ? -1 : 1) * Math.ceil(i / 2) * Math.PI / 12, x = h.x + Math.cos(a) * r, y = h.y + Math.sin(a) * r;
+    if (!PTY_footing(ED.L, x, y, t.r) || !HOU_clear(h.x, h.y, x, y)) continue;
+    if (HOU_clear(t.x, t.y, x, y)) return { x, y, a };
+    if (!via) via = { x, y, a };
+  }
+  return via || { x: h.x, y: h.y, a: face };
+}
 /** hero h goes down on his heels and holds out his hand to stray t (its use's press): it comes, sniffs, and is stroked: from then on it is his. The stick has him up again, a push of it that began before the press only after a while: people press as they walk up */
 function HOU_coax(h, t, u) {
-  MOV.applied = true; const A0 = new E.Action('coax', { body: h, speed: 1.5 }), pushed = () => { const go = MOV_stick(h); return Math.hypot(go[0], go[1]) > .3; }; let lain = 0, turn = null, P0 = null, held = pushed(), over = false; sfxAt('hnd_kneel', h, { vol: .5 }); if (ED.net !== 'client' && t.st === 1) { t.st = 2; t.by = h; t.sniffT = 0; }
-  return startAction(h, { name: 'HOU_coax' /* not words */, atUse: u, cancel: true, frail: false, moveK: 0, quiet: true, face: angTo(h, t), rig: A0.rigState(),
+  MOV.applied = true; const sniff = HOU_hand(h, t), A0 = new E.Action('coax', { body: h, speed: 1.5 }), pushed = () => { const go = MOV_stick(h); return Math.hypot(go[0], go[1]) > .3; }; let lain = 0, turn = null, P0 = null, held = pushed(), over = false; sfxAt('hnd_kneel', h, { vol: .5 }); if (ED.net !== 'client' && t.st === 1) { t.st = 2; t.by = h; t.sniffT = 0; }
+  return startAction(h, { name: 'HOU_coax' /* not words */, atUse: u, cancel: true, frail: false, moveK: 0, quiet: true, sniff, face: sniff.a, rig: A0.rigState(),
     update(dt) {
       this.t += dt; h.vx = h.vy = 0; const go = pushed(), d = HOU_by(h); if (!go) held = false; if (over || this.t > 6 || (go && this.t > (held ? .95 : .2))) return false;
       if (!d) { if (t.st === 1 && this.t > .5 && ED.net !== 'client') return false; h.facing = E.approachAng(h.facing, angTo(h, t), dt * 6); A0.update(dt); this.rig = A0.rigState(); return true; }

@@ -482,16 +482,6 @@ def('landings', 'cavern', {   // out from under a fall of rock: down, over his s
 });
 
 /* ---------- 4. a portal: he steps in, and out ---------- */
-/** Room for both feet, not just the centre of the oval. Test the tiles a hero's circle
- * actually meets so a straight path along a wall remains a good way through. */
-function DWN_footing(L0, x, y, r) {
-  const t = L0.map.T || T16;
-  for (let j = Math.floor((y - r) / t); j <= Math.floor((y + r) / t); j++) for (let i = Math.floor((x - r) / t); i <= Math.floor((x + r) / t); i++) {
-    const dx = x - clamp(x, i * t, (i + 1) * t), dy = y - clamp(y, j * t, (j + 1) * t);
-    if (dx * dx + dy * dy < r * r - 1e-6 && !PTY_open(L0, (i + .5) * t, (j + .5) * t)) return false;
-  }
-  return !MOV_solidAt(L0, x, y, r);
-}
 /** The usual stride ahead first. Turn the same stride around a wall, pit or post before
  * taking a shorter step. No camera or dice decide where the party will come back. */
 function DWN_portalSpot(L0, h) {
@@ -500,9 +490,9 @@ function DWN_portalSpot(L0, h) {
     for (let i = 0; i < 16; i++) {
       const a = h.facing + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * Math.PI / 8, dx = Math.cos(a), dy = Math.sin(a);
       const x = h.x + dx * reach, y = h.y + dy * reach;
-      if (!DWN_footing(L0, x, y, r) || (L0.exit && d2(x, y, L0.exit.x, L0.exit.y) < 21 * 21)) continue;
+      if (!PTY_footing(L0, x, y, r) || (L0.exit && d2(x, y, L0.exit.x, L0.exit.y) < 21 * 21)) continue;
       let open = true;
-      for (let k = 2; k < reach; k += 2) if (!DWN_footing(L0, h.x + dx * k, h.y + dy * k, r)) { open = false; break; }
+      for (let k = 2; k < reach; k += 2) if (!PTY_footing(L0, h.x + dx * k, h.y + dy * k, r)) { open = false; break; }
       if (open) return { x, y, t: 0 };
     }
   }
@@ -513,7 +503,7 @@ function DWN_portalRoom(L0, pt, dx, dy) {
   let far = 0;
   for (let d = 1; d <= 21; d++) {
     const x = pt.x + dx * d, y = pt.y + dy * d;
-    if (!DWN_footing(L0, x, y, 5) || (L0.exit && d2(x, y, L0.exit.x, L0.exit.y) < 13 * 13)) break;
+    if (!PTY_footing(L0, x, y, 5) || (L0.exit && d2(x, y, L0.exit.x, L0.exit.y) < 13 * 13)) break;
     far = d;
   }
   return far;

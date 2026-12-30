@@ -303,3 +303,13 @@ function PTY_open(L0, x, y) {
   if (cx < 0 || cy < 0 || cx >= M.w || cy >= M.h || (M.walkable ? !M.walkable(cx, cy) : M.solidCell(cx, cy))) return false;
   const f = M.floorTags && M.floorAt(x, y); return f !== 'pit' && f !== 'deep' && f !== 'lava';
 }
+/** Does the whole footprint fit? Test only tiles the circle actually meets. A portal
+ * by a wall and a hound at the end of a bridge both need that last sliver of paving. */
+function PTY_footing(L0, x, y, r) {
+  const t = L0.map.T || T16;
+  for (let j = Math.floor((y - r) / t); j <= Math.floor((y + r) / t); j++) for (let i = Math.floor((x - r) / t); i <= Math.floor((x + r) / t); i++) {
+    const dx = x - clamp(x, i * t, (i + 1) * t), dy = y - clamp(y, j * t, (j + 1) * t);
+    if (dx * dx + dy * dy < r * r - 1e-6 && !PTY_open(L0, (i + .5) * t, (j + .5) * t)) return false;
+  }
+  return !MOV_solidAt(L0, x, y, r);
+}

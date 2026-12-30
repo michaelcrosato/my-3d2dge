@@ -581,7 +581,7 @@ const levelScene = {
         if (!m.alive) foeLiesBack(m);   // (slain in the last step, before the dead are gathered: updateFoes)
         else if (!MOV.off && m.kind === 'bloater' && m.ai.swell !== undefined) MON_swellRing(m);
       }
-      const pt = S.L.portal; h.x = pt.x; h.y = DWN_footing(S.L, pt.x, pt.y + 8, h.r || 5) ? pt.y + 8 : pt.y; h.inv = 1; P.ring(pt.x, pt.y, 3, 20, '#8ab4ff', .45); P.dust(h.x, h.y, 0, 8, { speed: 34 }); S.L.portal = null; PTY_place(h); for (const q of ED.heroes) if (q !== h) q.inv = 1;
+      const pt = S.L.portal; h.x = pt.x; h.y = PTY_footing(S.L, pt.x, pt.y + 8, h.r || 5) ? pt.y + 8 : pt.y; h.inv = 1; P.ring(pt.x, pt.y, 3, 20, '#8ab4ff', .45); P.dust(h.x, h.y, 0, 8, { speed: 34 }); S.L.portal = null; PTY_place(h); for (const q of ED.heroes) if (q !== h) q.inv = 1;
       if (DWN_on()) DWN_partyOut(pt, true);   // (and it closes behind him)
       for (const id of S.L.mechs) { const M = REG.mechanics[id]; if (M && M.start) M.start(S.L); } HND_start(S.L, true);
       playSong(S.L.theme.music || 'deep'); game.cam.snap = true; return;
