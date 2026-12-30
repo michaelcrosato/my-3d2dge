@@ -5240,8 +5240,9 @@ class Humanoid {
   _point(p, on = this._hOn) { const w = this._w(p, on ? this._slS : this.spin, !drawing ? 0 : on ? this._eyed() : this._cheat); return [this.x + w[0], this.y + w[1], this.z + w[2]]; }
   /** where a point in the rig's own frame ([forward, right, up]; a joint such as rig.J.head, or one offset from it)
    *  sits in the picture, in world units from the rig's feet: add rig.x, y, z for the world point, or project it to draw at a
-   *  joint (what play goes by is hand(), tip() and head()) */
-  worldOffset(p) { return this._w(p); }
+   *  joint. Pass { physical: true } for a point in play, without the turn towards the eye
+   *  from the last drawing. hand(), tip() and head() already make that choice. */
+  worldOffset(p, o) { return o && o.physical ? this._w(p, this.spin, 0) : this._w(p); }
   // how far draw turned it to the eye, a hand that holds a thing or none (section 11j takes some of it back)
   _eyed() { const H = this._ho; return H && H.turn !== undefined ? H.turn : this._cheat; }
   /** local (f, r, z) -> world offset */

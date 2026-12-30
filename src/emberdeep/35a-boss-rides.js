@@ -173,7 +173,7 @@ function BRD_lands(m, a) {
 
 /* ---------- on top of it ---------- */
 /** the middle of a fallen giant's back as it is posed now, k of the way from its hips to its shoulders: [x, y, z] */
-function BRD_back(m, k) { const R = m.rig, J = R && R.J, G = BRD_row(m); if (!J || !J.shC) return G && G.top ? G.top(m) : [m.x, m.y, 8]; const o = R.o, q = E.V3.lerp(J.hipC, J.shC, k), p = R.worldOffset(q); return [m.x + p[0], m.y + p[1], (m.z || 0) + p[2] + o.torsoW * .5 * (o.size || 1)]; }
+function BRD_back(m, k) { const R = m.rig, J = R && R.J, G = BRD_row(m); if (!J || !J.shC) return G && G.top ? G.top(m) : [m.x, m.y, 8]; const o = R.o, q = E.V3.lerp(J.hipC, J.shC, k), p = R.worldOffset(q, { physical: true }); return [m.x + p[0], m.y + p[1], (m.z || 0) + p[2] + o.torsoW * .5 * (o.size || 1)]; }
 const BRD_STAB = .4;   // (how long one of his blows takes, down on it)
 /** hero Q.h on boss Q.m, from where he sat (at) down to the floor on its back, and there for as long as it lies: he stabs down into it, held down or pressed; a roll, the use button or another skill takes him off it, and so does it, as it gets up */
 function BRD_atop(Q, at, since) {

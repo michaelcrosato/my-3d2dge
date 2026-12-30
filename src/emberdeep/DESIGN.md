@@ -1472,6 +1472,8 @@ a word where its mind decides); what it does to the two bodies is the engine's (
   stab is an execution (BUS `execute`, `how: 'ride'`).
 - **One picture**: `HLD_one` draws the two through `E.drawTogether`, limb before limb, as one actor; `drawHero` leaves the hero out meanwhile (`HLD_joined`), and what hangs over the foe's head hangs over both (`foeCrown`). That is for a foe with a person's rig: a beast of many parts
   paints itself as ever, and he is drawn by himself among them, on its back or in its mouth. `HLD_whom(m)` is who that hero is, on every copy.
+  When a giant falls away from the eye, its feet can stand a row beyond its rider. Queue their shared picture at the cut through the rider, with its true depth order. A wall between the rows could otherwise remove both bodies.
+  Use `worldOffset(p, { physical: true })` for the back the hero lands on. The cosmetic turn in the last picture cannot change that landing.
 - **The end of either** is `HLD_ends(p, why)` alone, called by whichever of the two acts ends first, for whatever reason: a death, a phase, the level's end, a portal, a seat that is left. Both have their bodies back, he on open floor (`tools/hands/hold-ends.mjs` tries every one of them at every moment).
 - **In a shared world** his presses, his seat and where he rides it are his own copy's; what the giant does to him and to its pack is the host's. The hold goes with the blow, the ride's place with his frames (`says()` on his action), a lurch by a count in the foe's record (`HLD_n`: a boss that is to be ridden names it in its `net`).
 - **The autopilot** throws itself about in a hold and never climbs, but in a show. Off in versus, with `?moves=off`, with `TUNE.holdTime` or `TUNE.rideGrip` at 0.
