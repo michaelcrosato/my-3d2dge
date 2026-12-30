@@ -279,6 +279,13 @@ const NET_DID = Object.assign({
   way: { go(h, g) { h.NET_way = !!g[0]; return true; } }   // (a tap or a hold: tapOrHold)
 }, HND_FILED.did);
 BUS.on('use', e => { if (ED.net === 'client' && e.what === 'begin' && e.h === netOwn()) { const r = netUseRef(e.u); if (r) netDid('use', e.h, e.h.aim, [r]); } });
+/** A guest first sees the knee a few frames behind the host and its press must make the return journey.
+ *  Allow one round trip plus the module's view delay, only for a guest who can reach it. The reel itself still ends on time. */
+function netKneeDelay(m) {
+  if (ED.net !== 'host') return 0;
+  return ED.heroes.some(h => h.net && EXE_player(h) && Math.hypot(h.x - m.x, h.y - m.y) <= EXE_reach(h) + m.r &&
+    ED.L.map.los(h.x, h.y, m.x, m.y)) ? NET_X.lag + .1 : 0;
+}
 /** may monster m be had by hero h of another copy, which had it within `range` of him: no other has it, it is a body that can be */
 const netHaves = (h, m, range) => !!m && m.alive && !m.exeBy && !(m.act && m.act.rank >= 6 && m.act.by !== h) && (m.boss ? BRD_had(h, m) : !m.arch.bossBody && !!exeBody(m)) && Math.hypot(m.x - h.x, m.y - h.y) <= range + m.r + 48;
 /** an execution his own copy began (d: netDid's 7): of the same monster, where it stood there (it had not heard yet where it went since), if it may be had here still (thrown since, it is put back: else the two copies play it at two places), or he has it in his hands here too */
@@ -318,7 +325,7 @@ function netExtra() {
   const x = { m: [Math.round(m[0] * soft * 100), Math.round(m[1] * soft * 100)], g: [netR1(netNum(g[0], h.x)), netR1(netNum(g[1], h.y))], o: Math.round((at ? Math.atan2(at[1] - h.y, at[0] - h.x) : h.aim) * 1000) / 1000 };
   const D = NET_X.did = NET_X.did.filter(d => game.time - d.t < .4); if (D.length) x.e = D.slice(-4).map(d => [d.n, d.k, d.a, d.g[0], d.g[1], Math.round((game.time - d.t) * 1000)].concat(d.g.slice(2, 8)));   // (what he has just begun here, in order: netDone)
   if (h.act && h.act.says) { const q = h.act.says(); if (q) x.q = q; }   // (what he rides, and where he has it: 34a-holds.js)
-  if (dev === 'touch') x.v = 't'; else if (dev === 'gamepad') x.v = 'p'; if (h.STB_go && h.STB_go.on) x.s = 1;   // (he sprints: 24b-step-and-blade.js)
+  if (!MOV.off && h.bot && !HND_hand(h)) x.v = 'b'; else if (dev === 'touch') x.v = 't'; else if (dev === 'gamepad') x.v = 'p'; if (h.STB_go && h.STB_go.on) x.s = 1;   // (he sprints: 24b-step-and-blade.js)
   return x;
 }
 /** E.Hub's state in a shared world: this copy's input frame, its number and the world's time kept (how far behind the host is,
@@ -360,11 +367,14 @@ function netVitPack(h) {
 /** a monster's record: [x, y, z, facing, life, flags, swing, what it swings (its attack's index, or null where its state says), statuses, its
  *  body's state (netPose), its fade, how often it blinked away, a boss's phase, what has hold of its body (netActPack: 3 places), what its archetype names
  *  (netFoeNet)], cut after the last that says anything. Flags: 1 aware, 2 dormant, 4 staggered, 8 in the air, 16 untargetable, 32 turns with each critical hit,
- *  64 reeling, 128 being executed, 256 burning (the King's dead), 512 alarmed, 1024 enraged */
+ *  64 reeling, 128 being executed, 256 burning (the King's dead), 512 alarmed, 1024 enraged, 2048 spared for the key */
 const NET_FOE_OWN = 16;   // (where its archetype's own fields begin)
 function netFoePack(m) {
   const rs = netRigWords(m), T = m.NET_T || (m.NET_T = {}), at = rs && rs.attack ? rs.attack : m.atk && m.atk.state, sw = netSwing(T, at);
-  const fl = (m.ai && m.ai.aware ? 1 : 0) | (m.dormant ? 2 : 0) | (m.stunT > 0 ? 4 : 0) | (m.air ? 8 : 0) | (m.untargetable ? 16 : 0) | (m.NET_cr ? 32 : 0) | (m.reelT > game.time ? 64 : 0) | (m.exeBy ? 128 : 0) | (m.bosBurning ? 256 : 0) | (m.alarmed ? 512 : 0) | (m.bosRage ? 1024 : 0);
+  // A snapshot can fall between a hit and EXE_reels. Send the key with the first protected pose:
+  // otherwise a quill can register a hit on the guest on that first frame alone.
+  const reel = m.reelT > game.time && (m.EXE_until !== undefined || m.OPN_spared || m.st.freeze || m.act?.rank >= 4 || !EXE_grants());
+  const fl = (m.ai && m.ai.aware ? 1 : 0) | (m.dormant ? 2 : 0) | (m.stunT > 0 ? 4 : 0) | (m.air ? 8 : 0) | (m.untargetable ? 16 : 0) | (m.NET_cr ? 32 : 0) | (reel ? 64 : 0) | (m.exeBy ? 128 : 0) | (m.bosBurning ? 256 : 0) | (m.alarmed ? 512 : 0) | (m.bosRage ? 1024 : 0) | (m.act?.EXE_grace ? 2048 : 0);
   if (T.x !== undefined && Math.hypot(m.x - T.x, m.y - T.y) > 40 + 600 * Math.max(0, game.time - T.t)) m.NET_bl = ((m.NET_bl || 0) + 1) % 10; T.x = m.x; T.y = m.y; T.t = game.time;
   const r = [netR1(m.x), netR1(m.y), netR1(m.z || 0), netR2(m.facing), Math.ceil(m.hp), fl, sw, sw === null || (rs && rs.attack) ? null : m.next || 0, netSt(m), netPose(m), m.fade === undefined || m.fade >= 1 || m.MKB_fo ? null : netR1(m.fade) + (m.MON_bl || m.bosVanish ? 2 : 0), m.NET_bl || 0, m.phase > 0 ? m.phase : 0, ...netActPack(m)];   // (MKB_fo: the dark's own, each copy's by its own lights. A fade of 2 to 3: it blinks, drawn into a line of light: DWN_thinOf)
   const N = netFoeNet(m); if (N) r.push(...N.read(m));
@@ -451,6 +461,7 @@ function netFoeMake(id, d) {
 function netFoePut(m, r, dt, rate) {
   const f = r[5] | 0, was = m.NET_f === undefined ? f : m.NET_f, boss = m.boss; m.NET_f = f; if (!m.NET_id) m.NET_id = NET.idOf(m);
   netActPut(m, netNum(r[13]), netNum(r[14]), netNum(r[15])); const mine = netMine(m);
+  if (m.act?.net) EXE_spare(m, !!(f & 2048));   // (take the host's word. A client sees only its own player and may already be moving a body of its own.)
   if (!mine) { m.x = r[0]; m.y = r[1]; m.z = r[2]; m.facing = r[3]; m.vx = rate(0); m.vy = rate(1); m.vz = rate(2); m.air = !!(f & 8); }
   // A kick has spent its opening here. While this copy still moves the body, the host's older reel must not
   // offer a second execution where it lands. Restore a survivor's reel without forgetting the strike (netFoeGone).

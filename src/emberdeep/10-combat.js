@@ -25,11 +25,14 @@ const GRID = {
   },
   near(x, y, rad) { const out = []; this.each(x, y, rad, u => out.push(u)); return out; }
 };
+/** A body in flight and its landing still reach a foe spared to let a player read the key (23-executions.js).
+ *  Other noHit acts, including the opening's own spared foes, keep their own rules. */
+const foeSpared = (u, body) => u.act && u.act.noHit && !(body && u.act.EXE_grace);
 /** every enemy of `team` within rad of (x, y): fn(u). Monsters come from the grid (but those whose act no blow reaches: noHit, 30-foe-acts.js), the hero side from its short list; in
  *  versus the rivals of the hero whose doing this is come after the monsters (PTY.actor: asHero, 19-heroes.js) */
-function eachEnemy(team, x, y, rad, fn) {
+function eachEnemy(team, x, y, rad, fn, body = false) {
   let n = 0;
-  if (team === 'hero') { n = GRID.each(x, y, rad, u => { if (u.spawnT > 0 || u.untargetable || (u.act && u.act.noHit)) return; fn(u); }); if (PTY.actor) for (const u of rivalsOf(PTY.actor)) { const R = rad + u.r; if (u.alive && d2(u.x, u.y, x, y) <= R * R) { n++; fn(u); } } return n; }
+  if (team === 'hero') { n = GRID.each(x, y, rad, u => { if (u.spawnT > 0 || u.untargetable || foeSpared(u, body)) return; fn(u); }); if (PTY.actor) for (const u of rivalsOf(PTY.actor)) { const R = rad + u.r; if (u.alive && d2(u.x, u.y, x, y) <= R * R) { n++; fn(u); } } return n; }
   for (const u of heroSide()) { const R = rad + u.r; if (d2(u.x, u.y, x, y) <= R * R) { n++; fn(u); } } return n;
 }
 /** every enemy of `team` within rad of (x, y) that a blow may be aimed at: those of eachEnemy but a monster whose act says nobody aims at it (noTarget: 30-foe-acts.js: it is in somebody's hands). For
@@ -118,8 +121,9 @@ function damageNumber(u, amt, crit, el) {
 }
 /** run a hit on a unit. Returns the damage dealt (0 if it missed or was ignored) */
 function dealDamage(tgt, hit) {
+  if (tgt && tgt.act && foeSpared(tgt, hit.tags?.includes('body'))) return 0;   // (before netEcho: no contact here either, and no ember for a miss)
   if (ED.net === 'client') return netEcho(tgt, hit);   // (the host's copy decides every hit; a client's own only flashes what it struck: 98-net.js)
-  if (!tgt || !tgt.alive || tgt.spawnT > 0 || (tgt.act && (tgt.act.noHit || foeOverIt(tgt, hit)))) return 0;   // (one that lies there: a cut at the height of a chest goes over it, 30-foe-falls.js)
+  if (!tgt || !tgt.alive || tgt.spawnT > 0 || (tgt.act && foeOverIt(tgt, hit))) return 0;   // (one that lies there: a cut at the height of a chest goes over it, 30-foe-falls.js)
   if (DEV.god && tgt === ED.hero) return 0;
   if (tgt.team === 'hero' && (tgt.inv > 0 || tgt.ghost)) { if (tgt.onDodgedHit) tgt.onDodgedHit(hit); return 0; }
   const rival = PTY.vs ? VS_rival(tgt, hit) : null, hp0 = tgt.hp; if (rival) hit = VS_blow(hit);   // (versus: a hero's blow on another, 87-versus.js)
@@ -177,9 +181,9 @@ function knock(u, ang, kb, up = 0) {
   if (up && u.canFly !== true) { u.vz = Math.max(u.vz || 0, up / Math.sqrt(m)); u.air = true; }
 }
 /** hit every enemy of a team in a circle (and the level's things, for the hero side). mk(u) returns the hit */
-function hitCircle(team, x, y, rad, mk, set) {
+function hitCircle(team, x, y, rad, mk, set, body = false) {
   let n = 0;
-  eachEnemy(team, x, y, rad, u => { if (set) { if (set.has(u)) return; set.add(u); } const h = mk(u); if (h) { dealDamage(u, h); n++; } });
+  eachEnemy(team, x, y, rad, u => { if (set) { if (set.has(u)) return; set.add(u); } const h = mk(u); if (h) { dealDamage(u, h); n++; } }, body);
   if (team === 'hero') eachThing(x, y, rad, t => { if (set) { if (set.has(t)) return; set.add(t); } if (t.soft) { softHit(t, x, y); return; } const h = mk(t); if (h) hitThing(t, h); });
   return n;
 }
