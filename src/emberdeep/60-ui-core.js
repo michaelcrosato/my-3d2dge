@@ -714,6 +714,14 @@ function HUD_prompt(g, r, h, c) {
 /** how far down the middle of the screen's top is taken where the letters are taller: versus' clock and scores, a 52in1
  *  round's clock and seats (0 in English, where the level card stands under them as it is) */
 const HUD_tops = () => !E.lang.big || SPL.on ? 0 : PTY.vs ? 27 + UI_up() + VS_under() + (UI.vsDown || 0) : ED.round ? Math.max(0, HUB_G.band - UI.frame.t) : 0;
+/** In a depth on a phone held sideways the room between the place's name and the menu is free. Keep rules and notices
+ *  up there, clear of the hero and the signs over a hold. A timed round has its clock there, a split its own layout. */
+function HUD_strip(W, H) {
+  const F = UI.frame;
+  if (!F.actT || ED.mode !== 'level' || ED.round || ED.staged || SPL.on || E.lang.big) return null;
+  const l = 11 + (UI.hudLeftW || 0), map = HUD_map(W)[0] - 5, r = Math.min(F.barL - F.l - 4, map);
+  return { l, r, map, head: Math.round(H / 2 - 43 * (game.view.zoom || 1)) };
+}
 /** the level card: name, depth, the new element (not under a panel: over one the notices' band shows everything) */
 function HUD_card(g, r, h, c) {
   if (!UI.card || !(UI.cardT > 0) || UI.modal || (c.view && (PTY.vs || SPL_cardOver())) || (ED.round && ED.round.done)) return;   // (a split's: once over every view: VS_over, SPL_hud; none under a 52in1 round's last word)
@@ -737,11 +745,11 @@ function drawLevelCard(g, W, H, cx, c) {
     // where it stands: under the minimap when the touch buttons push it down; where its rules won't fit there, beside the
     // minimap, as narrow as clears it (at: its top y, the width it may take wm, its title's scale, the rows' growth d1 d2,
     // the rows it keeps to nMax and the rows down to the prompt's line, UI.overBar: a short screen's, nRoom)
-    const T0 = CAPS(c.title || ''), rh = UI_lh(9), M = c.mech; let lo = !!c.low;   // (lo: the name once in small letters, its rows closer)
-    const floor = ED.round && E.lang.big && !c.low && !c.top ? Math.max(UI.overBar || 0, (UI.barTop || 0) - 45) : UI.overBar;   // (in a 52in1 round no prompt shows while it counts: the 3-2-1 in its small size, and a moment's goal, are all that stands under its rows)
+    const T0 = CAPS(c.title || ''), rh = UI_lh(9), M = c.mech, S = HUD_strip(W, H); let lo = !!c.low;   // (lo: the name once in small letters, its rows closer)
+    const floor = S ? S.head : ED.round && E.lang.big && !c.low && !c.top ? Math.max(UI.overBar || 0, (UI.barTop || 0) - 45) : UI.overBar;   // (in a 52in1 round no prompt shows while it counts: the 3-2-1 in its small size, and a moment's goal, are all that stands under its rows)
     const at = (y, wm) => { const sc = !lo && E.font.width(T0, { scale: 2 }) <= Math.min(W, wm) - ('low' in c && E.lang.big ? 44 : 16) ? 2 : 1, d1 = UI_up({ scale: sc }) - (lo ? 8 : 0), d2 = d1 + UI_up(), r0y = y + 32 + d2, nRoom = UI.overBar === undefined ? 7 : Math.floor((floor - 4 - r0y) / rh); return { y, lo, wm: Math.min(W, wm), sc, d1, d2, nRoom, nMax: Math.max(1, Math.min(Math.floor((63 - d2) / rh), nRoom)) }; };   // (long composed names drop to one scale on narrow screens; what is under the title moves down by its row's growth, where the letters are taller; d2: the rows' start moved down by the heading's growth too; nMax: the rows that end where seven English rows end, near the top of the hero's head)
     const low = c.low || c.top ? 0 : HUD_tops() && HUD_tops() + 12 + UI_up();   // (what stands at the top in the middle, taller where the letters are: the line over the title starts under it)
-    const key = W + ':' + H + ':' + ctlDevice(c.I) + ':' + (HUD_under() + VS_under()) + ':' + low + ':' + (c.keep || '') + ':' + (c.top || 0) + ':' + Math.round(UI.overBar || 0);   // (worked out again for another screen or another device: its {key:} tags)
+    const key = W + ':' + H + ':' + ctlDevice(c.I) + ':' + (HUD_under() + VS_under()) + ':' + low + ':' + (c.keep || '') + ':' + (c.top || 0) + ':' + Math.round(UI.overBar || 0) + (S ? ':' + S.l + ':' + S.r + ':' + S.head : '');   // (worked out again for another screen or another device: its {key:} tags)
     // rows wrap to balanced widths (no word left alone on a row), cut at whole sentences; worked out once per card
     // (every line whole, on as many rows as it takes, the rules before the tip: the card keeps to nMax rows where they fit
     // there, as English has them; else it takes the rows down to the prompt's line, then the screen's width, so no rule
@@ -769,14 +777,29 @@ function drawLevelCard(g, W, H, cx, c) {
     };
     if (!c._rows || c._rowsK !== key) {
       const fit = P => { const w0 = Math.min(M.lines ? 340 : 300, W - 30, P.wm - 16); let R = layout(P.nMax, w0); for (const [n, w] of [[P.nRoom, w0], [P.nRoom, P.wm - 16]]) { if (R.all) break; const q = layout(Math.max(1, n), w); if (q.all || q.rows.length > R.rows.length) R = q; } return R; };
-      let P = at(c.low ? 18 + HUD_under() : c.top || Math.round(Math.max(H * .16 + VS_under(), low, HUD_under() ? HUD_under() + 72 : 0)), W), R = M ? fit(P) : { rows: [], ww: 0, all: true };
-      if (M && !R.all && !c.low && !c.top && HUD_under() > 0) { const P2 = at(Math.round(Math.max(H * .16, low)), 2 * (W - 82 - cx)), R2 = fit(P2); if (R2.all || R2.rows.length > R.rows.length) { P = P2; R = R2; } }
+      let P = S ? at(2, Math.max(64, S.r - S.l)) : at(c.low ? 18 + HUD_under() : c.top || Math.round(Math.max(H * .16 + VS_under(), low, HUD_under() ? HUD_under() + 72 : 0)), W), R = M ? fit(P) : { rows: [], ww: 0, all: true };
+      if (M && !S && !R.all && !c.low && !c.top && HUD_under() > 0) { const P2 = at(Math.round(Math.max(H * .16, low)), 2 * (W - 82 - cx)), R2 = fit(P2); if (R2.all || R2.rows.length > R.rows.length) { P = P2; R = R2; } }
       // (no room for its rules under what a round has at the top: the name small, as a split's low view has it)
       if (M && !R.all && !lo && !c.top && low) { lo = true; const P3 = at(low - 16 - UI_up(), W), R3 = fit(P3); if (R3.all || R3.rows.length > R.rows.length) { P = P3; R = R3; } lo = false; }
       // (beside the plates, where its words would run under them: as wide as it was, or as the room there, which ends before
       // the touch buttons it reaches down to)
       c._rowsX = cx; const K = c.keep;
-      if (K && R.rows.length && P.y + 33 + P.d2 + R.rows.length * rh > K[1] && cx - Math.max(...R.rows.map(l => E.font.width(l.t))) / 2 < K[0] - 5) {   // (K[0]: 4 clear of them)
+      if (S) {
+        P.cx = c._rowsX = Math.round((S.l + S.r) / 2);
+        if (M && !R.all) { lo = true; P = at(2, P.wm); P.cx = c._rowsX; R = fit(P); }
+        // The place and depth are already at the left. For the longest rules use the space below the place, next to
+        // the element icons. If the extra width under Menu saves more rows than it costs, use that too.
+        if (!R.all || E.font.width(T0) > S.r - S.l - 8) {
+          P.bare = true; P.d1 = -15;
+          if (M) {
+            const beside = 12 + 16 * (M.ids || ED.L.mechs || []).length, under = Math.max(24, HUD_under() + 2);
+            const place = (l, r, y) => { const q = layout(Infinity, Math.max(48, r - l - 16)); return { x: Math.round((l + r) / 2), y, end: y + q.rows.length * rh, q }; };
+            const a = place(beside, S.r, 24), b = place(under >= 40 ? 5 : beside, S.map, under), pick = b.end < a.end ? b : a;
+            R = pick.q; c._rowsX = pick.x; P.d2 = pick.y - P.y - 32;
+          }
+        }
+        R.ww = Math.max(0, ...R.rows.map(l => E.font.width(l.t)));   // (the shade only as wide as the writing)
+      } else if (K && R.rows.length && P.y + 33 + P.d2 + R.rows.length * rh > K[1] && cx - Math.max(...R.rows.map(l => E.font.width(l.t))) / 2 < K[0] - 5) {   // (K[0]: 4 clear of them)
         const F = UI.frame, act = TOUCH.el && F.actT > 0 && F.actL - F.l > cx && P.y + 33 + P.d2 + R.rows.length * rh > F.actT - F.t, ends = act ? F.actL - F.l : W, fits = w => R.ww > w ? layout(Math.max(1, P.nRoom), w) : R;
         let q = fits(ends - K[0] - 20), x1 = ends; if (!q.all && act) { q = fits(W - K[0] - 20); x1 = W; }
         if (q.all) { R = q; c._rowsX = Math.min(Math.round(K[0] + 8 + R.ww / 2), x1 - 4 - R.ww / 2); }
@@ -784,20 +807,27 @@ function drawLevelCard(g, W, H, cx, c) {
       c._rows = R.rows; c._rowsW = R.ww; c.rowsAt = P; c._rowsK = key;
     }
     const P = c.rowsAt, y = P.y, sc = P.sc, d1 = P.d1, d2 = P.d2, Wc = P.wm, rx = c._rowsX;   // (Wc: the width the heading keeps to; rx: the rules' middle)
+    if (S) cx = P.cx;
     const hb = Math.max(E.font.width(T0, { scale: sc }), M ? c._rowsW : 0) / 2 + 8, late = c.after ? clamp((c.dur - UI.cardT - c.after) * 4, 0, 1) : 1;   // (late: how far its rules are there: showCard's after)
     UI.cardBox = { a, x0: cx - hb, x1: Math.max(cx, rx) + hb, y0: y - 14 - UI_up(), y1: M ? y + 33 + d2 + (late > 0 ? c._rows.length * rh : 0) : y + 20 + d1 };   // (what it covers, and how solid: the names of things on the floor dim under it, drawDrops)
-    if (!P.lo) E.font.text(g, c.sub || '', cx, y - 12 - UI_up(), '#c8c0d8', { align: 'center', shadow: '#05040a', outline: false });
-    E.font.title(g, T0, cx, y + (sc === 1 ? 5 : 0), { scale: sc, colors: ['#fff6c8', '#ffd36a', '#e07a2a'], depth: sc, align: 'center' });
+    if (S) {
+      const tb = P.bare ? 0 : E.font.width(T0, { scale: sc }) / 2 + 2, rb = c._rowsW / 2 + 8;
+      Object.assign(UI.cardBox, { x0: Math.min(cx - tb, rx - rb), x1: Math.max(cx + tb, rx + rb), y0: y });
+    }
+    if (!P.lo && !S) E.font.text(g, c.sub || '', cx, y - 12 - UI_up(), '#c8c0d8', { align: 'center', shadow: '#05040a', outline: false });
+    if (!P.bare) E.font.title(g, T0, cx, y + (sc === 1 && !(S && P.lo) ? 5 : 0), { scale: sc, colors: ['#fff6c8', '#ffd36a', '#e07a2a'], depth: sc, align: 'center' });
     if (!M) return;
     const rows = c._rows, ww = c._rowsW;
     if (rows.length && late > 0) px.blend(g, .5 * late, 'normal', () => px.rect(g, rx - ww / 2 - 8, y + 30 + d2, ww + 16, rows.length * rh + 3, '#05030c'));   // a dark band: the rules read over any floor
     // the heading, led by the elements' icons (all of a combination's)
     const mn = String(M.name || '');
     let hd = CAPS(M.plain ? mn : M.combo ? TX('card.new_combo', { name: mn }) : TX('card.new', { name: mn })); if (E.font.width(hd) > Wc - 40) hd = CAPS(mn);
-    const ids = (M.ids || (M.combo && ED.L && ED.L.mechs) || [M.id]).filter(id => REG.mechanics[id] && REG.mechanics[id].icon), iw = ids.length ? ids.length * 14 + 2 : 0, hw = E.font.width(hd, E.font.width(hd) > Wc - 40 - iw ? { font: 'tiny' } : undefined), x0 = Math.round((rx > cx ? Math.max(cx, Math.min(rx, c.keep[0] + (hw + iw) / 2)) : cx) - (hw + iw) / 2);
+    const ids = (M.ids || (M.combo && ED.L && ED.L.mechs) || [M.id]).filter(id => REG.mechanics[id] && REG.mechanics[id].icon), iw = ids.length ? ids.length * 14 + 2 : 0, hw = E.font.width(hd, E.font.width(hd) > Wc - 40 - iw ? { font: 'tiny' } : undefined), x0 = Math.round((!S && rx > cx ? Math.max(cx, Math.min(rx, c.keep[0] + (hw + iw) / 2)) : cx) - (hw + iw) / 2);
     const iy = y + 18 + d1 + UI_mid();
-    ids.forEach((id, i) => { const Q = REG.mechanics[id]; E.ui.box(g, x0 + i * 14, iy, 13, 13, { bg: '#1a1428', border: Q.color || PANEL_BORDER, shadow: false, gradient: false }); Q.icon(g, x0 + i * 14 + 1, iy + 1, .7); });
-    E.font.text(g, hd, x0 + iw, y + 22 + d1, M.color || GOLD, { shadow: '#05040a', outline: '#0c0818', font: hw < E.font.width(hd) ? 'tiny' : undefined });
+    if (!S || hw + iw <= S.r - S.l) {   // (every element of a long combination is also named in colour on its own row)
+      ids.forEach((id, i) => { const Q = REG.mechanics[id]; E.ui.box(g, x0 + i * 14, iy, 13, 13, { bg: '#1a1428', border: Q.color || PANEL_BORDER, shadow: false, gradient: false }); Q.icon(g, x0 + i * 14 + 1, iy + 1, .7); });
+      E.font.text(g, hd, x0 + iw, y + 22 + d1, M.color || GOLD, { shadow: '#05040a', outline: '#0c0818', font: hw < E.font.width(hd) ? 'tiny' : undefined });
+    }
     if (late > 0) px.blend(g, late, 'normal', () => rows.forEach((l, i) => {
       const yy = y + 32 + d2 + i * rh;
       if (!l.head) return E.font.text(g, l.t, rx, yy, l.c, { align: 'center', shadow: '#05040a', outline: false });
@@ -916,11 +946,12 @@ function drawNoticeFeed(g, W, H, rect, hud) {
     // (L0 R0: the left column's end and the minimap's width; on a phone on its side the grid of skill buttons too, on
     // the hand's side, where it reaches up beside the column: UI.frame.actL, actR, actT, HUD_layout)
     const F = UI.frame, grid = TOUCH.el && F.actT > 0 && F.actT < 28 + UI_up() + HUD_under() + 5 * UI_lh(10) + 8, gr = grid && F.actL - F.l > W / 2, [gl, gg] = HUD_gap(W, 28 + UI_up() + HUD_under(), 4, true, 5 * UI_lh(10));
-    const L0 = Math.max(UI.feedL || 118, gl, grid && !gr ? F.actR - F.l + 4 : 0), R0 = Math.max(W - gg - 2, gr ? W - (F.actL - F.l) + 4 : 0), SF = SPL.on ? SPL_feed(W) : null, ww = SF ? SF.w : clamp(W - L0 - R0 - 8, 110, 300), fx = SF ? SF.x : Math.round(clamp((L0 + W - R0) / 2, ww / 2 + 4, W - ww / 2 - 4)), m = UI.mouse, rows = [];
-    let shown = 0;   // whole lines from the oldest, at most five rows (the first always shows); the rest wait their turn
-    for (const n of NT.top.slice(0, NT_TOP)) { const L = E.font.wrap(label(n), ww); if (shown && (NT.top[0].first || rows.length + L.length > 5)) break; shown++; const a = NT_alpha(n) * NT_clear(); for (const s of L) rows.push({ s, n, a }); }
+    const S = HUD_strip(W, H), L0 = S ? Math.max(118, S.l) : Math.max(UI.feedL || 118, gl, grid && !gr ? F.actR - F.l + 4 : 0), R0 = S ? W - S.r : Math.max(W - gg - 2, gr ? W - (F.actL - F.l) + 4 : 0);
+    const SF = SPL.on ? SPL_feed(W) : null, ww = SF ? SF.w : clamp(W - L0 - R0 - 8, S ? 48 : 110, 300), fx = SF ? SF.x : Math.round(clamp((L0 + W - R0) / 2, ww / 2 + 4, W - ww / 2 - 4)), m = UI.mouse, rows = [];
+    let shown = 0;   // whole lines, three rows above the arrows of a hold on a phone, five elsewhere. The rest wait.
+    for (const n of NT.top.slice(0, NT_TOP)) { const L = UI_rows(label(n), ww, n); if (shown && (NT.top[0].first || rows.length + L.length > (S ? 3 : 5))) break; shown++; const a = NT_alpha(n) * NT_clear(); for (const s of L) rows.push({ s, n, a }); }
     NT.shown = shown;
-    const st = UI_lh(10), y0 = SF ? SF.y : 28 + UI_up() + HUD_under() + VS_under(), o0 = UI.hotO || [0, 0], mx = m.x - o0[0], my = m.y - o0[1], ghost = rows.length && mx > fx - ww / 2 - 4 && mx < fx + ww / 2 + 4 && my > y0 - 3 && my < y0 + rows.length * st + 2 ? .3 : 1;   // (under the boss bar, which is lower where the letters are taller)
+    const st = UI_lh(10), y0 = SF ? SF.y : S ? 4 : 28 + UI_up() + HUD_under() + VS_under(), o0 = UI.hotO || [0, 0], mx = m.x - o0[0], my = m.y - o0[1], ghost = rows.length && mx > fx - ww / 2 - 4 && mx < fx + ww / 2 + 4 && my > y0 - 3 && my < y0 + rows.length * st + 2 ? .3 : 1;
     rows.forEach((r0, i) => { if (r0.a > 0) line(r0.s, fx, y0 + i * st, r0.n.color, r0.a * ghost); });
     if (rows.length) NT.rect = [fx - ww / 2 - 8 + o0[0], y0 - 8 + o0[1], ww + 16, rows.length * st + 16];   // (where a flick sweeps it away: screen pixels)
   }
@@ -1067,7 +1098,7 @@ function drawPanels(r) {
 function showCard(title, sub, mech, dur = 5, after = 0) { UI.card = { title, sub, mech, dur, after }; UI.cardT = dur; }
 /** A reader keeps the whole time. A fight or a blow on this screen clears the depth's card at once. The opening's short
  *  title, the shows and the timed rounds have their own clocks. In a shared world each player looks after their own card. */
-const HUD_reading = () => UI.cardT > 0 && ED.mode === 'level' && !ED.L?.rec?.stage && !ED.staged && !ED.round;
+const HUD_reading = () => UI.cardT > 0 && ED.mode === 'level' && !ED.L?.rec?.stage && !ED.staged && (!ED.round || (!ED.round.moment && !ED.round.done && HUB.playing));
 BUS.on('step', () => { if (HUD_reading() && ED.heroes.some(h => h.alive && !h.net && inFight(h, 100))) UI.cardT = 0; }, 'global');
 BUS.on('hurt', e => { if (HUD_reading() && isHero(e.tgt) && !e.tgt.net) UI.cardT = 0; }, 'global');
 

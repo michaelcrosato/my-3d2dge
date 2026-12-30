@@ -242,6 +242,7 @@
     "pause.quit": 22,
     "death.title": 14,
     "death.slain_by": 12,
+    "death.before.by": 42,
     "death.depth": 9,
     "death.time": 9,
     "death.kills": 9,
