@@ -1656,7 +1656,8 @@ With `?moves=off` the smith carries on working as before, and a piece with hamme
   A press belongs to the heat he saw when he pressed it, the sound and the sparks to the impact. The smith keeps the tongs on the tang and answers with his other hand. The blade draws out with every stroke.
 - **What he keeps.** Each good blow of the three gives its wearer `TUNE.forgeMark` increased damage, written on the piece (`it.marks`, best of any one set so he can never spoil it or build a stack on the same blade). After two pieces (`deeds.iron`) he can take his weapon straight to the anvil. The price stands there, and the first blow pays it.
   Each time he has more practice he is quicker.
-- **The post** has the Gallery dummy's spring and takes real hits. Each hero's running total stays close to it until there is a break in their blows. At range it can stand by the shoulder, out of the way of the points and the talk prompt. The powers that wait for play below can answer the player here too, close to it, so he can try them on a target that gives no kills, drops or experience. With the third hit the sack on its head comes off.
+- **The post** has the Gallery dummy's spring and takes real hits. Each hero's running total stays close to it until there is a break in their blows. At range it can stand by the shoulder, out of the way of the points and the talk prompt.
+  The powers that wait for play below can answer the player here too, close to it, so he can try them on a target that gives no kills, drops or experience. With the third hit the sack on its head comes off.
   Pip runs after it and jumps to fit it back on the peg. The fight can go on all the while.
 - **Checks.** `node tools/ed-hands-test.mjs forge` and `node tools/move-film.mjs forge --measure` use `window.__edForge`.
 
