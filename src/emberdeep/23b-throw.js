@@ -38,6 +38,32 @@ const THR_aloft = (m, by, o) => EXE_measured(m, () => E.aloft(by, m, Object.assi
 function THR_over(m, by) { const q = THR_aloft(m, by, EXE_lump(m)); return [q.x, q.y, q.z, q.facing]; }
 /** by's own words while he holds m up */
 const THR_hands = (h, m) => Object.assign({ expr: 'angry' }, THR_aloft(m, h, EXE_lump(m)).his);
+/** Centre the weight on the actual palms. The shoulder and the hip rest on either one. Account for the turn of the wrists as well as the turn of the body.
+ */
+function THR_palms(m, h) {
+  const q = THR_aloft(m, h, EXE_lump(m)), s = q.his, R = h.rig.hand('R'), L0 = h.rig.hand('L');
+  const a = q.x - (s.handLX + s.handRX) * .5, b = q.y - (s.handLY + s.handRY) * .5;
+  const tilt = m.rig ? clamp(E.angDiff(q.facing, Math.atan2(R[1] - L0[1], R[0] - L0[0])), -.48, .48) : 0, c = Math.cos(tilt), w = Math.sin(tilt);
+  return [(L0[0] + R[0]) * .5 + a * c - b * w, (L0[1] + R[1]) * .5 + a * w + b * c,
+    q.z + (L0[2] + R[2] - s.handLZ - s.handRZ) * .5, q.facing + tilt];
+}
+/** Take the weight on the wrists until the last beat, when the arc of the throw takes over. */
+function THR_send(m, h, a) {
+  const [x, y, z, angle] = THR_palms(m, h), k = clamp((.3 - a.u) * 10, 0, 1);
+  const face = E.lerpAng(m.facing, angle, k);
+  if (a.rig) a.rig.facing = face;   // the paired action says a facing of its own over the foe's
+  return [lerp(m.x, x, k), lerp(m.y, y, k), lerp(m.z, z, k), face];
+}
+// The engine bends the Wanderer's hands to his load through the hurl. For the other two, carry the same arc,
+// measured from their own overhead grip, right into their arms. A fixed hold here left the book's hands on empty air.
+function THR_swing(h, m, s) {
+  if (m.act?.by === h) m.act.at = THR_send;
+  if (h.rig instanceof E.Humanoid || !s.hold) return;
+  const q = THR_aloft(m, h, m.team === 'hero' ? null : EXE_lump(m)), [x, z, w, d] = q.his.hold;
+  const ahead = x + (m.x - q.x) * Math.cos(h.facing) + (m.y - q.y) * Math.sin(h.facing);
+  s.hold = [ahead, z + m.z - q.z, m.rig ? Math.max(1, w - 1.2) : w, d]; s.returnCast = clamp(s.pairU / .3, .001, 1);
+}
+
 /** what action A tells the figure of the one in his grip */
 function THR_told(m, A) { const a = m.act; if (a && (a.name === 'grabbed' || a.name === 'collared')) { a.rig = m.build === 'rig' ? EXE_words(A.otherState()) : null; a.u = A.u; } }
 
@@ -86,7 +112,7 @@ function THR_lift(h, m, caught = false) {
         sfxAt('hnd_heave', h, { pitch: (h.character === 'codex' ? 1.5 : h.character === 'dan' ? .65 : 1) * 1.15, vol: .9 });
       }
       T.go(A, dt); this.rig = A.rigState(); this.z = h.z; this.face = h.facing;
-      if (!out && (caught || hasPower(h, 'homeward'))) RTN_swing(h, m, this.rig);
+      if (!out) THR_swing(h, m, this.rig);
       if (!out) { THR_told(m, A); h.inv = Math.max(h.inv, .05); if (A.left) { out = true; const from = A.otherState().pairedU; this.holds = null; const flight = THR_fling(h, m, { to: this.to, pair: 'hurl' /* not words */, from }); this.free = true; if (flight && !caught) RTN_away(h, m, flight); } }
       return !A.done;
     },
@@ -280,7 +306,7 @@ function THR_friend(h, f) {
         const q = THR_aloft(f, h); f.x = q.x; f.y = q.y; f.z = q.z; f.facing = q.facing; f.vx = f.vy = 0; words({ borne: 'over', down: 1 }); this.rig = Object.assign({ expr: 'smile' }, q.his);
         if (h.potionT > 0) return false; if (!go) return true; this.part = 'hurl'; this.to = THR_land(h, f); this.placed = true; this.moveK = 0; A = EXE_measured(f, () => new E.Action('hurl', { body: h, other: f, at: { x: this.to[0], y: this.to[1] }, speed: 1.3 }), h); T = EXE_tied(h, [f]); sfxAt('hnd_heave', h, { pitch: 1.15 });
       }
-      T.go(A, dt); this.rig = A.rigState(); this.face = h.facing; if (!out) { words(A.otherState()); if (A.left) { out = true; this.holds = null; this.free = true; THR_away(h, f, this.to); } } return !A.done;
+      T.go(A, dt); this.rig = A.rigState(); this.face = h.facing; if (!out) { THR_swing(h, f, this.rig); words(A.otherState()); if (A.left) { out = true; this.holds = null; this.free = true; THR_away(h, f, this.to); } } return !A.done;
     },
     end() { if (!out && f.act === borne) endAction(f); } });
 }

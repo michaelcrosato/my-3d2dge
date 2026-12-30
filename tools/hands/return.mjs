@@ -101,8 +101,20 @@ fresh('codex');
   await tap(G, h, 'dodge'); let rolled = false; await G.step(175, () => { if (m.act?.name === 'bowled') rolled = true; });
   check(back >= 0 && !rolled && hurled.length === 1 && !h.act?.RTN, 'lose a catch and the Eye cannot bowl from a dead stop', [back, rolled, hurled.length, h.act?.name, m.act?.name, m.vx]);
 }
-fresh('wanderer', true);
-{ const m = await throwOne(); await G.step(190); check(!m.alive && hurled.length === 1 && !h.act, 'bare hands give an ordinary throw'); }
+// The palms follow the weight without the Gloves too, including a quarter turn through the carry.
+for (const who of ['wanderer', 'codex', 'dan']) {
+  fresh(who, true);
+  const m = G.foe('husk', x + 21, y); m.hp = m.maxHp * .12; m.reelT = X.game.time + 9;
+  await G.step(12); G.hold(h, 'interact'); await G.step(); I._p.interact = false;
+  await G.until(() => h.act?.part === 'up', 200); await G.step(12);
+  I.aimAt = [x, y + 94]; G.push(h, 0, 1); await G.step(42); G.push(h, 0, 0); G.hold(h, 'interact', false);
+  let ticks = 0, gap = 0;
+  await G.step(230, () => {
+    if (h.act?.part === 'hurl' && h.act.holds === m && m.act?.by === h) { ticks++; gap = Math.max(gap, hands(m)); }
+  });
+  check(ticks > 14 && gap < 3.4, who + ' keeps the weight on both palms through the ordinary windup', [ticks, gap]);
+  check(!m.alive && hurled.length === 1 && !h.act, who + ' gives one ordinary throw with bare hands');
+}
 fresh();
 { const m = await throwOne('slime'); await G.step(360);
   check(!m.alive && hurled.length === 2 && !h.act, 'even a slime, with the button left up, goes straight into the second throw', [m.alive, hurled.length, h.act?.name]); }

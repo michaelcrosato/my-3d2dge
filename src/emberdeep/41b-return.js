@@ -123,22 +123,6 @@ function RTN_lane(f, d, l) {
   }
   return true;
 }
-/** Centre the weight on the actual palms. The shoulder and the hip rest on either one. Account for the turn of the wrists as well as the turn of the body.
- * A shield has just the one grip. Its mark is the hand itself. */
-function RTN_over(m, h) {
-  const q = THR_aloft(m, h, EXE_lump(m)), s = q.his, R = h.rig.hand('R'), L0 = h.rig.hand('L');
-  const a = q.x - (s.handLX + s.handRX) * .5, b = q.y - (s.handLY + s.handRY) * .5;
-  const tilt = m.rig ? clamp(E.angDiff(q.facing, Math.atan2(R[1] - L0[1], R[0] - L0[0])), -.48, .48) : 0, c = Math.cos(tilt), w = Math.sin(tilt);
-  return [(L0[0] + R[0]) * .5 + a * c - b * w, (L0[1] + R[1]) * .5 + a * w + b * c,
-    q.z + (L0[2] + R[2] - s.handLZ - s.handRZ) * .5, q.facing + tilt];
-}
-/** Take the weight on the wrists until the last beat, when the arc of the throw takes over. */
-function RTN_send(m, h, a) {
-  const [x, y, z, angle] = RTN_over(m, h), k = clamp((.3 - a.u) * 10, 0, 1);
-  const face = E.lerpAng(m.facing, angle, k);
-  if (a.rig) a.rig.facing = face;   // the paired action says a facing of its own over the foe's
-  return [lerp(m.x, x, k), lerp(m.y, y, k), lerp(m.z, z, k), face];
-}
 /** The returning arc has a moving end. It can follow his run and his turn, but never cut a corner of a wall or cross a closed gate. */
 function RTN_step(f, dt) {
   const { obj: m, h, a, shield } = f;
@@ -152,7 +136,7 @@ function RTN_step(f, dt) {
   if (reach <= .6) f.dir = Math.atan2(f.y - h.y, f.x - h.x);
   if (reach > 0 && !f.catcher) RTN_offer(f);
   f.reach = reach;
-  const goal = shield ? h.rig.hand('L') : RTN_over(m, h), c = Math.cos(f.dir), s = Math.sin(f.dir);
+  const goal = shield ? h.rig.hand('L') : THR_palms(m, h), c = Math.cos(f.dir), s = Math.sin(f.dir);
   const k = E.ease.inOut(clamp((reach - .28) / .6, 0, 1)), e = u * u * (2 - u);
   const x = lerp(f.x, lerp(h.x, goal[0], k), e) - s * f.sweep * bend, y = lerp(f.y, lerp(h.y, goal[1], k), e) + c * f.sweep * bend;
   const z = lerp(f.z, lerp(shield ? h.head * .68 : h.head + 2, goal[2], k), u) + f.rise * bend;
@@ -240,7 +224,7 @@ function RTN_catch(f) {
   if (shield) {
     m.vx = m.vy = m.vz = 0; SHD_wears(h, m); a.free = true; a.cancel = true;
   } else {
-    if (!holdFoe(m, h, { act: 'aloft', at: RTN_over, noHit: true, u: 1 })) return RTN_miss(f);
+    if (!holdFoe(m, h, { act: 'aloft', at: THR_palms, noHit: true, u: 1 })) return RTN_miss(f);
     a.holds = m; a.slots = a.cancel = true; a.moveK = TUNE.foeCarry;
   }
   f.caught = true; f.a.RTN = null; a.face = f.start = h.facing; a.rig = RTN_pose(f, .56);
@@ -270,15 +254,7 @@ function RTN_heel(h, s, face, turn) {
     Object.assign(s, E.contact(side > 0 ? 'footR' : 'footL', [h.x + x * c - y * q, h.y + x * q + y * c, z]));
   }
 }
-// The engine bends the Wanderer's hands to his load through the hurl. For the other two, carry the same arc,
-// measured from their own overhead grip, right into their arms. A fixed hold here left the book's hands on empty air.
-function RTN_swing(h, m, s) {
-  if (m.act?.by === h) m.act.at = RTN_send;
-  if (h.rig instanceof E.Humanoid || !s.hold) return;
-  const q = THR_aloft(m, h, EXE_lump(m)), [x, z, w, d] = q.his.hold;
-  const ahead = x + (m.x - q.x) * Math.cos(h.facing) + (m.y - q.y) * Math.sin(h.facing);
-  s.hold = [ahead, z + m.z - q.z, m.rig ? Math.max(1, w - 1.2) : w, d]; s.returnCast = clamp(s.pairU / .3, .001, 1);
-}
+// Shared with a first throw and a friend's (23b-throw.js THR_swing).
 // Codex almost closes on the backswing, Dan sinks below the crossing blades and pushes the weight up with its whole back.
 def('moves', 'homeward_send', { word: 'returnCast', entry: 'pair', state: { pair: 'hurl', pairU: .14, returnCast: .46, hold: [-10, 33, 3, 6] }, vs: { hold: [-10, 33, 3, 6] },
   rank: 4.1, rate: [22, 24], gives: 'none', like: { reach: true },
@@ -345,7 +321,7 @@ def('moves', 'homeward_shield', { word: 'returnShield', entry: 'returnShield', s
  * As with a passenger on a shoulder, show both figures exactly as posed, just for this hold. Restore even if the renderer bails out. */
 function RTN_frame(a, rig, draw) {
   const at = a.at || a.holds?.act?.at;
-  if ((!a.RTN?.back && at !== RTN_over && at !== RTN_send) || !(rig instanceof E.Humanoid)) return draw;
+  if ((!a.RTN?.back && at !== THR_palms && at !== THR_send) || !(rig instanceof E.Humanoid)) return draw;
   return (...args) => {
     const o = rig.o, had = Object.hasOwn(o, 'cheat'), old = o.cheat;
     o.cheat = 0;
@@ -356,7 +332,7 @@ function RTN_frame(a, rig, draw) {
 function RTN_bar(m, r, x, y, width) {
   const a = m.act, h = a.RTN?.back ? a.RTN.h : a.by;
   if (!h || MOV_tall(r.view) <= 1.01) return y;
-  if (!a.RTN?.back && a.at !== RTN_over && a.at !== RTN_send && !(h.act?.name === 'THR_carry' /* not words */ && h.act.holds === m && hasPower(h, 'homeward'))) return y;
+  if (!a.RTN?.back && a.at !== THR_palms && a.at !== THR_send && !(h.act?.name === 'THR_carry' /* not words */ && h.act.holds === m)) return y;
   if (!viewHeroes(r).includes(h)) return y;
   const [ox, oy] = r.w(h.x, h.y, MOV_drawZ(h, r.view)), v = E.charView(r.view), gap = 10 * (r.view.zoom || 1);
   let top = y, near = false;
