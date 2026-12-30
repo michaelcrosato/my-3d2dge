@@ -1303,8 +1303,9 @@ UI.def('death', { title: CAPS(TX('death.title')), w: W => Math.min(W - 8, UI_tal
     }
     // the descent in numbers: three across, the name over the number and what it means beside it (upright: under it)
     const sy = tall ? Math.max(py0 + PS, ly) + 9 : Math.max(y + 72, ly + 4); px.rect(g, x + 8, sy - 3, w - 16, 1, '#4a3a60');
-    const cw = Math.floor((w - 16) / 3);
-    const cells = [[TX('death.depth'), ED.mode === 'proving' ? CAPS(TX('death.proving')) : NUM(ED.depth), h && h.maxDepth > ED.depth ? TX('death.deepest', { depth: NUM(h.maxDepth) }) : TX('death.your_deepest')],
+    const cw = Math.floor((w - 16) / 3), pv = ED.mode === 'proving';
+    // The arena has waves, no depth to set a record on. A second label beside its name would run into the time.
+    const cells = [[TX('death.depth'), pv ? CAPS(TX('death.proving')) : NUM(ED.depth), pv ? '' : h && h.maxDepth > ED.depth ? TX('death.deepest', { depth: NUM(h.maxDepth) }) : TX('death.your_deepest')],
       [TX('death.time'), UI_time(RUN.t), RUN.depths > 1 ? TX('death.depths', { count: RUN.depths }) : ''], [TX('death.kills'), fmt(RUN.kills), ''],
       [TX('death.loot'), fmt(RUN.items), RUN.legends ? TX('death.legendary', { count: RUN.legends }) : ''], [TX('death.gold'), ISO('+' + fmt(RUN.gold)), ''], [TX('death.levels'), ISO('+' + NUM(RUN.levels)), h ? TX('death.now', { level: NUM(h.level) }) : '']];
     cells.forEach(([k, v, sub], i) => {
@@ -1321,7 +1322,6 @@ UI.def('death', { title: CAPS(TX('death.title')), w: W => Math.min(W - 8, UI_tal
     if (!big) UI_hintRows([CAPS(TX('death.carried')), drop], w - 20, tiny, ' ').forEach((l, i, a) => E.font.text(g, l, x + w / 2, by - 10 - UI_up(tiny) - (a.length - 1 - i) * UI_lh(7, tiny), '#9a90b0', { align: 'center', font: 'tiny', outline: false }));   // (one line, or a sentence a line where they don't fit)
     else { const L = E.font.wrap(price, w - 20); if (!tall && L.length > 1) price = drop; (tall ? L : [price]).forEach((l, i, a) => E.font.text(g, l, x + w / 2, by - 11 - UI_up() - (a.length - 1 - i) * UI_lh(9), '#9a90b0', { align: 'center', outline: false })); }
     const bw = tall ? w - 20 : Math.floor((w - 26) / 2), rd = h ? RUN_retryDepth(h) : 1;
-    const pv = ED.mode === 'proving';
     [[CAPS(TX('death.return')), false], [CAPS(pv ? TX('death.try_again') : TX('death.waystone', { depth: NUM(rd) })), true]].forEach(([label, retry], i) => {
       const over = button(g, x + 10 + (tall ? 0 : UI_col(i, 2) * (bw + 6)), by + (tall ? i * (rh + 6) : 0), bw, rh, label, () => RUN_leave(retry), { focus: RUN.focus === i, color: i ? '#3a2a4a' : undefined,
         tip: i ? () => [{ t: pv ? TX('death.try_again') : TX('death.retry'), c: GOLD }, { t: pv ? TX('death.retry.proving') : TX('death.retry.about', { depth: NUM(rd) }), c: '#c8c0d8' }] : null });

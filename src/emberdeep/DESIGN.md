@@ -1027,6 +1027,7 @@ A part plays and tells these, and makes none of its own while one here says it. 
   A guest with a small plate has a key and grip bar of their own. Keep extra words off those signs. Keep long offers below their feet, clear of the map, depth card and controller reminder.
   Guests at the very same object with the same price and key can share a line. Show their seat names in their own colours. Two objects or two different buttons still get separate signs. Show the depth result once at the foot of the screen.
 - **What killed the hero.** Keep the last blow and its owner. If another foe struck at least twice as hard just before that, make room for the strongest such blow and its owner among the numbers. It may have been three scratches ago.
+  The Proving Grounds have waves. Leave the depth record to the descent, where the number means something and has room beside the clock.
   See `tools/ed-hud-test.mjs` and the `hud` files in `tools/hands/` for actual presses, the first frame, the different screens in a party and the death panel.
 - **Stash and crafting** (42-inventory.js): `UI.open('stash')` (the chest in Emberhold).
   `h.stash = { tabs: [4 x 40], mats: { scrap, dust, core }, ess: { powerId: n } }`.
@@ -1439,6 +1440,8 @@ The pictures are the engine's (section 28) and a few poses of the game's own.
 - **How much is left**: `ailLeft(u, id)`, 1 to 0, on every copy of a shared world. Who puts a daze of its own on a monster says so in one number, `m.dazeK` (1 falling to 0: the Brute's, the charger's).
 - **A crowd** of more than twenty that ail is posed seldomer, of more than forty in plainer poses but for the dozen nearest a hero; a statue is not posed at all, and its picture is kept. `node tools/bench.mjs --only frames --at crowd` is a hundred and fifty of them.
 - **Less motion** (`game.reduceMotion`): lightning is one held pose, and nothing flickers.
+- **Across a portal.** The world clock starts at zero in town and again on the way back. Keep the age of the last struggle in ice and the last contact with web or water.
+  A living traveller keeps the time left on a burn. A monster in a saved room waits there, unchanged. Leave the sparks and the blood on the old floor. See `AIL_newWorld` and `tools/hands/ail-travel.mjs`.
 - **Wet** (`ailWet(u)`): out of water a body is dark with it and drips for some seconds, or until it has shaken itself (whoever stands still does), so that he sees who is; and lightning finds it: it always shocks one that is wet, and leaps from it to the next (`TUNE.wetLeap`; not in versus).
 - **A hero** says all he has through `heroAils`, the last thing told to his body: and never anything that moves the hand a shot leaves from. What he does on purpose, a chest, a rest, goes before what he wears. A new hero shows them by the rows of `def('moves')` (24a-stand-ins.js has most).
   He shakes himself out of the ice (`TUNE.iceShake`); a boss's roar has him hold his ears unless he rolls (`heroRoared(m)`: a new boss's roar calls it); a Bulwark's shield throws his blade back (`heroRecoils(h, m)`): that is the rest of his action, so a press meanwhile waits for it, and what ends the action ends it.
@@ -1492,6 +1495,8 @@ What they add to a boss's fight is written there, and nothing of it costs one wh
 - **A close view.** The head can be inside the screen but outside the image the engine draws first. `WYS_actor` asks for a larger image for a close view of a humanoid boss and when it carries another body. Even at ordinary zoom the King’s sword needs that room as he falls.
   The renderer shares one larger image on demand. The pair still sorts at the giant’s feet. Keep the grip and attack key together beside the head where the boss bar would cover them. Place a displaced climb key clear of the hero coming for it.
   `tools/hands/boss-ink.mjs` checks the bodies, `boss-signs.mjs` the signs and `tools/ed-rider-test.mjs` the paint that reaches the screen.
+  For the last blow, look up the King's blade before the jump. The camera cannot catch up once the hero has left the hilt. In a split, make room in that window alone.
+  Keep the hands in frame, the face clear of the map and the fallen King in the same large drawing area through the impact. Let the news wait for the landing. See `boss-last-view.mjs`.
 - **A back near the ground.** A grip at arm's length under a low neck would put the rider through the floor. `HLD_lowBack` takes him straight to the moving handholds on the Brood Mother and the Wyrm. He vaults up, plants both hands and settles into the same seat on the same beat.
 - **A reason of its own** for each to stay up there (`mounted`, `rides`, `wounded`, `walled`), and something that is off it for good once it has been down (`part`, `m.BRD_x`, drawn by its own part), with the pattern that went with it.
 - **Its last** is held in `killUnit` (`BRD_stays`): 1 life, on its knees, the finisher's key over it. The use button or a fresh press of his attack is the last blow; a held key is not (it carries him somewhere), it merely slays it a second later. A blow that must kill a boss outright says `tags: ['execute']`.
@@ -1762,6 +1767,8 @@ A party's rules (H-1b; 86-party.js and a line each where the thing is; D188 to D
   the one's who opened it.
 - **Falls.** When someone still stands, a fall tells the party (`heroFall`). Every fall tells `heroDie`. The next depth, the town and the portal raise everyone.
   The last one down is the wipe. `PTY_lastDown(h)` gates the death music, report and boss's scars. `PTY_down()` tells the death panel whose fall to wait for.
+  Accept the choice once and leave the report up through the fade. Otherwise the old fight gets a step to burn the party on the way out. Raise them on arrival.
+  Show player one's actual loss until then. With 95 gold the hero keeps 85, so the price is 10. Each player still pays from their own purse. See `tools/hands/wipe.mjs`.
 - **A hand up** (`86a-friends.js`). The blow still decides how a hero falls. On the ground the hero crawls on elbows towards the nearest friend in sight, stops short of a gap or a wall, and holds up a hand.
   A friend within `PTY_REACH` holds interact. A fresh press takes the offered hand. Keep holding and they lean apart, then up comes the fallen one on a knee. A blow or roll breaks the grip.
   If the rescuer keeps holding after a hit the pull starts over. Let go and it takes another press. Of two who reach for the same hand together the first gets it.
@@ -2223,8 +2230,10 @@ For each of seven giants show the last strike from the ground, from the saddle a
 `raise-friend` and `take-hand` show both roles without taking an extra seat. `shoulder` and `lead` keep a delver on the far end of the grip.
 In Poses let all 21 ailments run to their release. Follow a fall into the landing or recovery. Keep the hands, the feet and the high point of a leap between the bands, including during slow motion.
 
+On a throw the tumbling husk rises above the hands, highest from the folio. Give each hero enough room for the whole arc from the start. Leave the landing in view so the throw reads as one motion.
+
 `92a-gallery-hands.js` stages the pair, the ground and the action. Play the game’s movement rules with the shipped timings just during the step that needs them, restoring custom settings even on interruption. A companion here has no save.
-Replay, turn, move on or leave halfway through a ride. Clear grips, presses and calls to the hero. The seven `tools/hands/gallery-*.mjs` suites exercise these changes and the original selection with moves off.
+Replay, turn, move on or leave halfway through a ride. Clear grips, presses and calls to the hero. The `tools/hands/gallery-*.mjs` suites exercise these changes and the original selection with moves off.
 
 ## What Emberdeep shows of the engine
 Emberdeep is the engine's showcase: when the engine gains something a hack-and-slash can use, it should show here. The map, so the next feature finds its place (and so what is left out is left out on purpose):

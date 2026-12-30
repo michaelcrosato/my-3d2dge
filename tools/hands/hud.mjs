@@ -31,5 +31,9 @@ for (const [width, height, device] of [[1280,720,'mouse'], [1920,1080,'gamepad']
   const a = draw([['Zergrim the Rotten',39], ['Bonethrower',10]]), b = draw([['Zergrim the Rotten',20], ['Husk',8], ['Frostbone',7], ['Husk',6]]), c = draw([['Husk',7], ['Husk',6], ['Husk',19], ['Frostbone',8]]);
   const told = (v, n) => v.killer && v.row.some(q => q.s.toUpperCase() === n + ' FROM ZERGRIM THE ROTTEN') && v.row.every((q, i) => q.end <= v.end && (!i || q.x > v.row[i - 1].end));
   check(told(a, 39) && told(b, 20) && c.row.length === 4 && !c.row.some(q => /from/i.test(q.s)), width + ' names the hard blow before the last, from twice its damage on', { a, b, c });
+  const record = () => labels.some(q => /DEEPEST/.test(q.s));
+  const depth = record();
+  X.ED.mode = 'proving'; draw([]);
+  check(depth && !record() && labels.some(q => q.s === 'PROVING'), width + ' reports a depth record in the descent alone, keeping the arena time clear', labels.filter(q => /DEEPEST|PROVING/.test(q.s)));
 }
 done();
