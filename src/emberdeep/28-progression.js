@@ -806,8 +806,7 @@ function PRG_pickRow(x0, y0, W, H, h) {
 function PRG_touchPick(g, h, P, pan) {
   const n = PRG_V.tsel && PRG_T.N[PRG_V.tsel]; if (!P || !n || n.sx === undefined) return;
   // A pan can leave the chosen star just above Allocate. Keep the whole rule and its price clear of the buttons.
-  const y = n.hands ? Math.min(n.sy + 6, P.y - 11 * UI_lh(9) - 10) : n.sy + 6;
-  tipBox(g, PRG_treeTip(h, n), n.sx + 6, y, { border: n.type === 'keystone' ? '#ff9a4a' : n.type === 'notable' ? GOLD : '#8a7aa8' });
+  tipBox(g, PRG_treeTip(h, n), n.sx + 6, n.sy + 6, { bottom: P.y - 2, border: n.type === 'keystone' ? '#ff9a4a' : n.type === 'notable' ? GOLD : '#8a7aa8' });
   let bx = P.x; for (const [label, fn, color] of P.list) { button(g, bx, P.y, P.w, P.h, label, fn, { color }); hot(bx, P.y, P.w, P.h, { label, drag: PRG_lift(pan, fn) }); bx += P.w + 6; }
 }
 /** a finger's tap on the tree (x, y: where it pressed), the stars within half a finger of it, nearest first: a second tap

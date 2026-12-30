@@ -85,5 +85,20 @@ for (const size of [[390, 844], [844, 390], [768, 1024]]) {
     if (undo) await finger(mid(undo));
     check(!h.tree.includes(id) && h.pts.passive === was - path.length + 1, 'a tap takes one star back', h.tree);
   }
+  // Pan a short and a long description down to the last row of buttons. The whole card,
+  // including the cost or refund instruction, must stay above the buttons on every screen.
+  const stars = Object.values(tree.N), cases = ['incStorm', 'incVoid'].map(k => stars.find(n => n.vis && !n.hands && n.stats?.[k])).concat(ids.map(id => tree.N[id]));
+  const box = G.E.ui.box, missed = [];
+  for (const n of cases) {
+    if (!n) { missed.push('star missing'); continue; }
+    let card;
+    G.E.ui.box = function (g, x, y, w, ht, o) { if (o?.bg?.[0] === '#1a1428') card = [x, y, w, ht]; return box.apply(this, arguments); };
+    const y = X.game.H - thumb - 24;
+    Object.assign(v, { tsel: n.id, tlist: null, go: null, anchor: null, cx: n.x, cy: n.y - (y - v.oy) / v.z });
+    try { X.game.advance(0, { draw: true }); } finally { G.E.ui.box = box; }
+    const close = button('CLOSE');
+    if (!card || !close || Math.abs(n.sy - y) > 2 || card[1] < 0 || card[1] + card[3] >= close.y) missed.push([n.id, n.sy, y, card, close?.y]);
+  }
+  check(!missed.length, size.join('x') + ' can read every line over the controls after panning', missed);
 }
 done();

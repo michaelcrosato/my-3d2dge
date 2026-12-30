@@ -311,7 +311,8 @@ function button(g, x, y, w, h, label, onClick, o = {}) {
   E.font.text(g, label, x + w / 2, UI_ty(y, h, f), o.disabled ? '#6a6488' : lit ? '#fff6d8' : '#e8e0f8', Object.assign({ align: 'center', outline: false, shadow: '#05040a' }, f));
   void m; return over;
 }
-/** a tooltip box of lines [{ t, c, big, sep }] near (x, y), kept on screen. On a TV it may take half the screen's width
+/** a tooltip box of lines [{ t, c, big, sep }] near (x, y), on screen and above o.bottom if given.
+ *  On a TV it may take half the screen's width
  *  (a long line wraps less, so the box is shorter and reads from a sofa); everywhere it wraps, never cuts */
 function tipBox(g, lines, x, y, o = {}) {
   if (!lines || !lines.length) return;
@@ -319,7 +320,7 @@ function tipBox(g, lines, x, y, o = {}) {
   if (!lines.length) return;
   const W0 = o.w || Math.min(o.maxW || (UI_tv() ? Math.max(190, Math.floor(game.W / 2) - 4) : 190), Math.max(...lines.map(l => E.font.width(l.t || '') + 10)));   // (o.maxW: room it must keep to)
   const wrapped = []; for (const l of lines) { if (l.sep) { wrapped.push(l); continue; } for (const t of E.font.wrap(l.t || '', W0 - 10)) wrapped.push({ t, c: l.c, big: l.big }); }
-  const H0 = wrapped.reduce((a, l) => a + (l.sep ? 5 : UI_lh(9)), 0) + 8, W = game.W, H = game.H;
+  const H0 = wrapped.reduce((a, l) => a + (l.sep ? 5 : UI_lh(9)), 0) + 8, W = game.W, H = Math.min(game.H, o.bottom ?? game.H);
   let bx = Math.round(x + 10), by = Math.round(y + 8); if (bx + W0 > W - 2) bx = Math.round(x - W0 - 6); if (by + H0 > H - 2) by = H - H0 - 2; if (by < 2) by = 2; if (bx < 2) bx = 2;
   // A quote must leave the price and the control for accepting it visible, including with no pointer.
   if (o.avoid) {

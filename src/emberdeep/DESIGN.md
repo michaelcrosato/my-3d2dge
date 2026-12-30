@@ -1285,6 +1285,7 @@ The boss still bucks, wounds still close and the rider can let go. Only the host
 The seeded rounds have no such amulet. Their remote riders still spend grip as before. With no one turning the page the autopilot still spends points on the original roads.
 The totals can run past the page. While they do, use the same shoulders or page keys as in the bag and keep the camera still.
 The twelve additions cost ordinary points. They count separately, so they neither move the 199-star threshold for the deep nor give a shorter route to it. Hidden stars keep their save IDs.
+A finger can pan any star next to Allocate. Keep its description clear of the buttons by measuring the wrapped lines, including the cost to buy it or take it back. This applies to every road on the chart.
 
 **An essence follows the equipment.** Harrow cannot salvage a piece still being worn. On a worn rare that same control can instead accept the first matching hands essence.
 A second press confirms the price. Seren lets the player pick from all that fit or replace an old power. Both leave the other lines alone and charge the same gold and cores.
