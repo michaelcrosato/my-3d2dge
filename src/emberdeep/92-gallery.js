@@ -283,13 +283,13 @@ function GAL_pickReel(i) { if (GAL.reel !== i) { GAL.reel = i; GAL.i = 0; galRes
 const galleryScene = {
   enter(data) {
     ED.mode = 'gallery'; UI.closeAll(); BUS.clear('level');
-    GAL.counts = [ED.stats.kills, RUN.kills, EXE.done, HLD.had];
+    GAL.counts = [ED.stats.kills, RUN.kills, HLD.had];
     GAL.real = ED.hero; GAL.last = GAL.sheath = null; GAL.hero = ED.hero = loadHeroOrNew();   // a copy from the save: the show ranks skills up, and none of that may be saved
     const L0 = galStage(); enterWorld(L0); ED.depth = 3; L.ambient = .16;
     GAL.i = 0; if (data && data.reel) galOpen(data.reel, data.item);   // a deep link: one reel and entry
     galReset(); game.cam.snap = true;
   },
-  exit() { GAL_clear(); [ED.stats.kills, RUN.kills, EXE.done, HLD.had] = GAL.counts; slowMoReset(1); ED.foes.length = 0; ED.boss = null; ED.hero = GAL.real || null; GAL.real = GAL.hero = null; GAL.own = null; },
+  exit() { GAL_clear(); [ED.stats.kills, RUN.kills, HLD.had] = GAL.counts; slowMoReset(1); ED.foes.length = 0; ED.boss = null; ED.hero = GAL.real || null; GAL.real = GAL.hero = null; GAL.own = null; },
   update(dt) {
     const inp = game.input;
     const wh = UI.mouse.wheel; if (updateUI(dt) || ED.mode !== 'gallery') return;
