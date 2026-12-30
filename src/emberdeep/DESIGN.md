@@ -1464,7 +1464,9 @@ a word where its mind decides); what it does to the two bodies is the engine's (
 - **A back to climb.** One grown Brute in a pack offers its back at half life, as the first giant did. The first blow through that mark stops there, even with mastery or several cuts on one step. It stands dazed for `bruteReel` seconds (zero leaves the blow alone) and if it comes to it reaches for the hero first.
   A fallen one stands first. Nothing that has the body already gives it up. The host decides, and the dazed act tells the others. Ordinary autopilots do not ask for an opening. The one in depth 2 keeps its own rule.
 - The bar always tells the player which boss is awake. A phone held sideways can fit its name, life and balance beside the menu. Use that space to keep a close rider’s head clear and put camera changes with the quick notices.
-  A distant roar keeps the great title. In a fight the title gets out of the way, even during the entrance. The Wyrm’s very first rise can strike.
+  Give a waking boss its great title even at arm’s length. For the card alone leave that boss out of the count until it can fight. Another foe in reach still clears the band.
+  Up close the low band would cover the hero. In a wide view put the name beside the two of them, clear of the buttons and the map. Keep it there as the roar throws the hero back.
+  The Mother lands hard and the Wyrm strikes as it erupts. Once that blow has come, either can clear its own card. At a distance the title still plays in full.
 - **His first moment on its shoulders.** It is easy to press once too often to climb it. For the first 1.2 s the use button cannot leap, nor can a run of presses less than .45 s apart. A roll leaves at once.
   When the boss topples, the last actual press still sets that interval. A lone Leap on the way down takes him off on landing. Restarting the wait during the fall used to discard a tap on a visible button.
   A climb by the hook starts at the cast. Counting again at the shoulders would swallow the first deliberate dismount. On a phone the button says what it does and tips name it that way.
