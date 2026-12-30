@@ -521,7 +521,7 @@ function drawProps(L0, r) {
  *  stands over it); when the boss falls it rises out of the floor and wakes */
 function drawExit(L0, r) {
   const e = L0.exit, t = game.time, open = e.open;
-  if (!open) e.shut = true; else if (e.shut) { e.shut = false; e.openAt = t; P.ring(e.x, e.y, 2, 34, '#6fd6cc', .5); P.glints(e.x, e.y, 6, 10, '#bff6ff', 16); }
+  if (!open) e.shut = true; else if (e.shut) { e.shut = false; e.openAt = t; TRS_quiet(() => { P.ring(e.x, e.y, 2, 34, '#6fd6cc', .5); P.glints(e.x, e.y, 6, 10, '#bff6ff', 16); }); }
   const u = open ? (e.openAt === undefined ? 1 : clamp((t - e.openAt) / 1.4, 0, 1)) : 0, k = E.ease.outBack(u);
   const way = open && e.way > 0 ? E.ease.inOut(e.way) : 0, bob = Math.sin(t * 2) * 2 * u, z = lerp(3, 18, k) + bob + 34 * way, sz = lerp(.7, 1, k) * (1 - (e.sink || 0));   // (way: somebody stands on it: the crystal lifts out of his way, and is gone as he goes in; the ring opens under him: 58-way-down.js)
   if (way > 0) DWN_shaft(r, e, way);
@@ -548,5 +548,9 @@ function drawExit(L0, r) {
     px.poly(g, [[x + 4 * s, y], [x, y + 7 * s], [x + 1 * s, y + 1 * s]], sh);
     if (!open) px.dot(g, x - 1 * s, y - 3 * s, '#8a6ab8');   // one cold spark left in it
   }, { gives, emissive: open });
-  if (open) { L.add(e.x, e.y, 20, 90, (.9 + .2 * Math.sin(t * 4)) * (.3 + .7 * u), { color: '#6fd6cc' }); if (Math.random() < (u < 1 ? .8 : .2)) P.glints(e.x, e.y, z, 1, '#bff6ff', 14); }
+  if (open) {
+    L.add(e.x, e.y, 20, 90, (.9 + .2 * Math.sin(t * 4)) * (.3 + .7 * u), { color: '#6fd6cc' });
+    // A visible exit used to change the next foe's choices with every extra paint.
+    if (viewOnce(r, e)) TRS_quiet(() => { if (Math.random() < (u < 1 ? .8 : .2)) P.glints(e.x, e.y, z, 1, '#bff6ff', 14); });
+  }
 }
