@@ -98,7 +98,7 @@ function damageNumber(u, amt, crit, el) {
   const t = game.time, hero = u.team === 'hero', col = hero ? '#ff6a5a' : crit ? '#ffd23a' : el && el !== 'phys' ? EL(el).light : '#fff2c4', q = u.numQ;
   const climb = !MOV.off && (u.HLD_half === 1 || (u.HLD_use && u.act && u.act.name === 'dazed'));
   if (!climb && !crit && q && q.col === col && t - q.t < .35 && t - q.t0 < 1.6 && q.p.life < q.p.max * .75) {
-    q.sum += amt; q.t = t; q.p.text = fmt(q.sum); q.p.life = Math.min(q.p.life, .1); return;
+    q.sum += amt; q.t = t; q.p.text = fmt(q.sum); q.p.life = Math.min(q.p.life, .1); return q.p;
   }
   const c = numCol && t - numCol.t < .12 && d2(u.x, u.y, numCol.x, numCol.y) < 28 * 28 ? numCol : numCol = { x: u.x, y: u.y, z: (u.z || 0) + (u.head || 20) + 4, n: 0 };
   c.t = t; const row = c.n % 6; c.n += crit ? 2 : 1;
@@ -111,13 +111,17 @@ function damageNumber(u, amt, crit, el) {
   let nx = c.x + (hero ? 0 : (Math.random() - .5) * 6), ny = c.y, z0 = c.z + row * 7 * zk;
   if (hero) { const side = (damageNumber.side = -(damageNumber.side || 1)) * 13; nx += sd[0] / sl * side; ny += sd[1] / sl * side; z0 = (u.z || 0) + (u.head || 20) * .6 + row * 7 * zk; }
   else if (H && H.alive && d2(nx, ny, H.x, H.y) < 18 * 18) { const dx = nx - H.x, dy = ny - H.y, d = Math.hypot(dx, dy); const ux = d > .5 ? dx / d : sd[0] / sl, uy = d > .5 ? dy / d : sd[1] / sl; nx = H.x + ux * 18; ny = H.y + uy * 18; }
-  if (climb) {   // the first thing over its head is the key. The blow that put it there reads off its other shoulder
-    const v = game.view, sx = v.p(u.x, u.y, 0)[0], k = Math.abs(v.p(u.x + sd[0], u.y + sd[1], 0)[0] - sx);
-    const f = (H && v.p(H.x, H.y, 0)[0] < sx ? 1 : -1) * (crit ? 34 : 22) / Math.max(.1, k);
-    nx = u.x + sd[0] * f; ny = u.y + sd[1] * f;
-  }
   const p = P.add({ kind: 'text', x: nx, y: ny, z: z0, vz: (crit ? 70 : 38) * zk, g: (crit ? 260 : 40) * zk, bounce: crit ? .35 : 0, floor: crit ? z0 : undefined, text: crit ? TX('combat.crit', { amount: fmt(amt) }) : fmt(amt), crit: crit ? amt : 0, color: col, max: crit ? 1.1 : .8, scale: crit ? 2 : 1 });   // (crit: its amount, for code that adds to it: never read off the text)
   u.numQ = p && !crit ? { p, col, sum: amt, t, t0: t } : null;
+  if (p && (climb || u.act?.EXE_grace)) damageAside(u, p, H);
+  return p;
+}
+/** The key has the space above its head. Put the number off the other shoulder, including when the hit
+ *  added to a number already there. Keep the roll and the column as for every other blow. */
+function damageAside(u, p, H = nearestHero(u.x, u.y)) {
+  const v = game.view, sd = v.screenDirToGround(1, 0), sx = v.p(u.x, u.y, 0)[0], k = Math.abs(v.p(u.x + sd[0], u.y + sd[1], 0)[0] - sx);
+  const f = (H && v.p(H.x, H.y, 0)[0] < sx ? 1 : -1) * (p.crit ? 34 : 22) / Math.max(.1, k);
+  p.x = u.x + sd[0] * f; p.y = u.y + sd[1] * f;
 }
 /** run a hit on a unit. Returns the damage dealt (0 if it missed or was ignored) */
 function dealDamage(tgt, hit) {
@@ -150,9 +154,10 @@ function dealDamage(tgt, hit) {
   if (stId) { let ch = hit.statusChance === undefined ? (el === 'phys' ? 0 : TUNE.statusChance) : hit.statusChance; if (src && src.statusMul) ch *= src.statusMul; if (stId === 'shock' && ailWet(tgt) > 0 && TUNE.wetLeap > 0 && !PTY.vs) ch = 1; if (Math.random() < ch) applyStatus(tgt, stId, hit.statusPower === undefined ? amt * .4 : hit.statusPower, src); }
   if (hit.stun) applyStatus(tgt, 'stun', 0); if (hit.stun && tgt.st.stun) tgt.st.stun.t = Math.max(tgt.st.stun.t, hit.stun);
   if (tgt.react) tgt.react(hit);
-  if (!hit.noNumber) damageNumber(tgt, amt, crit, el);
+  const number = !hit.noNumber && damageNumber(tgt, amt, crit, el);
   if (crit && tgt.team === 'foe') P.impact(tgt.x, tgt.y, (tgt.z || 0) + (tgt.head || 20) * .55, 9, '#ffd23a');
   BUS.emit('hit', { src, tgt, hit, dmg: amt });
+  if (number && tgt.team === 'foe' && tgt.reelT > game.time && EXE_grants()) damageAside(tgt, number);
   if (rival) tgt.hp = Math.max(tgt.hp, hp0 - tgt.maxHp * TUNE.vsCap);   // (what a listener adds to the blow, a mastery's share, is in the cap too)
   if (leaves && tgt.alive) tgt.hp = Math.max(tgt.hp, leaves);   // (nor may that share kill where the blow may not)
   // The post counts the whole blow, mastery and all. Restore just this blow: a power may have struck again inside it.

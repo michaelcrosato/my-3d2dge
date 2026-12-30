@@ -172,7 +172,7 @@ The rules every hit goes through, for both sides: how much damage rolls vary, ho
 | **Climbing out of the floor** (Falls) | Advanced | 1.2 s (0.3 s to 5 s) | How long the undead take to climb out of the earth when a boss, a cultist or a wave calls them. From a third of the way on they can be struck. |
 | **Execution threshold** (Executions) | Simple | 0.25× (0× to 1×) | A monster you stagger (or crit) at or under this share of its life goes to its knees, and E finishes it (elites at 60% of it). 0 turns it off. |
 | **Reeling time** (Executions) | Advanced | 2 s (0.3 s to 8 s) | How long it stays on its knees. |
-| **Time to read the key** (Executions) | Advanced | 0.5 s (0 s to 2 s) | While you play, attacks and burns pass by a monster that just began to reel. You can still finish or lift it, or hit it with another body. The protection ends with the reel at the latest. Set to 0 to turn it off. |
+| **Time to read the key** (Executions) | Advanced | 0.5 s (0 s to 2 s) | Attacks and burns pass a monster by as it starts to reel and when the key first appears. You can still finish or lift it, or hit it with another body. Allow for a guest’s round trip. The reel ends on time. Set to 0 to turn this off. |
 | **Execution heal** (Executions) | Advanced | 0.06× (0× to 1×) | Share of maximum life that finishing one gives back (and a dodge charge). |
 | **Shattering threshold** (Executions) | Advanced | 0.5× (0× to 1×) | A monster frozen solid at or under this share of its life can be shattered with the use button (elites at 60% of it). 0: only one that reels. |
 | **Foe throw range** (Throws) | Simple | 120 (40 to 260) | How far you can throw a monster you hold over your head (world units; 16 = one tile). A heavy one goes half as far. |

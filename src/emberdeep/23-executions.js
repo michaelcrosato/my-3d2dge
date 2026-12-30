@@ -8,7 +8,8 @@
  *    nearest in reach that he sees, E.targets) has the key itself over its head, and no line stands at the foot of the screen. Frozen solid, any foe at
  *    or under TUNE.exeFrozen of its life can be had too, for as long as it is ice. The press cuts a swing or a cast short, as a roll does: a player who holds the attack button down is always in one.
  *    With a player at the controls, blows, shots, burns and aim pass it by for the first TUNE.exeGrace seconds there, even if
- *    it has been laid flat. In reach of a guest, allow for the trip there and back (netKneeDelay). The key still takes it. A body thrown at it still strikes it. Neither changes the length of the reel.
+ *    it has been laid flat. If it went down out of reach, count from the first offer too. In reach of a guest, allow for the trip
+ *    there and back (netKneeDelay). The key still takes it. A body thrown at it still strikes it. The reel itself ends as before.
  * 2. ONE GRAB, TWO ENDS. The press begins the same grab for both (23b-throw.js): let go by its end, and he finishes it; still down, and it goes up over
  *    his head, to be hurled. What is too heavy for that, and what does not know of him ('silent': a Warden, or a person of a pack at rest, from behind; one that sleeps, from
  *    any side: 33a-at-rest.js), is finished at once. A foe on its
@@ -87,15 +88,29 @@ function EXE_reach(h, kind = 'finish', m = null) {
 }
 /** the monster E would take now (the nearest in reach that the hero sees; an execution leaps further than a takedown
  *  creeps): { m, kind }, or null */
-function exeTarget(h) {
+function exeTarget(h, was = null) {
   if (!h || !h.alive || h.dead || h.dodgeT > 0 || (h.act && !h.act.free && !EXE_cuts(h)) || h.potionT > 0) return null;
   const L0 = ED.L, old = h.bot && !h.bot.manual && !h.bot.show, reach = EXE_reach(h);
   const near = E.targets(h, ED.foes, { range: ED.boss ? Math.max(reach, BRD_K.reach) : reach, sight: L0 && L0.map, filter(m) {
     const d = Math.hypot(m.x - h.x, m.y - h.y), k = d <= (m.boss ? BRD_K.reach : reach) + m.r ? exeKind(h, m) : null;
     if (!k || (old && (m.boss || m.build !== 'rig' || RST_still(m) || (k === 'finish' && m.st.freeze)))) return false;
+    // A blow can still be carrying it out of reach. Don't flash a new sign over a body sliding away
+    // faster than he can follow. A sign already up stays for as long as the press can still reach it.
+    if (k === 'finish' && !m.boss && m.act?.EXE_grace && was?.m !== m && EXE_hand(h) && d > 0) {
+      const away = (m.vx * (m.x - h.x) + m.vy * (m.y - h.y)) / d;
+      if (d + away * EXE.wait > reach + m.r) return false;
+    }
     return k === 'finish' || d <= EXE_reach(h, k, m) + m.r;
   } });
-  const q = FRD_target(h, near);   // (over a fallen friend the key moves to the foe he points at, or to his friend)
+  let q = FRD_target(h, near);   // (over a fallen friend the key moves to the foe he points at, or to his friend)
+  // Two bodies can slide past one another in a single frame. Keep the key while he reads it, then
+  // follow the same distance rule as other uses. Both choices still have to be in reach and visible.
+  if (q && was?.kind === 'finish' && q.target !== was.m && !q.target.boss && !was.m.boss &&
+      !MOV.off && TUNE.exeGrace > 0 && EXE_hand(h) && !FRD_wants(h) && exeKind(h, q.target) === 'finish') {
+    const held = near.find(p => p.target === was.m);
+    if (held && (was.m.act?.EXE_grace || held.d < q.d + HND_K.keep) && exeKind(h, was.m) === 'finish' &&
+        FRD_points(h, q.target) <= FRD_points(h, was.m)) q = held;
+  }
   return q ? { m: q.target, kind: exeKind(h, q.target) } : null;
 }
 /** a monster hears a noise of strength k (E.hears): a mind of its own is told, any other wakes with its pack */
@@ -157,7 +172,7 @@ function EXE_reels() {
   const grace = EXE_grants();
   for (const m of ED.foes) {
     if (!(m.reelT > game.time) || !m.alive || m.exeBy || m.spawnT > 0) {
-      if (m.EXE_until !== undefined) { m.EXE_until = undefined; EXE_spare(m, false); }
+      if (m.EXE_until !== undefined) { m.EXE_until = undefined; m.EXE_read = false; EXE_spare(m, false); }
       continue;
     }
     const down = !m.air && !m.falling && !m.st.freeze && (!(m.z > 0) || EXE_lifts(m));
@@ -409,14 +424,21 @@ function EXE_clears(dt) {
 
 /* ---------- each step: the reel, the press, the autopilot, the key over its head ---------- */
 BUS.on('step', e => {
-  const H = ED.heroes; if (EXE_veils.size || H.some(h => h.act && h.act.clear)) EXE_clears(e.dt); for (const h of H) h.exeCur = null;
-  if (!H.length || ED.mode === 'title' || ED.mode === 'gallery' || (UI.modal && !ED.net)) return;
-  EXE_reels(); for (const h of H) if (!uiBusy(h) && !HND_first(h)) EXE_step(h);   // (a use of the depth's that says it comes before any one foe: 17-hands.js, first)
+  const H = ED.heroes; if (EXE_veils.size || H.some(h => h.act && h.act.clear)) EXE_clears(e.dt);
+  const play = H.length && ED.mode !== 'title' && ED.mode !== 'gallery' && (!UI.modal || ED.net);
+  if (play) EXE_reels();
+  for (const h of H) { const was = h.exeCur; h.exeCur = null; if (play && !uiBusy(h) && !HND_first(h)) EXE_step(h, was); }   // (a use of the depth's that says it comes before any one foe: 17-hands.js, first)
 });
 /** each hero's own: the one E would take, its prompt, his key (or his autopilot) */
-function EXE_step(h) {
-  const t = h.exeCur = exeTarget(h); if (!t) return;
+function EXE_step(h, was) {
+  const t = h.exeCur = exeTarget(h, was); if (!t) return;
   if (h.bot && !h.bot.manual) { if (THR_show(h, t)) return; exeStart(h, t.m, t.kind); h.exeCur = null; return; }   // the autopilot takes every one it can
+  // One chance per reel, shared by the party. It may have fallen out of sight or beside another one
+  // whose key was up first. Leaving and returning, or waving the cursor back and forth, buys no more.
+  const m = t.m;
+  if (m.EXE_until !== undefined && !m.EXE_read && t.kind === 'finish' && EXE_player(h) && TUNE.exeGrace > 0) {
+    m.EXE_read = true; m.EXE_until = Math.max(m.EXE_until, ED.t + TUNE.exeGrace + netKneeDelay(m)); EXE_spare(m, true);
+  }
   THR_offer(h, t.m); const silent = t.kind === 'silent', named = t.m.elite === 2 || !!t.m.boss;   // (a rare elite's name is its own, and so is a boss's: no article before it)
   if (!EXE.told[t.kind] && EXE_learns(h) && !PTY.vs && !tipHush() && !(silent && (ED.depth || 1) < 3)) {   // (one asleep is had from the first depth on, and nobody is told so: the key over its head says it)
     EXE.told[t.kind] = true; if (silent || !EXE.done) tip(t.kind, silent ? CAPS(TX('tip.silent.behind')) : CAPS(TXS('tip.finish.reels', 'tip.finish.execute')), '#ffb04a'); }
@@ -455,7 +477,9 @@ BUS.on('draw', ({ r }) => {
   if (UI_bare()) return; const had = new Map();   // (foe -> those of this view who would have it now. No marker under ?noui in a scene)
   for (const h of viewHeroes(r)) { const t = h && !h.net && h.exeCur; if (!t || !t.m.alive || t.m.exeBy) continue; const H = had.get(t.m); if (H) H.push(h); else had.set(t.m, [h]); }
   for (const [m, H] of had) {
-    const top = m.act ? foeCrown(m, r.view) : foeTop(m) * (MOV.off ? 1 : MOV_tall(r.view)), C = H.map(h => {
+    // The first frame still has its head at full height. Follow it down to the kneeling pose.
+    const crown = m.act ? foeCrown(m, r.view) : foeTop(m) * (MOV.off ? 1 : MOV_tall(r.view));
+    const top = m.rig && m.act?.name === 'reeling' && m.act.EXE_grace ? Math.max(crown, (m.rig.head()[2] + 3) * MOV_tall(r.view)) : crown, C = H.map(h => {
       const kind = h.exeCur.kind, climbs = HLD_climbs(h, m); return { h, s: MOV.off ? null : EXE_cap(h), col: kind === 'silent' ? '#8fe3ff' : '#ff8a4a', more: climbs ? HLD_RIDE : undefined, hold: kind === 'finish' && ((h.THR_goal && h.THR_lookM === m) || climbs) ? (game.reduceMotion ? .5 : (game.time * .75) % 1) : null };
     }), K = C.filter(c => c.s !== null), col = (K[0] || C[0]).col; if (!K.length) { r.marker(m.x, m.y, top + 4, { color: col, offscreen: false }); continue; }   // (an autopilot needs none)
     r.overlay(g => { const [x, y] = r.w(m.x, m.y, top + 5), b = game.reduceMotion ? 0 : Math.round(Math.abs(Math.sin(game.time * 5)) * 2); px.poly(g, [[x - 3, y - 1 - b], [x + 3, y - 1 - b], [x, y + 3 - b]], col); EXE_caps(g, x, y - 8 - b, K); });

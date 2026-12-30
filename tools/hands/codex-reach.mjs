@@ -51,8 +51,28 @@ G.hear('hit', e => { if (e.src === h) hits++; });
   check(K.target(h)?.m === boss, 'a boss within that reach is offered');
 }
 {
+  const pad = { id: 'Standard Gamepad', connected: true, index: 0, mapping: 'standard', timestamp: 1, axes: [0, 0, 0, 0], buttons: Array.from({ length: 18 }, () => ({ value: 0, pressed: false })) };
+  const navigator = G.page.window.navigator, saved = navigator.getGamepads;
+  navigator.getGamepads = () => [pad];
+  const m = stand(90); await G.step(6); let angle = null;
+  G.hear('hurled', e => { if (e.m === m) angle = e.ang; });
+  const hold = on => { pad.buttons[10] = { value: +on, pressed: on, touched: on }; pad.timestamp++; };
+  hold(true); await G.step(90);
+  const above = m.act?.name === 'aloft'; [pad.axes[2], pad.axes[3]] = X.game.view.groundDirToScreen(0, 1); pad.timestamp++;
+  await G.step(20); hold(false); await G.step(170);
+  check(above && angle !== null && Math.abs(angle - Math.PI / 2) < .1, 'L3 lifts from 90 away, the right stick sends it across the original line', [above, angle]);
+  navigator.getGamepads = saved;
+}
+{
   const m = stand(90); X.bot(true); await G.step(12);
   check(!m.exeBy && h.act?.name !== 'execute', 'the unattended pilot cannot begin one from 90 away', h.act?.name);
+}
+{
+  const m = stand(90), by = G.hand(h), seat = X.party.add({ character: 'wanderer' }), friend = G.hs[1];
+  G.put(friend, h.x - 12, y); X.party.kill(1); G.put(friend, h.x - 12, y); await G.step(3);
+  const raise = /Raise/.test(X.party.promptOf(h) || '');
+  by.aimAt = [m.x, m.y]; await G.step(3);
+  check(seat && raise && h.exeCur?.m === m, 'the fallen friend wins until Codex points at the distant knee', [raise, !!h.exeCur]);
 }
 for (const search of ['?character=wanderer', '?character=dan', '?character=codex&moves=off']) {
   const P = await game({ depth: 1, search, draw: 0 }), [x0, y0] = P.open(4), hero = P.h;
