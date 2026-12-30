@@ -1,16 +1,18 @@
 // What can be read and pressed on Emberdeep's actual screen. A phone turned either way and back (the buttons are HTML,
 // the HUD underneath is not), and a mouse aimed through the skill bar. See tools/hands/hud.mjs for the party and the card.
-// Usage: node tools/ed-hud-test.mjs [--page examples/emberdeep.html] [--only phone,mouse,tavern]   after node tools/build.mjs
+// Usage: node tools/ed-hud-test.mjs [--page examples/emberdeep.html] [--only phone,mouse,tavern,crown]   after node tools/build.mjs
+import { readFileSync } from 'node:fs';
 import { launch, visit } from './ed-page.mjs';
 import { options, asked } from './asked.mjs';
 options(['page', 'only']);
-const tests = { phone, mouse, tavern }, only = asked('only', Object.keys(tests)), i = process.argv.indexOf('--page'), page = i >= 0 ? process.argv[i + 1] : undefined;
+const tests = { phone, mouse, tavern, crown }, only = asked('only', Object.keys(tests)), i = process.argv.indexOf('--page'), page = i >= 0 ? process.argv[i + 1] : undefined;
 let fails = 0;
 function check(ok, what, detail) { if (!ok) fails++; console.log(' ', ok ? 'ok' : 'FAIL', what, ok ? '' : JSON.stringify(detail)); return !!ok; }
 const browser = await launch();
 try {
   for (const name of only) {
     const V = await visit(browser, name === 'tavern' ? { page, at: 'town', view: 'topdown', width: 640, height: 360, touch: true, dpr: 1 }
+      : name === 'crown' ? { page, at: 'depth-5', hero: 'codex', view: 'side', width: 844, height: 390, touch: true, seed: 3, into: 1.25 }
       : { page, at: 'depth-4', into: .15, ...(name === 'phone' && { view: 'side', width: 844, height: 390, touch: true }) });
     try { await tests[name](V); check(!V.problems().length, name + ' plays without errors', V.problems()); }
     finally { await V.close(); }
@@ -146,4 +148,41 @@ async function tavern(V) {
   if (!cue) return;
   await use();
   check(await V.run(F => { F.tick(8); return F.ED.L.arm.match?.wind[0] > 0; }), 'the touch press lands in the breath');
+}
+
+// A large display and a short landscape phone put the same boss bar in different places.
+// Read its actual paint and tap Leap as the third blow brings him down.
+async function crown(V) {
+  await V.load(readFileSync(new URL('./films/bosses.mjs', import.meta.url), 'utf8'));
+  await V.run(F => {
+    F.game.setZoom(2.5);
+    const S = F.spec.find(s => s.name === 'ride_king');
+    S.set(F); F.zero(); F.X.UI.cardT = 0; S.each(F, .25);
+    const bar = F.E.ui.bar;
+    F.E.ui.bar = function (g, x, y, w, h, v, fill) {
+      if (fill === '#d8303a') {
+        const m = g.getTransform(); F.crown = { end: x + m.e + w, foot: y + m.f + h + 4 };
+      }
+      return bar.apply(this, arguments);
+    };
+    F.tick(6);
+  });
+  const use = () => V.page.touchscreen.tap(812, 291), strike = () => V.page.touchscreen.tap(703, 188);
+  await use();
+  const face = await V.run(F => {
+    if (F.until(() => F.h.act?.pair?.E0?.phase === 'on', 2.3) < 0) return {};
+    const p = F.head(), y = F.px(p, F.h)[1];
+    return { ...F.crown, menu: F.X.UI.frame.barL, y };
+  });
+  check(face.foot < face.y && face.end < face.menu, 'the King’s bars leave Codex and the touch menu clear at full zoom', face);
+  await strike(); await V.run(F => { F.tick(43); });
+  await strike(); await V.run(F => F.until(() => F.act !== 'HLD_rides' || F.ED.boss.BRD_n >= 2, 1.5));
+  await strike();
+  const offered = await V.run(F => {
+    F.until(() => F.act === 'BRD_atop', 1.65); F.tick(12);
+    return { act: F.act, t: F.h.act?.t, verb: F.X.UI.promptVerb };
+  });
+  if (!check(offered.act === 'BRD_atop' && offered.t < .25 && offered.verb === 'Leap', 'Leap is offered as the King goes over', offered)) return;
+  await use();
+  check(await V.run(F => F.until(() => F.act === 'BRD_hops', 1.8)) >= 0, 'one tap takes him off at the landing');
 }

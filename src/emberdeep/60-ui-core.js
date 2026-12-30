@@ -668,9 +668,12 @@ function HUD_world(g, r, h, c) {
     // boss bar: in the gap between the place names (top left) and the minimap (top right), centered when it can be
     const B = ED.boss;
     if (B && B.alive && !B.dormant) {
-      const y = 8 + HUD_under(), [lx, rx] = HUD_gap(W, y, L0 ? 5 + leftW + 6 : 4, !!L0 && map, 18), w = Math.max(60, Math.min(220, rx - lx)), x = Math.round(clamp(cx - w / 2, lx, Math.max(lx, rx - w))), mid = x + w / 2;
+      const S = HUD_strip(W, H), y = S?.boss ? 3 : 8 + HUD_under();
+      const [lx, rx] = S?.boss ? [S.l, S.r] : HUD_gap(W, y, L0 ? 5 + leftW + 6 : 4, !!L0 && map, 18), w = Math.max(60, Math.min(220, rx - lx)), x = Math.round(clamp(cx - w / 2, lx, Math.max(lx, rx - w))), mid = x + w / 2;
       let nm = CAPS(B.title ? TX('hud.boss', { name: B.name, title: B.title }) : B.name), tiny = false;
-      if (E.font.width(nm) > w + 20) nm = CAPS(B.name); if (E.font.width(nm) > w + 20) tiny = true;
+      const room = S?.boss ? w - 2 : w + 20;
+      if (E.font.width(nm) > room) nm = CAPS(B.name); if (E.font.width(nm) > room) tiny = true;
+      if (S?.boss) px.blend(g, .85, 'normal', () => px.rect(g, x - 1, y - 1, w + 2, 10, '#0c0818'));
       UI_say(g, nm, mid, tiny ? y + 2 : y, '#ff9a6a', { align: 'center', shadow: '#05040a', outline: false, font: tiny ? 'tiny' : undefined });
       const yb = E.lang.big ? (tiny ? y + 2 : y) + E.font.height(1, { font: tiny ? 'tiny' : undefined }) + 1 : y + 10;   // (the bar under the name's row: lower where the letters are taller)
       E.ui.bar(g, x, yb, w, 6, B.hp / B.maxHp, '#d8303a');
@@ -721,7 +724,10 @@ function HUD_strip(W, H) {
   const F = UI.frame;
   if (!F.actT || ED.mode !== 'level' || ED.round || ED.staged || SPL.on || E.lang.big) return null;
   const l = 11 + (UI.hudLeftW || 0), map = HUD_map(W)[0] - 5, r = Math.min(F.barL - F.l - 4, map);
-  return { l, r, map, head: Math.round(H / 2 - 43 * (game.view.zoom || 1)) };
+  // A second row under the menu is at eye level on a tall mount. Use the first row
+  // whenever the place and the menu leave room for the name and both bars.
+  const boss = ED.boss?.alive && !ED.boss.dormant && r - l >= 118 && !(UI.cardT > 0);
+  return { l, r, map, boss, head: Math.round(H / 2 - 43 * (game.view.zoom || 1)) };
 }
 /** the level card: name, depth, the new element (not under a panel: over one the notices' band shows everything) */
 function HUD_card(g, r, h, c) {
@@ -959,7 +965,7 @@ function drawNoticeFeed(g, W, H, rect, hud) {
     let shown = 0;   // whole lines, three rows above the arrows of a hold on a phone, five elsewhere. The rest wait.
     for (const n of NT.top.slice(0, NT_TOP)) { const L = UI_rows(label(n), ww, n); if (shown && (NT.top[0].first || rows.length + L.length > (S ? 3 : 5))) break; shown++; const a = NT_alpha(n) * NT_clear(); for (const s of L) rows.push({ s, n, a }); }
     NT.shown = shown;
-    const st = UI_lh(10), y0 = SF ? SF.y : S ? 4 : 28 + UI_up() + HUD_under() + VS_under(), o0 = UI.hotO || [0, 0], mx = m.x - o0[0], my = m.y - o0[1], ghost = rows.length && mx > fx - ww / 2 - 4 && mx < fx + ww / 2 + 4 && my > y0 - 3 && my < y0 + rows.length * st + 2 ? .3 : 1;
+    const st = UI_lh(10), y0 = SF ? SF.y : S ? S.boss ? 28 : 4 : 28 + UI_up() + HUD_under() + VS_under(), o0 = UI.hotO || [0, 0], mx = m.x - o0[0], my = m.y - o0[1], ghost = rows.length && mx > fx - ww / 2 - 4 && mx < fx + ww / 2 + 4 && my > y0 - 3 && my < y0 + rows.length * st + 2 ? .3 : 1;
     rows.forEach((r0, i) => { if (r0.a > 0) line(r0.s, fx, y0 + i * st, r0.n.color, r0.a * ghost); });
     if (rows.length) NT.rect = [fx - ww / 2 - 8 + o0[0], y0 - 8 + o0[1], ww + 16, rows.length * st + 16];   // (where a flick sweeps it away: screen pixels)
   }

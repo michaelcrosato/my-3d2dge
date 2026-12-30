@@ -496,7 +496,7 @@ function EXE_signSpace(r, V) {
   if (P) taken.push([F.l + P.l, F.t, F.l + P.r, F.t + P.b]);
   if (M && M[2]) taken.push([x + M[0], y, x + M[0] + M[2], y + M[1] + M[3]]);
   taken.push([x, y, x + (UI.hudLeftW || 110) + 10, y + down + 24 + 2 * UI_up()], [x, y, x + 10 + 16 * (ED.L?.mechs || []).length, y + down + 40 + UI_up()]);
-  if (ED.boss?.alive && !ED.boss.dormant) taken.push([x, y + under, x + w, y + under + 30 + UI_up()]);
+  if (ED.boss?.alive && !ED.boss.dormant) taken.push([x, y + (HUD_strip(w, h)?.boss ? 0 : under), x + w, y + under + 30 + UI_up()]);
   if (!r.viewport && ED.heroes.length > HUD_heroes(r).length) {
     const l = F.actT && F.actL - x <= w / 2 ? F.actR : x;
     taken.push([l, y + PTY_platesTop({ H: h }), l + PTY_right(), y + h]);

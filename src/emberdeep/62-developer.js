@@ -454,7 +454,7 @@ function devDraw(r) {
     on = [DEV.god && "INVULNERABLE", DEV.resources && "UNLIMITED", DEV.cooldowns && "NO COOLDOWNS", DEV.freezeFoes && "AI FROZEN", DEV.paused && "PAUSED", DEV.speed !== 1 && DEV.speed + "X"].filter(Boolean);
   if (!tuned && !on.length && !OPT.perfOverlay) return;
   r.overlay((g) => {
-    let y = 4 + UI.frame.t;
+    let y = UI.frame.t + (HUD_strip(r.W - UI.frame.l - UI.frame.r, r.H)?.boss ? 26 : 4);
     const line = (t, c) => {
       E.font.text(g, t, r.W / 2, y, c, UI_tf({ align: "center" })); // (the normal font on a TV)
       y += 9;

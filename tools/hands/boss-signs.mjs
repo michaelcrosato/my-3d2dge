@@ -44,4 +44,19 @@ for (const [hero, view, zoom, party, device] of [
   await G.step(24); see('before the first stroke', 3, 1);
   B.topples(p, 0); await G.until(() => h.act?.landed, 450); await G.step(12); see('down', 0, 1);
 }
+// At a distance the name and rule frame its rise. Close up the Wyrm attacks during that very entrance.
+{
+  const G = await game({ depth: 15, keep: true, draw: 0 }), { ED, X, E, h } = G;
+  await G.step(200);
+  const m = ED.boss;
+  ED.foes.splice(0, ED.foes.length, m); h.inv = 30;
+  const titles = [], orig = E.font.title;
+  E.font.title = function (g, text) { titles.push(text); return orig.apply(this, arguments); };
+  const visible = () => { titles.length = 0; X.game.advance(0, { draw: true }); return titles.includes(m.name.toUpperCase()); };
+  G.put(h, m.x - 114, m.y, 0);
+  await G.until(() => !m.dormant && m.introT < .96, 300);
+  check(visible(), 'give the Wyrm its name as the distant head comes up', [m.introT, titles]);
+  G.put(h, m.x - 22, m.y, 0); await G.step(6);
+  check(m.introT > 0 && !visible(), 'the name band gives way to the fight, even during the entrance', [m.introT, titles]);
+}
 done();

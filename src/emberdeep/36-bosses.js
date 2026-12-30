@@ -770,11 +770,15 @@ function BOS_showCard(m) {
   if (c && (c.moment ? c.S.moment?.win === 'topple' : c.S.clip?.plan === 'hands')) return;
   if (UI.card && UI.cardT > .35) UI.cardT = .35;
   const s = game.view.p(m.x, m.y, (m.z || 0) + (m.head || 28) * (m.scale || 1) * .5), sy = s[1] - game.cam.y;
-  BOS_card = { name: CAPS(m.name || TX('arena.nameless')), title: m.title || '', el: m.el || 'fire', t0: game.real, low: sy < game.screen.H * .52 };
+  BOS_card = { m, name: CAPS(m.name || TX('arena.nameless')), title: m.title || '', el: m.el || 'fire', t0: game.real, low: sy < game.screen.H * .52 };
 }
 function BOS_drawCard(r) {
   const C = BOS_card; if (!C) return;
-  const t = game.real - C.t0, dur = 3.8; if (t > dur || t < 0) { BOS_card = null; return; }
+  // The roar owns this band. Once the boss fights, the bar still names it and
+  // the player needs to see its head, the first blow and the approach to its back.
+  const t = game.real - C.t0, dur = 3.8;
+  const fighting = !ED.staged && ED.heroes.some(h => h.alive && !h.dead && inFight(h));
+  if (t > dur || t < 0 || fighting || !C.m.alive || C.m.act?.pair || C.m.act?.name === 'spent') { BOS_card = null; return; }
   const a = clamp(Math.min(t / .35, (dur - t) / .6), 0, 1), bars = E.ease.outQuad(clamp(Math.min(t / .4, (dur - t) / .5), 0, 1)), e = EL(C.el), c = BOS_tones(C.el);
   r.overlay(g => {
     // (over a split's views it stands where the upper ones meet the lower, or low on those side by side: SPL_hud)

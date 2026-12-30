@@ -723,17 +723,19 @@ function PROVE_line(r, y = 4) {
 
 /* ---------- the camera, the view, mute, hide HUD: fixed keys (INPUT camView, camIn...), a pinch, the wheel ---------- */
 const ZOOMS = [.75, 1, 1.25, 1.5, 2, 2.5];
-function zoomStep(d) { const i = ZOOMS.findIndex(z => z >= (SPL.on ? OPT.zoom : game.zoom) - 1e-6), z = ZOOMS[clamp((i < 0 ? 2 : i) + d, 0, ZOOMS.length - 1)]; game.setZoom(SPL_zoom(z)); OPT.zoom = z; saveOpts(); game.note(TXCAPS('scene.cam.zoom', null, { zoom: E.lang.num(z) + 'x' })); }   // (the x after the zoom stays small: put in after the capitals)
+/** Leave the name above the boss bar clear when changing the view mid-fight. */
+function camNote(text) { if (ED.boss?.alive && !ED.boss.dormant) notify(text, '#fff2c4', 1.2); else game.note(text); }
+function zoomStep(d) { const i = ZOOMS.findIndex(z => z >= (SPL.on ? OPT.zoom : game.zoom) - 1e-6), z = ZOOMS[clamp((i < 0 ? 2 : i) + d, 0, ZOOMS.length - 1)]; game.setZoom(SPL_zoom(z)); OPT.zoom = z; saveOpts(); camNote(TXCAPS('scene.cam.zoom', null, { zoom: E.lang.num(z) + 'x' })); }   // (the x after the zoom stays small: put in after the capitals)
 game.input.pinches = true;   // two fingers pinch Emberdeep's own zoom steps (and the passive tree's): input.zoom() reads them
 const PINCH = { k: 1 };
 game.hook('input', () => {
   const inp = game.input, z = inp.zoom();
   if (UI.modal || hubCardHeld()) { PINCH.k = 1; return; }   // (a 52in1 round's own card, and its hold before it, holds the camera's keys and the pinch: 98-hub-card.js)
-  if (inp.pressed('camView')) { chooseView(VIEW_IDS[(VIEW_IDS.indexOf(game.baseView.id) + 1) % VIEW_IDS.length]); game.note(CAPS(TX('scene.cam.view', { view: game.view.label }))); }
+  if (inp.pressed('camView')) { chooseView(VIEW_IDS[(VIEW_IDS.indexOf(game.baseView.id) + 1) % VIEW_IDS.length]); camNote(CAPS(TX('scene.cam.view', { view: game.view.label }))); }
   else if (inp.pressed('camOut')) zoomStep(-1);
   else if (inp.pressed('camIn')) zoomStep(1);
-  else if (inp.pressed('camLeft') || inp.pressed('camRight')) { game.rotateView(inp.pressed('camLeft') ? -45 : 45); game.note(CAPS(TX('scene.cam.turn', { yaw: NUM(game.yaw) }))); }
-  else if (inp.pressed('camReset')) { resetCamera(); game.note(CAPS(TX('scene.cam.reset'))); }
+  else if (inp.pressed('camLeft') || inp.pressed('camRight')) { game.rotateView(inp.pressed('camLeft') ? -45 : 45); camNote(CAPS(TX('scene.cam.turn', { yaw: NUM(game.yaw) }))); }
+  else if (inp.pressed('camReset')) { resetCamera(); camNote(CAPS(TX('scene.cam.reset'))); }
   else if (inp.pressed('mute')) A.mute();
   else if (inp.pressed('hud')) UI.hideHud = !UI.hideHud;
   // a pinch in play steps the zoom each time it has grown (or shrunk) by a sixth
