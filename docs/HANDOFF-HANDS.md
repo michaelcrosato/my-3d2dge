@@ -29,7 +29,7 @@ The yard has 131 stations. `node tools/yard-names-test.mjs` accounts for 429 eng
 | 9 | Play through six independent reviews and close the findings | [#572](https://github.com/michaelcrosato/my-3d2dge/pull/572) |
 
 The owner asked for the existing wall and Lab entry at three milestones, at version 0.186.0 throughout. The first two followed steps 3 and 6 in [52in1 #53](https://github.com/michaelcrosato/52in1/pull/53) and [#54](https://github.com/michaelcrosato/52in1/pull/54).
-The final hand-in follows the built files from step 9 in the [history of the same listing](https://github.com/michaelcrosato/52in1/commits/main/games/my-3d2dge-v0.186.0.html).
+The final hand-in used the built files `7ddc9561` after step 9. [52in1 #55](https://github.com/michaelcrosato/52in1/pull/55) reached the [wall](https://52in1.com/#/play/my-3d2dge) and [Lab](https://52in1.com/lab#/play/my-3d2dge) at `4048898f`. Both served the checked page and three covers. The Wanderer and Codex each made it into the Powder Vaults from the live site.
 The original date, 12 November 2026, is part of the challenge draw. The three short rounds can play together. The older eleven play singly.
 This work leaves releases to the owner. With `?moves=off`, the added moves and placements are absent. The reshaped levels, flight of launched bodies and starting place remain.
 
