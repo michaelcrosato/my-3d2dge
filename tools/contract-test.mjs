@@ -1802,6 +1802,36 @@ function hubWorlds(E) {
       N.step(120); let was = H.W.input(1).n, n = 0; N.step(600, c => { if (c === C && N.k < 700 && N.k % 37 === 0) { c.press('jump'); r.want++; } if (c !== H) return; const I = H.W.input(1); if (I.pressed('jump')) r.got++; n++; if (I.n !== was) { if (I.n - was > 2) r.two++; r.most = Math.max(r.most, n); n = 0; was = I.n; } }); return r; };
     const as = run(false), even = run(true); check(name('input.steady: a player\'s frames are read one at a time, evenly, whatever each took on its way; each press once'), as.two > 20 && even.two < as.two / 5 && even.most <= 6 && even.got === even.want && as.got === as.want, J({ as, even }));
   }
+  // A guest pushes right across the change of place. The new place must have its own input, even on a server.
+  for (const server of [false, true]) {
+    const n = server ? 2 : 4, N = worldOf(E, { server, n, seed: 11, lag: .15, jitter: .05, loss: .05, all: c => {
+      c.dots = Array.from({ length: n }, (_, id) => ({ id, x: 0, y: 0 }));
+      return { places: true, kinds: { dot: { list: () => c.dots, id: d => d.id, pack: d => [d.x, d.y], lerp: [0, 1], apply: (d, r) => { d.x = r[0]; } } },
+        input: { actions: ['right'], of: () => c.input }, avatar: { kind: 'dot', get: () => c.dots[c.S.me] } };
+    } });
+    const H = N.host, C = N.clients[0], V = N.clients[1], id = C.S.me, tr = N.copies.map(() => new E.Hub.Track());
+    H.S.track = i => tr[i]; H.S.on('frame', (s, from, t, k) => tr[from].push(t, s, N.t, k));
+    const reset = c => c.dots.forEach(d => { d.x = 0; });
+    for (const c of N.clients) c.W.on('epoch', () => { reset(c); c.W.adopt(); });
+    H.W.declare('one'); C.keys.add('right');
+    const walk = c => { if ((c === C || c === H) && c.W.epoch && c.W.input(id).down('right')) c.dots[id].x++; };
+    N.step(180, walk);
+    const delay = C.dots[id].x - V.dots[id].x, next = N.k; let moved = 0, crossed = 0;
+    reset(H); H.W.declare('two');
+    N.step(90, c => { walk(c); if (c === C && c.W.epoch === 2 && !crossed) crossed = N.k - next; if (c === H && c.dots[id].x && !moved) moved = N.k - next; });
+    // At 60 steps/s, two hops of at most .2 s plus two frames at 30 Hz come to 28 steps.
+    const detail = J({ server, delay, moved, crossed });
+    check(name('the guest moves again on fresh input within two noisy hops, with no old-place movement'), crossed > 0 && moved > crossed && moved <= 28, detail);
+    check(name('a third copy sees the moving guest within two noisy hops and two stream frames'), delay > 0 && delay <= 28, detail);
+    let jumps = 0, gap = 0, was = H.W.input(id).n, wait = 0;
+    N.step(360, c => { if (c !== H) return; wait++; const b = H.W.input(id).n; if (b === was) return;
+      if (b - was > 2) jumps++; gap = Math.max(gap, wait); wait = 0; was = b; });
+    check(name('avatar input is paced even when no option was given'), jumps < 30 && gap <= 9, J({ server, jumps, gap }));
+    const at = V.W.now; N.k += 4; N.step(); const advance = V.W.now - at;
+    check(name('a short stall never costs the observer a whole jump on the next step'), advance > .014 && advance < .019, J({ server, advance }));
+    N.k += 30; N.step();
+    check(name('after a hidden half-second the observer rejoins the stream'), V.W.now >= N.t - .35 && V.W.now <= N.t, J({ server, t: N.t, now: V.W.now }));
+  }
   // 9. the avatar: an error under 3 px is left; over it goes on him at once, once, and glides; past 64 and while snap() none
   {
     let snap = false; const N = worldOf(E, { all: c => ({ kinds: { hero: { list: () => c.heroes, id: h => h.id, pack: h => [h.x, h.y], lerp: [0, 1], apply: (h, r) => { h.x = r[0]; h.y = r[1]; } } }, input: { actions: ['right'], of: () => c.input }, avatar: { kind: 'hero', get: () => c.heroes[1], snap: () => snap } }) }), H = N.host, C = N.clients[0];
