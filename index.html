@@ -72991,7 +72991,7 @@ Object.defineProperty(_,"session",{get(){return p}})
 t.Hub=_})(typeof My3D2dge!=="undefined"?My3D2dge:undefined)
 
 </script>
-<script type="text/plain" data-part="e609d4dbd1f6">
+<script type="text/plain" data-part="693b03c16897">
 /* ---- inlined from engine/modules/hub-world.js ---- */
 /*!
 my-3D2dge module HUB-WORLD v0.186.0: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
@@ -73002,7 +73002,7 @@ const s=1/30,i=.2,e=.1,n=64
 const h=3,r=5,o=1.5
 const a=.5,l=1,f=1,u=.2
 const c=.005
-const _=15e3,p=8192,g=7e3,y=256,m=30,w=90
+const _=15e3,p=8192,g=7e3,m=256,y=30,w=90
 const finite=t=>typeof t==="number"&&isFinite(t)
 const clamp=(t,s,i)=>Math.max(s,Math.min(i,t))
 const text=t=>{try{return JSON.stringify(t)}catch(t){return undefined}}
@@ -73079,17 +73079,17 @@ return s===undefined?null:s})
 const h={}
 for(const s of Object.keys(t)){const i=go(t[s],e-1)
 if(i!==undefined)h[s]=i}return h}
-return go(t,4)}constructor(s,i={}){this.S=s
-this.o=Object.assign({game:null,kinds:{},input:null,avatar:null,places:false,frame:1150,most:2300,tail:2,stale:.25,delay:.1},i)
+return go(t,4)}constructor(i,e={}){this.S=i
+this.o=Object.assign({game:null,kinds:{},input:null,avatar:null,places:false,frame:1150,most:2300,tail:2,stale:.25,delay:e.avatar?s:.1},e)
 this.epoch=0
 this.now=-Infinity
 this.stats={frames:0,records:0,births:0,deaths:0,events:0,messages:0,acks:0,error:0,corrections:0,snaps:0,wait:0,bad:0,faults:0}
 this.ref=this.ref.bind(this)
-const e=this.o.avatar,n=this.o.input
-this._kinds=Object.keys(this.o.kinds).map(s=>{const i=this.o.kinds[s],n=i.lerp||[],h=i.angles||[]
-return{name:s,tag:t.Hub.bytes(text(s))+3,o:i,lerp:n,angles:h,keys:n.concat(h.filter(t=>!n.includes(t))),first:!!i.first||!!(e&&e.kind===s),next:1,ids:new Map,things:new Map,tracks:new Map}})
-if(n&&n.actions.length>m)t.warn("hub-world-actions","E.HubWorld: input.actions takes "+m+" at most; the rest are left out")
-this._acts=n?n.actions.slice(0,m):[]
+const n=this.o.avatar,h=this.o.input
+this._kinds=Object.keys(this.o.kinds).map(s=>{const i=this.o.kinds[s],e=i.lerp||[],h=i.angles||[]
+return{name:s,tag:t.Hub.bytes(text(s))+3,o:i,lerp:e,angles:h,keys:e.concat(h.filter(t=>!e.includes(t))),first:!!i.first||!!(n&&n.kind===s),next:1,ids:new Map,things:new Map,tracks:new Map}})
+if(h&&h.actions.length>y)t.warn("hub-world-actions","E.HubWorld: input.actions takes "+y+" at most; the rest are left out")
+this._acts=h?h.actions.slice(0,y):[]
 this._h={}
 this._hooked=this._hidden=this._driving=false
 this._t=0
@@ -73106,8 +73106,6 @@ this._told=null
 this._later=[]
 this._seen=new Map
 this._parts=new Map
-this._d=null
-this._clock=0
 this._tidy=0
 this._br=null
 this._brK=null
@@ -73126,14 +73124,14 @@ this._rate=t=>{const s=this._br
 if(!s)return 0
 const i=s[0][t],e=s[1][t]
 return finite(i)&&finite(e)?(this._brK.angles.includes(t)?wrapAng(e-i):e-i)/s[2]:0}
-if(!s||!s.active)return
-const h=this.o.game
-s.on("frame",(t,s,i,e)=>this._frame(t,s,i,e))
-s.on("message",(t,s)=>this._hear(t,s))
-s.on("leave",t=>{this._inputs.delete(t.id)
+if(!i||!i.active)return
+const r=this.o.game
+i.on("frame",(t,s,i,e)=>this._frame(t,s,i,e))
+i.on("message",(t,s)=>this._hear(t,s))
+i.on("leave",t=>{this._inputs.delete(t.id)
 this._emit("leave",t)})
-if(h){this._hooked=true
-h.hook("input",t=>this._tick(t))}if(h&&typeof setTimeout==="function"){const loop=()=>{if(s.ended||!s.active)return
+if(r){this._hooked=true
+r.hook("input",t=>this._tick(t))}if(r&&typeof setTimeout==="function"){const loop=()=>{if(i.ended||!i.active)return
 this._wake()
 setTimeout(loop,250)}
 setTimeout(loop,250)}}get active(){const t=this.S
@@ -73153,23 +73151,25 @@ const i=this._input(s.me)
 i.feed(i.n===null?0:i.n+1,this._said(this._bits),this._t,this.epoch)
 i.step(t)}if(s.isHost){for(const e of s.players)if(e.id!==s.me&&!e.left)this._listen(this._input(e.id),i,t)
 for(const[t,s]of this._inbox.splice(0)){this.stats.messages++
-this._emit("message",t,s)}if(this._out.length&&(this._frames-this._flushed>=2||this._bytes>=p||!finite(i)))this._flush()}else{const t=s.track(s.host)
-if(t&&t.frames.length&&finite(i)){const s=Math.max(0,t.viewLag)+this.o.delay,e=Math.max(0,i-this._clock)*.1
-this._d=this._d===null||i<0?s:clamp(s,this._d-e,this._d+e)
-this._clock=i
-this.now=Math.max(this.now,i-this._d)}this._run(true)}this._t+=t}_input(t){let s=this._inputs.get(t)
+this._emit("message",t,s)}if(this._out.length&&(this._frames-this._flushed>=2||this._bytes>=p||!finite(i)))this._flush()}else{const e=s.track(s.host)
+if(e&&e.frames.length&&finite(i)){const s=i-Math.max(0,e.viewLag)-this.o.delay,n=this.now+t
+const h=i<0||s-n>u?s:clamp(s,n-t*.1,n+t*.1)
+this.now=Math.max(this.now,Math.min(i,h))
+const r=this._ev[0]
+if(this.o.avatar&&this.epoch&&!this._told&&r&&r.w>this.epoch&&r.e[1]==="w"&&r.t<=i)this.now=Math.max(this.now,r.t)}this._run(true)}this._t+=t}_input(t){let s=this._inputs.get(t)
 if(!s){this._inputs.set(t,s=new NetInput(this._acts))
 s.id=t
 s.wait=null}return s}_listen(t,s,i){const e=this._ripe(t,s,i).sort((t,s)=>t.n-s.n)
 if(e.length){t.heard=s
 t.heardAt=this._t}for(const s of e)if(t.n===null||s.n>t.n)t.feed(s.n,s.s,this._t,this.epoch)
 if(t.bits&&s-t.heard>a&&this._t-t.heardAt>a)t.bits=0
-t.step(i)}_ripe(t,s,i){if(!this.o.input||!this.o.input.steady||this._hidden)return t.frames.splice(0)
-const e=this.S.track(t.id),n=e?Math.max(0,e.lag):0
-t.wait=t.wait===null?n:clamp(n,t.wait-i*.1,t.wait+i*.1)
-const h=t.frames.filter(i=>!(i.t+t.wait>s))
+t.step(i)}_ripe(t,s,i){const e=this.o.input
+if(!e||!(e.steady??this.o.avatar)||this._hidden)return t.frames.splice(0)
+const n=this.S.track(t.id),h=n?Math.max(0,n.lag):0
+t.wait=t.wait===null?h:clamp(h,t.wait-i*.1,t.wait+i*.1)
+const r=t.frames.filter(i=>!(i.t+t.wait>s))
 t.frames=t.frames.filter(i=>i.t+t.wait>s)
-return h}_wake(){const t=this.o.game,i=this.S.now,e=i-this._ticked
+return r}_wake(){const t=this.o.game,i=this.S.now,e=i-this._ticked
 if(!this.host||this._driving||!finite(i))return
 if(!finite(this._ticked)){this._ticked=i
 return}if(e<(this._hidden?s/2:u))return
@@ -73188,7 +73188,7 @@ let n=this._seen.get(s)
 if(!n)this._seen.set(s,n=new Set)
 if(n.has(t.s))return
 n.add(t.s)
-if(n.size>y)n.delete(n.values().next().value)
+if(n.size>m)n.delete(n.values().next().value)
 if(e)this._inbox.push([t.m,s])
 else if(Array.isArray(t.e))this._batch(t.w,t.s,t.e)
 else if(Array.isArray(t.c)&&typeof t.x==="string")this._part(t)
@@ -73234,8 +73234,8 @@ o.sort((t,s)=>t.T.due-s.T.due||t.T.order-s.T.order)
 for(const t of o)if(t!==_&&!put(t,e))miss(t)
 a.sort((t,s)=>s.T.wait-t.T.wait)
 const p=Math.min(n.frame,e),g=Math.min(Math.max(n.frame,n.most),e)
-let y=!_||_.K.first
-for(const t of a){if(t!==_&&put(t,i-t.T.due>n.stale?y?e:g:p))y=false}return l}_scan(s){const i=new Set
+let m=!_||_.K.first
+for(const t of a){if(t!==_&&put(t,i-t.T.due>n.stale?m?e:g:p))m=false}return l}_scan(s){const i=new Set
 for(const e of this._list(s).slice()){if(!thing(e)||s.o.skip&&this._call(s,"skip",e))continue
 let n=s.o.id?this._call(s,"id",e):s.ids.get(e)
 if(s.o.id&&!idOk(n))continue
@@ -73456,11 +73456,11 @@ if(!c||l!==undefined&&(c.r[l]||0)!==(_.r[l]||0)||!f&&o.rest)return a
 const p=_.t-c.t
 let g=p
 if(c.rest&&p>1.5*s){const i=f&&e[r+1]&&e[r+1].t<n.end&&(l===undefined||(e[r+1].r[l]||0)===(f.r[l]||0))?e[r+1]:null,far=(s,i)=>Math.hypot(...t.lerp.map(t=>finite(s.r[t])&&finite(i.r[t])?i.r[t]-s.r[t]:0)),h=i?far(_,i):0
-g=h>0?clamp(far(c,_)/h*(i.t-_.t),s,p):f&&!(i&&i.t-_.t>1.5*s)?s:Math.min(p,this.o.stale)}const y=(Math.min(h,f?f.t:o.t+i)-(_.t-g))/g
-if(y<=0)return a
+g=h>0?clamp(far(c,_)/h*(i.t-_.t),s,p):f&&!(i&&i.t-_.t>1.5*s)?s:Math.min(p,this.o.stale)}const m=(Math.min(h,f?f.t:o.t+i)-(_.t-g))/g
+if(m<=0)return a
 if(f||h<=o.t+i)this._br=[c.r,_.r,g]
 for(const s of t.keys){const i=c.r[s],e=_.r[s]
-if(finite(i)&&finite(e))a[s]=t.angles.includes(s)?wrapAng(i+wrapAng(e-i)*y):i+(e-i)*y}return a}sweep(){if(!this.client||!this._open||this._told)return 0
+if(finite(i)&&finite(e))a[s]=t.angles.includes(s)?wrapAng(i+wrapAng(e-i)*m):i+(e-i)*m}return a}sweep(){if(!this.client||!this._open||this._told)return 0
 let t=0
 for(const s of this._kinds){const i=this._list(s)
 for(const e of i.slice()){if(!thing(e)||(s.o.id?idOk(this._call(s,"id",e)):s.ids.has(e))||s.o.skip&&this._call(s,"skip",e)||s.o.local&&this._call(s,"local",e))continue
@@ -73489,12 +73489,12 @@ this.stats.error=Math.hypot(p[0],p[1])}if(!p)return
 const g=c||Math.hypot(p[0],p[1])>n
 if(!g){if(f.length<3)return
 p=[median(f.map(t=>t[0])),median(f.map(t=>t[1]))]}if(Math.hypot(p[0],p[1])<h)return
-const y=u.x,m=u.y
-try{if(s.put)s.put(u,y+p[0],m+p[1])
+const m=u.x,y=u.y
+try{if(s.put)s.put(u,m+p[0],y+p[1])
 else{u.x+=p[0]
-u.y+=p[1]}}catch(t){this._fault("avatar.put",t)}p=[u.x-y,u.y-m]
-if(!finite(p[0])||!finite(p[1])){u.x=y
-u.y=m
+u.y+=p[1]}}catch(t){this._fault("avatar.put",t)}p=[u.x-m,u.y-y]
+if(!finite(p[0])||!finite(p[1])){u.x=m
+u.y=y
 return}if(!p[0]&&!p[1])return
 for(const t of l){t.x+=p[0]
 t.y+=p[1]}if(g){f.length=0
@@ -73912,7 +73912,7 @@ return s},effect(e){return effect(e)}}})(typeof My3D2dge!=="undefined"?My3D2dge:
 
 /script>
 script>81a859816bd0/script>
-script>e609d4dbd1f6/script>
+script>693b03c16897/script>
 script>
 /* ---- inlined from src/mocap/readable.js ---- */
 var MocapReadable=(()=>{"use strict"

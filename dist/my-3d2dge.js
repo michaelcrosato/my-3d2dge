@@ -34036,8 +34036,8 @@ player's input, predict him, and draw the rest a little behind. Inert outside a 
   records wait (1 s at most); local(o): keep it, though the world has none.
 - input: { actions: ['jump', ...] (30), of() -> the input to read (game.input), extra() -> more (an aim), steady }.
   W.input(id) reads as game.input does (pressed, buffered, down, move ...): on the host any player's, each press once, its
-  extra from another copy (check it; {} until he is in this place); on a client its own player's. steady: each
-  frame as late as the next.
+  extra from another copy (check it; {} until he is in this place); on a client its own player's. steady: play the
+  guest's frames at their original spacing. On with avatar, off without it. Set false for immediate delivery.
 - avatar: { kind, get() -> o, at(rec) -> [x, y], put(o, x, y), snap(o), loose(o) }: a client's own predicted thing,
   its id S.me, moved by what it is off the host's (put: within its walls); draw it W.offset() off, gliding.
   loose: in a leap: none. W.moved(dx, dy, age): the host's shove.
@@ -34162,8 +34162,8 @@ class HubWorld {
   /** the page's world on S, an E.Hub session: E.HubWorld.join(S, { game, kinds, input, avatar, places, frame, most, tail,
    *  stale, delay }); frame (1,150): the bytes a world frame fills, most (2,300) what it may reach for records that
    *  waited longer than stale (.25 s), both capped by the room in one packet (b.bytes); tail (2): how many more
-   *  frames carry a record after its last change; delay (.1 s):
-   *  how far a client draws behind the host's lag. input.steady: true: each frame of
+   *  frames carry a record after its last change; delay (one stream frame with an avatar, .1 s otherwise):
+   *  how far a client draws behind the host's lag. input.steady (true with an avatar): each frame of
    *  a player's is read as long after it was sent as nearly every one of his takes to come, so he moves there as he did
    *  on his own copy; avatar.loose(o): true while an action (a leap, a roll) has him: where he is then says when it
    *  began, no error of place, and what is left is mended after it */
@@ -34187,7 +34187,7 @@ class HubWorld {
   /** (E.HubWorld.join(S, o) makes one) */
   constructor(S, o = {}) {
     /** S: the E.Hub session it plays on; o: join's options */
-    this.S = S; this.o = Object.assign({ game: null, kinds: {}, input: null, avatar: null, places: false, frame: 1150, most: 2300, tail: 2, stale: .25, delay: .1 }, o);
+    this.S = S; this.o = Object.assign({ game: null, kinds: {}, input: null, avatar: null, places: false, frame: 1150, most: 2300, tail: 2, stale: .25, delay: o.avatar ? FRAME : .1 }, o);
     /** the place the world is in: 0 until the first declare (the host's) or adopt (a client's), then one more each */
     this.epoch = 0;
     /** the hub's time a client's view is at: behind S.now by the host's lag and delay, never running back (-Infinity
@@ -34204,7 +34204,7 @@ class HubWorld {
     this._acts = I ? I.actions.slice(0, ACTS) : [];
     this._h = {}; this._hooked = this._hidden = this._driving = false; this._t = 0; this._ticked = -Infinity; this._inputs = new Map(); this._inbox = [];
     this._out = []; this._bytes = 0; this._serial = 0; this._frames = 0; this._flushed = 0;                                              // the host's batches
-    this._ev = []; this._told = null; this._later = []; this._seen = new Map(); this._parts = new Map(); this._d = null; this._clock = 0; this._tidy = 0; this._br = null; this._brK = null;   // a client's view
+    this._ev = []; this._told = null; this._later = []; this._seen = new Map(); this._parts = new Map(); this._tidy = 0; this._br = null; this._brK = null;   // a client's view
     this._bits = 0; this._counts = this._acts.map(() => 0); this._was = this._acts.map(() => false); this._extra = {}; this._sent = [];           // its player's input
     this._log = []; this._acks = []; this._errs = []; this._place = null; this._off = [0, 0]; this._shoves = [];                       // its avatar
     this._rate = k => { const B = this._br; if (!B) return 0; const a = B[0][k], b = B[1][k]; return finite(a) && finite(b) ? (this._brK.angles.includes(k) ? wrapAng(b - a) : b - a) / B[2] : 0; };
@@ -34252,9 +34252,15 @@ class HubWorld {
     } else {
       const tr = S.track(S.host);
       if (tr && tr.frames.length && finite(now)) {
-        const want = Math.max(0, tr.viewLag) + this.o.delay, e = Math.max(0, now - this._clock) * .1;
-        this._d = this._d === null || now < 0 ? want : clamp(want, this._d - e, this._d + e);   // (a tenth of time's pace, as E.Hub's Track.view; free before play)
-        this._clock = now; this.now = Math.max(this.now, now - this._d);
+        // One paint can cost several steps. Advance by each step, steering towards the hub's clock at up to
+        // a tenth of time's pace. A tab waking from a long stall rejoins the stream at once.
+        const want = now - Math.max(0, tr.viewLag) - this.o.delay, next = this.now + dt;
+        const at = now < 0 || want - next > HIDDEN ? want : clamp(want, next - dt * .1, next + dt * .1);
+        this.now = Math.max(this.now, Math.min(now, at));
+        // A guest can only send input for the new place after adopting it. If its declaration is next,
+        // go straight to that cut, never past an older event or ahead of the host.
+        const q = this._ev[0];
+        if (this.o.avatar && this.epoch && !this._told && q && q.w > this.epoch && q.e[1] === 'w' && q.t <= now) this.now = Math.max(this.now, q.t);
       }
       this._run(true);
     }
@@ -34273,7 +34279,8 @@ class HubWorld {
   // a player's frames that are due: all of them, or with input.steady those sent as long ago as nearly every one of his takes to
   // come, so the world moves him as his own copy did, a steady while later, whatever each took on its way
   _ripe(I, now, dt) {
-    if (!this.o.input || !this.o.input.steady || this._hidden) return I.frames.splice(0);
+    const input = this.o.input;
+    if (!input || !(input.steady ?? this.o.avatar) || this._hidden) return I.frames.splice(0);
     const tr = this.S.track(I.id), want = tr ? Math.max(0, tr.lag) : 0; I.wait = I.wait === null ? want : clamp(want, I.wait - dt * .1, I.wait + dt * .1);
     const q = I.frames.filter(f => !(f.t + I.wait > now)); I.frames = I.frames.filter(f => f.t + I.wait > now); return q;
   }
