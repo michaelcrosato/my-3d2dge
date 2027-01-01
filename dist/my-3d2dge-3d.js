@@ -1902,7 +1902,7 @@ const OPTIONS = {
   actor: ['x', 'y', 'z', 'rig', 'blob', 'orb', 'r', 'half', 'facing', 'fly', 'mass', 'trail', 'look', 'shadow', 'visible', 'pose', 'data', 'step', 'slope', 'snap', 'damping'],
   platform: ['x', 'y', 'z', 'w', 'd', 'h', 'path', 'speed', 'wait', 'loop', 'side', 'color', 'data']
 };
-const none = (what, o, names) => { if (E._advise) E._advise(what, o, names, { whole: true }); };
+const none = (what, o, names) => { if (E.advise) E.advise(what, o, names, { whole: true }); };
 class World3D {
   constructor(game, o = {}) {
     if (!PAGE.ready) throw new Error('my-3D2dge 3D: await E.World3D.init(game) (a boot step) before new E.World3D(game, ...)');
@@ -2623,7 +2623,7 @@ Object.assign(World3D.prototype, {
       drawn++;
       const look = a.look || this.look;
       if (look === 'card' && this.atlas.add(a.x, a.y, a.z - a.sink, (g, ox, oy) => a.rig ? a.rig.draw(g, ox, oy, view) : a.blob.draw(g, ox, oy, view), flash, alpha, v)) { if (a.trail && a.rig && a.rig.trail.length > 1 && nr < 24) this._ribbons.set(nr++, a.rig.trail, typeof a.trail === 'string' ? lin(a.trail) : a.trail); return; }
-      if (a.rig) { a.rig._cheat = 0; _sink = sink; humanParts(B, a.rig, flash); if (a.rig.capeL && a.rig.o.cape) this.capes.add(a.rig, sink, flash); _sink = 0; }
+      if (a.rig) { a.rig.eyeTurn = 0; _sink = sink; humanParts(B, a.rig, flash); if (a.rig.capeL && a.rig.o.cape) this.capes.add(a.rig, sink, flash); _sink = 0; }
       else if (a.blob) blobParts(B, a, flash, sink);
       if (a.trail && a.rig && a.rig.trail.length > 1 && nr < 24) this._ribbons.set(nr++, a.rig.trail, typeof a.trail === 'string' ? lin(a.trail) : a.trail);
     };
@@ -2634,7 +2634,7 @@ Object.assign(World3D.prototype, {
       // exactly, even if drawing throws: the steps read them)
       const ax = a.x, ay = a.y, az = a.z, af = a.facing, R = a.rig, rx = R && R.x, ry = R && R.y, rz = R && R.z, rf = R && R.facing, f1 = R ? rf : af || 0;
       const df = ((w[3] - f1 + Math.PI * 3) % (Math.PI * 2)) - Math.PI, pts = [], arr = [];
-      if (R) { for (const ch of [R.capeL, R.capeR, R._hairPts]) if (ch) for (const n of ch) pts.push(n, n.x, n.y, n.z); for (const q of R.trail || []) for (const v of [q.b, q.t, q.o]) if (v) arr.push(v, v[0], v[1], v[2]); }
+      if (R) { for (const ch of [R.capeL, R.capeR, R.hairPts]) if (ch) for (const n of ch) pts.push(n, n.x, n.y, n.z); for (const q of R.trail || []) for (const v of [q.b, q.t, q.o]) if (v) arr.push(v, v[0], v[1], v[2]); }
       try {
         a.x += dx; a.y += dy; a.z = (az || 0) + dz; if (R) { R.x += dx; R.y += dy; R.z = (rz || 0) + dz; R.facing = rf + df * k; } else if (af !== undefined) a.facing = af + df * k;
         for (let i = 0; i < pts.length; i += 4) { pts[i].x += dx; pts[i].y += dy; pts[i].z += dz; }

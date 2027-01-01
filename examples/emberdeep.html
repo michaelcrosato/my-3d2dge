@@ -13615,7 +13615,7 @@ Object.assign(ease, {
  *    value no list has. Each is said once, in the console, as every warning of the engine's, and only where a game is being
  *    built (Node, a file, a local address, a test's browser) on the readable engine: a game on the web, and a minified copy,
  *    whose code has lost the names this reads, pay nothing for it.
- *      advise('E.Mover', o, Mover)   what is in o that a Mover does not know? What a class knows is read off its own code, so
+ *      E.advise('E.Mover', o, Mover)   what is in o that a Mover does not know? What a class knows is read off its own code, so
  *        there is no list to keep: an option its code uses is known. A body, a scene and a state carry the game's own fields
  *        too (hp, kind), so there only a near miss is said. whole: true is for options that are all the engine's; from: what
  *        the class's code calls the thing it reads them off ('o'; a body's are its own: 'this')
@@ -13668,7 +13668,9 @@ const advise = (name, o, C, { whole = false, from = 'o' } = {}) => {
     else if (whole) warn(id, name + ' has no "' + k + '". It has: ' + [...mine].filter(n => n[0] !== '_').join(', '));
   }
 };
-E._advise = advise;   // (the 3D engine's calls ask it too)
+/** E.advise(name, options, names, { whole, from }): warn once about a likely misspelling during development.
+ *  names is an array of known options or a class that reads them (from 'o' by default). whole warns about every unknown option. */
+E.advise = advise;
 const oneOf = (what, v, names) => { if (BUILDING && typeof v === 'string' && !names.includes(v)) { const n = near(v, names); warn(what + ':' + v, what + ' "' + v + '" is none' + (n ? ': did you mean ' + n + '?' : '. There are: ' + names.join(', '))); } };
 
 /* =============================================================================
@@ -18449,7 +18451,6 @@ class Humanoid {
     /** trail: recent points of the blade (or fist) tip, for the swing's smear */
     this._cheat = 0; this.trail = [];
     if (typeof this.o.hair === 'string' || !this.o.hair) this.o.hair = { style: this.o.hair || 'short' };
-    /** hairPts: the long hair's simulated points (null until it has some) */
     this._hairPts = null;
     if (this.o.weapon && !HUMANOID_WEAPONS[this.o.weapon]) { warn('weapon:' + this.o.weapon, 'Humanoid weapon "' + this.o.weapon + '" is not on E.Humanoid.weapons (sword, gun, staff, bow, crossbow, rifle, a game\'s own by E.Humanoid.weapon(id, spec), or null); drawing a sword'); this.o.weapon = 'sword'; }
     if (typeof this.o.hat === 'string') this.o.hat = { style: this.o.hat };
@@ -18493,6 +18494,12 @@ class Humanoid {
     /** action: the E.Action it plays itself (rig.play), the newest of several, or null */
     this._quit();
   }
+  /** Live points of the long hair, like capeL and capeR. Null before the first step or without long hair.
+   *  A renderer can move them for a frame and must put them back. */
+  get hairPts() { return this._hairPts; }
+  /** Turn toward the camera in radians at the last draw. A renderer drawing the body itself sets it to zero. */
+  get eyeTurn() { return this._cheat; }
+  set eyeTurn(angle) { this._cheat = angle; }
   /** a squash-and-stretch kick: + stretches (a jump), - squashes (a landing, a hit) */
   kick(v) { this.sqV += v; }
   /** a heavy landing: knees bend deep and spring back over a moment; strength 1 or more drops a hand to the ground

@@ -50,67 +50,68 @@ if (!up || up.z !== 40) throw new Error('a ledge to climb onto the roof');
 
 The line each section starts on, and the name its classes' instances go by: `E.Attack: slash` lists its members as `slash.start`.
 
-- 115 The engine object (E = My3D2dge)
-- 126 Math
-- 198 Pixel primitives
-- 217 Sprite frames, turns and swaps
-- 222 Views (projections); E.View: view
-- 250 Screen; game.screen
-- 273 Input; E.Input: input
-- 375 Pixel fonts
-- 387 Languages
-- 421 Lighting; game.lights
-- 440 Particles; E.Particles: game.particles
-- 461 Renderer; r
-- 518 Game; E.Game: game
-- 645 Standard features; settings, fullscreen
-- 662 10c. Boot
-- 667 10e. Paths; E.Path: path
-- 677 Humanoid rig; E.Attack: slash, E.Combo: combo, E.Humanoid: rig
-- 787 11c. Actions; E.Action: action
-- 819 11e. Reactions
-- 833 11f. Gestures
-- 838 11h. Hand to hand
-- 842 Dance and music
-- 846 11j. Contacts
-- 851 11l. Events
-- 855 Blob rig; E.Blob: blob
-- 875 Beasts; E.Beast: beast
-- 911 Tile map; E.TileMap: map
-- 996 Materials
-- 1017 Flow field; E.FlowField: flow
-- 1035 Texture helpers for floortex functions
-- 1046 Platform map; E.PlatformMap: level
-- 1086 Platformer; E.Platformer: hero
-- 1271 Body; E.Body: body
-- 1295 Two bodies
-- 1300 17c. Mover; E.Mover: mover
-- 1733 Catching
-- 1738 Ways
-- 1744 Ailments
-- 1750 17d. Perception; E.Suspicion: suspicion
-- 1767 Friends
-- 1773 Tools
-- 1779 The step and the blade
-- 1784 19z. Mover a seat to ride
-- 1788 Holds; E.Hold: hold, E.Ride: ride
-- 1850 Down, and up again
-- 1854 Bullets; E.Bullets: shots
-- 1874 Audio; game.audio
-- 1908 Backdrops; E.Backdrop: backdrop
-- 1916 21c. Props
-- 1921 21e. Shapes
-- 1933 21g. Solid shapes
-- 1937 Things worked by hand; E.Fixture: fixture
-- 1968 Heavy things; E.Heavy: heavy
-- 1999 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
-- 2105 21d. Shell; E.Shell: shell
-- 2134 Gpu lighting (webgpu); game.gpu
-- 2155 Sessions
-- 2165 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
-- 2200 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
-- 2206 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
-- 2217 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
+- 116 The engine object (E = My3D2dge)
+- 127 Math
+- 199 1c. Advice
+- 203 Pixel primitives
+- 222 Sprite frames, turns and swaps
+- 227 Views (projections); E.View: view
+- 255 Screen; game.screen
+- 278 Input; E.Input: input
+- 380 Pixel fonts
+- 392 Languages
+- 426 Lighting; game.lights
+- 445 Particles; E.Particles: game.particles
+- 466 Renderer; r
+- 523 Game; E.Game: game
+- 650 Standard features; settings, fullscreen
+- 667 10c. Boot
+- 672 10e. Paths; E.Path: path
+- 682 Humanoid rig; E.Attack: slash, E.Combo: combo, E.Humanoid: rig
+- 794 11c. Actions; E.Action: action
+- 826 11e. Reactions
+- 840 11f. Gestures
+- 845 11h. Hand to hand
+- 849 Dance and music
+- 853 11j. Contacts
+- 858 11l. Events
+- 862 Blob rig; E.Blob: blob
+- 882 Beasts; E.Beast: beast
+- 918 Tile map; E.TileMap: map
+- 1003 Materials
+- 1024 Flow field; E.FlowField: flow
+- 1042 Texture helpers for floortex functions
+- 1053 Platform map; E.PlatformMap: level
+- 1093 Platformer; E.Platformer: hero
+- 1278 Body; E.Body: body
+- 1302 Two bodies
+- 1307 17c. Mover; E.Mover: mover
+- 1740 Catching
+- 1745 Ways
+- 1751 Ailments
+- 1757 17d. Perception; E.Suspicion: suspicion
+- 1774 Friends
+- 1780 Tools
+- 1786 The step and the blade
+- 1791 19z. Mover a seat to ride
+- 1795 Holds; E.Hold: hold, E.Ride: ride
+- 1857 Down, and up again
+- 1861 Bullets; E.Bullets: shots
+- 1881 Audio; game.audio
+- 1915 Backdrops; E.Backdrop: backdrop
+- 1923 21c. Props
+- 1928 21e. Shapes
+- 1940 21g. Solid shapes
+- 1944 Things worked by hand; E.Fixture: fixture
+- 1975 Heavy things; E.Heavy: heavy
+- 2006 Ui; E.Dialog: talk, E.Menu: menu, E.Use: use, E.Wheel: wheel
+- 2112 21d. Shell; E.Shell: shell
+- 2141 Gpu lighting (webgpu); game.gpu
+- 2162 Sessions
+- 2172 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
+- 2207 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
+- 2213 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
+- 2224 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
 
 ## The engine object (E = My3D2dge)
 
@@ -194,6 +195,10 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `E.toHsl(h)`: a color's hue (degrees), saturation and lightness (0..1): toHsl('#e05a3a') -> [h, s, l]
 - `E.tones(c, strength = 1)`: five shades of a color for painted-looking pixel art: { deep, sh, base, lt, hi }. Shadows drift toward blue-violet, highlights toward warm yellow (strength 0..2, default 1).
 - `E.wrap(v, lo, hi)`: v wrapped into lo..hi (hi left out): wrap(-1, 0, 10) is 9, wrap(330, 0, 320) is 10. A world whose edges meet (Asteroids, a looping stage): x = E.wrap(x, 0, W)
+
+## 1c. Advice
+
+- `E.advise(name, o, C, { whole = false, from = 'o' } = {})`: E.advise(name, options, names, { whole, from }): warn once about a likely misspelling during development. names is an array of known options or a class that reads them (from 'o' by default). whole warns about every unknown option.
 
 ## 2. Pixel primitives
 
@@ -726,8 +731,10 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `rig.draw(g, ox, oy, view)`: draw into g with (ox, oy) = projected position of the rig's root
 - `rig.drawPortrait(g, x, y, size = 40, o = {})`: a close-up bust for dialog boxes and menus, drawn live from the rig (blinks, hair and hats included): rig.drawPortrait(g, x, y, 40, { zoom: 3, turn: .6, bg: '#1a2050', frame: true }) // inside r.overlay(g => ...) zoom: pixels per world unit (3 = face fills the frame), turn: 0 = facing you, .6 = three-quarter. The bust stays upright while the rig kneels or lies down (upright: false shows the real pose); cape: false hides the cape; tint: '#808080' greys it out (a KO'd party member).
 - `rig.drawSmear(r, colors = ['#ffffff', '#dff8ff', '#8fe0f2', '#4bb1d4'])`: motion smear for the current swing, queued in front of the rig
+- `rig.eyeTurn`: Turn toward the camera in radians at the last draw. A renderer drawing the body itself sets it to zero.
 - `rig.flame()`: where the flame of what it carries is now, [x, y, z] in the world (a torch's, a lantern's: the option off, section 30), for the game's light: const f = rig.flame(); if (f) game.lights.add(f[0], f[1], f[2], 80, 1, { color: '#ffb060' }); null with none, or with it out
 - `rig.footprint`: the ground that what slides under him takes up, a board or a sledge, or he himself flat on his belly (section 35): [x0, y0, x1, y1] in the world, else null. On a hill or up on wall blocks, hand it to r.actor({ footprint: rig.footprint }), or the next block toward the eye covers an end of it
+- `rig.hairPts`: Live points of the long hair, like capeL and capeR. Null before the first step or without long hair. A renderer can move them for a frame and must put them back.
 - `rig.hand(which = 'R')`: world position of a hand ('R' holds the weapon): spawn bullets, sparks or thrown things here. In a step of the game it is the body's own, the same whatever the camera and whether the figure has been drawn or not, so a shot leaves from one place on every screen and in every replay; asked for while a frame is drawn, it is where the picture has the hand (a view from the side shows a figure turned a little to the eye: the option cheat). So do tip() and head()
 - `rig.head()`: world position of the head (for speech bubbles, portraits, halos)
 - `rig.heldAt(point)`: where a point of a thing in its hands is, in the world (section 29): rig.heldAt('spout') of the can, 'mouth' of the bucket, 'flame' of the torch and the lantern, 'bell' of the horn, a game's own thing's points. null when it holds none that has it

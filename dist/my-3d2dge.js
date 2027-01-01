@@ -3,9 +3,9 @@ my-3D2dge v0.187.0 (dev-build): the whole 2D engine, its modules and its manual 
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 
 HOW TO READ IT. It is 4.1 MB: never read it whole.
-1. Read the manual, the API card, whole: lines 13 to 618. It is enough to build a game from.
-2. To build a genre, or make a game look good, search the guide: lines 620 to 1002 (its headings start with ##, its recipes with **).
-3. For more on one thing, go to its section: the list of them, each with its line, starts at line 1004.
+1. Read the manual, the API card, whole: lines 13 to 621. It is enough to build a game from.
+2. To build a genre, or make a game look good, search the guide: lines 623 to 1005 (its headings start with ##, its recipes with **).
+3. For more on one thing, go to its section: the list of them, each with its line, starts at line 1007.
 4. For one name, search for it (grep -n 'swingFrom' my-3d2dge.js): the comment by it says what it does. What starts with _ is
    the engine's own: a game never uses it.
 It is yours to change: fix, extend or rewrite any of it.
@@ -242,6 +242,8 @@ juice     hitFx(x, y, z, { power: 1, damage, angle, color }) a whole hit in one 
 timers    after(s, fn), every(s, fn) -> { cancel() }, in game time, gone with the scene unless { keep: true }; hook('step' | 'input' | 'enter', fn)
 fields    W, H, time, real, paused, input, audio, particles, lights, view, cam, settings, errors; note(text, s); fail(where, err); cornerArea()
 ```
+`E.advise(name, options, names, { whole: true })` warns once per unknown option in development. Give it a list of names or a class.
+
 **Boot** (10c): heavy setup in steps behind a boot screen, and a report for an error before play: `start({ scenes, scene, boot: { title, steps: [['Building the city', () => build()]] } })`.
 
 ## What every game gets: don't build your own (10b)
@@ -504,6 +506,7 @@ new E.Humanoid({ size: 1.3, build: 'chibi' | 'heroic' | 'bulky' | 'skeleton', we
   hair: 'short' | 'spiky' | 'long' | 'ponytail' | 'bald', hat: 'cap' | 'pointed' | 'helmet' | 'band' | 'crown', armor: true, hood: true, cape: { len: 6, width: 5 }, eyeGlow: '#ff4030', hunch, lean,
   face: { eyes: 'big', bangs: 0..1 }, style: 'hd' | 'classic' (stick figures for a crowd),
   colors: { skin, hair, cloth, coat, pants, boot, belt, trim, glove, cape, capeIn, metal, plate, hilt, eye, iris } })
+rig.hairPts   live long-hair points or null. A custom renderer restores them after drawing and sets rig.eyeTurn to 0 when drawing the body itself.
 rig.update(dt, hero.rigState({ attack: sword.state, pose, lookAt }))   a Mover or a Platformer says all it does; or by hand { x, y, z, vx, vy, facing, air, hurt, dash, attack, point, aim, ... }
   attack    an Attack's or a Combo's state
   pose      'cheer' | 'cast' | 'guard' | 'block' | 'shield' | 'kneel' | 'crouch' | 'wave' | 'hips' | 'down' | 'die';  expr: 'smile' | 'shout' | 'angry' | 'wince';  stance: 'guard' (fists up) | 'ready'
@@ -1003,145 +1006,145 @@ They lean on the game's helpers and shared state, so adapt them rather than past
 
 ## Sections of this file
 The line each starts on; the comment there is its manual.
-  1171 1. MATH
-  1433 1b. MORE EASINGS
-  1454 1c. ADVICE
-  1515 2. PIXEL PRIMITIVES
-  1695 2b. SPRITE FRAMES, TURNS AND SWAPS
-  1748 3. VIEWS (projections)
-  1844 4. SCREEN
-  1961 4b. THE FRAME IN MEMORY
-  2374 5. INPUT
-  3219 6. PIXEL FONTS
-  3400 6b. LANGUAGES
-  3700 7. LIGHTING
-  3843 8. PARTICLES
-  3960 9. RENDERER
-  4678 10. GAME
-  5541 10b. STANDARD FEATURES
-  5756 10c. BOOT
-  5917 10e. PATHS
-  5971 10i. CAMERA WINDOW AND FRAMING
-  5998 10j. PLAYERS AND SPLIT SCREEN
-  6170 10l. MORE INPUT
-  6232 11. HUMANOID RIG
-  7781 11b. HEAD TURN
-  7871 11c. ACTIONS
-  8316 11d. CARRY
-  8405 11e. REACTIONS
-  8532 11p. THE MOVES' POSES
-  9057 11f. GESTURES
-  9433 11g. THE FIRST STEP
-  9480 11h. HAND TO HAND
-  9526 29. DANCE AND MUSIC
-  9818 11i. FEET THAT STAY PUT
-  9925 11j. CONTACTS
- 10056 11k. THE WALK'S WEIGHT
- 10130 11l. EVENTS
- 10245 11m. WHAT A BODY IS
- 10356 11n. EATING AND DRINKING
- 10383 12. BLOB RIG
- 10483 33. BEASTS
- 11351 13. TILE MAP
- 12183 13c. SLOPES
- 12310 13d. GRIP
- 12327 13e. WATER WITH DEPTH
- 12358 13f. CARRY AND WIND
- 12393 13g. FROM THE SIDE
- 12523 13b. MATERIALS
- 12789 14. FLOW FIELD
- 12934 15. TEXTURE HELPERS for floorTex functions
- 12999 16. PLATFORM MAP
- 13441 16b. PLATFORMER
- 13678 16c. TRAVERSAL
- 14508 16d. PLATFORMER HITS
- 14593 16e. PLATFORMER STOMPS
- 14648 16f. PLATFORMER TWIRL
- 14785 16g. PLATFORMER SLIPPING GRIP
- 14824 16h. PLATFORMER BREAKFALL
- 14873 16i. PLATFORMER HITS BY SIDE AND WEIGHT
- 14901 37. PLATFORMER VERBS
- 15471 17. BODY
- 15539 17b. ACTIONS
- 15737 26. TWO BODIES
- 16330 17c. MOVER
- 17190 17e. MOVER ACROBATICS
- 17356 17f. MOVER HANDS
- 17482 38. CATCHING
- 18097 17g. MOVER REACTIONS
- 18215 17h. MOVER HITS
- 18296 17i. MOVER SWIMMING
- 18406 17j. MOVER LEDGES
- 18573 17k. MOVER STOMPS
- 18637 17l. MOVER TWIRL
- 18695 17m. MOVER SHOVES
- 18810 17n. MOVER SWING
- 18954 17o. MOVER POLES
- 19132 17p. MOVER RAILS
- 19286 35. WAYS
- 19995 17q. MOVER ANALOG
- 20137 17r. MOVER JUMP BY THE BUTTON
- 20167 17s. MOVER BONK
- 20236 17t. MOVER AIR STEERING
- 20290 17u. MOVER LANDING BY SPEED
- 20334 17v. MOVER OFF AN EDGE
- 20357 17w. MOVER ON A SLOPE
- 20373 17x. MOVER DOWNHILL SLIDE
- 20457 17y. MOVER TRACTION
- 20511 17z. MOVER BRACING
- 20551 19. MOVER SLIPPING GRIP
- 20596 19b. MOVER LADDERS
- 20787 19c. PLUNGE
- 20856 19d. MOVER STUMBLE
- 20936 19e. MOVER HOT GROUND
- 21002 28. AILMENTS
- 21596 19f. MOVER BREAKFALL
- 21630 19g. MOVER HITS BY SIDE AND WEIGHT
- 21683 19h. MOVER CLEARANCE
- 21768 19i. MOVER UNDER THE WATER
- 21874 19j. MOVER CARRYING BY WEIGHT
- 22037 19k. MOVER BLADE DRAWN AND PUT AWAY
- 22110 19l. MOVER CROUCH SLIDE
- 22203 19m. MOVER TURNING TO FACE
- 22268 19n. MOVER FORCES
- 22371 17d. PERCEPTION
- 22437 19o. MOVER ROLLING ON
- 22488 19p. MOVER SWING DIVE
- 22521 19q. MOVER SIDLING AND SQUEEZING
- 22671 19s. MOVER COVER
- 22846 19t. MOVER BUMPING INTO PEOPLE
- 22918 36. FRIENDS
- 23592 19u. MOVER STARTLED, AND LOOKING BACK
- 23684 19v. MOVER KNEELING TO WORK
- 23842 19w. READING AND EXAMINING
- 23877 32. TOOLS
- 24176 19x. MOVER GUARD
- 24303 27. THE STEP AND THE BLADE
- 24886 39. TUMBLING
- 24992 19y. MOVER SETTING DOWN
- 25066 19z. MOVER A SEAT TO RIDE
- 25461 31. HOLDS
- 26388 19a. MOVER AIMING
- 26523 30. THE OTHER HAND
- 27139 19r. RISE INTO STRIDE
- 27174 25. DOWN, AND UP AGAIN
- 27789 18. BULLETS
- 27869 20. AUDIO
- 28273 21b. BACKDROPS
- 28430 21c. PROPS
- 28566 21e. SHAPES
- 29156 21g. SOLID SHAPES
- 29340 21f. THE CORE LIBRARY
- 29412 24. THINGS WORKED BY HAND
- 29953 34. HEAVY THINGS
- 30702 21. UI
- 31270 21d. SHELL
- 32010 22. GPU LIGHTING (WebGPU)
- 32370 23. SESSIONS
- 32818 module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
- 33058 module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
- 33372 module hub: 52in1 sessions: a round with up to four players, each on their own device
- 34034 module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
+  1174 1. MATH
+  1436 1b. MORE EASINGS
+  1457 1c. ADVICE
+  1520 2. PIXEL PRIMITIVES
+  1700 2b. SPRITE FRAMES, TURNS AND SWAPS
+  1753 3. VIEWS (projections)
+  1849 4. SCREEN
+  1966 4b. THE FRAME IN MEMORY
+  2379 5. INPUT
+  3224 6. PIXEL FONTS
+  3405 6b. LANGUAGES
+  3705 7. LIGHTING
+  3848 8. PARTICLES
+  3965 9. RENDERER
+  4683 10. GAME
+  5546 10b. STANDARD FEATURES
+  5761 10c. BOOT
+  5922 10e. PATHS
+  5976 10i. CAMERA WINDOW AND FRAMING
+  6003 10j. PLAYERS AND SPLIT SCREEN
+  6175 10l. MORE INPUT
+  6237 11. HUMANOID RIG
+  7791 11b. HEAD TURN
+  7881 11c. ACTIONS
+  8326 11d. CARRY
+  8415 11e. REACTIONS
+  8542 11p. THE MOVES' POSES
+  9067 11f. GESTURES
+  9443 11g. THE FIRST STEP
+  9490 11h. HAND TO HAND
+  9536 29. DANCE AND MUSIC
+  9828 11i. FEET THAT STAY PUT
+  9935 11j. CONTACTS
+ 10066 11k. THE WALK'S WEIGHT
+ 10140 11l. EVENTS
+ 10255 11m. WHAT A BODY IS
+ 10366 11n. EATING AND DRINKING
+ 10393 12. BLOB RIG
+ 10493 33. BEASTS
+ 11361 13. TILE MAP
+ 12193 13c. SLOPES
+ 12320 13d. GRIP
+ 12337 13e. WATER WITH DEPTH
+ 12368 13f. CARRY AND WIND
+ 12403 13g. FROM THE SIDE
+ 12533 13b. MATERIALS
+ 12799 14. FLOW FIELD
+ 12944 15. TEXTURE HELPERS for floorTex functions
+ 13009 16. PLATFORM MAP
+ 13451 16b. PLATFORMER
+ 13688 16c. TRAVERSAL
+ 14518 16d. PLATFORMER HITS
+ 14603 16e. PLATFORMER STOMPS
+ 14658 16f. PLATFORMER TWIRL
+ 14795 16g. PLATFORMER SLIPPING GRIP
+ 14834 16h. PLATFORMER BREAKFALL
+ 14883 16i. PLATFORMER HITS BY SIDE AND WEIGHT
+ 14911 37. PLATFORMER VERBS
+ 15481 17. BODY
+ 15549 17b. ACTIONS
+ 15747 26. TWO BODIES
+ 16340 17c. MOVER
+ 17200 17e. MOVER ACROBATICS
+ 17366 17f. MOVER HANDS
+ 17492 38. CATCHING
+ 18107 17g. MOVER REACTIONS
+ 18225 17h. MOVER HITS
+ 18306 17i. MOVER SWIMMING
+ 18416 17j. MOVER LEDGES
+ 18583 17k. MOVER STOMPS
+ 18647 17l. MOVER TWIRL
+ 18705 17m. MOVER SHOVES
+ 18820 17n. MOVER SWING
+ 18964 17o. MOVER POLES
+ 19142 17p. MOVER RAILS
+ 19296 35. WAYS
+ 20005 17q. MOVER ANALOG
+ 20147 17r. MOVER JUMP BY THE BUTTON
+ 20177 17s. MOVER BONK
+ 20246 17t. MOVER AIR STEERING
+ 20300 17u. MOVER LANDING BY SPEED
+ 20344 17v. MOVER OFF AN EDGE
+ 20367 17w. MOVER ON A SLOPE
+ 20383 17x. MOVER DOWNHILL SLIDE
+ 20467 17y. MOVER TRACTION
+ 20521 17z. MOVER BRACING
+ 20561 19. MOVER SLIPPING GRIP
+ 20606 19b. MOVER LADDERS
+ 20797 19c. PLUNGE
+ 20866 19d. MOVER STUMBLE
+ 20946 19e. MOVER HOT GROUND
+ 21012 28. AILMENTS
+ 21606 19f. MOVER BREAKFALL
+ 21640 19g. MOVER HITS BY SIDE AND WEIGHT
+ 21693 19h. MOVER CLEARANCE
+ 21778 19i. MOVER UNDER THE WATER
+ 21884 19j. MOVER CARRYING BY WEIGHT
+ 22047 19k. MOVER BLADE DRAWN AND PUT AWAY
+ 22120 19l. MOVER CROUCH SLIDE
+ 22213 19m. MOVER TURNING TO FACE
+ 22278 19n. MOVER FORCES
+ 22381 17d. PERCEPTION
+ 22447 19o. MOVER ROLLING ON
+ 22498 19p. MOVER SWING DIVE
+ 22531 19q. MOVER SIDLING AND SQUEEZING
+ 22681 19s. MOVER COVER
+ 22856 19t. MOVER BUMPING INTO PEOPLE
+ 22928 36. FRIENDS
+ 23602 19u. MOVER STARTLED, AND LOOKING BACK
+ 23694 19v. MOVER KNEELING TO WORK
+ 23852 19w. READING AND EXAMINING
+ 23887 32. TOOLS
+ 24186 19x. MOVER GUARD
+ 24313 27. THE STEP AND THE BLADE
+ 24896 39. TUMBLING
+ 25002 19y. MOVER SETTING DOWN
+ 25076 19z. MOVER A SEAT TO RIDE
+ 25471 31. HOLDS
+ 26398 19a. MOVER AIMING
+ 26533 30. THE OTHER HAND
+ 27149 19r. RISE INTO STRIDE
+ 27184 25. DOWN, AND UP AGAIN
+ 27799 18. BULLETS
+ 27879 20. AUDIO
+ 28283 21b. BACKDROPS
+ 28440 21c. PROPS
+ 28576 21e. SHAPES
+ 29166 21g. SOLID SHAPES
+ 29350 21f. THE CORE LIBRARY
+ 29422 24. THINGS WORKED BY HAND
+ 29963 34. HEAVY THINGS
+ 30712 21. UI
+ 31280 21d. SHELL
+ 32020 22. GPU LIGHTING (WebGPU)
+ 32380 23. SESSIONS
+ 32828 module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
+ 33068 module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
+ 33382 module hub: 52in1 sessions: a round with up to four players, each on their own device
+ 34044 module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
 */
 (function (root) {
 'use strict';
@@ -1455,7 +1458,7 @@ Object.assign(ease, {
  *    value no list has. Each is said once, in the console, as every warning of the engine's, and only where a game is being
  *    built (Node, a file, a local address, a test's browser) on the readable engine: a game on the web, and a minified copy,
  *    whose code has lost the names this reads, pay nothing for it.
- *      advise('E.Mover', o, Mover)   what is in o that a Mover does not know? What a class knows is read off its own code, so
+ *      E.advise('E.Mover', o, Mover)   what is in o that a Mover does not know? What a class knows is read off its own code, so
  *        there is no list to keep: an option its code uses is known. A body, a scene and a state carry the game's own fields
  *        too (hp, kind), so there only a near miss is said. whole: true is for options that are all the engine's; from: what
  *        the class's code calls the thing it reads them off ('o'; a body's are its own: 'this')
@@ -1508,7 +1511,9 @@ const advise = (name, o, C, { whole = false, from = 'o' } = {}) => {
     else if (whole) warn(id, name + ' has no "' + k + '". It has: ' + [...mine].filter(n => n[0] !== '_').join(', '));
   }
 };
-E._advise = advise;   // (the 3D engine's calls ask it too)
+/** E.advise(name, options, names, { whole, from }): warn once about a likely misspelling during development.
+ *  names is an array of known options or a class that reads them (from 'o' by default). whole warns about every unknown option. */
+E.advise = advise;
 const oneOf = (what, v, names) => { if (BUILDING && typeof v === 'string' && !names.includes(v)) { const n = near(v, names); warn(what + ':' + v, what + ' "' + v + '" is none' + (n ? ': did you mean ' + n + '?' : '. There are: ' + names.join(', '))); } };
 
 /* =============================================================================
@@ -6289,7 +6294,6 @@ class Humanoid {
     /** trail: recent points of the blade (or fist) tip, for the swing's smear */
     this._cheat = 0; this.trail = [];
     if (typeof this.o.hair === 'string' || !this.o.hair) this.o.hair = { style: this.o.hair || 'short' };
-    /** hairPts: the long hair's simulated points (null until it has some) */
     this._hairPts = null;
     if (this.o.weapon && !HUMANOID_WEAPONS[this.o.weapon]) { warn('weapon:' + this.o.weapon, 'Humanoid weapon "' + this.o.weapon + '" is not on E.Humanoid.weapons (sword, gun, staff, bow, crossbow, rifle, a game\'s own by E.Humanoid.weapon(id, spec), or null); drawing a sword'); this.o.weapon = 'sword'; }
     if (typeof this.o.hat === 'string') this.o.hat = { style: this.o.hat };
@@ -6333,6 +6337,12 @@ class Humanoid {
     /** action: the E.Action it plays itself (rig.play), the newest of several, or null */
     this._quit();
   }
+  /** Live points of the long hair, like capeL and capeR. Null before the first step or without long hair.
+   *  A renderer can move them for a frame and must put them back. */
+  get hairPts() { return this._hairPts; }
+  /** Turn toward the camera in radians at the last draw. A renderer drawing the body itself sets it to zero. */
+  get eyeTurn() { return this._cheat; }
+  set eyeTurn(angle) { this._cheat = angle; }
   /** a squash-and-stretch kick: + stretches (a jump), - squashes (a landing, a hit) */
   kick(v) { this.sqV += v; }
   /** a heavy landing: knees bend deep and spring back over a moment; strength 1 or more drops a hand to the ground
