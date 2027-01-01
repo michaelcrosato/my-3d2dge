@@ -81,11 +81,14 @@ const MOMENT = .005;                                      // two stamps this nea
 const BATCH = 15000, SOON = 8192, PART = 7000, SEEN = 256, ACTS = 30, MOST_WAIT = 90;
 const finite = v => typeof v === 'number' && isFinite(v);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-// Both directions of a stream run by the step, even if the hub's clock stood still for several
-// steps in one paint. Gain or lose at most a tenth of a step. Rejoin at once after a long pause.
-function streamTime(at, dt, now, want) {
-  const next = at + dt;
-  return now < 0 || want - next > HIDDEN ? want : Math.min(now, clamp(want, next - dt * .1, next + dt * .1));
+// A paint can cost several steps. Absorb ordinary jitter at a tenth of a step. Below the rate
+// the simulation can keep up with, gain the excess over two stream frames gradually. Only a
+// real gap between ticks calls for an immediate cut, never the sum of many small delays.
+function streamTime(at, dt, now, want, resumed) {
+  if (resumed || !finite(at) || now < 0) return want;
+  const next = at + dt, late = Math.max(0, want - next - 2 * FRAME);
+  const gain = Math.min(3, .1 + late / (2 * FRAME));
+  return Math.min(now, clamp(want, next - dt * .1, next + dt * gain));
 }
 const text = v => { try { return JSON.stringify(v); } catch (e) { return undefined; } };
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
@@ -232,7 +235,7 @@ class HubWorld {
   _tick(dt) {
     if (!this.active) return;
     if (!this._driving) this._hidden = false;
-    const S = this.S, now = S.now; this._ticked = now;
+    const S = this.S, now = S.now; this._resumed = now - this._ticked > HIDDEN; this._ticked = now;
     if (this._acts.length && !S.server) { this._sample(); const me = this._input(S.me); me.feed(me.n === null ? 0 : me.n + 1, this._said(this._bits), this._t, this.epoch); me.step(dt); }
     if (S.isHost) {
       for (const p of S.players) if (p.id !== S.me && !p.left) this._listen(this._input(p.id), now, dt);
@@ -242,7 +245,7 @@ class HubWorld {
       const tr = S.track(S.host);
       if (tr && tr.frames.length && finite(now)) {
         const want = now - Math.max(0, tr.viewLag) - this.o.delay;
-        this.now = Math.max(this.now, streamTime(this.now, dt, now, want));
+        this.now = Math.max(this.now, streamTime(this.now, dt, now, want, this._resumed));
         // A guest can only send input for the new place after adopting it. If its declaration is next,
         // go straight to that cut, never past an older event or ahead of the host.
         const q = this._ev[0];
@@ -266,12 +269,12 @@ class HubWorld {
   // come, so the world moves him as his own copy did, a steady while later, whatever each took on its way
   _ripe(I, now, dt) {
     const input = this.o.input;
-    if (!input || !(input.steady ?? this.o.avatar) || this._hidden) return I.frames.splice(0);
+    if (!input || !(input.steady ?? this.o.avatar) || this._hidden) { I.through = -Infinity; return I.frames.splice(0); }
     const tr = this.S.track(I.id);
     // A burst of late packets stays in the lag sample for two seconds. A predicted player should
     // not keep paying for that whole burst once timely frames are coming again (Track.viewLag).
     const lag = tr ? Math.max(0, this.o.avatar ? Math.min(tr.lag, tr.viewLag + FRAME) : tr.lag) : 0;
-    I.through = streamTime(I.through, dt, now, now - lag);
+    I.through = streamTime(I.through, dt, now, now - lag, this._resumed);
     const q = I.frames.filter(f => !(f.t > I.through)); I.frames = I.frames.filter(f => f.t > I.through); return q;
   }
   // a host no step has run on for a while is in a hidden tab: its world goes on from this timer and, so that it moves as
@@ -612,12 +615,14 @@ class HubWorld {
     const a = L[i - 1]; if (!a || a.t < T.from) return null;
     const out = Array.isArray(a.r) ? a.r.slice() : Object.assign({}, a.r), G = K.o.area, b = L[i] && L[i].t < T.end ? L[i] : null, z = i > 1 && L[i - 2].t >= T.from ? L[i - 2] : null;
     const p = b ? a : z, q = b || a; if (!p || (G !== undefined && (p.r[G] || 0) !== (q.r[G] || 0)) || (!b && a.rest)) return out;
-    const gap = q.t - p.t; let span = gap;
+    // Take the real interval between two known records. When predicting past the last,
+    // two sends bunched together after a slow paint still represent at least one stream step.
+    const gap = q.t - p.t; let span = b ? gap : Math.max(gap, FRAME);
     if (p.rest && gap > 1.5 * FRAME) {   // (how long before that record it set off: as long as its next stretch says that took, a frame where it stood again at once or nothing says yet; past the newest, or where records come seldom, as long as one may have waited)
       const c = b && L[i + 1] && L[i + 1].t < T.end && (G === undefined || (L[i + 1].r[G] || 0) === (b.r[G] || 0)) ? L[i + 1] : null, far = (m, n) => Math.hypot(...K.lerp.map(k => finite(m.r[k]) && finite(n.r[k]) ? n.r[k] - m.r[k] : 0)), next = c ? far(q, c) : 0;
       span = next > 0 ? clamp(far(p, q) / next * (c.t - q.t), FRAME, gap) : b && !(c && c.t - q.t > 1.5 * FRAME) ? FRAME : Math.min(gap, this.o.stale);
     }
-    const u = (Math.min(now, b ? b.t : a.t + AHEAD) - (q.t - span)) / span;
+    const u = b ? (now - (q.t - span)) / span : 1 + Math.min(now - q.t, AHEAD) / span;
     if (u <= 0) return out;
     if (b || now <= a.t + AHEAD) this._br = [p.r, q.r, span];
     for (const k of K.keys) { const x = p.r[k], y = q.r[k]; if (finite(x) && finite(y)) out[k] = K.angles.includes(k) ? wrapAng(x + wrapAng(y - x) * u) : x + (y - x) * u; }

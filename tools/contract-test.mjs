@@ -1843,6 +1843,45 @@ function hubWorlds(E) {
     }
     check(name('a guest on a clear link moves within one stream frame of the buffered view after a burst'), began >= 9 && began <= 15, J({ began, lag: tr.lag, view: tr.viewLag }));
   }
+  // Two frames of a walk sent almost at once after a busy paint. Between them the actual
+  // snapshots still win. Past the second, one frame of travel is not a new running speed.
+  {
+    const N = worldOf(E, { all: c => {
+      c.runner = { id: 1, x: 0 };
+      return { delay: 0, kinds: { runner: { id: h => h.id, list: () => [c.runner], lerp: [0], apply: (h, r) => { h.x = r[0]; } } } };
+    } });
+    const C = N.clients[0], dt = 1 / 120;
+    for (const [t, x, n] of [[1, 0, 1], [1.01, 3, 2]]) {
+      const s = { w: C.W.epoch, r: { runner: [[1, x]] } };
+      C.S.tr.push(t, s, t, n); C.S.emit('frame', s, 0, t, n);
+    }
+    const read = t => { N.t = t; C.W.tick(dt); C.W.apply(dt); return C.runner.x; };
+    const mid = read(1.005), here = read(1.01);
+    let x;
+    for (let k = 1; k <= 12; k++) x = read(1.01 + k * dt);
+    check(name('a close pair of snapshots cannot launch a runner at three times his pace'), Math.abs(mid - 1.5) < .001 && here === 3 && x > 9 && x <= 12.01, J({ mid, here, x }));
+  }
+  // A slow screen keeps painting, but only twelve times a second. Each paint can afford six
+  // simulation steps (50 ms). The accumulated difference is not a hidden tab waking up.
+  {
+    const N = worldOf(E, { all: c => ({ kinds: {}, input: { actions: ['left'], of: () => c.input }, avatar: { kind: 'hero', get: () => null } }) });
+    const H = N.host, C = N.clients[0], tr = C.S.tr; H.S.track = () => tr;
+    let n = 0, most = 0, burst = 0, old = null, last = null;
+    for (let i = 0; i <= 36; i++) {
+      N.t = 1 + i / 12;
+      while (n / 30 + .15 <= N.t) {
+        tr.push(n / 30, {}, n / 30 + .15, n);
+        H.S.emit('frame', { w: 0, i: 1, p: [0] }, 1, n / 30, n++);
+      }
+      for (let k = 0; k < 6; k++) { H.W.tick(1 / 120); C.W.tick(1 / 120); }
+      const heard = H.W.input(1).n;
+      if (old !== null) { most = Math.max(most, C.W.now - old); burst = Math.max(burst, heard - last); }
+      old = C.W.now; last = heard;
+    }
+    const stats = J({ most, burst, view: N.t - old, input: N.t - last / 30 });
+    check(name('a slow screen never jumps three paints at once and keeps up with the host'), most <= 2 / 12 && N.t - old < .3, stats);
+    check(name('a slow host keeps playing the newest directions without taking a burst of them at once'), burst <= 5 && N.t - last / 30 < .3, stats);
+  }
   // A guest pushes right across the change of place. The new place must have its own input, even on a server.
   for (const server of [false, true]) {
     const n = server ? 2 : 4, N = worldOf(E, { server, n, seed: 11, lag: .15, jitter: .05, loss: .05, all: c => {
