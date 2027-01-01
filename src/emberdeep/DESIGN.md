@@ -2122,6 +2122,12 @@ All of it is `98-net.js` on the engine's module `engine/modules/hub-world.js` (`
   The world and each input go 30 times a second, each unreliable message within one packet of 1,100 bytes including its stamp. A record that cannot fit behind all four heroes gets its turn ahead of them.
   `netDrawHero` tells the harness where each player is drawn (`HUB.drawn`), including the glide on this copy's own hero.
   What the part changes of the game it wraps when such a round begins (`netWrap`) and never before; the core files hold only a check of `ED.net` each.
+- **A new monster's first position matters.** Later motion is measured from that point. For one born in play,
+  keep the host's coordinates and send any extra pose with the archetype's `netBorn` and `netMade`.
+  A bat born flying stays in the air. A bat on a wall arrives on that wall, at its height and facing.
+  Choosing a new roost here would turn the first correction into a flight across the room.
+- **A guest can predict taking hold and throwing.** Only the host interrupts the monster's mind, orders a pounce
+  or a bite, or decides whether a throw ended in the pit. A catch makes the hanging body a target again.
 - **Every copy builds each place itself**, from the round's numbers, its heroes in player order (`netEnter`, under `hubSeeded`);
   the host's word of it carries the visit, the seats and a print of the lists (`netPrint`), and a copy that built another leaves the round (`HUB.fail`).
   So a place's set-up may depend on nothing a copy has of its own: the rule of Sessions, for every depth.

@@ -323,7 +323,7 @@ function BST_ichor(m, col = '#9ad84a', n = 10) {
 }
 /* the pounce: a crawler in the air bites what it lands on (checked every step; the core flies the jump) */
 BUS.on('step', () => {
-  if (!ED.heroes.length) return;
+  if (ED.net === 'client' || !ED.heroes.length) return;
   for (const m of ED.foes) {
     if (!m.bstPounce || !m.alive) continue;
     if (m.z <= 0 && !m.air) { m.bstPounce = false; if (m.ai) m.ai.cling = false; continue; }

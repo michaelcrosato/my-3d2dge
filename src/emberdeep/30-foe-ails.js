@@ -194,7 +194,7 @@ function AIL_splinters(u, vol = .5) {
 /** foe m, stunned or in the ice, and off the floor: it comes down, whatever kept it up (its wings, a leap of its own), and is up again by itself after. Over the void it hangs low */
 function ailFalls(m, dt) {
   if (MOV.off || m.boss || !(m.z > 0)) return; const B = AIL_bag(m), low = foeOverVoid(m) ? 8 : m.arch.body === 'wisp' ? 4 : 0; if (m.z <= low) return; MOV.applied = true;
-  if (!B.fell) { B.fell = true; m.vz = Math.min(0, m.vz || 0); m.MON_roost = false; const A0 = m.arch.ai, mind = typeof A0 === 'function' ? A0 : REG.ai[A0 || 'melee']; if (mind && mind.stops) mind.stops(m, null); m.tok = false; }
+  if (!B.fell) { B.fell = true; m.vz = Math.min(0, m.vz || 0); m.MON_roost = false; foeMindStops(m, null); m.tok = false; }
   m.vz -= (m.arch.flies ? 260 : 480) * TUNE.gravity * dt; m.z = Math.max(low, m.z + m.vz * dt); if (m.z > low) return;
   m.vz = 0; m.canFly = !!m.arch.flies; B.fell = false; const b = m.blob || m.body; if (b && b.kick) b.kick(-5); if (!low) { TRS_quiet(() => P.dust(m.x, m.y, 0, 4)); sfxBody(m, { hard: .25 }); }
 }
