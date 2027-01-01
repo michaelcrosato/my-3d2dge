@@ -2,7 +2,7 @@
 <!--
   my-3D2dge. AI MODELS: this page is built: do not read it whole, and do not edit it. Everything in it is made in
   https://github.com/michaelcrosato/my-3d2dge (any file: raw.githubusercontent.com/michaelcrosato/my-3d2dge/main/<path>):
-    dist/my-3d2dge.js          to build a 2D game: the whole engine, its manual on top (dist/my-3d2dge-3d.js for real 3D)
+    dist/my-3d2dge.js          to build a 2D game: the whole engine, its manual on top
     src/emberdeep/DESIGN.md    to work on Emberdeep, the game this file opens on: its parts, and how one is added
     CLAUDE.md                  to change the repository: the rules, and how to build and test
 -->
@@ -98,7 +98,7 @@ footer .ver{margin-top:6px;font-size:12px;opacity:.8}
 </head>
 <body>
 <!-- (a page read as text, by a program that fetches it, keeps this and drops the comment at the top) -->
-<noscript><div style="position:fixed;inset:0 0 auto;z-index:99999;padding:20px;background:#05040a;color:#cfc8d8;font:14px/1.5 monospace"><p>This page needs JavaScript.</p><p>AI models: it is built, so do not read it whole or edit it. Everything in it is made in https://github.com/michaelcrosato/my-3d2dge. For a 2D game take https://raw.githubusercontent.com/michaelcrosato/my-3d2dge/main/dist/my-3d2dge.js, the whole engine with its manual on top (dist/my-3d2dge-3d.js beside it for real 3D); for Emberdeep, the game this opens on, read src/emberdeep/DESIGN.md; to change the repository, CLAUDE.md.</p></div></noscript>
+<noscript><div style="position:fixed;inset:0 0 auto;z-index:99999;padding:20px;background:#05040a;color:#cfc8d8;font:14px/1.5 monospace"><p>This page needs JavaScript.</p><p>AI models: it is built, so do not read it whole or edit it. Everything in it is made in https://github.com/michaelcrosato/my-3d2dge. For a 2D game take https://raw.githubusercontent.com/michaelcrosato/my-3d2dge/main/dist/my-3d2dge.js, the whole engine with its manual on top; for Emberdeep, the game this opens on, read src/emberdeep/DESIGN.md; to change the repository, CLAUDE.md.</p></div></noscript>
 <main>
   <header><h1>Labs</h1><span class="where" id="where"></span></header>
   <p class="intro">Every page of my-3D2dge to play, test or judge, one tap away. Each opens in this tab; your browser's back button returns here.</p>
@@ -155,25 +155,13 @@ const LABS = {
       "id": "kits",
       "title": "Starter kits",
       "short": "Kits",
-      "about": "Small games for an AI model to build from: one genre each, engine and API card included. The 3D ones put a real 3D world (three.js and Rapier) under the game.",
+      "about": "Small games for an AI model to build from: one genre each, engine and API card included.",
       "entries": [
         {
           "page": "dist/kits/my-3d2dge-shooter.html",
           "title": "Shooter",
           "what": "Vertical shoot-'em-up (Raiden, 1943): farmland, a river town and an air base; then a horizontal stage (Gradius, R-Type): a crystal cavern, a power bar, options, a cruiser and a core battleship. A continue, initials and a table.",
           "links": [["Stage 2", "#shooter/horizontal"]]
-        },
-        {
-          "page": "dist/kits/my-3d2dge-3d-action.html",
-          "title": "3D action",
-          "what": "A torch-lit hall in real 3D (Zelda 64, Diablo): a combo, a dash, a jump and a bolt against five waves, then a knight.",
-          "links": []
-        },
-        {
-          "page": "dist/kits/my-3d2dge-3d-shooter.html",
-          "title": "3D shooter",
-          "what": "An open world two kilometres across (Apex Legends without the multiplayer), first or third person: sprint, slide, vault, mantle, climb, ziplines, kick doors in; a rifle, a shotgun, a punch and grenades against raiders holding five outposts.",
-          "links": []
         }
       ]
     },
