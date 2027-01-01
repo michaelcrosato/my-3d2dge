@@ -380,7 +380,7 @@ function PRG_respec(h, what = 'all', o = {}) {
     h.pts.skill = (h.pts.skill || 0) + out.skill;
     h.slots = h.slots.map(id => id && h.skills[id] && h.skills[id].rank > 0 ? id : null);
   }
-  h.buffs = h.buffs.filter(b => b.id !== 'overload'); computeStats(h); PRG_V.session.clear();
+  h.buffs = h.buffs.filter(b => b.id !== 'overload'); computeStats(h); PRG_V.session.clear(); SAV_changed(h);
   if (!o.quiet) { sfx('warp', { vol: .6 }); const said = [['tree.respec.skill', { count: out.skill }], ['tree.respec.passive', { count: out.passive }]].filter(l => l[1].count); if (said.length) notify(CAPS(TXS(...said)), '#d8b0ff', 4); }   // (two counted things, two lines)
   return out;
 }
@@ -634,7 +634,7 @@ function PRG_canUndo(h, id) { const n = PRG_T.N[id]; return PRG_V.session.has(id
 function PRG_undo(h, id) {
   if (!PRG_has(h, id)) return false;
   if (!PRG_canUndo(h, id)) { PRG_V.deny = { id, t: 0 }; sfx('cancel', { vol: .5 }); return false; }
-  h.tree = h.tree.filter(x => x !== id); h.pts.passive++; PRG_V.session.delete(id); PRG_V.dirty = true;
+  h.tree = h.tree.filter(x => x !== id); h.pts.passive++; PRG_V.session.delete(id); PRG_V.dirty = true; SAV_changed(h);
   h.buffs = h.buffs.filter(b => b.id !== 'overload' || PRG_has(h, 'ks_overload')); computeStats(h);
   PRG_V.fx.push({ id, t: 0, dur: .35, undo: true }); sfx('bloop', { vol: .5 });
   return true;
@@ -644,7 +644,7 @@ function PRG_buy(h, id) {
   if ((h.pts.passive || 0) < path.length) { PRG_V.deny = { id, t: 0 }; sfx('cancel', { vol: .6 }); return 0; }
   const op0 = PRG_open(h);
   path.forEach((p, i) => { h.tree.push(p); PRG_V.session.add(p); PRG_V.fx.push({ id: p, t: -i * .07, dur: .6 }); });
-  h.pts.passive -= path.length; computeStats(h); PRG_V.dirty = true;
+  h.pts.passive -= path.length; computeStats(h); PRG_V.dirty = true; SAV_changed(h);
   const n = PRG_T.N[id]; sfx(n.type === 'keystone' ? 'secret' : n.type === 'notable' ? 'powerup' : 'chime', { vol: n.type === 'small' ? .35 : .55 });
   for (const p of path) { const q = PRG_T.N[p]; if (q.type !== 'small') PRG_V.banner = { text: CAPS(q.type === 'keystone' ? TX('tree.banner.keystone', { name: q.name }) : q.name), sub: PRG_rules(q)[0] || Object.keys(q.stats).map(k => statText(k, q.stats[k])).join('  •  '), color: (PRG_RG[q.region] || PRG_CORE).color, t: 0 }; }
   // the last star of the core (or of a deep ring) wakes the next ring: the view pulls back, a comet runs round it
@@ -1051,7 +1051,7 @@ function PRG_rankUp(h, id) {
   if (c.mastery) k.mastery = (k.mastery || 0) + 1; else k.rank++;
   if (k.rank === 1 && !h.slots.includes(id)) { const free = [2, 3, 4, 5, 1, 0].find(i => !h.slots[i]); if (free !== undefined) { h.slots[free] = id; PRG_K.flash[free] = .6; } }
   const t1 = PRG_tier(h, id), deeper = c.mastery && t1 > t0 && t1 > 1;
-  computeStats(h); sfx(deeper ? 'secret' : k.rank === 1 && !c.mastery ? 'powerup' : c.mastery ? 'chime' : 'coin', { vol: .6 }); PRG_K.pulse = { id, t: 0, tier: deeper };
+  computeStats(h); SAV_changed(h); sfx(deeper ? 'secret' : k.rank === 1 && !c.mastery ? 'powerup' : c.mastery ? 'chime' : 'coin', { vol: .6 }); PRG_K.pulse = { id, t: 0, tier: deeper };
   if (deeper) notify(CAPS(TX('skills.notice.tier', { skill: REG.skills[id].name, tier: PRG_roman(t1) })), '#ffb070', 2.5);
   // sparks from the icon: gold for a rank, starlight for a mastery, and a bigger burst when a rune deepens
   const at = PRG_K.iconAt, nS = deeper ? 30 : 16; if (at && PRG_K.sel === id) for (let i = 0; i < nS; i++) { const a = i / nS * TAU + Math.random() * .3, sp = (deeper ? 24 : 16) + Math.random() * 22; PRG_K.fx.push({ x: at[0], y: at[1], vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, t: -Math.random() * .05, dur: .45 + Math.random() * .3, c: deeper ? '#ffb070' : c.mastery ? '#c8b0ff' : k.rank === 1 ? '#ffe070' : GOLD }); }
@@ -1059,7 +1059,7 @@ function PRG_rankUp(h, id) {
 }
 function PRG_setRune(h, id, rune) {
   const S = REG.skills[id], k = h.skills[id]; if (!S || !k || skillRank(h, id) < 2) { sfx('cancel', { vol: .5 }); return false; }
-  k.rune = k.rune === rune ? null : rune; if (!k.rune) delete k.rune; PRG_K.dirty = true; sfx(k.rune ? 'chime' : 'select', { vol: .5 }); PRG_K.pulse = { id, t: 0, rune: true };
+  k.rune = k.rune === rune ? null : rune; if (!k.rune) delete k.rune; PRG_K.dirty = true; SAV_changed(h); sfx(k.rune ? 'chime' : 'select', { vol: .5 }); PRG_K.pulse = { id, t: 0, rune: true };
   PRG_K.runeShow = k.rune ? { id, rune: k.rune, at: game.real } : null;   // the page reads the chosen rune out in full for a moment
   if (k.mastery) computeStats(h);   // a deeper tier belongs to the chosen rune
   return true;
@@ -1069,7 +1069,7 @@ function PRG_assign(h, i, id) {
   if (!id || !skillAvailable(h, REG.skills[id]) || !PRG_base(h, id)) { sfx('cancel', { vol: .5 }); return false; }
   const was = h.slots.indexOf(id); if (was === i) return true;
   if (was >= 0) { h.slots[was] = h.slots[i] || null; PRG_K.flash[was] = .5; }
-  h.slots[i] = id; ART_slot(h); PRG_K.flash[i] = .6; PRG_K.dirty = true; sfx('confirm', { vol: .6 });
+  h.slots[i] = id; ART_slot(h); PRG_K.flash[i] = .6; PRG_K.dirty = true; SAV_changed(h); sfx('confirm', { vol: .6 });
   return true;
 }
 /* small pieces */
@@ -1138,7 +1138,7 @@ function PRG_skillsDraw(g, x, y, w, hh) {
   for (let i = 0; i < 6; i++) {
     const cx = sbx - 1 + i * SC + (i >= 2 ? 4 : 0), id = h.slots[i];   // (the slot's square; its box drawn in the middle of it)
     PRG_slotBox(g, h, i, cx + ((SC - 18 * ss - 2) >> 1) + 1, scy + ((SV - 18 * ss - 2) >> 1) + 1, K.armed === i, t, ss, kb ? skf[i] : null, krow[i] || 0);
-    hot(cx, scy, SC, SV, { click: () => { if (K.armed === i) K.armed = null; else { K.armed = i; if (id) K.sel = id; K.follow = true; } sfx('select', { vol: .5 }); }, rclick: () => { if (h.slots[i]) { h.slots[i] = null; if (!MOV.off) ART_slot(h); K.dirty = true; sfx('cancel', { vol: .5 }); } },
+    hot(cx, scy, SC, SV, { click: () => { if (K.armed === i) K.armed = null; else { K.armed = i; if (id) K.sel = id; K.follow = true; } sfx('select', { vol: .5 }); }, rclick: () => { if (h.slots[i]) { h.slots[i] = null; if (!MOV.off) ART_slot(h); K.dirty = true; SAV_changed(h); sfx('cancel', { vol: .5 }); } },
       tip: () => (id && REG.skills[id] ? skillTip(h, id) : [{ t: TX('skills.slot.empty', { slot: slotKey(i) }), c: '#9a90b0' }]).concat([{ t: '', sep: true }, { t: ctlDevice() === 'touch' ? (K.armed === i ? TX('skills.slot.armed.touch') : TX('skills.slot.touch')) : K.armed === i ? TX('skills.slot.armed.mouse') : TX('skills.slot.mouse'), c: '#c8c0d8' }]) });
   }
   // the list

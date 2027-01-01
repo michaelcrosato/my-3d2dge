@@ -383,7 +383,7 @@ const LOT_shopOpen = () => ['vendor', 'smith', 'mystic'].find(id => UI.isOpen(id
 /* ---------- what items do ---------- */
 function LOT_equip(h, it, slot) {
   if (!it) return; slot = slot || LOT_slotFor(h, it); if (!LOT_fits(it, slot)) return;
-  equip(h, it, slot); it._new = false;
+  equip(h, it, slot); it._new = false; SAV_changed(h);
   const at = UI.top() === UI.panels.inventory && LOT_UI.slotAt[slot]; if (at) LOT_burst(at[0], at[1], RARITY[it.rarity].color, it.rarity >= 3 ? 16 : 9);
   if (it.rarity >= 3) sfx('powerup', { vol: .35, pitch: 1.4 });
 }
@@ -391,9 +391,9 @@ function LOT_unequip(h, slot, at) {
   const it = h.gear[slot]; if (!it) return;
   if (h.bag.length >= BAG_MAX) { notify(CAPS(TX('bag.full')), '#ff8a7a', 1.2); sfx('cancel', { vol: .4 }); return; }
   unequip(h, slot); sfx('pickup', { vol: .35, pitch: .8 });
-  if (at !== undefined) LOT_moveBag(h, it, at);
+  if (at !== undefined) LOT_moveBag(h, it, at); else SAV_changed(h);
 }
-function LOT_moveBag(h, it, j) { const i = h.bag.indexOf(it); if (i < 0) return; h.bag.splice(i, 1); h.bag.splice(Math.min(j, h.bag.length), 0, it); sfx('select', { vol: .3 }); }
+function LOT_moveBag(h, it, j) { const i = h.bag.indexOf(it); if (i < 0) return; h.bag.splice(i, 1); h.bag.splice(Math.min(j, h.bag.length), 0, it); SAV_changed(h); sfx('select', { vol: .3 }); }
 function LOT_take(h, it) {   // take an item out of the bag or off the hero
   const i = h.bag.indexOf(it); if (i >= 0) { h.bag.splice(i, 1); return true; }
   const s = LOT_worn(h, it); if (!s) return false; delete h.gear[s]; refreshPowers(h); computeStats(h); dressHero(h); return true;
@@ -404,7 +404,7 @@ function LOT_dropGround(h, it) {
   const a = h.facing + (Math.random() - .5) * .8;
   ED.drops.push({ kind: 'item', item: it, x: h.x + Math.cos(a) * 8, y: h.y + Math.sin(a) * 8, z: 10, vx: Math.cos(a) * 45, vy: Math.sin(a) * 45, vz: 90, t: 0, rest: false, bounces: 0, noAuto: true });
   sfx('whoosh', { vol: .4 });
-  notify(CAPS(it.rarity < OPT.labels ? TXS(['bag.dropped', { name: it.name }], 'bag.dropped_hidden') : TX('bag.dropped', { name: it.name })), '#9a90b0', 1.8);
+  SAV_changed(h); notify(CAPS(it.rarity < OPT.labels ? TXS(['bag.dropped', { name: it.name }], 'bag.dropped_hidden') : TX('bag.dropped', { name: it.name })), '#9a90b0', 1.8);
 }
 /** sell to the open shop: rares and better ask twice */
 function LOT_sell(h, it, at, verb = 'sell') {
@@ -412,13 +412,13 @@ function LOT_sell(h, it, at, verb = 'sell') {
   if (it.rarity >= 2 && LOT_UI.confirm !== it.uid) { LOT_UI.confirm = it.uid; LOT_UI.confirmT = 2.5; notify(CAPS(TX(verb === 'salvage' ? 'smith.confirm' : 'vendor.confirm', { name: it.name })), '#ffd36a', 2.2); sfx('select', { vol: .5 }); return false; }
   if (!LOT_take(h, it)) return false;
   LOT_UI.confirm = null; h.gold += it.value; LOT_SHOP.buyback.unshift(it); if (LOT_SHOP.buyback.length > 12) LOT_SHOP.buyback.pop();
-  if (at) LOT_coins(at[0] + 8, at[1] + 8, it.value);
+  SAV_changed(h); if (at) LOT_coins(at[0] + 8, at[1] + 8, it.value);
   sfx('coin', { vol: .5 }); LOT_say(LOT_shopOpen() || 'vendor', verb === 'salvage' ? 'salvage' : 'sell');
   return true;
 }
 /** ○ (Esc) in a loot panel backs out one layer before the panel closes: a sale or a salvage waiting to be confirmed */
 function LOT_back() { if (LOT_UI.pick) { LOT_UI.pick = null; return true; } if (LOT_UI.confirm === null) return false; LOT_UI.confirm = null; LOT_UI.confirmT = 0; sfx('cancel', { vol: .4 }); return true; }
-function LOT_sort(h) { h.bag.sort((a, b) => SLOTS.indexOf(a.slot) - SLOTS.indexOf(b.slot) || b.rarity - a.rarity || b.ilvl - a.ilvl || b.value - a.value); sfx('select'); }
+function LOT_sort(h) { h.bag.sort((a, b) => SLOTS.indexOf(a.slot) - SLOTS.indexOf(b.slot) || b.rarity - a.rarity || b.ilvl - a.ilvl || b.value - a.value); SAV_changed(h); sfx('select'); }
 
 /* ---------- item cells (bag, slots, stock), with hover, focus, drag, drop highlights and the tooltip ---------- */
 /** o: { key, target, click, alt(it), drop(T), accept(it), cmp, sel, dim, tipO, price, seam (1: the cell also owns the 1 px
@@ -1121,6 +1121,7 @@ function LOT_salvage(h, it, at) {
   LOT_UI.confirm = null; const y = LOT_yield(it), S = LOT_stash(h);
   for (const k of LOT_MAT_IDS) if (y[k]) S.mats[k] = (S.mats[k] || 0) + y[k];
   if (y.ess) S.ess[y.ess] = (S.ess[y.ess] || 0) + 1;
+  SAV_changed(h);
   if (at) { LOT_float(at[0] + 8, at[1] - 2, LOT_yieldText(y), y.ess ? '#ffb070' : '#d8e0f0'); LOT_burst(at[0] + 8, at[1] + 8, '#c8ccd8', 8); if (y.dust) LOT_burst(at[0] + 8, at[1] + 8, '#8ab4ff', 5); if (y.core) LOT_burst(at[0] + 8, at[1] + 8, '#ff9a3a', 8); }
   sfx('clang', { vol: .45, pitch: 1.2 }); if (y.ess) sfx('chime', { vol: .5 }); LOT_say('smith', y.ess && powerSpec(y.ess).hands && BLT_here() ? 'press' : y.ess ? 'essence' : 'salvage');
   return true;
@@ -1727,23 +1728,23 @@ function LOT_toStash(h, it, t = LOT_ST.tab, i) {
   if (!LOT_take(h, it)) return false;
   S.tabs[tt][j] = it; it._new = false; if (prev) { h.bag.splice(Math.min(bi, h.bag.length), 0, prev); prev._new = true; }
   if (tt !== LOT_ST.tab) LOT_ST.tabFlash = { t: tt, k: .6 };
-  LOT_ST.bump = .35; sfx('pickup', { vol: .4, pitch: .85 }); return true;
+  LOT_ST.bump = .35; SAV_changed(h); sfx('pickup', { vol: .4, pitch: .85 }); return true;
 }
 /** from the stash into the bag (at bag index j, or the end). A full bag swaps with the item at j */
 function LOT_fromStash(h, t, i, j) {
   const S = LOT_stash(h), it = S.tabs[t][i]; if (!it) return false;
   if (h.bag.length >= BAG_MAX) {
-    if (j !== undefined && h.bag[j]) { const o = h.bag[j]; h.bag[j] = it; S.tabs[t][i] = o; sfx('pickup', { vol: .4 }); LOT_ST.bump = .35; return true; }
+    if (j !== undefined && h.bag[j]) { const o = h.bag[j]; h.bag[j] = it; S.tabs[t][i] = o; SAV_changed(h); sfx('pickup', { vol: .4 }); LOT_ST.bump = .35; return true; }
     notify(CAPS(TX('bag.full')), '#ff8a7a', 1.2); sfx('cancel', { vol: .4 }); return false;
   }
-  S.tabs[t][i] = null; h.bag.push(it); if (j !== undefined) LOT_moveBag(h, it, j); else sfx('pickup', { vol: .4, pitch: 1.1 });
+  S.tabs[t][i] = null; h.bag.push(it); if (j !== undefined) LOT_moveBag(h, it, j); else { SAV_changed(h); sfx('pickup', { vol: .4, pitch: 1.1 }); }
   LOT_ST.bump = .35; return true;
 }
 /** a stashed item straight onto him; what it replaces takes its cell */
 function LOT_stashWear(h, t, i, slot) {
   const S = LOT_stash(h), it = S.tabs[t][i]; if (!it) return; slot = slot || LOT_slotFor(h, it);
   if (!LOT_fits(it, slot)) { notify(CAPS(TX('bag.wrong_slot', { slot: SLOT_NAMES[it.slot] })), '#ff9a7a', 1.2); return; }
-  const old = h.gear[slot]; h.gear[slot] = it; S.tabs[t][i] = old || null; it._new = false;
+  const old = h.gear[slot]; h.gear[slot] = it; S.tabs[t][i] = old || null; it._new = false; SAV_changed(h);
   refreshPowers(h); computeStats(h); dressHero(h); sfx('pickup', { vol: .5 }); if (it.rarity >= 3) sfx('powerup', { vol: .35, pitch: 1.4 });
 }
 function LOT_stashDrop(h, t, i, T) {
@@ -1752,6 +1753,7 @@ function LOT_stashDrop(h, t, i, T) {
   else if (T.kind === 'stash') { const o = S.tabs[T.tab][T.i]; S.tabs[T.tab][T.i] = it; S.tabs[t][i] = o || null; sfx('select', { vol: .3 }); }
   else if (T.kind === 'stashTab' && T.tab !== t) { const j = LOT_stashFree(S, T.tab); if (j < 0) { notify(CAPS(TX('stash.tab_full')), '#ff8a7a', 1.2); return; } S.tabs[T.tab][j] = it; S.tabs[t][i] = null; LOT_ST.tabFlash = { t: T.tab, k: .6 }; sfx('pickup', { vol: .4, pitch: .85 }); }
   else if (T.kind === 'slot') LOT_stashWear(h, t, i, T.slot);
+  if (T.kind === 'stash' || T.kind === 'stashTab') SAV_changed(h);
 }
 /** the chest: dark planks, iron bands and corners, a brass lock. The lid swings back on its hinge (a little overshoot)
  *  and shows its inside; the mouth is dark and full of gold that catches a warm light; motes rise out of it. It hops

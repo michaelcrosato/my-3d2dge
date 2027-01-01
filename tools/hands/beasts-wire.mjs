@@ -47,4 +47,20 @@ for (const slain of [true, false]) {
   H.MOV.off = C.MOV.off = true; const m = H.spawnMonster('bloater', x, y, { instant: true, level: 1 }), ph = m.ph; m.arch = Object.assign(Object.create(m.arch), { ai: rest }); await go(700);
   check(there(m) && m.ph === ph, 'moves off leaves the phase the monster was born with alone', [ph, m.ph]); H.MOV.off = C.MOV.off = false;
 }
+// Before the first motion update the birth itself is a position sample. A guest that rolls
+// a different wall for a bat would infer a whole room's flight in a single step.
+{
+  const host = H.net.W.o.kinds.foe, guest = C.net.W.o.kinds.foe;
+  for (const hangs of [false, true]) {
+    const m = H.spawnMonster('bat', h1.x, h1.y, { roost: false, instant: true });
+    m.MON_roost = hangs; m.z = hangs ? 29 : 14; m.facing = hangs ? 2.5 : -.75;
+    const d = host.born(m), errors = [];
+    for (let id = 501; id < 507; id++) {
+      const q = guest.make(id, d);
+      if (!q || Math.hypot(m.x - q.x, m.y - q.y, m.z - q.z) > .08 || Math.abs(m.facing - q.facing) > .01 || !!q.MON_roost !== hangs)
+        errors.push([id, q?.x, q?.y, q?.z, q?.facing, q?.MON_roost]);
+    }
+    check(!errors.length, hangs ? 'a bat starts on the wall the host chose' : 'a bat born flying never rolls a new roost on a guest', errors);
+  }
+}
 const errs = R.cells.flatMap(c => R.errors(c)); check(!errs.length, 'no copy has an error', errs.slice(0, 3)); done();

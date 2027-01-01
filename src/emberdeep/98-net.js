@@ -457,7 +457,8 @@ function netFoeBorn(m) {
 function netFoeMake(id, d) {
   if (!d || !Object.hasOwn(REG.archetypes, d.k)) return null; if (Number.isInteger(d.v) && d.v > 0 && d.v < 1000 && proveBoss(d.v) !== d.b) return null;
   return netMake(() => hubSeeded('spawn:' + id, () => {
-    const m = d.b && Object.hasOwn(REG.bosses, d.b) ? spawnBoss(d.b, netNum(d.x), netNum(d.y), {}) : spawnMonster(d.k, netNum(d.x), netNum(d.y), { level: d.l, el: d.e, elite: d.q || 0, name: d.n, affixes: Array.isArray(d.a) ? d.a : d.q ? [] : undefined, scale: d.s, pal: d.p && typeof d.p === 'object' ? d.p : undefined, instant: !!d.i });
+    // A roost changes the birth coordinates. Only the host chooses it (the bat's netBorn).
+    const m = d.b && Object.hasOwn(REG.bosses, d.b) ? spawnBoss(d.b, netNum(d.x), netNum(d.y), {}) : spawnMonster(d.k, netNum(d.x), netNum(d.y), { level: d.l, el: d.e, elite: d.q || 0, name: d.n, affixes: Array.isArray(d.a) ? d.a : d.q ? [] : undefined, scale: d.s, pal: d.p && typeof d.p === 'object' ? d.p : undefined, instant: !!d.i, roost: false });
     if (!m) return null; if (!MOV.off) m.ph = netPh(id);
     if (m.boss) ED.boss = m; if (d.h > 0) m.hp = m.maxHp = d.h; if (d.g) m.pack = d.g; if (Array.isArray(d.w)) m.glow = d.w; m.NET_id = id; m.cool = 9;
     if (m.arch.netMade) m.arch.netMade(m, d.o); if (netNum(d.c) > 0 && !MOV.off) { netActPut(m, netActCode('rising', netNum(d.c)), 2 * netNum(d.c), 0); if (m.act) FAL_first(m, m.act); }   // (as it is first seen here too: 30-foe-falls.js)
@@ -469,7 +470,12 @@ function netFoePut(m, r, dt, rate) {
   const f = r[5] | 0, was = m.NET_f === undefined ? f : m.NET_f, boss = m.boss; m.NET_f = f; if (!m.NET_id) m.NET_id = NET.idOf(m);
   netActPut(m, netNum(r[13]), netNum(r[14]), netNum(r[15])); const mine = netMine(m);
   if (m.act?.net) EXE_spare(m, !!(f & 2048));   // (take the host's word. A client sees only its own player and may already be moving a body of its own.)
-  if (!mine) { m.x = r[0]; m.y = r[1]; m.z = r[2]; m.facing = r[3]; m.vx = rate(0); m.vy = rate(1); m.vz = rate(2); m.air = !!(f & 8); }
+  if (!mine) {
+    m.x = r[0]; m.y = r[1]; m.z = r[2]; m.facing = r[3]; m.vx = rate(0); m.vy = rate(1); m.vz = rate(2); m.air = !!(f & 8);
+    // The floor is exactly zero. Once at rest, a correction smaller than the record can carry
+    // must not leave a climber hanging just above or below it. Keep the whole arc in motion.
+    if (!m.air && !m.act && !m.vz && netR1(m.z) === 0) m.z = 0;
+  }
   // A kick has spent its opening here. While this copy still moves the body, the host's older reel must not
   // offer a second execution where it lands. Restore a survivor's reel without forgetting the strike (netFoeGone).
   if (!mine && m.NET_spentReel) m.NET_spentReel = false;

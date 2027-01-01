@@ -1282,6 +1282,18 @@ async function hubs() {
     }
     check(name('rng(label, seed), S.rng(label) and AIHub.rng(label) give the same 1,000 numbers (labels and seeds, 0 too)'), same && firstDiffers, why.join(', '));
   }
+  // The play file has a client and the engine before it has the game. The early hello makes no promise about readiness.
+  {
+    const P = hubPage({ metas: { 'hub:multiplayer': 'ghost 2-4, shared-world co-op 2-4', 'hub:session-players': '2-4' } }), H = P.E.Hub;
+    const sent = H.preconnect({ card: true }), second = H.preconnect(), hello = P.sent('hello')[0];
+    P.welcome({ me: 1, mode: 'ghost' }); await P.wait(30);
+    check(name('one early hello carries the head and card, without a game or a ready'), sent && !second && !H.session && hello?.card && hello.mode.join() === 'ghost,shared-world' && hello.seats.join() === '2,4' && !P.sent('ready').length);
+    const S = H.join({ card: true, score: () => 0 }); await P.wait(30);
+    const got = S.me === 1 && S.mode === 'ghost' && !P.sent('ready').length;
+    S.ready(); S.ready(); await P.wait(1100);
+    check(name('join takes the early welcome, only the loaded game reports ready once'), got && P.sent('ready').length === 1 && P.sent('hello').length === 1 && !H.preconnect());
+    const alone = hubPage({ search: '' }); check(name('no early handshake outside a round'), !alone.E.Hub.preconnect() && !alone.posts.length);
+  }
   // 4. the hello: the head's modes and seats
   {
     const A = hubPage({ metas: { 'hub:multiplayer': 'parallel 1-4, ghost 2-4, same-screen co-op 2', 'hub:session-players': '1-4', 'hub:session-mode': 'parallel' } }); A.E.Hub.join({});
@@ -1801,6 +1813,74 @@ function hubWorlds(E) {
     const run = steady => { const N = worldOf(E, { jitter: .05, seed: 11, all: c => ({ kinds: {}, input: { actions: ['jump'], steady, of: () => c.input } }) }), H = N.host, C = N.clients[0], r = { two: 0, gap: 0, most: 0, got: 0, want: 0 }; H.S.track = id => id === 1 ? H.S.in : null; H.S.in = new E.Hub.Track(); const f0 = H.S.emit; H.S.emit = (ev, ...a) => { if (ev === 'frame') H.S.in.push(a[2], a[0], N.t, a[3]); f0(ev, ...a); };
       N.step(120); let was = H.W.input(1).n, n = 0; N.step(600, c => { if (c === C && N.k < 700 && N.k % 37 === 0) { c.press('jump'); r.want++; } if (c !== H) return; const I = H.W.input(1); if (I.pressed('jump')) r.got++; n++; if (I.n !== was) { if (I.n - was > 2) r.two++; r.most = Math.max(r.most, n); n = 0; was = I.n; } }); return r; };
     const as = run(false), even = run(true); check(name('input.steady: a player\'s frames are read one at a time, evenly, whatever each took on its way; each press once'), as.two > 20 && even.two < as.two / 5 && even.most <= 6 && even.got === even.want && as.got === as.want, J({ as, even }));
+  }
+  // A paint can cost six steps. The guest turned twice in that time. Read each direction in its
+  // own step, even though the host hears every packet before its next turn to paint.
+  {
+    const N = worldOf(E, { all: c => ({ kinds: {}, input: { actions: ['left', 'right'], of: () => c.input }, avatar: { kind: 'hero', get: () => null } }) });
+    const H = N.host, I = H.W.input(1), tr = new E.Hub.Track(), step = 1 / 60;
+    H.S.track = () => tr;
+    for (let i = -30; i < 0; i++) tr.push(i / 30, {}, i / 30 + .15, i + 30);
+    const send = (n, bits) => H.S.emit('frame', { w: 0, i: bits, p: [0, 0] }, 1, n / 30, n);
+    N.t = .151; send(0, 1); H.W.tick(step);
+    N.t += 6 * step; send(1, 2); send(2, 1); send(3, 0);
+    const steps = [];
+    for (let i = 0; i < 6; i++) { H.W.tick(step); steps.push(I.down('left') ? -1 : I.down('right') ? 1 : 0); }
+    check(name('a slow host painting six steps still walks a guest through both turns and the stop'), J(steps) === J([-1, 1, 1, -1, -1, 0]), J(steps));
+    N.t += .6; send(18, 2); H.W.tick(step);
+    check(name('a host returning after a long pause takes the latest due direction at once'), I.down('right') && I.n === 18);
+  }
+  // A burst of delayed frames should not hold up every fresh direction for the next two seconds.
+  {
+    const N = worldOf(E, { all: c => ({ kinds: {}, input: { actions: ['left'], of: () => c.input }, avatar: { kind: 'hero', get: () => null } }) });
+    const H = N.host, tr = new E.Hub.Track(); H.S.track = () => tr;
+    for (let i = -60; i < 0; i++) tr.push(i / 30, {}, i / 30 + (i < -50 ? .4 : .15), i + 60);
+    let began = 0;
+    for (let i = 1; i <= 30 && !began; i++) {
+      N.t = i / 60;
+      if (i === 9) H.S.emit('frame', { w: 0, i: 1, p: [1] }, 1, 0, 60);
+      H.W.tick(1 / 60); if (H.W.input(1).down('left')) began = i;
+    }
+    check(name('a guest on a clear link moves within one stream frame of the buffered view after a burst'), began >= 9 && began <= 15, J({ began, lag: tr.lag, view: tr.viewLag }));
+  }
+  // Two frames of a walk sent almost at once after a busy paint. Between them the actual
+  // snapshots still win. Past the second, one frame of travel is not a new running speed.
+  {
+    const N = worldOf(E, { all: c => {
+      c.runner = { id: 1, x: 0 };
+      return { delay: 0, kinds: { runner: { id: h => h.id, list: () => [c.runner], lerp: [0], apply: (h, r) => { h.x = r[0]; } } } };
+    } });
+    const C = N.clients[0], dt = 1 / 120;
+    for (const [t, x, n] of [[1, 0, 1], [1.01, 3, 2]]) {
+      const s = { w: C.W.epoch, r: { runner: [[1, x]] } };
+      C.S.tr.push(t, s, t, n); C.S.emit('frame', s, 0, t, n);
+    }
+    const read = t => { N.t = t; C.W.tick(dt); C.W.apply(dt); return C.runner.x; };
+    const mid = read(1.005), here = read(1.01);
+    let x;
+    for (let k = 1; k <= 12; k++) x = read(1.01 + k * dt);
+    check(name('a close pair of snapshots cannot launch a runner at three times his pace'), Math.abs(mid - 1.5) < .001 && here === 3 && x > 9 && x <= 12.01, J({ mid, here, x }));
+  }
+  // A slow screen keeps painting, but only twelve times a second. Each paint can afford six
+  // simulation steps (50 ms). The accumulated difference is not a hidden tab waking up.
+  {
+    const N = worldOf(E, { all: c => ({ kinds: {}, input: { actions: ['left'], of: () => c.input }, avatar: { kind: 'hero', get: () => null } }) });
+    const H = N.host, C = N.clients[0], tr = C.S.tr; H.S.track = () => tr;
+    let n = 0, most = 0, burst = 0, old = null, last = null;
+    for (let i = 0; i <= 36; i++) {
+      N.t = 1 + i / 12;
+      while (n / 30 + .15 <= N.t) {
+        tr.push(n / 30, {}, n / 30 + .15, n);
+        H.S.emit('frame', { w: 0, i: 1, p: [0] }, 1, n / 30, n++);
+      }
+      for (let k = 0; k < 6; k++) { H.W.tick(1 / 120); C.W.tick(1 / 120); }
+      const heard = H.W.input(1).n;
+      if (old !== null) { most = Math.max(most, C.W.now - old); burst = Math.max(burst, heard - last); }
+      old = C.W.now; last = heard;
+    }
+    const stats = J({ most, burst, view: N.t - old, input: N.t - last / 30 });
+    check(name('a slow screen never jumps three paints at once and keeps up with the host'), most <= 2 / 12 && N.t - old < .3, stats);
+    check(name('a slow host keeps playing the newest directions without taking a burst of them at once'), burst <= 5 && N.t - last / 30 < .3, stats);
   }
   // A guest pushes right across the change of place. The new place must have its own input, even on a server.
   for (const server of [false, true]) {

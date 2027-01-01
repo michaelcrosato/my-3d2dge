@@ -38,13 +38,18 @@ const HERO_LOOK = {   // the classic look: every piece of gear may override part
   outfit: 'tunic', hair: 'short', sleeves: 'short', armor: false, hat: null, weapon: 'sword', bladeLen: 11, cape: { len: 6, width: 5, seg: 2.5 },
   colors: { skin: '#f1c7a0', hair: '#2e2230', cloth: '#2f8f86', pants: '#3b3552', boot: '#6a4128', belt: '#e0a84a', cape: '#c8452f', capeIn: '#7a2622', metal: '#dce8f1', metalDk: '#7f93ab', hilt: '#e8b04e', glove: null, trim: null }
 };
+// The same defaults fill in the fields an older slot did not yet have, even when packing a guest's
+// inventory without bringing that hero into play (18a-saves.js).
+function heroStart(profile) {
+  return { pts: { skill: 1, passive: 0 }, gear: {}, bag: [],
+    skills: Object.fromEntries(profile.skills.map(id => [id, { rank: 1 }])), slots: profile.skills.concat([null, null, null, null, null, null]).slice(0, 6) };
+}
 function makeHero(save, identity = CHAR.selected) {
   const character = characterId(save ? save.character || identity : identity), profile = CHARACTERS[character];   // (18-characters.js)
   const h = {
     character,
     team: 'hero', x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, r: profile.r || 4.5, facing: -Math.PI / 2, aim: -Math.PI / 2, alive: true, st: {}, res: {}, armor: 0, head: profile.head || 26, mass: 1.6,
-    level: 1, xp: 0, gold: 0, pts: { skill: 1, passive: 0 }, gear: {}, bag: [],
-    skills: Object.fromEntries(profile.skills.map(id => [id, { rank: 1 }])), slots: profile.skills.concat([null, null, null, null, null, null]).slice(0, 6),   // his starting skills, slotted in order
+    level: 1, xp: 0, gold: 0, ...heroStart(profile),
     tree: [], potions: 3, potionT: 0, healT: 0, healRate: 0, act: null, cds: {}, inv: 0, hurtT: 0, flash: 0, dodges: 2, dodgeT: 0, dodgeRe: 0, dodgeDir: 0, buffs: [], powers: [],
     dead: false, deadT: 0, lastGhost: 0, idleT: 0, cheerT: 0, stats: {}, maxDepth: 1, unlocked: [1], seenMech: [], kills: 0
   };
@@ -109,7 +114,7 @@ function gainXp(h, n) {
   }
   // a level-up is a second wind, not a free full heal (every boss gave two or three levels, so the depth after it began
   // at full life): a third of his life back and a full ember pool, once however many levels the kill gave
-  if (up) { h.hp = Math.min(h.maxHp, h.hp + h.maxHp * TUNE.levelHeal); h.ember = h.maxEmber; levelUpFx(h, up); }
+  if (up) { h.hp = Math.min(h.maxHp, h.hp + h.maxHp * TUNE.levelHeal); h.ember = h.maxEmber; levelUpFx(h, up); SAV_changed(h); }
 }
 /**
  * The level-up: he throws his arms up (cheer, shouting) inside a column of golden light that shoots up from his feet

@@ -102,11 +102,17 @@ function endFoeAct(m, why = 'done') {
 /** whatever foe m was about is over: its blow, its special, its plan and its turn to attack, a blink half way, a pattern (a boss's), and every warning it has on the floor. A mind
  *  that keeps more (a rite, a swelling, a state it could never leave) clears that itself: stops(m, a), beside its update (a: the act that takes it, or null) */
 function foeStops(m, a = null) {
-  const A0 = m.arch.ai, mind = typeof A0 === 'function' ? A0 : REG.ai[A0 || 'melee'];
   for (const f of ED.fx) if (f.kind === 'tele' && f.owner === m) f.cancelled = true;
   if (m.MON_bl) { m.MON_bl = null; m.fade = undefined; m.untargetable = false; } if (m.sp) m.untargetable = false; if (m.MON_rise) { m.MON_rise = null; m.stunT = 0; }
   if (m.pat) { m.pat = null; m.patT = Math.max(m.patT || 0, .5); }
   m.atk = m.sp = m.plan = m.rigState = null; m.tok = false; m.canFly = !!m.arch.flies;
+  foeMindStops(m, a);
+}
+/** A guest can take the body in hand at once, but does not run the monster's mind.
+ *  The host alone cancels its plans, whether interrupted by a grip or by an ailment. */
+function foeMindStops(m, a) {
+  if (ED.net === 'client') return;
+  const A0 = m.arch.ai, mind = typeof A0 === 'function' ? A0 : REG.ai[A0 || 'melee'];
   if (mind && mind.stops) mind.stops(m, a);
 }
 /** one step of what has foe m's body: the one place it runs (30-monsters-core.js updateFoes; on a client of a shared world, for what its own hero began: 98-net.js) */

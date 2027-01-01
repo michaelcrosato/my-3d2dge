@@ -75,5 +75,22 @@ for (const [name, force, ms, kind] of [['a slow tap', null, 215, 'husk'], ['over
     check(own.act === held, 'a late death leaves the guest\'s landed strike alone');
   }
 }
+// Predict the grip and the flight on the guest, never the crawler's decision or the pit's protection.
+{
+  const interrupted = cell => {
+    const X = cell.copy.ed(), F = cell.copy.page.window.__edFoe, h = X.ED.heroes[0];
+    const m = X.spawnMonster('crawler', h.x + 10, h.y, { instant: true });
+    m.bstPounce = m.ai.cling = true; m.untargetable = false;
+    F.foeStops(m);
+    F.REG.acts.hurled.end('fell', m, { noHit: true });
+    const w = X.spawnMonster('wisp', h.x - 12, h.y, { instant: true });
+    w.ai.bank = 2; w.ai.over = 1; F.foeStops(w);
+    return [m.bstPounce, m.ai.cling, !!m.THR_void, m.untargetable, w.ai.bank, w.ai.over];
+  };
+  const host = interrupted(A), guest = interrupted(B);
+  check(host[4] === 0 && host[5] === 0 && guest[4] === 2 && guest[5] === 1, 'only the host resets the wisp’s charge when interrupted', [host, guest]);
+  check(!host[0] && !host[1] && host[2] && host[3], 'the host stops a pounce and guards the body thrown into a pit', host);
+  check(guest[0] && guest[1] && !guest[2] && !guest[3], 'a predicted throw leaves the crawler and the fall to the host', guest);
+}
 const errs = R.cells.flatMap(c => R.errors(c)), S = C.net.stats; check(!errs.length && !S.faults && !S.bad && !C.HUB.stats.refused, 'no error, no fault, nothing refused', [errs.slice(0, 2), S.faults, S.bad]);
 done();

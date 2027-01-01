@@ -422,7 +422,9 @@ function HNA_cocked(h, t, dt) {
   const K = HNA_L, lets = at => { if (ED.net) netAs(null, () => HNA_lets(h, t, at)); else HNA_lets(h, t, at); t.NET_own = game.time + 1; }; if (t.goes) { if ((t.goes[0] -= dt) <= 0) lets(t.goes[1]); return; }
   t.cock += dt; if (ED.net === 'client' && h !== netOwn()) return; if (useDown(h) || (ED.net === 'host' && h.net && !h.bot && (t.late = (t.late || 0) + dt) < .5)) { if (useDown(h)) t.late = 0; return; }
   const thrown = t.cock > K.tap; if (thrown && t.cock < K.cock[0] + K.cock[1]) return; const at = thrown ? MOV_aim(h) : null, keeps = !thrown && !!h.HNA_run && h.HNA_run.keeps; if (ED.net === 'client') netDid('HNA_let' /* not words */, h, h.aim, at ? [1, netR1(at[0]), netR1(at[1])] : [keeps ? 2 : 0]);
-  if (keeps) { t.cock = -1; return; } if (!at) { lets(null); return; } h.HNA_go = K.go; t.goes = [K.lead, at];
+  if (keeps) { t.cock = -1; return; } if (!at) { lets(null); return; } h.HNA_go = K.go;
+  // The arm advances in this very step (the step listener below). Start its release clock with it.
+  if (dt >= K.lead) lets(at); else t.goes = [K.lead - dt, at];
 }
 /** what its flame touches as he goes: a cold lantern catches, a keg's fuse, a web, and any thing with a kindle(h) of its own (a dead camp's fire); a brand burns foes too */
 function HNA_kindles(h, t, dt) {

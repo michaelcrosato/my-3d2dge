@@ -12,6 +12,10 @@ game.views = VIEW_IDS.slice();
 // the Waystone Hall's addresses (the play file's home until v0.121.0, D139), so a bookmark keeps working: its hall the
 // town, its Gate Emberdeep's exhibit, its wings the house
 const HALL_TO = h => h === 'hall' ? 'town' : h === 'gate' ? 'at/line/emberdeep' : h === 'wing/road' ? 'museum' : h.startsWith('wing/') ? 'workshop' : h;
+SAV_boot();
+for (const ev of ['pickup', 'served', 'potion']) BUS.on(ev, e => SAV_changed(e.h));
+for (const ev of ['levelClear', 'heroDie', 'bossDown']) BUS.on(ev, saveGame);
+BUS.on('step', SAV_tick);
 const link = HUB.active ? '' : HALL_TO((location.hash || '').slice(1)), dm = /^depth-(\d+)$/.exec(link), gm = /^gallery(?:\/([\w-]+)(?:\/([\w:.-]+))?)?$/.exec(link);
 // #playground/yard[/<hero>][/game|/new][/<station>]: the playground, a hero, a version and a station to stand at (93-playground.js: YARD_SPOTS). It had
 // a side course and the Gallery a reel for the two until v0.186.0: their addresses open the yard

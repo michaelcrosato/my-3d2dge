@@ -856,6 +856,13 @@ def('archetypes', 'bat', { name: TX('monster.bat.name'), tags: ['beast', 'flying
     { dk: '#2a1c14', base: '#5a4030', lt: '#9a7a5a', wing: '#4a3020', eye: '#ffcf40', pupil: '#2a0a04', inner: '#c87a6a' },
     { dk: '#4a3a4a', base: '#a898a8', lt: '#ece0ec', wing: '#7a6480', eye: '#ff4040', pupil: '#3a0000', inner: '#f0a0b0' }], elKeys: ['base', 'wing'],
   ai: 'bat', draw: MON_draw,
+  // A bat that arrives in play has already picked a wall, or open air. Keep its height
+  // and facing from birth so the first two records describe the same place.
+  netBorn: m => [netR1(m.z), netR2(m.facing), m.MON_roost ? 1 : 0],
+  netMade(m, pose) {
+    if (!Array.isArray(pose)) return;
+    m.z = netNum(pose[0], 14); m.facing = netNum(pose[1], m.facing); m.MON_roost = pose[2] === 1;
+  },
   post(m, r) {   // eyes that shine in the dark (drawn again after lighting), where the blob puts them, hanging or not
     if (!m.alive || !m.blob || foeAlpha(m) < .5 || RST_sleeps(m)) return;   // (asleep, 33a-at-rest.js: out)
     const b = m.blob, zz = m.z;

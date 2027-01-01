@@ -32,6 +32,7 @@ The **core** files are:
 15-stats.js         STATS, statText(), statSource(), computeStats(), skillRank(), heroHit()
 17-hands.js         what a depth holds for hands: where it may stand, addUse(), holdUse(), tapOrHold(), changeFloor(), netFile() (Hands: what a depth holds)
 18-characters.js    playable characters: def('characters'), the body contract, checkRig(), charRig(), the Wanderer
+18a-saves.js        each seat’s hero, the record book and AI Hub Saves v1
 19-heroes.js        several heroes in one world: ED.heroes's helpers (heroInput, isHero, heroOf, nearestHero, lootHeroes...), PTY, bot seats, the keyboard's halves (Several heroes)
 20-hero.js          the hero: actions, xp, dodge, potions, drawing, collideUnit(), settleCape()
 24a-stand-ins.js    how Codex and Dan show the words the Wanderer's body wears by itself, until a move brings its own pose for them (Hands: one row a move)
@@ -98,7 +99,7 @@ The **core** files are:
 87-versus.js        versus in the Proving Grounds: trial heroes, the blows between them, lives and knock-outs, the clock, the result (Several heroes)
 88-split.js         the split screen: a view, a camera and a HUD for each hero, what is drawn once over them (Several heroes)
 89-feelings.js      feel(): what a hero shows with his hands, and the wheel it is picked on (Hands: Emberhold)
-90-scenes.js        scenes: title, town, level, proving; worldStep/worldDraw; save/load; portals; camera keys
+90-scenes.js        scenes: title, town, level, proving; worldStep/worldDraw; portals; camera keys
 96-hero-manners.js  what a hero does by himself: a nod, his arms folded, loot put away, a fist for a level (Hands: Emberhold)
 98-hub-card.js      the card before a 52in1 round (Part K): the seats lined up, ready and more time (Sessions (52in1))
 98-hub.js           the 52in1 round (HUB, 00-core.js's E.Hub session): its rules, hubSeeded, hubLevel, its HUD, the ghosts, the moments' rules and HUD (Sessions (52in1))
@@ -1906,6 +1907,34 @@ one screen its helpers give what the one screen had, and nothing else in it runs
 - **The mouse** is player 1's: it aims through his own view's camera wherever it points (`SPL_mouseGround`); over another's view
   it reads tooltips and presses nothing.
 
+## Keeping progress on the device and in the account
+
+Emberdeep follows [AI Hub Saves v1](https://52in1.com/lib/hub/saves.md). The game reads and writes the device's storage.
+On 52in1 the site can put the account's save there before the game starts. The site owns sign-in, offline uploads and
+the choice between two saves. Both the standalone game and the play file have the same `hub:saves` tag. No account is needed to play.
+
+- Only `my3d2dge:ed:save*` travels. `ed:save` belongs to the Wanderer. The other heroes have `ed:save:<id>`.
+  A guest's `:p2`, `:p3` or `:p4` stays with the guest through changes in seating order. A bot has no slot.
+  The book `ed:save-book` keeps the last campaign hero, difficulty, personal bests, records and permanent town awards.
+  Sound, display, keyboard, controller and touch settings, language, developer options and the return address stay local.
+- A slot is one complete write. Version 1, including the original Wanderer and the old flat stash, still loads.
+  Version 2 keeps the same game fields. A large inventory uses tables of field names and strings so twelve full slots
+  fit the 1 MB allowance. Keep every roll and empty cell. Read each hero afresh so a preview cannot change the loaded record.
+- Continue keeps the game's restart rules. The first trip resumes at its depth. On later trips the hero comes back to
+  the stone in Emberhold, alive, with the depths they reached open. Never save an attack, a corpse, a screen position or
+  the live world. A party wipe keeps the gold loss once even if the player closes the tab before choosing a destination.
+- Going deeper, a find, a trade, spending a point and a rescue commit in play. A stream of kills or coins is checked once
+  per second. Every 30 seconds catch any other changes. Hiding or leaving the page flushes immediately, even in a menu.
+  A repeat with no changes writes nothing. Demos, the title, Gallery, Playground, versus and hub rounds cannot save a run.
+- Starting over asks first. Replace the run in one write and keep its records. A newer or unreadable value stays untouched
+  until a deliberate replacement. The title still opens and play continues when storage is unavailable.
+  A guest can leave and rejoin with their hero during that game. Temporary copies stay in memory, never count
+  as saved and are tried again on the next save while the player is still there. If a different page has
+  replaced this slot since the last save, this page leaves the new value alone, even on exit.
+
+`node tools/ed-saves-test.mjs` exercises the slots, older builds, the page lifecycle, the storage limit and the transfer
+to a second device carrying only the named keys.
+
 ## Sessions (52in1)
 
 Emberdeep plays 52in1's online rounds (AI Hub Session Protocol v1; `git show c90d6af:docs/HANDOFF-52IN1.md`, Parts C, D, F and K;
@@ -2093,6 +2122,12 @@ All of it is `98-net.js` on the engine's module `engine/modules/hub-world.js` (`
   The world and each input go 30 times a second, each unreliable message within one packet of 1,100 bytes including its stamp. A record that cannot fit behind all four heroes gets its turn ahead of them.
   `netDrawHero` tells the harness where each player is drawn (`HUB.drawn`), including the glide on this copy's own hero.
   What the part changes of the game it wraps when such a round begins (`netWrap`) and never before; the core files hold only a check of `ED.net` each.
+- **A new monster's first position matters.** Later motion is measured from that point. For one born in play,
+  keep the host's coordinates and send any extra pose with the archetype's `netBorn` and `netMade`.
+  A bat born flying stays in the air. A bat on a wall arrives on that wall, at its height and facing.
+  Choosing a new roost here would turn the first correction into a flight across the room.
+- **A guest can predict taking hold and throwing.** Only the host interrupts the monster's mind, orders a pounce
+  or a bite, or decides whether a throw ended in the pit. A catch makes the hanging body a target again.
 - **Every copy builds each place itself**, from the round's numbers, its heroes in player order (`netEnter`, under `hubSeeded`);
   the host's word of it carries the visit, the seats and a print of the lists (`netPrint`), and a copy that built another leaves the round (`HUB.fail`).
   So a place's set-up may depend on nothing a copy has of its own: the rule of Sessions, for every depth.

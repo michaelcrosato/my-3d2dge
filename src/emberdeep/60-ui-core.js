@@ -1134,10 +1134,14 @@ BUS.on('hurt', e => { if (HUD_reading() && isHero(e.tgt) && !e.tgt.net) UI.cardT
 function pauseItems() {
   if (ED.mode === 'playground') return PG.pauseRows();   // (the playground's own rows: 93-playground.js)
   if (heroSeat(UI_hero())) return JOIN_pauseItems(UI_hero());   // (another player's: his own panels, and the way out)
+  const here = UI.stack[UI.stack.length - 1], leave = here && here.unsaved > game.real;
   return [[CAPS(TX('pause.resume')), () => UI.close('pause')], [CAPS(TX('pause.inventory')), () => UI.open('inventory')], [CAPS(TX('pause.skills')), () => UI.open('skills')], [CAPS(TX('pause.passives')), () => UI.open('tree')],
     [CAPS(TX('pause.settings')), () => UI.open('settings')], [CAPS(TX('pause.tools')), () => UI.open('settings', { tab: 'tools' })], FS.can() ? [CAPS(FS.on() ? TX('pause.fullscreen_off') : TX('pause.fullscreen')), () => FS.toggle()] : null,
     ED.mode === 'level' ? [CAPS(TX('pause.portal')), () => { const h = UI_hero(); UI.closeAll(); openTownPortal(h); }] : null,
-    [CAPS(TX('pause.quit')), () => { UI.closeAll(); saveGame(); game.go('title'); }]].filter(Boolean);
+    [CAPS(leave ? TX('pause.unsaved') : TX('pause.quit')), () => {
+      if (SAV_playing() && !saveGame() && !leave) { here.unsaved = game.real + 4; sfx('cancel'); return; }
+      UI.closeAll(); game.go('title');
+    }]].filter(Boolean);
 }
 /** a menu row's height: 16 game pixels, a finger's (44 CSS px) on a screen held upright; tall enough for its words
  *  where the letters are taller (UI_bh) */
@@ -1170,7 +1174,7 @@ const DIFF_ROWS = [['heroDmg', TX('ui.diff.hero_dmg.name'), TX('ui.diff.hero_dmg
   ['density', TX('ui.diff.density.name'), TX('ui.diff.density.about'), -1], ['xp', TX('ui.diff.xp.name'), TX('ui.diff.xp.about'), 1], ['loot', TX('ui.diff.loot.name'), TX('ui.diff.loot.about'), 1]];
 /** set one difficulty value and make it felt at once: stats recompute, living monsters take the new life and speed */
 function setDiff(k, v) {
-  const was = DIFF[k] || 1; v = +clamp(v, .25, 4).toFixed(2); if (v === was) return; DIFF[k] = v; saveOpts();
+  const was = DIFF[k] || 1; v = +clamp(v, .25, 4).toFixed(2); if (v === was) return; DIFF[k] = v; saveOpts(); saveGame();   // the difficulty belongs to this campaign, other settings to this device
   const q = v / was;
   if (k === 'foeHp') for (const m of ED.foes) if (m.alive && m.maxHp) { m.maxHp *= q; m.hp *= q; }
   for (const h of ED.heroes) computeStats(h);
@@ -1239,7 +1243,7 @@ function RUN_leave(retry) {
   if (RUN.paid != null) return;   // (one choice per fall, even if the click and the key come together)
   RUN.focus = retry ? 1 : 0;   // (a finger has no hover to light its button before the fade)
   const h = ED.hero, before = h.gold; for (const q of ED.heroes) q.gold = RUN_kept(q.gold);
-  RUN.paid = before - h.gold;   // (player 1's loss stays on the report as it fades, even when it is zero)
+  RUN.paid = before - h.gold; saveGame();   // (player 1's loss stays on the report as it fades, even when it is zero)
   if (!retry) goTown(); else if (ED.mode === 'proving') game.go('proving'); else descend(RUN_retryDepth(h));
 }
 /* the death screen reads from a sofa and on a phone: on a TV, on a touch screen and held upright its words are all in the

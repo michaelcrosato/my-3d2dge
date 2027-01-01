@@ -8,12 +8,7 @@ function setupGPU(map) {
   if (!gpu) { gpu = game.enableGPU({ map, ambient: [.15, .14, .24], wrap: .5, bands: 6, enabled: OPT.gpu !== false }); }   // (it starts up when it is first switched on)
   gpu.map = map;
 }
-/* ---------- save / load ---------- */
-const SAVE_KEYS = ['character', 'level', 'xp', 'gold', 'pts', 'gear', 'bag', 'skills', 'slots', 'tree', 'potions', 'maxDepth', 'seenMech', 'kills', 'visits', 'stash', 'best', 'tips', 'newcomer', 'arts', 'deeds', 'hound', 'supper'];   // (arts: what tomes have taught him, 28a-arts.js; deeds: what the town has heard of him, 56b-town-life.js; hound: the dog that comes with him, 54c-hound.js; supper: a meal for his next descent, 57b-tavern.js)
-function saveGame() { const h = ED.hero; if (!h || ED.demo || ED.mode === 'gallery' || ED.mode === 'playground' || HUB.active || PTY.vs) return;   // (a 52in1 round saves nothing: its storage is the hub's, empty; nor do versus' trial heroes, nor the Gallery's and the playground's copies)
-  saveHero(h); for (const q of ED.heroes) if (q !== h && q.saveKey) saveHero(q, q.saveKey); }   // (each player's hero under his own key, kept from his joining: 85-join.js; a bot's has none)
-function saveHero(h, key = characterSaveKey(h.character)) { const o = {}; for (const k of SAVE_KEYS) if (h[k] !== undefined) o[k] = h[k]; o.v = 1; E.store.set(key, o); }
-function loadSave(identity = CHAR.selected, seat = 0) { const s = characterSave(identity, seat); if (!s || !s.v) return null; let mx = 0; const scan = it => { if (it && it.uid > mx) mx = it.uid; }; Object.values(s.gear || {}).forEach(scan); (s.bag || []).forEach(scan); const st = s.stash; (st && Array.isArray(st.tabs) ? st.tabs.flat() : Array.isArray(st) ? st : []).forEach(scan); itemUid = Math.max(itemUid, mx + 1); return s; }
+/* ---------- the hero (18a-saves.js keeps each slot) ---------- */
 function newHero(identity = CHAR.selected) {
   const h = makeHero(null, identity);
   // a starting kit: the classic look, plain gear
@@ -249,8 +244,14 @@ function chooseLanguage(code) {
 function loadHeroOrNew(identity = CHAR.selected, seat = 0) { const s = loadSave(identity, seat); if (s) { const h = makeHero(s, identity); refreshPowers(h); computeStats(h); h.hp = h.maxHp; dressHero(h); return h; } return newHero(identity); }
 /** play: a new hero (fresh, or there is none saved), or the one saved. A new one falls straight into depth 1 (58-way-down.js), and the town waits for his first homecoming, when he has gold and a find in hand: until
  *  then he is a newcomer (h.newcomer, in his save too: a tab closed on the way takes him back down) */
-function startGame(fresh) {
-  const none = fresh || !characterSave(); if (fresh) E.store.remove(characterSaveKey()); const h = ED.hero = none ? newHero() : loadHeroOrNew(); ED.savedLevel = null; if (none) { h.visits = {}; h.newcomer = 1; saveGame(); }
+function startGame(fresh, replace = false) {
+  const old = characterSave(), h = ED.hero = fresh || !old ? newHero() : loadHeroOrNew();
+  ED.savedLevel = null;
+  if (fresh || !old) {
+    const key = characterSaveKey();
+    h.visits = {}; h.newcomer = 1; SAV_begin(h, old, key);
+    saveHero(h, key, replace);   // one complete write, never a remove followed by an attempted save
+  }
   if (h.newcomer) descend(Math.max(1, h.maxDepth || 1)); else goTown({ arrive: 'waystone' });
 }
 /** the title's head, as it is drawn and as the menu keeps clear of it: the logo (its scale sc, 3 where small, as on a
@@ -470,7 +471,6 @@ const townScene = {
     const waiting = updateUI(dt);
     const L0 = ED.L, h = ED.hero, inp = game.input;
     if (waiting) { UI.prompt = UI.promptVerb = UI.promptFn = null; if (!DEV.paused) { townLife(dt); townServed(L0); } return; }
-    if ((L0.saveT = (L0.saveT || 0) + dt) > 20) { L0.saveT = 0; saveGame(); }   // purchases, crafting and gambling are kept even if the tab closes
     // a click on a person in reach starts a chat (the way to talk to the shopkeepers, whose E opens the shop at once).
     // Checked before the world step, so the same click does not also swing the sword
     const chat = inp.pressed('click') && !feelOpen(h) && !(h.act && h.act.slots) && townChatTarget(L0, h);   // (nor while he picks on the wheel, or dances: 89-feelings.js)
@@ -624,7 +624,6 @@ const levelScene = {
     worldStep(dt); for (const q of ED.heroes) promptUse(q);
     const fell = PTY_down(); if (fell) { if (deathPanelDue(fell) && !UI.isOpen('death')) UI.open('death'); return; }   // (nobody stands: the last to fall)
     for (const q of ED.heroes) { const K = heroKeys(q); if (K && K.pressed('portal')) openTownPortal(q); }   // (each player's own portal key)
-    if ((L0.saveT = (L0.saveT || 0) + dt) > 30) { L0.saveT = 0; saveGame(); }   // autosave: a closed tab loses half a minute at most
     // wake the boss when the hero reaches its arena; open the exit when it falls
     const B = ED.boss, nest = B && B.HVY_from || B;   // (while her silk is being drawn, it is her nest that a second hero must keep clear of)
     if (B && B.dormant && nearHero(nest.x, nest.y, 130)) wakeBoss(B);

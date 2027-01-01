@@ -1,5 +1,5 @@
 /*!
-my-3D2dge module HUB v0.186.0: 52in1 sessions: a round with up to four players, each on their own device
+my-3D2dge module HUB v0.187.0: 52in1 sessions: a round with up to four players, each on their own device
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after engine/my-3d2dge.js. Needs: no other module.
 
@@ -7,7 +7,9 @@ AI Hub Session Protocol v1 (https://52in1.com/lib/hub/README.md, which wins over
 (https://52in1.com/lib/hub/session.js; the repository's vendor/hub/session.js), pasted unmodified as the page's first
 script. Outside a session every call is safe and does nothing: the game plays as on its own. Times are seconds (the
 protocol's are milliseconds).
-- const S = E.Hub.join({ game, score, final, state, ... }) at load, before the boot: the hello leaves at once. S.joined:
+- E.Hub.preconnect({ modes, seats, card }) can send the hello while the game loads. Optional, once for a real
+  52in1 round. These choices stand for the page. The game still joins and says when it is ready.
+- const S = E.Hub.join({ game, score, final, state, ... }) at load, before the boot. S.joined:
   a promise of the welcome's info, or null (no session, or no hub within 10 s: play alone). One join a page. Options:
   modes, seats (the head's hub:multiplayer, hub:session-mode and hub:session-players by default); card (true: the
   game's own; Enter, NumpadEnter or Cross answer ready, Triangle or moreKeys' codes more); ready (true: ready() itself
@@ -97,6 +99,14 @@ function metaModes() {
 }
 /** the seats hub:session-players gives (MIN-MAX), or null */
 function metaSeats() { const n = (String(meta('hub:session-players') || '').match(/\d+/g) || []).map(Number); return n.length ? [n[0], Math.max(n[0], n[1] || n[0])] : null; }
+
+// The play file can ask while the rest of its page is on the way. One set of modes and seats for both paths.
+function hello(o) {
+  const modes = (o.modes ? [].concat(o.modes) : metaModes()).map(modeOf).filter((m, i, a) => m && a.indexOf(m) === i);
+  if (!modes.length) modes.push('parallel');
+  const seats = o.seats || metaSeats() || [1, 4];
+  return { mode: modes.length === 1 ? modes[0] : modes, seats, card: !!o.card };
+}
 
 /** messages owed on a clock, whatever the frame rate: due(t) at t seconds gives how many to send now (0..cap); the first
  *  call is the epoch (one is owed then). A debt past cap is forgiven, counted as sent (a stall never bursts past it) */
@@ -297,9 +307,6 @@ class Session {
   _open(c) {
     const o = this.o, g = o.game;
     this._c = c; this.active = true; this.local = !!c.local; this._phase = 'joining';
-    const modes = (o.modes ? [].concat(o.modes) : metaModes()).map(modeOf).filter((m, i, a) => m && a.indexOf(m) === i);
-    if (!modes.length) modes.push('parallel');
-    const seats = o.seats || metaSeats() || [1, 4];
     // the hub's clock never waits for one copy: a frame of the harness loses focus all the time
     if (g && !o.keepPause) { this._kept = { live: g.live, pause: g.o.autoPause }; g.live = true; g.o.autoPause = false; }
     // every handler at once, so nothing waits in the client
@@ -307,7 +314,7 @@ class Session {
     c.on('time-up', e => this._timeUp(e)); c.on('end', e => this._end(e)); c.on('card', e => this._card(e));
     if (g) g.hook('input', () => this.tick());
     this._arm();
-    this.joined = Promise.resolve(c.connect({ mode: modes.length === 1 ? modes[0] : modes, seats, card: !!o.card })).then(info => this._welcome(info));
+    this.joined = Promise.resolve(EARLY && EARLY.client === c ? EARLY.reply : c.connect(hello(o))).then(info => this._welcome(info));
   }
   // the fallback tick: whenever no step ticked for 40 ms (a boot, a stall, a hidden page, no game)
   _arm() {
@@ -617,11 +624,18 @@ class Session {
   fail(why) { if (this.active && this._c && this._c.fail) this._c.fail(String(why == null ? 'error' : why)); }
 }
 
-let ONE = null;
-/** E.Hub: 52in1 sessions (the manual above): join(o), rng(label, seed), seedOf(label, seed), Pace, Track; active (a
+let ONE = null, EARLY = null;
+/** E.Hub: 52in1 sessions (the manual above): preconnect(o), join(o), rng(label, seed), seedOf(label, seed), Pace, Track; active (a
  *  getter: the hub's client is in a session now, false again once it stood alone) and session (the page's Session, or
  *  null before join) */
 const Hub = {
+  /** Send the hello with the same modes, seats and card as join, ahead of the game's boot. True once on a live
+   *  52in1 page. The client keeps the welcome and queued messages. No session, input or ready until join. */
+  preconnect(o = {}) {
+    const client = ROOT.AIHub;
+    if (ONE || EARLY || !client || !client.active || typeof client.connect !== 'function') return false;
+    EARLY = { client, reply: client.connect(hello(o)) }; return true;
+  },
   /** the page's Session, at once (one a page: a second call returns the first and warns); outside a session (no client,
    *  or an inactive one) and with no o.local it is inert. Call it at load, before the game's boot */
   join(o = {}) {

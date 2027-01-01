@@ -5,6 +5,35 @@ merge: `node tools/version.mjs X.Y.Z` writes the number everywhere and opens its
 since the last release (`git log --oneline`). Every version before 0.180.0, one section a merge, is in git:
 `git show d7663b5d519a7541b638c0926e997f9742591919:CHANGELOG.md`.
 
+## 0.187.0 (2027-01-01)
+
+Emberdeep now takes a hero from one device to another. Open the same game on 52in1 with the same account and
+choose Continue. A game played offline still saves on that device.
+
+- **Saves.** Each of the three heroes and each local guest has a slot. Older slots open where they did before.
+  Personal bests and permanent town rewards survive a deliberate fresh start. A damaged or newer save waits
+  for permission before replacement. The second device keeps its own controls, graphics, sound and language.
+  If the device refuses a save, you can play on and a guest can rejoin until you close the page. A warning tells
+  you when you would be leaving without a save.
+- **Multiplayer.** A guest's unevenly delivered inputs play out at their original spacing. Other players take up
+  their new room sooner. A short hitch in the display no longer asks a remote hero to make up every step at once.
+  A torch leaves the throwing hand on the swing. A climber's feet settle on the same floor for everyone.
+- **The fight.** Look for a marked knee. Tap to finish, hold and let go to throw. Codex can close from quill
+  range. Climb a spent giant and fight from its back. The Cinder King braces with his blade. A close camera
+  keeps each rider with the blow, including on a split screen. Wild beasts, sleeping packs, doors and gates
+  have their own answers to a fight.
+- **The descent.** Find the books of Ember Guard, Batter and Shield Ride, then the Silk Hook. Pull a shield
+  away, draw a friend to safety, run along a wall or swing across a chasm. Bring a pillar down, haul the Brood
+  Mother out of the dark, work the gears, turn a table into cover or hold a door.
+- **Emberhold.** Bring eight lost delvers home. Pull a friend to their feet and celebrate a victory together.
+  Eat at the Last Coal, take on Varr, dance, hang a trophy, strike hot steel and try the result on the straw man.
+- **Builds and shows.** Make a throw, parry, vault or ride the heart of a build. Six powers, two uniques and
+  three paths of stars support those choices. The Gallery, ten new clips and three quick challenges show them
+  in play. Existing balance values and the `?moves=off` option stay in place.
+- **For builders.** The Playground's farm, works, green and Spring Court bring it to 131 stations. The yard
+  checks account for 429 engine names. The shared-world module paces inputs by default for predicted avatars.
+  The play file uses the 52in1 session client 1.6.0 and Saves v1.
+
 ## 0.186.0 (2026-12-23)
 
 Emberdeep is played with the hands: a foe on its knees is finished or thrown, chests open, bridges fall, light is carried,

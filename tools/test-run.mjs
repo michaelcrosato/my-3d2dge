@@ -72,6 +72,7 @@ const SUITES = [
   // The first frame of a prompt on a phone, the mouse over the skill bar and the pixels of a joined boss and rider
   ['ed-hud', 'node tools/ed-hud-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/ed-hud-test.mjs', 'tools/ed-page.mjs', 'tools/filmstrip.mjs', 'tools/asked.mjs'], { mins: .6 }],
   ['ed-rider', 'node tools/ed-rider-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/ed-rider-test.mjs', 'tools/ed-page.mjs', 'tools/filmstrip.mjs', 'tools/asked.mjs', 'tools/films/bosses.mjs', 'tools/films/hook.mjs'], { mins: 1 }],
+  ['ed-saves', 'node tools/ed-saves-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/ed-saves-test.mjs', 'tools/page.mjs', 'tools/play.mjs'], { mins: .5 }],
   ['ed-codex', 'node tools/ed-codex-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/ed-codex-test.mjs', 'tools/ed-windows.mjs'], { mins: 0.9 }],
   ['ed-character', 'node tools/ed-character-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/ed-character-test.mjs', 'tools/ed-windows.mjs'], { mins: 3.3 }],
   // the hero's moves (src/emberdeep/24-moves.js, Part G): inert in play (the autopilot with them off and on, step by
