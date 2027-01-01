@@ -361,7 +361,7 @@ const ACTION = (() => {
     const lh = E.font.lineHeight(), L = [];
     for (const parts of rows) { let row = ''; for (const p of parts) { const t = row ? row + '   ' + p : p; if (row && E.font.width(t) > r.W - 12) { L.push(row); row = p; } else row = t; } if (row) L.push(row); }
     const y0 = Math.round(y - L.length * lh);
-    g.save(); g.globalAlpha = .5 * a; g.fillStyle = '#05030c'; g.fillRect(0, y0 - 3, r.W, L.length * lh + 4); g.restore(); g._c = null;
+    g.save(); g.globalAlpha = .5 * a; g.fillStyle = '#05030c'; g.fillRect(0, y0 - 3, r.W, L.length * lh + 4); g.restore(); E.px.reset(g);
     L.forEach((t, i) => E.font.text(g, t, r.W / 2, y0 + i * lh, '#e8e0ff', { align: 'center', outline: '#0b0814' }));
   }
 

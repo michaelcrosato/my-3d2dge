@@ -52,7 +52,7 @@ function flat(rig, out) {
   let n = 0; const J = rig.J; const p = v => { out[n++] = v[0]; out[n++] = v[1]; out[n++] = v[2]; };
   for (const k of JOINTS) p(J[k]); for (const k of NUMS) out[n++] = rig[k] === undefined ? -777 : rig[k];
   p(rig.hand('R')); p(rig.hand('L')); p(rig.tip()); p(rig.head());
-  for (const k of ['capeL', 'capeR', '_hairPts', 'hairPts']) if (rig[k]) for (const c of rig[k]) { out[n++] = c.x; out[n++] = c.y; out[n++] = c.z; out[n++] = c.px; out[n++] = c.py; out[n++] = c.pz; }
+  for (const strand of [rig.capeL, rig.capeR, rig.hairPts || rig._hairPts]) if (strand) for (const c of strand) { out[n++] = c.x; out[n++] = c.y; out[n++] = c.z; out[n++] = c.px; out[n++] = c.py; out[n++] = c.pz; }
   for (const t of rig.trail || []) { p(t.b); p(t.t); p(t.o); out[n++] = t.age; out[n++] = t.w; }
   return n;
 }

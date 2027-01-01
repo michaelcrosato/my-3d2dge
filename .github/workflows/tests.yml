@@ -41,6 +41,9 @@ jobs:
         run: |
           npm ci --no-audit --no-fund
           npx playwright install --with-deps chromium
+      # Test exactly what a clean build produces. Retired pages in the last build can mask broken references.
+      - name: Start with empty output directories
+        run: rm -rf dist examples
       # (read against the first parent of the commit GitHub tests, which is main as the change would merge onto it)
       - name: The suites this change calls for (npm run test:changed)
         if: github.event_name == 'pull_request'

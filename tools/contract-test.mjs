@@ -91,6 +91,38 @@ const EXAMPLES = [...FENCED('API.md'), ...FENCED('API-INDEX.md'), ...[...modules
 {
   const E = load();
   console.log('\nin Node');
+  // The public surface used by my-3dworlds. Its renderer borrows the live joints for one frame.
+  {
+    const holds = (name, ok) => check('my-3dworlds needs ' + name, ok);
+    const warns = [], W = load({ console: { ...console, warn: s => warns.push(s) } }), names = ['radius'];
+    W.advise('shape', { radius: 1 }, names, { whole: true });
+    for (let i = 0; i < 2; i++) W.advise('shape', { raduis: 1 }, names, { whole: true });
+    holds('E.advise to report a misspelled option once', warns.length === 1 && /raduis/.test(warns[0]) && /radius/.test(warns[0]));
+    const rig = new E.Humanoid({ hair: 'long' });
+    rig.update(1 / 60, { x: 40, y: 40, facing: 0 });
+    const hair = rig.hairPts, x = hair[0].x;
+    hair[0].x = x + 1;
+    holds('the live hair points, not a copy', hair === rig.hairPts && rig.hairPts[0].x === x + 1);
+    hair[0].x = x;
+    rig.eyeTurn = .3;
+    const a = rig.worldOffset([1, 0, 0]); rig.eyeTurn = 0;
+    const b = rig.worldOffset([1, 0, 0]);
+    holds('a writable eyeTurn that turns the body and resets', rig.eyeTurn === 0 && Math.hypot(a[0] - b[0], a[1] - b[1]) > .2);
+    const game = new E.Game({ headless: true, draw: true, bg: null }), card = new E.View('card', 'Card', 0, 25);
+    let drawn = false;
+    game.start({ update() {}, draw(r) { rig.draw(r.ctx, 40, 40, card); drawn = true; } }); game.advance(.05);
+    holds('a transparent canvas and a custom card view for rig.draw', game.screen.clear && card.id === 'card' && drawn && !game.errors.length);
+    const mesh = E.shapeMesh('barrel');
+    holds('shape triangles, normals and UVs', mesh.groups.length > 0 && mesh.bounds.length === 6 && mesh.groups.every(g =>
+      g.pos.length > 0 && g.pos.length % 9 === 0 && g.nrm.length === g.pos.length && g.uv.length * 3 === g.pos.length * 2));
+    const tile = E.materialTile('oak', { size: 8, px: 2 });
+    holds('a tile of material pixels', tile.w === 16 && tile.h === 16 && tile.rgba.length === 1024 && tile.rgba[3] === 255);
+    const sb = { console }; sb.window = sb;
+    vm.runInNewContext(engineSource([]), sb);
+    const stage = sb.GPUShaderStage;
+    holds('GPUShaderStage before loading three.js on a WebGL-only page', stage && stage.VERTEX === 1 && stage.FRAGMENT === 2 && stage.COMPUTE === 4);
+    game.dispose();
+  }
   // flow fields follow the map: a corridor along the top, a way round along the bottom
   const map = new E.TileMap({ rows: ['#########', '#.......#', '#.#####.#', '#.......#', '#########'], legend: { '#': 1 }, types: { 1: { h: 24 } } });
   const flow = new E.FlowField(map), T = map.T, d = (cx, cy) => flow.d[cy * map.w + cx];

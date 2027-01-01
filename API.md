@@ -230,6 +230,8 @@ juice     hitFx(x, y, z, { power: 1, damage, angle, color }) a whole hit in one 
 timers    after(s, fn), every(s, fn) -> { cancel() }, in game time, gone with the scene unless { keep: true }; hook('step' | 'input' | 'enter', fn)
 fields    W, H, time, real, paused, input, audio, particles, lights, view, cam, settings, errors; note(text, s); fail(where, err); cornerArea()
 ```
+`E.advise(name, options, names, { whole: true })` warns once per unknown option in development. Give it a list of names or a class.
+
 **Boot** (10c): heavy setup in steps behind a boot screen, and a report for an error before play: `start({ scenes, scene, boot: { title, steps: [['Building the city', () => build()]] } })`.
 
 ## What every game gets: don't build your own (10b)
@@ -492,6 +494,7 @@ new E.Humanoid({ size: 1.3, build: 'chibi' | 'heroic' | 'bulky' | 'skeleton', we
   hair: 'short' | 'spiky' | 'long' | 'ponytail' | 'bald', hat: 'cap' | 'pointed' | 'helmet' | 'band' | 'crown', armor: true, hood: true, cape: { len: 6, width: 5 }, eyeGlow: '#ff4030', hunch, lean,
   face: { eyes: 'big', bangs: 0..1 }, style: 'hd' | 'classic' (stick figures for a crowd),
   colors: { skin, hair, cloth, coat, pants, boot, belt, trim, glove, cape, capeIn, metal, plate, hilt, eye, iris } })
+rig.hairPts   live long-hair points or null. A custom renderer restores them after drawing and sets rig.eyeTurn to 0 when drawing the body itself.
 rig.update(dt, hero.rigState({ attack: sword.state, pose, lookAt }))   a Mover or a Platformer says all it does; or by hand { x, y, z, vx, vy, facing, air, hurt, dash, attack, point, aim, ... }
   attack    an Attack's or a Combo's state
   pose      'cheer' | 'cast' | 'guard' | 'block' | 'shield' | 'kneel' | 'crouch' | 'wave' | 'hips' | 'down' | 'die';  expr: 'smile' | 'shout' | 'angry' | 'wince';  stance: 'guard' (fists up) | 'ready'
