@@ -1,4 +1,4 @@
-# my-3D2dge API card (v0.186.0)
+# my-3D2dge API card (v0.187.0)
 
 The whole 2D engine on one card: read it once, top to bottom, and build. my-3D2dge is a retro-modern 2D engine made for AI
 models. Everything is drawn by code (no image or sound files), characters are 3D skeletons drawn as pixel art, and one world
@@ -597,7 +597,7 @@ In the repository (any file at `https://raw.githubusercontent.com/michaelcrosato
 - **Worked examples**: Emberdeep (`src/emberdeep/`), a whole game: 29 monster, boss and dummy bodies, 3 heroes, 30 skills, each registered with `def(kind, id, spec)`. `docs/CHARACTERS.md` is the recipe for a body that is no person.
   Three smaller complete games: `src/starter/30-shooter.js` (a shoot-'em-up), `src/starter3d/10-action.js` and `src/starter3d/30-shooter.js` (real 3D).
 - **Modules** (`engine/modules/<name>.js`, all in `dist/my-3d2dge.js`, each header its manual): `arcade` (scores that float up, lives, credits, high-score tables, the attract mode), `dualsense` (light bar, adaptive triggers, gyro, speaker),
-  `hub` and `hub-world` (52in1 sessions: up to four players online, each on their own device; one shared world).
+  `hub` and `hub-world` (up to four players on 52in1, each on their own device). `E.Hub.preconnect({ card: true })` can ask for the welcome while the page loads. Still call `E.Hub.join` and report ready after loading.
 
 ## Before you hand the game back
 - Title, play and game-over scenes; `pausable: true` on play; no pause, settings, rebinding or full-screen code of your own; prompts from `input.label`; `touch` names every action a phone needs.

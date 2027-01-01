@@ -19,7 +19,8 @@ function CHS_turn(d) { const ids = CHS_ids(); CHS_pick(ids[(ids.indexOf(CHS.id) 
 function CHS_pick(id, d = 0) { if (id === CHS.id) return; Object.assign(CHS, { id, t: 0, sure: 0, dir: d, turned: .16 }); UI.focus = 0; sfx('select', { vol: .5 }); }
 /** what can be done with hero id: [words, what it does, red] */
 function CHS_acts(id) {
-  const save = characterSave(id), go = fresh => () => { selectCharacter(id); UI.closeAll(); startGame(fresh); }, look = [CAPS(TX('chooser.gallery')), () => { selectCharacter(id); UI.closeAll(); game.go('gallery'); }];
+  const save = characterSave(id), go = fresh => () => { selectCharacter(id); UI.closeAll(); startGame(fresh, fresh && CHS.sure > 0); }, look = [CAPS(TX('chooser.gallery')), () => { selectCharacter(id); UI.closeAll(); game.go('gallery'); }];
+  if (!save && SAV_blocked(id)) return [CHS.sure > 0 ? [CAPS(TX('chooser.replace')), go(true), true] : [CAPS(TX('chooser.over')), () => { CHS.sure = 4; }], look];
   if (!save) return [[CAPS(TX('chooser.begin')), go(true)], look];
   return [[CAPS(TX('chooser.continue')), go(false)], CHS.sure > 0 ? [CAPS(TX('chooser.sure', { level: NUM(save.level || 1) })), go(true), true] : [CAPS(TX('chooser.over')), () => { CHS.sure = 4; }], look];
 }
@@ -52,7 +53,7 @@ function CHS_card(g, id, x, y, w, h) {
   g.save(); g.beginPath(); g.rect(x + 1, y + 1, w - 2, h - 2); g.clip(); g._c = null; try { hero.rig.draw(g, cx + slide, foot, CHS_VIEW); } finally { g.restore(); g._c = null; }
   if (!on) px.blend(g, over ? .25 : .5, 'normal', () => px.rect(g, x + 1, y + 1, w - 2, foot + ry + 2 - y, '#0b0815'));
   // his name, and the game he has
-  const f = UI_tf({ align: 'center' }), yn = y + h - names, s = CAPS(save ? TX('chooser.saved', { level: NUM(save.level || 1), depth: NUM(save.maxDepth || 1) }) : TX('chooser.new'));
+  const f = UI_tf({ align: 'center' }), yn = y + h - names, s = CAPS(save ? TX('chooser.saved', { level: NUM(save.level || 1), depth: NUM(save.maxDepth || 1) }) : SAV_blocked(id) ? TX('chooser.unreadable') : TX('chooser.new'));
   px.rect(g, x + 6, yn - 3, w - 12, 1, on ? T.deep : '#241d3a'); RWS_txt(g, UI_fit(CAPS(C.name), w - 6), cx, yn + 1, on ? T.lt : '#8a80a8', { align: 'center' }); RWS_txt(g, UI_fit(s, w - 4, f), cx, yn + 2 + UI_lh(9), save ? (on ? '#d8c8ff' : '#6a6088') : on ? '#8fe3ff' : '#56506e', f);
 }
 /** his words in the column [x, y, w, h]: his title, his story, how he fights, the skills he starts with; and, whole sentences of them as far as there is room, his own notes */

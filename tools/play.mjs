@@ -218,7 +218,12 @@ function boot(ESC, MARK, HOLE, LINES, LISTS, HOME, EDITIONS) {
     if (of !== id) return;
     const kept = [], sp = $('#e3-boot'), at = document.createComment(''), s = document.createElement('script'); if (sp) sp.replaceWith(at);
     for (const t of [window, document]) t.addEventListener = (...a) => { kept.push([t, a]); EventTarget.prototype.addEventListener.apply(t, a); };
-    s.textContent = text(h); document.head.appendChild(s); for (const t of [window, document]) delete t.addEventListener; if (sp) at.replaceWith(sp);
+    try {
+      s.textContent = text(h); document.head.appendChild(s);
+      // Overlap the welcome with loading the game. Capture the client's message listener too:
+      // document.open clears it, and the same window must still hear the card and the start.
+      if (round && window.My3D2dge) window.My3D2dge.Hub.preconnect({ card: true });
+    } finally { for (const t of [window, document]) delete t.addEventListener; if (sp) at.replaceWith(sp); }
     if (window.My3D2dge) ran = { h, kept };
   };
   /** the home's own script, read as soon as the last of it is in (a script right after it calls this), while its small parts and its words are still on their way: the quarter of a second a slow phone

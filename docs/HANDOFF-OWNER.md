@@ -38,7 +38,6 @@
 
 ## 52in1
 
-- **Optional account saves.** 52in1 added Saves v1 on 29 December. Emberdeep keeps its existing local saves. Decide separately whether to let 52in1 copy game progress between a signed-in player’s devices and which save slots to include. Device settings should stay local.
 - **Large covers.** The site serves the regular covers. Sending their large originals to `52in1-strips` needs the hosting account’s Cloudflare access. Run `pnpm strips:upload` in the hosting checkout with those frames in `.cache/strips/`.
 - **Outside this plan**, who puts a build there after a merged playable change? Until you say, agents ask first.
 - **The usual hand-in:** a package after a change to the games (`node tools/package.mjs --check` on a clean main), handed in by

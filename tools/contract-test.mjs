@@ -1282,6 +1282,18 @@ async function hubs() {
     }
     check(name('rng(label, seed), S.rng(label) and AIHub.rng(label) give the same 1,000 numbers (labels and seeds, 0 too)'), same && firstDiffers, why.join(', '));
   }
+  // The play file has a client and the engine before it has the game. The early hello makes no promise about readiness.
+  {
+    const P = hubPage({ metas: { 'hub:multiplayer': 'ghost 2-4, shared-world co-op 2-4', 'hub:session-players': '2-4' } }), H = P.E.Hub;
+    const sent = H.preconnect({ card: true }), second = H.preconnect(), hello = P.sent('hello')[0];
+    P.welcome({ me: 1, mode: 'ghost' }); await P.wait(30);
+    check(name('one early hello carries the head and card, without a game or a ready'), sent && !second && !H.session && hello?.card && hello.mode.join() === 'ghost,shared-world' && hello.seats.join() === '2,4' && !P.sent('ready').length);
+    const S = H.join({ card: true, score: () => 0 }); await P.wait(30);
+    const got = S.me === 1 && S.mode === 'ghost' && !P.sent('ready').length;
+    S.ready(); S.ready(); await P.wait(1100);
+    check(name('join takes the early welcome, only the loaded game reports ready once'), got && P.sent('ready').length === 1 && P.sent('hello').length === 1 && !H.preconnect());
+    const alone = hubPage({ search: '' }); check(name('no early handshake outside a round'), !alone.E.Hub.preconnect() && !alone.posts.length);
+  }
   // 4. the hello: the head's modes and seats
   {
     const A = hubPage({ metas: { 'hub:multiplayer': 'parallel 1-4, ghost 2-4, same-screen co-op 2', 'hub:session-players': '1-4', 'hub:session-mode': 'parallel' } }); A.E.Hub.join({});

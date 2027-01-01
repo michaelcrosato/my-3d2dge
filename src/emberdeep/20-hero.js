@@ -109,7 +109,7 @@ function gainXp(h, n) {
   }
   // a level-up is a second wind, not a free full heal (every boss gave two or three levels, so the depth after it began
   // at full life): a third of his life back and a full ember pool, once however many levels the kill gave
-  if (up) { h.hp = Math.min(h.maxHp, h.hp + h.maxHp * TUNE.levelHeal); h.ember = h.maxEmber; levelUpFx(h, up); }
+  if (up) { h.hp = Math.min(h.maxHp, h.hp + h.maxHp * TUNE.levelHeal); h.ember = h.maxEmber; levelUpFx(h, up); SAV_changed(h); }
 }
 /**
  * The level-up: he throws his arms up (cheer, shouting) inside a column of golden light that shoots up from his feet

@@ -97,7 +97,7 @@ const DIFF_DEFAULT = { heroDmg: 1, heroHp: 1, heroSpeed: 1, foeDmg: 1, foeHp: 1,
 const OPT_DEFAULT = { numbers: true, shake: true, labels: 1, music: .5, sfx: 1, gpu: false, view: 'iso', zoom: 1.25, bars: true, pixels: 0, fullLight: false, autoQuality: true, perfOverlay: false, hitboxes: false };
 const DIFF = Object.assign({}, DIFF_DEFAULT, E.store.get('ed:diff', {}));
 const OPT = Object.assign({}, OPT_DEFAULT, E.store.get('ed:opt', {}));
-const saveOpts = () => { E.store.set('ed:diff', DIFF); E.store.set('ed:opt', OPT); };
+const saveOpts = () => { E.store.set('ed:diff', DIFF); E.store.set('ed:opt', OPT); if (SAV_playing() && ED.hero) SAV_update(ED.hero, characterSaveKey(ED.hero.character)); };
 const applyAudioOpts = () => { A.musicVolume = OPT.music; A.sfxVolume = OPT.sfx; A.applyVolume(); };
 applyAudioOpts(); P.max = [500, 1000, 1600][OPT.fx === undefined ? 2 : OPT.fx];
 
