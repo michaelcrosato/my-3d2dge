@@ -1,4 +1,4 @@
-# my-3D2dge API index (v0.186.0)
+# my-3D2dge API index (v0.187.0)
 
 Every public name in `engine/my-3d2dge.js` and its modules (`engine/modules/`: a section each, after the core's), one line each: its signature (and default, for a field) and what its doc comment says (a long one's options on lines of their own: `new E.Game({ expand })`). Written by `node tools/api-index.mjs` from the engine itself; `quick-check` fails when a public name has no description here. Search it for a name; `API.md` is the overview.
 
@@ -110,7 +110,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - 2165 Module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode (engine/modules/arcade.js); E.Arcade: arcade
 - 2200 Module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic (engine/modules/dualsense.js)
 - 2206 Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
-- 2216 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
+- 2217 Module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it (engine/modules/hub-world.js); E.HubWorld: W
 
 ## The engine object (E = My3D2dge)
 
@@ -119,7 +119,7 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 - `E.build: "dev-build"`: the commit this copy was built from, a placeholder in the repo that tools/stamp.mjs replaces in a copy made to share (e.g. 'a1b2c3d 2026-10-07')
 - `E.current: null`: the latest game made (My3D2dge.current, for tools and tests)
 - `E.name: "my-3D2dge"`: the engine's name, 'my-3D2dge'
-- `E.version: "0.186.0"`: the release (package.json, written everywhere by node tools/version.mjs)
+- `E.version: "0.187.0"`: the release (package.json, written everywhere by node tools/version.mjs)
 - `E.versionLabel()`: 'v0.7.0 · a1b2c3d 2026-10-07': the label to show on screens and in reports
 - `E.warn(key, msg)`: one console warning per distinct problem, prefixed so tools (and people) can spot engine advice: warn(key, message)
 
@@ -2205,11 +2205,12 @@ The line each section starts on, and the name its classes' instances go by: `E.A
 
 ## Module hub: 52in1 sessions: a round with up to four players, each on their own device (engine/modules/hub.js)
 
-- `E.Hub`: 52in1 sessions (the manual above): join(o), rng(label, seed), seedOf(label, seed), Pace, Track; active (a getter: the hub's client is in a session now, false again once it stood alone) and session (the page's Session, or null before join)
+- `E.Hub`: 52in1 sessions (the manual above): preconnect(o), join(o), rng(label, seed), seedOf(label, seed), Pace, Track; active (a getter: the hub's client is in a session now, false again once it stood alone) and session (the page's Session, or null before join)
 - `E.Hub.Pace()`: new E.Hub.Pace(perS = 30, cap = 30): messages owed on a clock (pace.due(t), pace.reset())
 - `E.Hub.Track()`: new E.Hub.Track(o): a remote thing's frames, drawn a little behind (track.push(t, s, at, n), at(t), view(now), since(n), lag, last)
 - `E.Hub.bytes()`: the number of UTF-8 bytes in a string of JSON, for a frame's b.bytes
 - `E.Hub.join(o = {})`: the page's Session, at once (one a page: a second call returns the first and warns); outside a session (no client, or an inactive one) and with no o.local it is inert. Call it at load, before the game's boot
+- `E.Hub.preconnect(o = {})`: Send the hello with the same modes, seats and card as join, ahead of the game's boot. True once on a live 52in1 page. The client keeps the welcome and queued messages. No session, input or ready until join.
 - `E.Hub.rng(label, seed = 0)`: AIHub.rng(label)'s numbers for that seed, in or out of a session: E.rng(E.Hub.seedOf(label, seed))
 - `E.Hub.seedOf(label, seed = 0)`: (seed ^ fnv1a(label)) >>> 0: the seed of rng(label, seed), for a game's own stream
 

@@ -1,5 +1,5 @@
 /*!
-my-3D2dge v0.186.0 (dev-build): the whole 2D engine, its modules and its manual in one file
+my-3D2dge v0.187.0 (dev-build): the whole 2D engine, its modules and its manual in one file
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 
 HOW TO READ IT. It is 4.1 MB: never read it whole.
@@ -10,7 +10,7 @@ HOW TO READ IT. It is 4.1 MB: never read it whole.
    the engine's own: a game never uses it.
 It is yours to change: fix, extend or rewrite any of it.
 
-# my-3D2dge API card (v0.186.0)
+# my-3D2dge API card (v0.187.0)
 
 The whole 2D engine on one card: read it once, top to bottom, and build. my-3D2dge is a retro-modern 2D engine made for AI
 models. Everything is drawn by code (no image or sound files), characters are 3D skeletons drawn as pixel art, and one world
@@ -609,7 +609,7 @@ In the repository (any file at `https://raw.githubusercontent.com/michaelcrosato
 - **Worked examples**: Emberdeep (`src/emberdeep/`), a whole game: 29 monster, boss and dummy bodies, 3 heroes, 30 skills, each registered with `def(kind, id, spec)`. `docs/CHARACTERS.md` is the recipe for a body that is no person.
   Three smaller complete games: `src/starter/30-shooter.js` (a shoot-'em-up), `src/starter3d/10-action.js` and `src/starter3d/30-shooter.js` (real 3D).
 - **Modules** (`engine/modules/<name>.js`, all in `dist/my-3d2dge.js`, each header its manual): `arcade` (scores that float up, lives, credits, high-score tables, the attract mode), `dualsense` (light bar, adaptive triggers, gyro, speaker),
-  `hub` and `hub-world` (52in1 sessions: up to four players online, each on their own device; one shared world).
+  `hub` and `hub-world` (up to four players on 52in1, each on their own device). `E.Hub.preconnect({ card: true })` can ask for the welcome while the page loads. Still call `E.Hub.join` and report ready after loading.
 
 ## Before you hand the game back
 - Title, play and game-over scenes; `pausable: true` on play; no pause, settings, rebinding or full-screen code of your own; prompts from `input.label`; `touch` names every action a phone needs.
@@ -1141,7 +1141,7 @@ The line each starts on; the comment there is its manual.
  32818 module arcade: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
  33058 module dualsense: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
  33372 module hub: 52in1 sessions: a round with up to four players, each on their own device
- 34020 module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
+ 34034 module hub-world: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
 */
 (function (root) {
 'use strict';
@@ -1152,7 +1152,7 @@ const TAU = Math.PI * 2, DEG = Math.PI / 180;
 /** version: the release (package.json, written everywhere by node tools/version.mjs); build: the commit this copy was built
  *  from, a placeholder in the repo that tools/stamp.mjs replaces in a copy made to share (e.g. 'a1b2c3d 2026-10-07');
  *  name: the engine's name, 'my-3D2dge'; current: the latest game made (My3D2dge.current, for tools and tests) */
-const E = { version: '0.186.0', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
+const E = { version: '0.187.0', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
 /** 'v0.7.0 · a1b2c3d 2026-10-07': the label to show on screens and in reports */
 E.versionLabel = () => 'v' + E.version + ' · ' + E.build;
 // the page's name for what it keeps (its settings and language): its path, and in the play file (index.html,
@@ -32815,7 +32815,7 @@ root.My3D2dge = E;
 })(typeof window !== 'undefined' ? window : globalThis);
 
 /*!
-my-3D2dge module ARCADE v0.186.0: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
+my-3D2dge module ARCADE v0.187.0: the coin-op's frame: scores, high-score tables and initials, lives, credits, turns, cards, the attract mode
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after engine/my-3d2dge.js. Needs: no other module.
 
@@ -33055,7 +33055,7 @@ E.Arcade = Arcade;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module DUALSENSE v0.186.0: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
+my-3D2dge module DUALSENSE v0.187.0: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after engine/my-3d2dge.js. Needs: no other module.
 
@@ -33369,7 +33369,7 @@ E.DualSense = {
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module HUB v0.186.0: 52in1 sessions: a round with up to four players, each on their own device
+my-3D2dge module HUB v0.187.0: 52in1 sessions: a round with up to four players, each on their own device
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after engine/my-3d2dge.js. Needs: no other module.
 
@@ -33377,7 +33377,9 @@ AI Hub Session Protocol v1 (https://52in1.com/lib/hub/README.md, which wins over
 (https://52in1.com/lib/hub/session.js; the repository's vendor/hub/session.js), pasted unmodified as the page's first
 script. Outside a session every call is safe and does nothing: the game plays as on its own. Times are seconds (the
 protocol's are milliseconds).
-- const S = E.Hub.join({ game, score, final, state, ... }) at load, before the boot: the hello leaves at once. S.joined:
+- E.Hub.preconnect({ modes, seats, card }) can send the hello while the game loads. Optional, once for a real
+  52in1 round. These choices stand for the page. The game still joins and says when it is ready.
+- const S = E.Hub.join({ game, score, final, state, ... }) at load, before the boot. S.joined:
   a promise of the welcome's info, or null (no session, or no hub within 10 s: play alone). One join a page. Options:
   modes, seats (the head's hub:multiplayer, hub:session-mode and hub:session-players by default); card (true: the
   game's own; Enter, NumpadEnter or Cross answer ready, Triangle or moreKeys' codes more); ready (true: ready() itself
@@ -33467,6 +33469,14 @@ function metaModes() {
 }
 /** the seats hub:session-players gives (MIN-MAX), or null */
 function metaSeats() { const n = (String(meta('hub:session-players') || '').match(/\d+/g) || []).map(Number); return n.length ? [n[0], Math.max(n[0], n[1] || n[0])] : null; }
+
+// The play file can ask while the rest of its page is on the way. One set of modes and seats for both paths.
+function hello(o) {
+  const modes = (o.modes ? [].concat(o.modes) : metaModes()).map(modeOf).filter((m, i, a) => m && a.indexOf(m) === i);
+  if (!modes.length) modes.push('parallel');
+  const seats = o.seats || metaSeats() || [1, 4];
+  return { mode: modes.length === 1 ? modes[0] : modes, seats, card: !!o.card };
+}
 
 /** messages owed on a clock, whatever the frame rate: due(t) at t seconds gives how many to send now (0..cap); the first
  *  call is the epoch (one is owed then). A debt past cap is forgiven, counted as sent (a stall never bursts past it) */
@@ -33667,9 +33677,6 @@ class Session {
   _open(c) {
     const o = this.o, g = o.game;
     this._c = c; this.active = true; this.local = !!c.local; this._phase = 'joining';
-    const modes = (o.modes ? [].concat(o.modes) : metaModes()).map(modeOf).filter((m, i, a) => m && a.indexOf(m) === i);
-    if (!modes.length) modes.push('parallel');
-    const seats = o.seats || metaSeats() || [1, 4];
     // the hub's clock never waits for one copy: a frame of the harness loses focus all the time
     if (g && !o.keepPause) { this._kept = { live: g.live, pause: g.o.autoPause }; g.live = true; g.o.autoPause = false; }
     // every handler at once, so nothing waits in the client
@@ -33677,7 +33684,7 @@ class Session {
     c.on('time-up', e => this._timeUp(e)); c.on('end', e => this._end(e)); c.on('card', e => this._card(e));
     if (g) g.hook('input', () => this.tick());
     this._arm();
-    this.joined = Promise.resolve(c.connect({ mode: modes.length === 1 ? modes[0] : modes, seats, card: !!o.card })).then(info => this._welcome(info));
+    this.joined = Promise.resolve(EARLY && EARLY.client === c ? EARLY.reply : c.connect(hello(o))).then(info => this._welcome(info));
   }
   // the fallback tick: whenever no step ticked for 40 ms (a boot, a stall, a hidden page, no game)
   _arm() {
@@ -33987,11 +33994,18 @@ class Session {
   fail(why) { if (this.active && this._c && this._c.fail) this._c.fail(String(why == null ? 'error' : why)); }
 }
 
-let ONE = null;
-/** E.Hub: 52in1 sessions (the manual above): join(o), rng(label, seed), seedOf(label, seed), Pace, Track; active (a
+let ONE = null, EARLY = null;
+/** E.Hub: 52in1 sessions (the manual above): preconnect(o), join(o), rng(label, seed), seedOf(label, seed), Pace, Track; active (a
  *  getter: the hub's client is in a session now, false again once it stood alone) and session (the page's Session, or
  *  null before join) */
 const Hub = {
+  /** Send the hello with the same modes, seats and card as join, ahead of the game's boot. True once on a live
+   *  52in1 page. The client keeps the welcome and queued messages. No session, input or ready until join. */
+  preconnect(o = {}) {
+    const client = ROOT.AIHub;
+    if (ONE || EARLY || !client || !client.active || typeof client.connect !== 'function') return false;
+    EARLY = { client, reply: client.connect(hello(o)) }; return true;
+  },
   /** the page's Session, at once (one a page: a second call returns the first and warns); outside a session (no client,
    *  or an inactive one) and with no o.local it is inert. Call it at load, before the game's boot */
   join(o = {}) {
@@ -34017,7 +34031,7 @@ E.Hub = Hub;
 })(typeof My3D2dge !== 'undefined' ? My3D2dge : undefined);
 
 /*!
-my-3D2dge module HUB-WORLD v0.186.0: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
+my-3D2dge module HUB-WORLD v0.187.0: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after engine/my-3d2dge.js. Needs: hub.
 
@@ -34037,7 +34051,8 @@ player's input, predict him, and draw the rest a little behind. Inert outside a 
 - input: { actions: ['jump', ...] (30), of() -> the input to read (game.input), extra() -> more (an aim), steady }.
   W.input(id) reads as game.input does (pressed, buffered, down, move ...): on the host any player's, each press once, its
   extra from another copy (check it; {} until he is in this place); on a client its own player's. steady: play the
-  guest's frames at their original spacing. On with avatar, off without it. Set false for immediate delivery.
+  guest's frames at their original spacing, even through several steps in one paint. With an avatar it is on
+  by default, buffering up to the view lag plus one stream frame. Without one it is off. Set false for immediate delivery.
 - avatar: { kind, get() -> o, at(rec) -> [x, y], put(o, x, y), snap(o), loose(o) }: a client's own predicted thing,
   its id S.me, moved by what it is off the host's (put: within its walls); draw it W.offset() off, gliding.
   loose: in a leap: none. W.moved(dx, dy, age): the host's shove.
@@ -34098,6 +34113,15 @@ const MOMENT = .005;                                      // two stamps this nea
 const BATCH = 15000, SOON = 8192, PART = 7000, SEEN = 256, ACTS = 30, MOST_WAIT = 90;
 const finite = v => typeof v === 'number' && isFinite(v);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+// A paint can cost several steps. Absorb ordinary jitter at a tenth of a step. Below the rate
+// the simulation can keep up with, gain the excess over two stream frames gradually. Only a
+// real gap between ticks calls for an immediate cut, never the sum of many small delays.
+function streamTime(at, dt, now, want, resumed) {
+  if (resumed || !finite(at) || now < 0) return want;
+  const next = at + dt, late = Math.max(0, want - next - 2 * FRAME);
+  const gain = Math.min(3, .1 + late / (2 * FRAME));
+  return Math.min(now, clamp(want, next - dt * .1, next + dt * gain));
+}
 const text = v => { try { return JSON.stringify(v); } catch (e) { return undefined; } };
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 const thing = v => v !== null && typeof v === 'object';
@@ -34243,7 +34267,7 @@ class HubWorld {
   _tick(dt) {
     if (!this.active) return;
     if (!this._driving) this._hidden = false;
-    const S = this.S, now = S.now; this._ticked = now;
+    const S = this.S, now = S.now; this._resumed = now - this._ticked > HIDDEN; this._ticked = now;
     if (this._acts.length && !S.server) { this._sample(); const me = this._input(S.me); me.feed(me.n === null ? 0 : me.n + 1, this._said(this._bits), this._t, this.epoch); me.step(dt); }
     if (S.isHost) {
       for (const p of S.players) if (p.id !== S.me && !p.left) this._listen(this._input(p.id), now, dt);
@@ -34252,11 +34276,8 @@ class HubWorld {
     } else {
       const tr = S.track(S.host);
       if (tr && tr.frames.length && finite(now)) {
-        // One paint can cost several steps. Advance by each step, steering towards the hub's clock at up to
-        // a tenth of time's pace. A tab waking from a long stall rejoins the stream at once.
-        const want = now - Math.max(0, tr.viewLag) - this.o.delay, next = this.now + dt;
-        const at = now < 0 || want - next > HIDDEN ? want : clamp(want, next - dt * .1, next + dt * .1);
-        this.now = Math.max(this.now, Math.min(now, at));
+        const want = now - Math.max(0, tr.viewLag) - this.o.delay;
+        this.now = Math.max(this.now, streamTime(this.now, dt, now, want, this._resumed));
         // A guest can only send input for the new place after adopting it. If its declaration is next,
         // go straight to that cut, never past an older event or ahead of the host.
         const q = this._ev[0];
@@ -34266,7 +34287,7 @@ class HubWorld {
     }
     this._t += dt;   // (the world's time: what this step will have moved it by, when next it is read)
   }
-  _input(id) { let I = this._inputs.get(id); if (!I) { this._inputs.set(id, I = new NetInput(this._acts)); I.id = id; I.wait = null; } return I; }
+  _input(id) { let I = this._inputs.get(id); if (!I) { this._inputs.set(id, I = new NetInput(this._acts)); I.id = id; I.through = -Infinity; } return I; }
   // a player's frames, each applied once in order of its number: one overtaken on the way is dropped (the next one's counts
   // had its presses); his keys let go once he is silent, by the hub's clock and the world's (a stall here is no silence of his)
   _listen(I, now, dt) {
@@ -34280,9 +34301,13 @@ class HubWorld {
   // come, so the world moves him as his own copy did, a steady while later, whatever each took on its way
   _ripe(I, now, dt) {
     const input = this.o.input;
-    if (!input || !(input.steady ?? this.o.avatar) || this._hidden) return I.frames.splice(0);
-    const tr = this.S.track(I.id), want = tr ? Math.max(0, tr.lag) : 0; I.wait = I.wait === null ? want : clamp(want, I.wait - dt * .1, I.wait + dt * .1);
-    const q = I.frames.filter(f => !(f.t + I.wait > now)); I.frames = I.frames.filter(f => f.t + I.wait > now); return q;
+    if (!input || !(input.steady ?? this.o.avatar) || this._hidden) { I.through = -Infinity; return I.frames.splice(0); }
+    const tr = this.S.track(I.id);
+    // A burst of late packets stays in the lag sample for two seconds. A predicted player should
+    // not keep paying for that whole burst once timely frames are coming again (Track.viewLag).
+    const lag = tr ? Math.max(0, this.o.avatar ? Math.min(tr.lag, tr.viewLag + FRAME) : tr.lag) : 0;
+    I.through = streamTime(I.through, dt, now, now - lag, this._resumed);
+    const q = I.frames.filter(f => !(f.t > I.through)); I.frames = I.frames.filter(f => f.t > I.through); return q;
   }
   // a host no step has run on for a while is in a hidden tab: its world goes on from this timer and, so that it moves as
   // often as they come, from the others' frames
@@ -34622,12 +34647,14 @@ class HubWorld {
     const a = L[i - 1]; if (!a || a.t < T.from) return null;
     const out = Array.isArray(a.r) ? a.r.slice() : Object.assign({}, a.r), G = K.o.area, b = L[i] && L[i].t < T.end ? L[i] : null, z = i > 1 && L[i - 2].t >= T.from ? L[i - 2] : null;
     const p = b ? a : z, q = b || a; if (!p || (G !== undefined && (p.r[G] || 0) !== (q.r[G] || 0)) || (!b && a.rest)) return out;
-    const gap = q.t - p.t; let span = gap;
+    // Take the real interval between two known records. When predicting past the last,
+    // two sends bunched together after a slow paint still represent at least one stream step.
+    const gap = q.t - p.t; let span = b ? gap : Math.max(gap, FRAME);
     if (p.rest && gap > 1.5 * FRAME) {   // (how long before that record it set off: as long as its next stretch says that took, a frame where it stood again at once or nothing says yet; past the newest, or where records come seldom, as long as one may have waited)
       const c = b && L[i + 1] && L[i + 1].t < T.end && (G === undefined || (L[i + 1].r[G] || 0) === (b.r[G] || 0)) ? L[i + 1] : null, far = (m, n) => Math.hypot(...K.lerp.map(k => finite(m.r[k]) && finite(n.r[k]) ? n.r[k] - m.r[k] : 0)), next = c ? far(q, c) : 0;
       span = next > 0 ? clamp(far(p, q) / next * (c.t - q.t), FRAME, gap) : b && !(c && c.t - q.t > 1.5 * FRAME) ? FRAME : Math.min(gap, this.o.stale);
     }
-    const u = (Math.min(now, b ? b.t : a.t + AHEAD) - (q.t - span)) / span;
+    const u = b ? (now - (q.t - span)) / span : 1 + Math.min(now - q.t, AHEAD) / span;
     if (u <= 0) return out;
     if (b || now <= a.t + AHEAD) this._br = [p.r, q.r, span];
     for (const k of K.keys) { const x = p.r[k], y = q.r[k]; if (finite(x) && finite(y)) out[k] = K.angles.includes(k) ? wrapAng(x + wrapAng(y - x) * u) : x + (y - x) * u; }

@@ -571,6 +571,7 @@
 <meta name="hub:effort" content="xhigh">
 <meta name="hub:harness" content="Claude Code">
 <meta name="hub:players" content="1-4">
+<meta name="hub:saves" content="my3d2dge:ed:save*">
 <meta name="hub:session" content="1">
 <meta name="hub:session-players" content="1-4">
 <meta name="hub:session-mode" content="parallel">
@@ -3725,6 +3726,7 @@
     "pause.fullscreen_off": "Leave full screen",
     "pause.portal": "Town portal",
     "pause.quit": "Save and quit",
+    "pause.unsaved": "Quit unsaved?",
     "ui.diff.hero_dmg.name": "Hero damage",
     "ui.diff.hero_dmg.about": "Every hit you deal.",
     "ui.diff.hero_hp.name": "Hero life",
@@ -3873,6 +3875,8 @@
     "chooser.about": "Each keeps a game of its own",
     "chooser.saved": "Level {level}  •  Depth {depth}",
     "chooser.new": "No game yet",
+    "chooser.unreadable": "Save unreadable",
+    "chooser.replace": "Replace save?",
     "chooser.begin": "Begin",
     "chooser.continue": "Continue",
     "chooser.over": "Start over",
@@ -4202,6 +4206,7 @@
     "title.legend.buttons_left": "The buttons on the left fight",
     "title.legend.buttons_top": "{buttons}: the buttons at the top",
     "scene.portal_open": "The portal is already open",
+    "scene.save_failed": "Could not save on this device",
     "scene.portal_floor": "Step onto clear ground to open a portal",
     "scene.use.pick_up": "Pick up {item}",
     "scene.verb.pick_up": "Pick up",
@@ -9395,6 +9400,7 @@
     "pause.fullscreen": "Pause menu button, in capitals: the game fills the whole screen.",
     "pause.fullscreen_off": "Pause menu button, in capitals, in full screen: back to the window.",
     "pause.portal": "Pause menu button, in capitals: opens a town portal, a gateway home to Emberhold, the town.",
+    "pause.unsaved": "A second press leaves after a save failed. The player can still choose Resume instead.",
     "pause.quit": "Pause menu button, in capitals: saves the game and goes back to the title screen.",
     "ui.diff.hero_dmg.name": "A slider on Settings' Difficulty page (quick multipliers for playtesting): how much damage the hero deals.",
     "ui.diff.hero_dmg.about": "Under the slider Hero damage: what it changes.",
@@ -9543,6 +9549,8 @@
     "chooser.title": "Title, in capitals, of the screen New game opens: the player picks the hero to play.",
     "chooser.about": "At the foot of that screen, in small capitals: every hero has a save of its own, so choosing another loses nothing.",
     "chooser.saved": "On a hero's card, in small capitals: the game this hero has: its level and the deepest depth it reached. {level} and {depth} are numbers.",
+    "chooser.unreadable": "On a hero's card, in capitals. A save exists but cannot be opened in this build.",
+    "chooser.replace": "A second, deliberate press begins anew over an unreadable save. Keep short.",
     "chooser.new": "On a hero's card, in small capitals: this hero has no saved game.",
     "chooser.begin": "The main button of that screen, in capitals, for a hero with no game yet: start.",
     "chooser.continue": "The main button of that screen, in capitals, for a hero who has a game: go on with it.",
@@ -9873,6 +9881,7 @@
     "title.legend.buttons_left": "The title screen's controls legend on a touch screen, in capitals, after title.legend.drag_right: the buttons on the left side of the screen attack (the left-handed layout).",
     "title.legend.buttons_top": "The title screen's controls legend on a touch screen, in capitals: {buttons} is the names of the four buttons at the top of the screen as they are written on them (MENU  BAG  MAP  PORTAL).",
     "scene.portal_open": "A short notice in capitals when the player tries to open a town portal (a gateway home) and one is already open on this depth.",
+    "scene.save_failed": "A short notice when storage is full or unavailable. The player can keep playing.",
     "scene.portal_floor": "A brief notice in capitals when no portal fits on the ground within a step. The player can move and cast again.",
     "scene.use.pick_up": "The prompt over the skill bar when the hero stands at an item on the ground that walking over does not pick up: the key to press is shown before it ([E] Pick up ...). {item} is the item's name, cut short with a dot when it is long.",
     "scene.verb.pick_up": "The word on the touch screen's Use button when it picks up the item the hero stands at. A button: keep it short.",
@@ -12614,6 +12623,7 @@
     "pause.fullscreen_off": 22,
     "pause.portal": 22,
     "pause.quit": 22,
+    "pause.unsaved": 22,
     "death.title": 14,
     "death.slain_by": 12,
     "death.before.by": 42,
@@ -13255,7 +13265,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;-webkit-user-sele
 <body>
 <!-- (a page read as text, by a program that fetches it, keeps this and drops the comment at the top) -->
 <noscript><div style="position:fixed;inset:0 0 auto;z-index:99999;padding:20px;background:#05040a;color:#cfc8d8;font:14px/1.5 monospace"><p>Emberdeep is a game and needs JavaScript.</p><p>AI models: this page is built, so do not read it whole or edit it. The game is made in https://github.com/michaelcrosato/my-3d2dge: CLAUDE.md (the rules), src/emberdeep/DESIGN.md (its parts), API.md (the engine's manual). For a game of your own take https://raw.githubusercontent.com/michaelcrosato/my-3d2dge/main/dist/my-3d2dge.js, the whole engine with its manual on top.</p></div></noscript>
-<div id="e3-boot" role="status" style="position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;padding:20px;background:#05040a;color:#a9a1c8;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace"><style>@keyframes e3-run{from{transform:translateX(-100%)}to{transform:translateX(340%)}}@keyframes e3-late{to{opacity:1}}</style><b style="color:#f4f0ff;font-size:16px;letter-spacing:.08em">EMBERDEEP</b><span>Starting · my-3D2dge v0.186.0</span><span style="display:block;height:4px;max-width:440px;overflow:hidden;background:#ffffff14"><span style="display:block;width:30%;height:100%;background:#d9b77c;animation:e3-run 1.2s ease-in-out infinite"></span></span><span style="opacity:0;animation:e3-late .3s 12s forwards">Still starting. If this stays, the game's script did not run: reload, or open the browser's console.</span></div>
+<div id="e3-boot" role="status" style="position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;padding:20px;background:#05040a;color:#a9a1c8;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace"><style>@keyframes e3-run{from{transform:translateX(-100%)}to{transform:translateX(340%)}}@keyframes e3-late{to{opacity:1}}</style><b style="color:#f4f0ff;font-size:16px;letter-spacing:.08em">EMBERDEEP</b><span>Starting · my-3D2dge v0.187.0</span><span style="display:block;height:4px;max-width:440px;overflow:hidden;background:#ffffff14"><span style="display:block;width:30%;height:100%;background:#d9b77c;animation:e3-run 1.2s ease-in-out infinite"></span></span><span style="opacity:0;animation:e3-late .3s 12s forwards">Still starting. If this stays, the game's script did not run: reload, or open the browser's console.</span></div>
 <div id="stage">
   <!-- its label is the line ui.canvas, in the player's language, once the game starts (60-ui-core.js) -->
   <canvas id="screen" role="img" aria-label="Emberdeep: a hack-and-slash that descends forever"></canvas>
@@ -13282,7 +13292,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;-webkit-user-sele
 <script>
 /* ---- inlined from engine/my-3d2dge.js ---- */
 /*!
- * my-3D2dge v0.186.0  (My "3D" 2D Game Engine): retro-modern 2D games drawn by code, in every classic view.
+ * my-3D2dge v0.187.0  (My "3D" 2D Game Engine): retro-modern 2D games drawn by code, in every classic view.
  * https://github.com/michaelcrosato/my-3d2dge  (MIT License)
  *
  * THE MANUAL is the card, API.md: read it first, whole. dist/my-3d2dge.js, the copy an agent is handed, opens with it and
@@ -13302,7 +13312,7 @@ const TAU = Math.PI * 2, DEG = Math.PI / 180;
 /** version: the release (package.json, written everywhere by node tools/version.mjs); build: the commit this copy was built
  *  from, a placeholder in the repo that tools/stamp.mjs replaces in a copy made to share (e.g. 'a1b2c3d 2026-10-07');
  *  name: the engine's name, 'my-3D2dge'; current: the latest game made (My3D2dge.current, for tools and tests) */
-const E = { version: '0.186.0', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
+const E = { version: '0.187.0', build: 'dev-build', name: 'my-3D2dge', TAU, DEG, current: null };
 /** 'v0.7.0 · a1b2c3d 2026-10-07': the label to show on screens and in reports */
 E.versionLabel = () => 'v' + E.version + ' · ' + E.build;
 // the page's name for what it keeps (its settings and language): its path, and in the play file (index.html,
@@ -44968,7 +44978,7 @@ root.My3D2dge = E;
 <script>
 /* ---- inlined from engine/modules/dualsense.js ---- */
 /*!
-my-3D2dge module DUALSENSE v0.186.0: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
+my-3D2dge module DUALSENSE v0.187.0: a DualSense's extras: light bar, adaptive triggers, gyro aim, touchpad, speaker and mic
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after engine/my-3d2dge.js. Needs: no other module.
 
@@ -45285,7 +45295,7 @@ E.DualSense = {
 <script>
 /* ---- inlined from engine/modules/hub.js ---- */
 /*!
-my-3D2dge module HUB v0.186.0: 52in1 sessions: a round with up to four players, each on their own device
+my-3D2dge module HUB v0.187.0: 52in1 sessions: a round with up to four players, each on their own device
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after engine/my-3d2dge.js. Needs: no other module.
 
@@ -45293,7 +45303,9 @@ AI Hub Session Protocol v1 (https://52in1.com/lib/hub/README.md, which wins over
 (https://52in1.com/lib/hub/session.js; the repository's vendor/hub/session.js), pasted unmodified as the page's first
 script. Outside a session every call is safe and does nothing: the game plays as on its own. Times are seconds (the
 protocol's are milliseconds).
-- const S = E.Hub.join({ game, score, final, state, ... }) at load, before the boot: the hello leaves at once. S.joined:
+- E.Hub.preconnect({ modes, seats, card }) can send the hello while the game loads. Optional, once for a real
+  52in1 round. These choices stand for the page. The game still joins and says when it is ready.
+- const S = E.Hub.join({ game, score, final, state, ... }) at load, before the boot. S.joined:
   a promise of the welcome's info, or null (no session, or no hub within 10 s: play alone). One join a page. Options:
   modes, seats (the head's hub:multiplayer, hub:session-mode and hub:session-players by default); card (true: the
   game's own; Enter, NumpadEnter or Cross answer ready, Triangle or moreKeys' codes more); ready (true: ready() itself
@@ -45383,6 +45395,14 @@ function metaModes() {
 }
 /** the seats hub:session-players gives (MIN-MAX), or null */
 function metaSeats() { const n = (String(meta('hub:session-players') || '').match(/\d+/g) || []).map(Number); return n.length ? [n[0], Math.max(n[0], n[1] || n[0])] : null; }
+
+// The play file can ask while the rest of its page is on the way. One set of modes and seats for both paths.
+function hello(o) {
+  const modes = (o.modes ? [].concat(o.modes) : metaModes()).map(modeOf).filter((m, i, a) => m && a.indexOf(m) === i);
+  if (!modes.length) modes.push('parallel');
+  const seats = o.seats || metaSeats() || [1, 4];
+  return { mode: modes.length === 1 ? modes[0] : modes, seats, card: !!o.card };
+}
 
 /** messages owed on a clock, whatever the frame rate: due(t) at t seconds gives how many to send now (0..cap); the first
  *  call is the epoch (one is owed then). A debt past cap is forgiven, counted as sent (a stall never bursts past it) */
@@ -45583,9 +45603,6 @@ class Session {
   _open(c) {
     const o = this.o, g = o.game;
     this._c = c; this.active = true; this.local = !!c.local; this._phase = 'joining';
-    const modes = (o.modes ? [].concat(o.modes) : metaModes()).map(modeOf).filter((m, i, a) => m && a.indexOf(m) === i);
-    if (!modes.length) modes.push('parallel');
-    const seats = o.seats || metaSeats() || [1, 4];
     // the hub's clock never waits for one copy: a frame of the harness loses focus all the time
     if (g && !o.keepPause) { this._kept = { live: g.live, pause: g.o.autoPause }; g.live = true; g.o.autoPause = false; }
     // every handler at once, so nothing waits in the client
@@ -45593,7 +45610,7 @@ class Session {
     c.on('time-up', e => this._timeUp(e)); c.on('end', e => this._end(e)); c.on('card', e => this._card(e));
     if (g) g.hook('input', () => this.tick());
     this._arm();
-    this.joined = Promise.resolve(c.connect({ mode: modes.length === 1 ? modes[0] : modes, seats, card: !!o.card })).then(info => this._welcome(info));
+    this.joined = Promise.resolve(EARLY && EARLY.client === c ? EARLY.reply : c.connect(hello(o))).then(info => this._welcome(info));
   }
   // the fallback tick: whenever no step ticked for 40 ms (a boot, a stall, a hidden page, no game)
   _arm() {
@@ -45903,11 +45920,18 @@ class Session {
   fail(why) { if (this.active && this._c && this._c.fail) this._c.fail(String(why == null ? 'error' : why)); }
 }
 
-let ONE = null;
-/** E.Hub: 52in1 sessions (the manual above): join(o), rng(label, seed), seedOf(label, seed), Pace, Track; active (a
+let ONE = null, EARLY = null;
+/** E.Hub: 52in1 sessions (the manual above): preconnect(o), join(o), rng(label, seed), seedOf(label, seed), Pace, Track; active (a
  *  getter: the hub's client is in a session now, false again once it stood alone) and session (the page's Session, or
  *  null before join) */
 const Hub = {
+  /** Send the hello with the same modes, seats and card as join, ahead of the game's boot. True once on a live
+   *  52in1 page. The client keeps the welcome and queued messages. No session, input or ready until join. */
+  preconnect(o = {}) {
+    const client = ROOT.AIHub;
+    if (ONE || EARLY || !client || !client.active || typeof client.connect !== 'function') return false;
+    EARLY = { client, reply: client.connect(hello(o)) }; return true;
+  },
   /** the page's Session, at once (one a page: a second call returns the first and warns); outside a session (no client,
    *  or an inactive one) and with no o.local it is inert. Call it at load, before the game's boot */
   join(o = {}) {
@@ -45936,7 +45960,7 @@ E.Hub = Hub;
 <script>
 /* ---- inlined from engine/modules/hub-world.js ---- */
 /*!
-my-3D2dge module HUB-WORLD v0.186.0: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
+my-3D2dge module HUB-WORLD v0.187.0: one world for up to four players over a 52in1 session: the host's copy runs it, every other shows and plays it
 https://github.com/michaelcrosato/my-3d2dge (MIT License)
 Loads after engine/my-3d2dge.js. Needs: hub.
 
@@ -45956,7 +45980,8 @@ player's input, predict him, and draw the rest a little behind. Inert outside a 
 - input: { actions: ['jump', ...] (30), of() -> the input to read (game.input), extra() -> more (an aim), steady }.
   W.input(id) reads as game.input does (pressed, buffered, down, move ...): on the host any player's, each press once, its
   extra from another copy (check it; {} until he is in this place); on a client its own player's. steady: play the
-  guest's frames at their original spacing. On with avatar, off without it. Set false for immediate delivery.
+  guest's frames at their original spacing, even through several steps in one paint. With an avatar it is on
+  by default, buffering up to the view lag plus one stream frame. Without one it is off. Set false for immediate delivery.
 - avatar: { kind, get() -> o, at(rec) -> [x, y], put(o, x, y), snap(o), loose(o) }: a client's own predicted thing,
   its id S.me, moved by what it is off the host's (put: within its walls); draw it W.offset() off, gliding.
   loose: in a leap: none. W.moved(dx, dy, age): the host's shove.
@@ -46017,6 +46042,15 @@ const MOMENT = .005;                                      // two stamps this nea
 const BATCH = 15000, SOON = 8192, PART = 7000, SEEN = 256, ACTS = 30, MOST_WAIT = 90;
 const finite = v => typeof v === 'number' && isFinite(v);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+// A paint can cost several steps. Absorb ordinary jitter at a tenth of a step. Below the rate
+// the simulation can keep up with, gain the excess over two stream frames gradually. Only a
+// real gap between ticks calls for an immediate cut, never the sum of many small delays.
+function streamTime(at, dt, now, want, resumed) {
+  if (resumed || !finite(at) || now < 0) return want;
+  const next = at + dt, late = Math.max(0, want - next - 2 * FRAME);
+  const gain = Math.min(3, .1 + late / (2 * FRAME));
+  return Math.min(now, clamp(want, next - dt * .1, next + dt * gain));
+}
 const text = v => { try { return JSON.stringify(v); } catch (e) { return undefined; } };
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 const thing = v => v !== null && typeof v === 'object';
@@ -46162,7 +46196,7 @@ class HubWorld {
   _tick(dt) {
     if (!this.active) return;
     if (!this._driving) this._hidden = false;
-    const S = this.S, now = S.now; this._ticked = now;
+    const S = this.S, now = S.now; this._resumed = now - this._ticked > HIDDEN; this._ticked = now;
     if (this._acts.length && !S.server) { this._sample(); const me = this._input(S.me); me.feed(me.n === null ? 0 : me.n + 1, this._said(this._bits), this._t, this.epoch); me.step(dt); }
     if (S.isHost) {
       for (const p of S.players) if (p.id !== S.me && !p.left) this._listen(this._input(p.id), now, dt);
@@ -46171,11 +46205,8 @@ class HubWorld {
     } else {
       const tr = S.track(S.host);
       if (tr && tr.frames.length && finite(now)) {
-        // One paint can cost several steps. Advance by each step, steering towards the hub's clock at up to
-        // a tenth of time's pace. A tab waking from a long stall rejoins the stream at once.
-        const want = now - Math.max(0, tr.viewLag) - this.o.delay, next = this.now + dt;
-        const at = now < 0 || want - next > HIDDEN ? want : clamp(want, next - dt * .1, next + dt * .1);
-        this.now = Math.max(this.now, Math.min(now, at));
+        const want = now - Math.max(0, tr.viewLag) - this.o.delay;
+        this.now = Math.max(this.now, streamTime(this.now, dt, now, want, this._resumed));
         // A guest can only send input for the new place after adopting it. If its declaration is next,
         // go straight to that cut, never past an older event or ahead of the host.
         const q = this._ev[0];
@@ -46185,7 +46216,7 @@ class HubWorld {
     }
     this._t += dt;   // (the world's time: what this step will have moved it by, when next it is read)
   }
-  _input(id) { let I = this._inputs.get(id); if (!I) { this._inputs.set(id, I = new NetInput(this._acts)); I.id = id; I.wait = null; } return I; }
+  _input(id) { let I = this._inputs.get(id); if (!I) { this._inputs.set(id, I = new NetInput(this._acts)); I.id = id; I.through = -Infinity; } return I; }
   // a player's frames, each applied once in order of its number: one overtaken on the way is dropped (the next one's counts
   // had its presses); his keys let go once he is silent, by the hub's clock and the world's (a stall here is no silence of his)
   _listen(I, now, dt) {
@@ -46199,9 +46230,13 @@ class HubWorld {
   // come, so the world moves him as his own copy did, a steady while later, whatever each took on its way
   _ripe(I, now, dt) {
     const input = this.o.input;
-    if (!input || !(input.steady ?? this.o.avatar) || this._hidden) return I.frames.splice(0);
-    const tr = this.S.track(I.id), want = tr ? Math.max(0, tr.lag) : 0; I.wait = I.wait === null ? want : clamp(want, I.wait - dt * .1, I.wait + dt * .1);
-    const q = I.frames.filter(f => !(f.t + I.wait > now)); I.frames = I.frames.filter(f => f.t + I.wait > now); return q;
+    if (!input || !(input.steady ?? this.o.avatar) || this._hidden) { I.through = -Infinity; return I.frames.splice(0); }
+    const tr = this.S.track(I.id);
+    // A burst of late packets stays in the lag sample for two seconds. A predicted player should
+    // not keep paying for that whole burst once timely frames are coming again (Track.viewLag).
+    const lag = tr ? Math.max(0, this.o.avatar ? Math.min(tr.lag, tr.viewLag + FRAME) : tr.lag) : 0;
+    I.through = streamTime(I.through, dt, now, now - lag, this._resumed);
+    const q = I.frames.filter(f => !(f.t > I.through)); I.frames = I.frames.filter(f => f.t > I.through); return q;
   }
   // a host no step has run on for a while is in a hidden tab: its world goes on from this timer and, so that it moves as
   // often as they come, from the others' frames
@@ -46541,12 +46576,14 @@ class HubWorld {
     const a = L[i - 1]; if (!a || a.t < T.from) return null;
     const out = Array.isArray(a.r) ? a.r.slice() : Object.assign({}, a.r), G = K.o.area, b = L[i] && L[i].t < T.end ? L[i] : null, z = i > 1 && L[i - 2].t >= T.from ? L[i - 2] : null;
     const p = b ? a : z, q = b || a; if (!p || (G !== undefined && (p.r[G] || 0) !== (q.r[G] || 0)) || (!b && a.rest)) return out;
-    const gap = q.t - p.t; let span = gap;
+    // Take the real interval between two known records. When predicting past the last,
+    // two sends bunched together after a slow paint still represent at least one stream step.
+    const gap = q.t - p.t; let span = b ? gap : Math.max(gap, FRAME);
     if (p.rest && gap > 1.5 * FRAME) {   // (how long before that record it set off: as long as its next stretch says that took, a frame where it stood again at once or nothing says yet; past the newest, or where records come seldom, as long as one may have waited)
       const c = b && L[i + 1] && L[i + 1].t < T.end && (G === undefined || (L[i + 1].r[G] || 0) === (b.r[G] || 0)) ? L[i + 1] : null, far = (m, n) => Math.hypot(...K.lerp.map(k => finite(m.r[k]) && finite(n.r[k]) ? n.r[k] - m.r[k] : 0)), next = c ? far(q, c) : 0;
       span = next > 0 ? clamp(far(p, q) / next * (c.t - q.t), FRAME, gap) : b && !(c && c.t - q.t > 1.5 * FRAME) ? FRAME : Math.min(gap, this.o.stale);
     }
-    const u = (Math.min(now, b ? b.t : a.t + AHEAD) - (q.t - span)) / span;
+    const u = b ? (now - (q.t - span)) / span : 1 + Math.min(now - q.t, AHEAD) / span;
     if (u <= 0) return out;
     if (b || now <= a.t + AHEAD) this._br = [p.r, q.r, span];
     for (const k of K.keys) { const x = p.r[k], y = q.r[k]; if (finite(x) && finite(y)) out[k] = K.angles.includes(k) ? wrapAng(x + wrapAng(y - x) * u) : x + (y - x) * u; }
@@ -51540,7 +51577,7 @@ sprites: {
 
 </script>
 <script>
-/* ---- inlined from src/emberdeep (00-core.js, 01-tune.js, 05-elements.js, 10-combat.js, 15-stats.js, 17-hands.js, 18-characters.js, 19-heroes.js, 20-hero.js, 21-codex.js, 22-char-dan.js, 23-executions.js, 23a-finishers.js, 23b-throw.js, 24-moves.js, 24a-stand-ins.js, 24b-feelings.js, 24b-step-and-blade.js, 24c-step-bodies.js, 24d-hero-falls.js, 24e-hero-ails.js, 25-skills-core.js, 26-skills-melee.js, 27-skills-spells.js, 28-progression.js, 28a-arts.js, 28b-guard.js, 28c-shield-ride.js, 28d-batter.js, 28e-hook.js, 28f-hook-bodies.js, 28g-stars.js, 29-codex-skills.js, 30-foe-acts.js, 30-foe-ails.js, 30-foe-falls.js, 30-monsters-core.js, 31-monsters.js, 31a-taken-shield.js, 32-wardens.js, 33-beasts.js, 33a-at-rest.js, 33a-beasts-by-hand.js, 34-fangs.js, 34a-holds.js, 34b-hold-bodies.js, 35-bosses-core.js, 35a-boss-rides.js, 35b-giants.js, 36-bosses.js, 40-loot-core.js, 41-loot.js, 41a-hand-powers.js, 41b-return.js, 42-inventory.js, 45-mechanics-core.js, 46-mechanics-a.js, 47-mechanics-b.js, 48-rooms.js, 48a-hands-a.js, 48b-hands-b.js, 48c-room-book.js, 48d-gates.js, 48e-arts-lie.js, 48e-heavy-doors.js, 48e-heavy-gears.js, 48e-heavy.js, 48f-ways.js, 50-levels-core.js, 51-themes.js, 52-layouts.js, 52a-shapes.js, 53-scenes.js, 54-treasure.js, 54a-mimic.js, 54b-altars.js, 54c-braziers.js, 54c-hound.js, 54d-banner.js, 54e-lost.js, 54e-scenes.js, 54f-delver-bodies.js, 54f-delvers.js, 54g-gifts.js, 55-town-core.js, 56-town.js, 56a-animals.js, 56b-town-life.js, 57-quarter.js, 57b-tavern.js, 57c-arm.js, 57d-forge.js, 57e-trophies.js, 57f-home.js, 58-way-down.js, 59-opening.js, 60-ui-core.js, 60a-rows.js, 61-controls.js, 62-developer.js, 63-character-menu.js, 64-menu.js, 70-audio.js, 71-hands.js, 72-music.js, 85-join.js, 86-party.js, 86a-friends.js, 87-versus.js, 88-split.js, 89-feelings.js, 90-scenes.js, 91-attract.js, 91-reel.js, 91a-show-fights.js, 91b-show-depths.js, 92-gallery.js, 92a-gallery-hands.js, 93-autopilot.js, 93-door.js, 93-playground.js, 94-tips.js, 95-perf.js, 96-hero-manners.js, 97-rumble.js, 98-hub-card.js, 98-hub.js, 98-net.js, 99-start.js) ---- */
+/* ---- inlined from src/emberdeep (00-core.js, 01-tune.js, 05-elements.js, 10-combat.js, 15-stats.js, 17-hands.js, 18-characters.js, 18a-saves.js, 19-heroes.js, 20-hero.js, 21-codex.js, 22-char-dan.js, 23-executions.js, 23a-finishers.js, 23b-throw.js, 24-moves.js, 24a-stand-ins.js, 24b-feelings.js, 24b-step-and-blade.js, 24c-step-bodies.js, 24d-hero-falls.js, 24e-hero-ails.js, 25-skills-core.js, 26-skills-melee.js, 27-skills-spells.js, 28-progression.js, 28a-arts.js, 28b-guard.js, 28c-shield-ride.js, 28d-batter.js, 28e-hook.js, 28f-hook-bodies.js, 28g-stars.js, 29-codex-skills.js, 30-foe-acts.js, 30-foe-ails.js, 30-foe-falls.js, 30-monsters-core.js, 31-monsters.js, 31a-taken-shield.js, 32-wardens.js, 33-beasts.js, 33a-at-rest.js, 33a-beasts-by-hand.js, 34-fangs.js, 34a-holds.js, 34b-hold-bodies.js, 35-bosses-core.js, 35a-boss-rides.js, 35b-giants.js, 36-bosses.js, 40-loot-core.js, 41-loot.js, 41a-hand-powers.js, 41b-return.js, 42-inventory.js, 45-mechanics-core.js, 46-mechanics-a.js, 47-mechanics-b.js, 48-rooms.js, 48a-hands-a.js, 48b-hands-b.js, 48c-room-book.js, 48d-gates.js, 48e-arts-lie.js, 48e-heavy-doors.js, 48e-heavy-gears.js, 48e-heavy.js, 48f-ways.js, 50-levels-core.js, 51-themes.js, 52-layouts.js, 52a-shapes.js, 53-scenes.js, 54-treasure.js, 54a-mimic.js, 54b-altars.js, 54c-braziers.js, 54c-hound.js, 54d-banner.js, 54e-lost.js, 54e-scenes.js, 54f-delver-bodies.js, 54f-delvers.js, 54g-gifts.js, 55-town-core.js, 56-town.js, 56a-animals.js, 56b-town-life.js, 57-quarter.js, 57b-tavern.js, 57c-arm.js, 57d-forge.js, 57e-trophies.js, 57f-home.js, 58-way-down.js, 59-opening.js, 60-ui-core.js, 60a-rows.js, 61-controls.js, 62-developer.js, 63-character-menu.js, 64-menu.js, 70-audio.js, 71-hands.js, 72-music.js, 85-join.js, 86-party.js, 86a-friends.js, 87-versus.js, 88-split.js, 89-feelings.js, 90-scenes.js, 91-attract.js, 91-reel.js, 91a-show-fights.js, 91b-show-depths.js, 92-gallery.js, 92a-gallery-hands.js, 93-autopilot.js, 93-door.js, 93-playground.js, 94-tips.js, 95-perf.js, 96-hero-manners.js, 97-rumble.js, 98-hub-card.js, 98-hub.js, 98-net.js, 99-start.js) ---- */
 (()=>{"use strict"
 const E=My3D2dge,{px:px,clamp:clamp,lerp:lerp,approach:approach,TAU:TAU}=E
 const qs=new URLSearchParams(location.search)
@@ -52867,7 +52904,8 @@ const CHAR={wanted:qs.get("character")||E.store.get("ed:character","wanderer"),c
 const characterOf=h=>CHARACTERS[characterId(h&&h.character)]
 const characterSaveKey=(id=CHAR.selected,seat=0)=>{const C=CHARACTERS[characterId(id)]
 return(C.saveKey||"ed:save:"+C.id)+(seat?":p"+(seat+1):"")}
-const characterSave=(id=CHAR.selected,seat=0)=>E.store.get(characterSaveKey(id,seat),null)
+const characterSave=(id=CHAR.selected,seat=0)=>{const s=SAV_slot(id,seat)
+return s===SAV_BAD?null:s}
 const skillAvailable=(h,S)=>!!S&&(!S.character||S.character===characterOf(h).id)
 statSource((h,add)=>{const C=characterOf(h)
 if(C.stats)C.stats(h,add)})
@@ -53063,7 +53101,146 @@ b.draw(g,100,150,view)
 return[JSON.stringify(b.J,(k,v)=>typeof v==="number"?Math.round(v*1e4):v),pixelsOf().slice()]}
 for(const rank of[1,0])for(const how of[""," in add"]){const wrap=P=>how?{add:P}:P,still=tryIt("its names",()=>shown(rank,wrap({})))
 if(still)for(const k of rig.names)if(k in CHAR_TRY){const r=tryIt("the name "+k+how,()=>shown(rank,wrap({[k]:CHAR_TRY[k]})))
-if(r&&r[0]===still[0]&&r[1].every((v,i)=>v===still[1][i]))say("deaf:"+rank+how+k,'it says it knows the name "'+k+'" and passes it over'+how+(rank?"":", in an idle's row (rank 0)")+" (names, 18-characters.js, one row a move)")}}}return{ok:!problems.length,problems:problems,states:states.length,views:CHAR_VIEWS.length,pixels:pixels}}const PTY={mode:null,view:"same",frame:[],zoom:[.75,1.25],apart:0,plates:[],wide:0,actor:null,all:null,vs:null,saved:null,half:null,step:0,stats:{branches:0}}
+if(r&&r[0]===still[0]&&r[1].every((v,i)=>v===still[1][i]))say("deaf:"+rank+how+k,'it says it knows the name "'+k+'" and passes it over'+how+(rank?"":", in an idle's row (rank 0)")+" (names, 18-characters.js, one row a move)")}}}return{ok:!problems.length,problems:problems,states:states.length,views:CHAR_VIEWS.length,pixels:pixels}}const SAVE_KEYS=["character","level","xp","gold","pts","gear","bag","skills","slots","tree","potions","maxDepth","seenMech","kills","visits","stash","best","tips","newcomer","arts","deeds","hound","supper"]
+const SAV_BOOK="my3d2dge:ed:save-book",SAV_BAD={},SAV_cache=new Map
+const SAV_key=key=>"my3d2dge:"+key
+const SAV_map=v=>!!v&&typeof v==="object"&&!Array.isArray(v)
+const SAV_copy=x=>JSON.parse(JSON.stringify(x))
+const SAV_counts=v=>SAV_map(v)&&Object.values(v).every(n=>Number.isFinite(n)&&n>=0)
+const SAV_names=v=>Array.isArray(v)&&v.every(k=>typeof k==="string")
+const SAV_campaign=()=>!HUB.active&&!ED.round&&!ED.net&&!ED.demo&&!ED.staged&&!PTY.vs&&PTY.mode!=="versus"&&!PTY.saved
+const SAV_playing=()=>SAV_campaign()&&(ED.mode==="level"||ED.mode==="town"||ED.mode==="proving")
+function SAV_pack(items){const shapes=[],words=[],seen=new Map,ids=new Map
+const put=v=>{if(typeof v==="string"){if(!ids.has(v))ids.set(v,words.push(v)-1)
+return ids.get(v).toString(36)}if(Array.isArray(v))return[0,...v.map(put)]
+if(!SAV_map(v))return v
+const fields=Object.keys(v),key=JSON.stringify(fields)
+if(!seen.has(key))seen.set(key,shapes.push(fields))
+return[seen.get(key),...fields.map(k=>put(v[k]))]}
+return{shapes:shapes,words:words,rows:put(items)}}function SAV_unpack({shapes:shapes,words:words,rows:rows}){const bad=()=>{throw new Error("inventory")}
+if(!Array.isArray(shapes)||!shapes.every(SAV_names)||!SAV_names(words))bad()
+let room=1e5
+const read=(v,depth)=>{if(--room<0||depth>32)bad()
+if(typeof v==="string"){const i=parseInt(v,36)
+if(!(i>=0&&i<words.length)||v!==i.toString(36))bad()
+return words[i]}if(!Array.isArray(v)){if(v===null||typeof v==="boolean"||Number.isFinite(v))return v
+bad()}const children=v.slice(1).map(q=>read(q,depth+1))
+if(v[0]===0)return children
+const keys=shapes[v[0]-1]
+if(!Number.isInteger(v[0])||!keys||keys.length!==children.length)bad()
+return Object.fromEntries(keys.map((k,i)=>[k,children[i]]))}
+return read(rows,0)}function SAV_text(h){const data={v:2}
+for(const k of SAVE_KEYS)if(h[k]!==undefined)data[k]=h[k]
+if(h.dead&&ED.heroes.includes(h)&&ED.heroes.every(q=>q.dead)&&RUN.paid==null)data.gold=RUN_kept(h.gold)
+const text=JSON.stringify(data)
+if(text.length<=48e3)return text
+const s=JSON.parse(text)
+s.items=SAV_pack([s.gear,s.bag,s.stash||null])
+delete s.gear
+delete s.bag
+delete s.stash
+return JSON.stringify(s)}function SAV_item(it){if(!SAV_map(it)||typeof it.base!=="string"||typeof it.slot!=="string")return false
+if(it.power!=null&&typeof it.power!=="string")return false
+for(const k of["affixes","implicit"]){if(!Array.isArray(it[k])||!it[k].every(SAV_map))return false
+for(const a of it[k])if(a.also&&(!Array.isArray(a.also)||!a.also.every(SAV_map)))return false}return true}function SAV_valid(s){if(!Number.isSafeInteger(s.level)||s.level<1)return false
+if(s.v===2&&(!s.gear||!s.bag||!s.skills||!s.slots||!s.pts))return false
+if(s.character!==undefined&&typeof s.character!=="string")return false
+if(s.maxDepth!==undefined&&!Number.isSafeInteger(s.maxDepth))return false
+for(const k of["xp","gold","potions","kills","maxDepth"])if(s[k]!==undefined&&!(Number.isFinite(s[k])&&s[k]>=0))return false
+for(const k of["tree","tips","arts","seenMech"])if(s[k]!==undefined&&!SAV_names(s[k]))return false
+if(s.slots!==undefined&&(!Array.isArray(s.slots)||!s.slots.every(id=>id===null||typeof id==="string")))return false
+if(s.skills!==undefined&&(!SAV_map(s.skills)||!Object.values(s.skills).every(SAV_map)))return false
+if(s.pts!==undefined&&!SAV_counts(s.pts))return false
+if(s.deeds!==undefined&&!SAV_map(s.deeds))return false
+for(const k of["visits","best"])if(s[k]!==undefined&&!SAV_counts(s[k]))return false
+const cell=it=>it===null||SAV_item(it)
+if(s.gear!==undefined&&(!SAV_map(s.gear)||!Object.values(s.gear).every(cell)))return false
+if(s.bag!==undefined&&(!Array.isArray(s.bag)||!s.bag.every(SAV_item)))return false
+const st=s.stash
+return st==null||(Array.isArray(st)?st.every(cell):SAV_map(st)&&Array.isArray(st.tabs)&&st.tabs.every(t=>Array.isArray(t)&&t.every(cell)))}function SAV_parse(key,raw){if(raw===null)return null
+try{const s=JSON.parse(raw)
+if(!SAV_map(s))return SAV_BAD
+if(key===SAV_BOOK){if(s.v!==1||typeof s.hero!=="string"||!SAV_counts(s.diff)||!SAV_map(s.records))return SAV_BAD
+for(const r of Object.values(s.records))if(!SAV_map(r)||!SAV_counts(r.best)||!Number.isInteger(r.kills)||!Number.isInteger(r.depth)||!SAV_map(r.deeds))return SAV_BAD
+return s}if(s.v!==1&&s.v!==2)return SAV_BAD
+if(s.v===2&&s.items!==undefined){const a=SAV_unpack(s.items)
+if(!Array.isArray(a)||a.length!==3||!SAV_map(a[0])||!Array.isArray(a[1]))return SAV_BAD;[s.gear,s.bag,s.stash]=a
+delete s.items}if(!SAV_valid(s))return SAV_BAD
+return Object.fromEntries(SAVE_KEYS.filter(k=>Object.hasOwn(s,k)).map(k=>[k,s[k]]))}catch{return SAV_BAD}}function SAV_read(key){if(HUB.active)return null
+const prev=SAV_cache.get(key)
+let raw
+try{raw=localStorage.getItem(key)}catch{if(prev)prev.blocked=true
+return prev?.data||null}if(prev&&prev.raw===raw){prev.blocked=false
+return prev.data}const data=SAV_parse(key,raw)
+SAV_cache.set(key,{raw:raw,data:data})
+return data}function SAV_slot(id,seat=0){const key=SAV_key(characterSaveKey(id,seat)),s=SAV_read(key)
+return s&&(s===SAV_BAD||s.character!==undefined&&s.character!==id)?SAV_BAD:s}function SAV_blocked(id){return SAV_slot(id)===SAV_BAD||SAV_read(SAV_BOOK)===SAV_BAD}let SAV_warned=false
+function SAV_failed(){if(!SAV_warned&&SAV_playing()){SAV_warned=true
+notify(CAPS(TX("scene.save_failed")),"#ffb977",4)}return false}function SAV_write(key,text,replace,expected){const old=SAV_read(key)
+if(old===SAV_BAD&&!replace)return false
+const cached=SAV_cache.get(key)
+if(!replace&&expected!==undefined&&cached&&!cached.blocked&&cached.raw!==expected)return SAV_failed()
+if(cached&&!cached.blocked)try{if(cached.raw!==text)localStorage.setItem(key,text)
+if(cached.raw!==text||cached.temporary)SAV_cache.set(key,{raw:text,data:SAV_parse(key,text)})
+return true}catch{}SAV_cache.set(key,{raw:cached?.raw??null,data:SAV_parse(key,text),temporary:true,blocked:true})
+return SAV_failed()}function SAV_boot(){if(HUB.active)return
+const book=SAV_read(SAV_BOOK)
+if(book&&book!==SAV_BAD){for(const k of Object.keys(DIFF_DEFAULT))if(Number.isFinite(book.diff[k]))DIFF[k]=book.diff[k]
+if(!qs.get("character"))CHAR.wanted=book.hero}if(!qs.get("character")&&!characterSave()){const id=Object.keys(CHARACTERS).find(k=>characterSave(k))
+if(id)CHAR.selected=id}}function SAV_record(h){const d=h.deeds||{},deeds={}
+for(const k of["delvers","arm","iron"])if(Number.isInteger(d[k]))deeds[k]=d[k]
+if(Array.isArray(d.wall))deeds.wall=d.wall.map(n=>n===2?2:0)
+return{best:h.best||{},depth:h.maxDepth||1,kills:h.kills||0,deeds:deeds}}function SAV_update(h,key,replace=false,previous=null){const old=SAV_read(SAV_BOOK)
+if(old===SAV_BAD&&!replace)return false
+const records={...old&&old!==SAV_BAD?old.records:{}},r=SAV_record(h),last=records[key]
+if(last){r.depth=Math.max(r.depth,last.depth)
+r.kills=Math.max(r.kills,last.kills)}if(previous){r.depth=Math.max(r.depth,previous.maxDepth||1)
+r.kills=Math.max(r.kills,previous.kills||0)}records[key]=r
+return SAV_write(SAV_BOOK,JSON.stringify({v:1,hero:ED.hero?.character||h.character,diff:DIFF,records:records}),replace)}let SAV_checked=false
+function SAV_household(){if(SAV_checked||!SAV_playing())return
+SAV_checked=true
+const slots=[]
+let size=0
+try{for(const id of Object.keys(CHARACTERS))for(let seat=0;seat<4;seat++){const key=SAV_key(characterSaveKey(id,seat)),text=localStorage.getItem(key)
+if(!text)continue
+size+=text.length
+if(text.length>48e3)slots.push({id:id,seat:seat,key:key})}}catch{return}if(size<9e5)return
+for(const{id:id,seat:seat,key:key}of slots){const saved=SAV_slot(id,seat)
+if(!saved||saved===SAV_BAD)continue
+const text=SAV_text({character:id,...heroStart(CHARACTERS[id]),...saved})
+const was=SAV_cache.get(key).raw
+if(text.length<was?.length&&SAV_parse(key,text)!==SAV_BAD)SAV_write(key,text,false,was)}}function SAV_begin(h,old,key){const b=SAV_read(SAV_BOOK),r=old?SAV_record(old):b?.records?.[key]
+if(r){h.best=SAV_copy(r.best)
+h.deeds={d:0,b:[],n:0,...SAV_copy(r.deeds)}}}const SAV_last=new WeakMap
+function SAV_changed(h){if(!SAV_playing()||!h||!ED.heroes.includes(h))return
+if(h===ED.hero)saveHero(h)
+else if(h.saveKey)saveHero(h,h.saveKey)}function SAV_tick(){if(!SAV_playing())return
+for(const h of ED.heroes)if(h===ED.hero||h.saveKey){const p=SAV_last.get(h),t=p?game.time-p.t:Infinity
+if(!p||t<0||t>=30||t>=1&&(p.gold!==h.gold||p.xp!==h.xp||p.kills!==h.kills||p.potions!==h.potions))SAV_changed(h)}}function saveHero(h,key=characterSaveKey(h.character),replace=false){if(!SAV_campaign()||h.vs)return false
+const physical=SAV_key(key),old=SAV_read(physical),prev=SAV_last.get(h)
+const disk=prev?.key===key?prev.disk:SAV_cache.get(physical)?.raw??null
+const mark={key:key,disk:disk,t:game.time,gold:h.gold,xp:h.xp,kills:h.kills,potions:h.potions}
+SAV_last.set(h,mark)
+if(old&&(old===SAV_BAD||old.character&&old.character!==h.character)&&!replace)return false
+const text=SAV_text(h)
+if(!SAV_write(physical,text,replace,disk))return false
+mark.disk=text
+return SAV_update(h,key,replace,old&&old!==SAV_BAD?old:null)}function saveGame(){const h=ED.hero
+if(!h||!SAV_playing())return false
+SAV_household()
+let kept=saveHero(h)
+for(const q of ED.heroes)if(q!==h&&q.saveKey)kept=saveHero(q,q.saveKey)&&kept
+return kept}function loadSave(identity=CHAR.selected,seat=0){const saved=characterSave(identity,seat)
+if(!saved)return null
+const s=SAV_copy(saved)
+let mx=0
+const scan=it=>{if(it&&it.uid>mx)mx=it.uid}
+Object.values(s.gear||{}).forEach(scan);(s.bag||[]).forEach(scan)
+const st=s.stash;(st&&Array.isArray(st.tabs)?st.tabs.flat():Array.isArray(st)?st:[]).forEach(scan)
+itemUid=Math.max(itemUid,mx+1)
+return s}document.addEventListener("visibilitychange",()=>{if(document.hidden)saveGame()})
+window.addEventListener("pagehide",saveGame)
+const PTY={mode:null,view:"same",frame:[],zoom:[.75,1.25],apart:0,plates:[],wide:0,actor:null,all:null,vs:null,saved:null,half:null,step:0,stats:{branches:0}}
 const SPL={on:false,n:0,layout:null,at:null,quake:[0,0,0,0],flash:[null,null,null,null],who:[],late:[],rand:null,loose:E.rng(22807),frame:0,nameW:110,inView:false}
 const PTY_NONE=Object.freeze({aimSource:null,aimAt:null,worldMove:Object.freeze([0,0]),padAim:null,lastDevice:null,assist:false,move:()=>[0,0],buffered:()=>false,consume(){},consumeAll(){},pressed:()=>false,released:()=>false,down:()=>false,repeat:()=>false,press(){},clear(){},rumble(){}})
 function heroSeat(h){const H=ED.heroes
@@ -53214,8 +53391,8 @@ const f=M.floorTags&&M.floorAt(x,y)
 return f!=="pit"&&f!=="deep"&&f!=="lava"}function PTY_footing(L0,x,y,r){const t=L0.map.T||T16
 for(let j=Math.floor((y-r)/t);j<=Math.floor((y+r)/t);j++)for(let i=Math.floor((x-r)/t);i<=Math.floor((x+r)/t);i++){const dx=x-clamp(x,i*t,(i+1)*t),dy=y-clamp(y,j*t,(j+1)*t)
 if(dx*dx+dy*dy<r*r-1e-6&&!PTY_open(L0,(i+.5)*t,(j+.5)*t))return false}return!MOV_solidAt(L0,x,y,r)}const HERO_LOOK={outfit:"tunic",hair:"short",sleeves:"short",armor:false,hat:null,weapon:"sword",bladeLen:11,cape:{len:6,width:5,seg:2.5},colors:{skin:"#f1c7a0",hair:"#2e2230",cloth:"#2f8f86",pants:"#3b3552",boot:"#6a4128",belt:"#e0a84a",cape:"#c8452f",capeIn:"#7a2622",metal:"#dce8f1",metalDk:"#7f93ab",hilt:"#e8b04e",glove:null,trim:null}}
-function makeHero(save,identity=CHAR.selected){const character=characterId(save?save.character||identity:identity),profile=CHARACTERS[character]
-const h={character:character,team:"hero",x:0,y:0,z:0,vx:0,vy:0,vz:0,r:profile.r||4.5,facing:-Math.PI/2,aim:-Math.PI/2,alive:true,st:{},res:{},armor:0,head:profile.head||26,mass:1.6,level:1,xp:0,gold:0,pts:{skill:1,passive:0},gear:{},bag:[],skills:Object.fromEntries(profile.skills.map(id=>[id,{rank:1}])),slots:profile.skills.concat([null,null,null,null,null,null]).slice(0,6),tree:[],potions:3,potionT:0,healT:0,healRate:0,act:null,cds:{},inv:0,hurtT:0,flash:0,dodges:2,dodgeT:0,dodgeRe:0,dodgeDir:0,buffs:[],powers:[],dead:false,deadT:0,lastGhost:0,idleT:0,cheerT:0,stats:{},maxDepth:1,unlocked:[1],seenMech:[],kills:0}
+function heroStart(profile){return{pts:{skill:1,passive:0},gear:{},bag:[],skills:Object.fromEntries(profile.skills.map(id=>[id,{rank:1}])),slots:profile.skills.concat([null,null,null,null,null,null]).slice(0,6)}}function makeHero(save,identity=CHAR.selected){const character=characterId(save?save.character||identity:identity),profile=CHARACTERS[character]
+const h={character:character,team:"hero",x:0,y:0,z:0,vx:0,vy:0,vz:0,r:profile.r||4.5,facing:-Math.PI/2,aim:-Math.PI/2,alive:true,st:{},res:{},armor:0,head:profile.head||26,mass:1.6,level:1,xp:0,gold:0,...heroStart(profile),tree:[],potions:3,potionT:0,healT:0,healRate:0,act:null,cds:{},inv:0,hurtT:0,flash:0,dodges:2,dodgeT:0,dodgeRe:0,dodgeDir:0,buffs:[],powers:[],dead:false,deadT:0,lastGhost:0,idleT:0,cheerT:0,stats:{},maxDepth:1,unlocked:[1],seenMech:[],kills:0}
 if(save)Object.assign(h,save,{st:{},act:null,cds:{},buffs:[],alive:true,dead:false})
 h.character=character
 if(profile.init)profile.init(h)
@@ -53270,7 +53447,8 @@ up++
 computeStats(h)
 BUS.emit("heroLevel",{lvl:h.level,h:h})}if(up){h.hp=Math.min(h.maxHp,h.hp+h.maxHp*TUNE.levelHeal)
 h.ember=h.maxEmber
-levelUpFx(h,up)}}function levelUpFx(h,up=1){sfx("powerup")
+levelUpFx(h,up)
+SAV_changed(h)}}function levelUpFx(h,up=1){sfx("powerup")
 if(!heroSeat(h))notify(levelUpText(h.level,up,up),"#ffe070",3,{lv:{lvl:h.level,sk:up,pa:up}})
 h.cheerT=.75
 P.glints(h.x,h.y,16,10,"#ffe070",18)
@@ -55519,7 +55697,7 @@ return a}const THR_flies=()=>REG.foeActs.thrown
 function THR_meeting(a,fn){const was=a.noHit
 a.noHit=false
 try{return fn()}finally{a.noHit=was}}def("foeActs","hurled",{rank:4,noMind:true,noTarget:true,end(why,m,a){THR_flies().end(why,m,a)
-if(why==="fell"&&a.noHit&&!m.untargetable)m.untargetable=m.THR_void=true
+if(ED.net!=="client"&&why==="fell"&&a.noHit&&!m.untargetable)m.untargetable=m.THR_void=true
 if(why!=="fell"&&why!=="dead")m.lies=null
 else if(a.ice&&!m.gone)shatterFoe(ED.L,m)
 else if(why==="dead")EXE_bursts(m)},update(dt,m,a){if(a.RTN&&RTN_step(a.RTN,dt))return true
@@ -59876,6 +60054,7 @@ if(!keep)delete h.skills[id]}h.pts.skill=(h.pts.skill||0)+out.skill
 h.slots=h.slots.map(id=>id&&h.skills[id]&&h.skills[id].rank>0?id:null)}h.buffs=h.buffs.filter(b=>b.id!=="overload")
 computeStats(h)
 PRG_V.session.clear()
+SAV_changed(h)
 if(!o.quiet){sfx("warp",{vol:.6})
 const said=[["tree.respec.skill",{count:out.skill}],["tree.respec.passive",{count:out.passive}]].filter(l=>l[1].count)
 if(said.length)notify(CAPS(TXS(...said)),"#d8b0ff",4)}return out}function respecHero(h,what,o){return PRG_respec(h,what,o)}function autoAllocatePassives(h){if(!h||!h.pts||!(h.pts.passive>0))return 0
@@ -60134,6 +60313,7 @@ return false}h.tree=h.tree.filter(x=>x!==id)
 h.pts.passive++
 PRG_V.session.delete(id)
 PRG_V.dirty=true
+SAV_changed(h)
 h.buffs=h.buffs.filter(b=>b.id!=="overload"||PRG_has(h,"ks_overload"))
 computeStats(h)
 PRG_V.fx.push({id:id,t:0,dur:.35,undo:true})
@@ -60149,6 +60329,7 @@ PRG_V.fx.push({id:p,t:-i*.07,dur:.6})})
 h.pts.passive-=path.length
 computeStats(h)
 PRG_V.dirty=true
+SAV_changed(h)
 const n=PRG_T.N[id]
 sfx(n.type==="keystone"?"secret":n.type==="notable"?"powerup":"chime",{vol:n.type==="small"?.35:.55})
 for(const p of path){const q=PRG_T.N[p]
@@ -60517,6 +60698,7 @@ if(k.rank===1&&!h.slots.includes(id)){const free=[2,3,4,5,1,0].find(i=>!h.slots[
 if(free!==undefined){h.slots[free]=id
 PRG_K.flash[free]=.6}}const t1=PRG_tier(h,id),deeper=c.mastery&&t1>t0&&t1>1
 computeStats(h)
+SAV_changed(h)
 sfx(deeper?"secret":k.rank===1&&!c.mastery?"powerup":c.mastery?"chime":"coin",{vol:.6})
 PRG_K.pulse={id:id,t:0,tier:deeper}
 if(deeper)notify(CAPS(TX("skills.notice.tier",{skill:REG.skills[id].name,tier:PRG_roman(t1)})),"#ffb070",2.5)
@@ -60527,6 +60709,7 @@ if(!S||!k||skillRank(h,id)<2){sfx("cancel",{vol:.5})
 return false}k.rune=k.rune===rune?null:rune
 if(!k.rune)delete k.rune
 PRG_K.dirty=true
+SAV_changed(h)
 sfx(k.rune?"chime":"select",{vol:.5})
 PRG_K.pulse={id:id,t:0,rune:true}
 PRG_K.runeShow=k.rune?{id:id,rune:k.rune,at:game.real}:null
@@ -60539,6 +60722,7 @@ PRG_K.flash[was]=.5}h.slots[i]=id
 ART_slot(h)
 PRG_K.flash[i]=.6
 PRG_K.dirty=true
+SAV_changed(h)
 sfx("confirm",{vol:.6})
 return true}function PRG_pip(g,x,y,c,edge){px.rect(g,x+2,y,1,1,edge)
 px.rect(g,x+1,y+1,3,1,edge)
@@ -60612,6 +60796,7 @@ if(id)K.sel=id
 K.follow=true}sfx("select",{vol:.5})},rclick:()=>{if(h.slots[i]){h.slots[i]=null
 if(!MOV.off)ART_slot(h)
 K.dirty=true
+SAV_changed(h)
 sfx("cancel",{vol:.5})}},tip:()=>(id&&REG.skills[id]?skillTip(h,id):[{t:TX("skills.slot.empty",{slot:slotKey(i)}),c:"#9a90b0"}]).concat([{t:"",sep:true},{t:ctlDevice()==="touch"?K.armed===i?TX("skills.slot.armed.touch"):TX("skills.slot.touch"):K.armed===i?TX("skills.slot.armed.mouse"):TX("skills.slot.mouse"),c:"#c8c0d8"}])})}const RH=(thb?clamp(thb+1,20,49):tall?clamp(UI_finger(),20,48):20)+up,LX=x+8,LY=Math.max(y+45+2*up,scy+SV+kbH),LW=tall?w-16:Math.min(clamp(Math.round(w*.43),150,196),thb?Math.max(150,w-48-6*thb):196),LH=tall?Math.round((hh-(LY-y)-8)*.5):hh-(LY-y)-8,HH=UI_bh(12,UI_tf()),rh=r0=>r0.head?HH:RH
 const rowTop=[]
 let acc=0
@@ -62907,8 +63092,7 @@ m.act=null
 if(a.net)return true
 if(a.spec.end)a.spec.end(why,m,a)
 if(a.end)a.end(why,m)
-return true}function foeStops(m,a=null){const A0=m.arch.ai,mind=typeof A0==="function"?A0:REG.ai[A0||"melee"]
-for(const f of ED.fx)if(f.kind==="tele"&&f.owner===m)f.cancelled=true
+return true}function foeStops(m,a=null){for(const f of ED.fx)if(f.kind==="tele"&&f.owner===m)f.cancelled=true
 if(m.MON_bl){m.MON_bl=null
 m.fade=undefined
 m.untargetable=false}if(m.sp)m.untargetable=false
@@ -62917,6 +63101,8 @@ m.stunT=0}if(m.pat){m.pat=null
 m.patT=Math.max(m.patT||0,.5)}m.atk=m.sp=m.plan=m.rigState=null
 m.tok=false
 m.canFly=!!m.arch.flies
+foeMindStops(m,a)}function foeMindStops(m,a){if(ED.net==="client")return
+const A0=m.arch.ai,mind=typeof A0==="function"?A0:REG.ai[A0||"melee"]
 if(mind&&mind.stops)mind.stops(m,a)}function foeActStep(m,dt){const a=m.act,S=a.spec,own=a.rank<4?dt*statusSpeed(m):dt
 if(a.by&&!foeKept(m,a)){foeFreed(m,{why:"lost"})
 return}if(a.noMind&&!a.placed&&!m.air){const k=Math.exp(-6*dt*(m.traction===undefined?1:m.traction))
@@ -63351,8 +63537,7 @@ MOV.applied=true
 if(!B.fell){B.fell=true
 m.vz=Math.min(0,m.vz||0)
 m.MON_roost=false
-const A0=m.arch.ai,mind=typeof A0==="function"?A0:REG.ai[A0||"melee"]
-if(mind&&mind.stops)mind.stops(m,null)
+foeMindStops(m,null)
 m.tok=false}m.vz-=(m.arch.flies?260:480)*TUNE.gravity*dt
 m.z=Math.max(low,m.z+m.vz*dt)
 if(m.z>low)return
@@ -65441,7 +65626,10 @@ a.cd=1.5+Math.random()*1.8
 m.tok=false
 m.vx*=.3
 m.vy*=.3}}}})
-def("archetypes","bat",{name:TX("monster.bat.name"),tags:["beast","flying"],minDepth:1,weight:7,hp:11,dmg:6,speed:62,r:4,xp:5,head:12,body:"blob",flies:true,blob:{R:4.2,wings:true,mouth:"fangs",ears:"cat",face:"front"},palettes:[{dk:"#231726",base:"#4a3452",lt:"#8a6a96",wing:"#3a2442",eye:"#ffe060",pupil:"#300808",inner:"#c86a8a"},{dk:"#2a1c14",base:"#5a4030",lt:"#9a7a5a",wing:"#4a3020",eye:"#ffcf40",pupil:"#2a0a04",inner:"#c87a6a"},{dk:"#4a3a4a",base:"#a898a8",lt:"#ece0ec",wing:"#7a6480",eye:"#ff4040",pupil:"#3a0000",inner:"#f0a0b0"}],elKeys:["base","wing"],ai:"bat",draw:MON_draw,post(m,r){if(!m.alive||!m.blob||foeAlpha(m)<.5||RST_sleeps(m))return
+def("archetypes","bat",{name:TX("monster.bat.name"),tags:["beast","flying"],minDepth:1,weight:7,hp:11,dmg:6,speed:62,r:4,xp:5,head:12,body:"blob",flies:true,blob:{R:4.2,wings:true,mouth:"fangs",ears:"cat",face:"front"},palettes:[{dk:"#231726",base:"#4a3452",lt:"#8a6a96",wing:"#3a2442",eye:"#ffe060",pupil:"#300808",inner:"#c86a8a"},{dk:"#2a1c14",base:"#5a4030",lt:"#9a7a5a",wing:"#4a3020",eye:"#ffcf40",pupil:"#2a0a04",inner:"#c87a6a"},{dk:"#4a3a4a",base:"#a898a8",lt:"#ece0ec",wing:"#7a6480",eye:"#ff4040",pupil:"#3a0000",inner:"#f0a0b0"}],elKeys:["base","wing"],ai:"bat",draw:MON_draw,netBorn:m=>[netR1(m.z),netR2(m.facing),m.MON_roost?1:0],netMade(m,pose){if(!Array.isArray(pose))return
+m.z=netNum(pose[0],14)
+m.facing=netNum(pose[1],m.facing)
+m.MON_roost=pose[2]===1},post(m,r){if(!m.alive||!m.blob||foeAlpha(m)<.5||RST_sleeps(m))return
 const b=m.blob,zz=m.z
 r.queue(m.x,m.y,zz,g=>{const[ox,oy]=r.w(m.x,m.y,zz),f=MON_blobFrame(b,Math.round(ox),Math.round(oy),r.view),pv=Math.round(oy-b.o.R*b.scale*r.view.scale),lx=clamp(r.view.p(b.look[0],b.look[1],0)[0],-1,1)
 px.glow(g,1)
@@ -66519,7 +66707,7 @@ a.wy=(m.homeY||m.y)+Math.sin(an)*d}}const dx=(a.wx||m.x)-m.x,dy=(a.wy||m.y)-m.y,
 if(a.moving&&d>3){AI.move(m,[dx/d,dy/d],dt,k)
 AI.face(m,Math.atan2(dy,dx),dt,10)}else AI.move(m,[0,0],dt)}function BST_ichor(m,col="#9ad84a",n=10){P.bits(m.x,m.y,(m.z||0)+5,n,[col,E.shade(col,-.35),E.shade(col,.3)])
 if(!(m.lies&&m.lies.way))FX.scorch(m.x,m.y,(m.r+2)*(m.scale||1),E.shade(col,-.55),5)
-sfx("bst_squelch",{vol:.5,pitch:1.4/Math.sqrt(m.scale||1)})}BUS.on("step",()=>{if(!ED.heroes.length)return
+sfx("bst_squelch",{vol:.5,pitch:1.4/Math.sqrt(m.scale||1)})}BUS.on("step",()=>{if(ED.net==="client"||!ED.heroes.length)return
 for(const m of ED.foes){if(!m.bstPounce||!m.alive)continue
 if(m.z<=0&&!m.air){m.bstPounce=false
 if(m.ai)m.ai.cling=false
@@ -74969,6 +75157,7 @@ slot=slot||LOT_slotFor(h,it)
 if(!LOT_fits(it,slot))return
 equip(h,it,slot)
 it._new=false
+SAV_changed(h)
 const at=UI.top()===UI.panels.inventory&&LOT_UI.slotAt[slot]
 if(at)LOT_burst(at[0],at[1],RARITY[it.rarity].color,it.rarity>=3?16:9)
 if(it.rarity>=3)sfx("powerup",{vol:.35,pitch:1.4})}function LOT_unequip(h,slot,at){const it=h.gear[slot]
@@ -74977,10 +75166,12 @@ if(h.bag.length>=BAG_MAX){notify(CAPS(TX("bag.full")),"#ff8a7a",1.2)
 sfx("cancel",{vol:.4})
 return}unequip(h,slot)
 sfx("pickup",{vol:.35,pitch:.8})
-if(at!==undefined)LOT_moveBag(h,it,at)}function LOT_moveBag(h,it,j){const i=h.bag.indexOf(it)
+if(at!==undefined)LOT_moveBag(h,it,at)
+else SAV_changed(h)}function LOT_moveBag(h,it,j){const i=h.bag.indexOf(it)
 if(i<0)return
 h.bag.splice(i,1)
 h.bag.splice(Math.min(j,h.bag.length),0,it)
+SAV_changed(h)
 sfx("select",{vol:.3})}function LOT_take(h,it){const i=h.bag.indexOf(it)
 if(i>=0){h.bag.splice(i,1)
 return true}const s=LOT_worn(h,it)
@@ -74993,6 +75184,7 @@ return true}function LOT_dropGround(h,it){if(!LOT_take(h,it))return
 const a=h.facing+(Math.random()-.5)*.8
 ED.drops.push({kind:"item",item:it,x:h.x+Math.cos(a)*8,y:h.y+Math.sin(a)*8,z:10,vx:Math.cos(a)*45,vy:Math.sin(a)*45,vz:90,t:0,rest:false,bounces:0,noAuto:true})
 sfx("whoosh",{vol:.4})
+SAV_changed(h)
 notify(CAPS(it.rarity<OPT.labels?TXS(["bag.dropped",{name:it.name}],"bag.dropped_hidden"):TX("bag.dropped",{name:it.name})),"#9a90b0",1.8)}function LOT_sell(h,it,at,verb="sell"){if(!it)return false
 if(it.rarity>=2&&LOT_UI.confirm!==it.uid){LOT_UI.confirm=it.uid
 LOT_UI.confirmT=2.5
@@ -75003,6 +75195,7 @@ LOT_UI.confirm=null
 h.gold+=it.value
 LOT_SHOP.buyback.unshift(it)
 if(LOT_SHOP.buyback.length>12)LOT_SHOP.buyback.pop()
+SAV_changed(h)
 if(at)LOT_coins(at[0]+8,at[1]+8,it.value)
 sfx("coin",{vol:.5})
 LOT_say(LOT_shopOpen()||"vendor",verb==="salvage"?"salvage":"sell")
@@ -75012,6 +75205,7 @@ LOT_UI.confirm=null
 LOT_UI.confirmT=0
 sfx("cancel",{vol:.4})
 return true}function LOT_sort(h){h.bag.sort((a,b)=>SLOTS.indexOf(a.slot)-SLOTS.indexOf(b.slot)||b.rarity-a.rarity||b.ilvl-a.ilvl||b.value-a.value)
+SAV_changed(h)
 sfx("select")}function LOT_itemCell(g,x,y,S,it,o={}){const P=LOT_UI.press,dragging=!!(P&&P.moved&&it&&P.it===it),HS=S+(o.seam||0)
 if(LOT_UI.active&&o.target)LOT_UI.targets.push(Object.assign({x:x,y:y,w:HS,h:HS},o.target))
 const pick=!!(it&&o.click&&o.verbs&&LOT_UI.active&&ctlDevice()==="touch"),picked=pick&&LOT_UI.pick===o.key
@@ -75528,6 +75722,7 @@ LOT_UI.confirm=null
 const y=LOT_yield(it),S=LOT_stash(h)
 for(const k of LOT_MAT_IDS)if(y[k])S.mats[k]=(S.mats[k]||0)+y[k]
 if(y.ess)S.ess[y.ess]=(S.ess[y.ess]||0)+1
+SAV_changed(h)
 if(at){LOT_float(at[0]+8,at[1]-2,LOT_yieldText(y),y.ess?"#ffb070":"#d8e0f0")
 LOT_burst(at[0]+8,at[1]+8,"#c8ccd8",8)
 if(y.dust)LOT_burst(at[0]+8,at[1]+8,"#8ab4ff",5)
@@ -76104,12 +76299,14 @@ it._new=false
 if(prev){h.bag.splice(Math.min(bi,h.bag.length),0,prev)
 prev._new=true}if(tt!==LOT_ST.tab)LOT_ST.tabFlash={t:tt,k:.6}
 LOT_ST.bump=.35
+SAV_changed(h)
 sfx("pickup",{vol:.4,pitch:.85})
 return true}function LOT_fromStash(h,t,i,j){const S=LOT_stash(h),it=S.tabs[t][i]
 if(!it)return false
 if(h.bag.length>=BAG_MAX){if(j!==undefined&&h.bag[j]){const o=h.bag[j]
 h.bag[j]=it
 S.tabs[t][i]=o
+SAV_changed(h)
 sfx("pickup",{vol:.4})
 LOT_ST.bump=.35
 return true}notify(CAPS(TX("bag.full")),"#ff8a7a",1.2)
@@ -76117,8 +76314,8 @@ sfx("cancel",{vol:.4})
 return false}S.tabs[t][i]=null
 h.bag.push(it)
 if(j!==undefined)LOT_moveBag(h,it,j)
-else sfx("pickup",{vol:.4,pitch:1.1})
-LOT_ST.bump=.35
+else{SAV_changed(h)
+sfx("pickup",{vol:.4,pitch:1.1})}LOT_ST.bump=.35
 return true}function LOT_stashWear(h,t,i,slot){const S=LOT_stash(h),it=S.tabs[t][i]
 if(!it)return
 slot=slot||LOT_slotFor(h,it)
@@ -76127,6 +76324,7 @@ return}const old=h.gear[slot]
 h.gear[slot]=it
 S.tabs[t][i]=old||null
 it._new=false
+SAV_changed(h)
 refreshPowers(h)
 computeStats(h)
 dressHero(h)
@@ -76142,7 +76340,8 @@ if(j<0){notify(CAPS(TX("stash.tab_full")),"#ff8a7a",1.2)
 return}S.tabs[T.tab][j]=it
 S.tabs[t][i]=null
 LOT_ST.tabFlash={t:T.tab,k:.6}
-sfx("pickup",{vol:.4,pitch:.85})}else if(T.kind==="slot")LOT_stashWear(h,t,i,T.slot)}function LOT_chestDraw(g,x,y,open){const W=34,wood=E.tones("#7a4a2e"),iron=E.tones("#5e6072"),brass=E.tones("#d8a040"),bx=x,BH=13,by=y+17,o=clamp(open,0,1.25),hinge=by-4
+sfx("pickup",{vol:.4,pitch:.85})}else if(T.kind==="slot")LOT_stashWear(h,t,i,T.slot)
+if(T.kind==="stash"||T.kind==="stashTab")SAV_changed(h)}function LOT_chestDraw(g,x,y,open){const W=34,wood=E.tones("#7a4a2e"),iron=E.tones("#5e6072"),brass=E.tones("#d8a040"),bx=x,BH=13,by=y+17,o=clamp(open,0,1.25),hinge=by-4
 if(o<.12){px.rect(g,bx-1,by-9,W+2,10,wood.deep)
 px.rect(g,bx,by-8,W,2,wood.lt)
 px.rect(g,bx,by-6,W,5,wood.base)
@@ -78946,7 +79145,8 @@ if(ED.net==="client")netDid("HNA_let",h,h.aim,at?[1,netR1(at[0]),netR1(at[1])]:[
 if(keeps){t.cock=-1
 return}if(!at){lets(null)
 return}h.HNA_go=K.go
-t.goes=[K.lead,at]}function HNA_kindles(h,t,dt){if((t.touch=(t.touch||0)-dt)>0)return
+if(dt>=K.lead)lets(at)
+else t.goes=[K.lead-dt,at]}function HNA_kindles(h,t,dt){if((t.touch=(t.touch||0)-dt)>0)return
 t.touch=.1
 const f=HNA_flameAt(t),L0=ED.L,hot=t.what==="torch"
 for(const q of L0.things){if(q===t||q.dead||q.kind!=="MKB_lantern"&&q.kind!=="keg"&&!q.kindle)continue
@@ -94269,10 +94469,12 @@ BUS.on("step",()=>{if(HUD_reading()&&ED.heroes.some(h=>h.alive&&!h.net&&inFight(
 BUS.on("hurt",e=>{if(HUD_reading()&&isHero(e.tgt)&&!e.tgt.net)UI.cardT=0},"global")
 function pauseItems(){if(ED.mode==="playground")return PG.pauseRows()
 if(heroSeat(UI_hero()))return JOIN_pauseItems(UI_hero())
+const here=UI.stack[UI.stack.length-1],leave=here&&here.unsaved>game.real
 return[[CAPS(TX("pause.resume")),()=>UI.close("pause")],[CAPS(TX("pause.inventory")),()=>UI.open("inventory")],[CAPS(TX("pause.skills")),()=>UI.open("skills")],[CAPS(TX("pause.passives")),()=>UI.open("tree")],[CAPS(TX("pause.settings")),()=>UI.open("settings")],[CAPS(TX("pause.tools")),()=>UI.open("settings",{tab:"tools"})],FS.can()?[CAPS(FS.on()?TX("pause.fullscreen_off"):TX("pause.fullscreen")),()=>FS.toggle()]:null,ED.mode==="level"?[CAPS(TX("pause.portal")),()=>{const h=UI_hero()
 UI.closeAll()
-openTownPortal(h)}]:null,[CAPS(TX("pause.quit")),()=>{UI.closeAll()
-saveGame()
+openTownPortal(h)}]:null,[CAPS(leave?TX("pause.unsaved"):TX("pause.quit")),()=>{if(SAV_playing()&&!saveGame()&&!leave){here.unsaved=game.real+4
+sfx("cancel")
+return}UI.closeAll()
 game.go("title")}]].filter(Boolean)}const UI_rowH=()=>UI_bh(UI_tall()?clamp(UI_finger(),16,60):16)
 const PAUSE_lost=()=>E.lang.big&&ED.heroes.length>1&&JOIN_padGone()?5:0
 const PAUSE_gap=()=>E.lang.big?1:2
@@ -94297,6 +94499,7 @@ v=+clamp(v,.25,4).toFixed(2)
 if(v===was)return
 DIFF[k]=v
 saveOpts()
+saveGame()
 const q=v/was
 if(k==="foeHp")for(const m of ED.foes)if(m.alive&&m.maxHp){m.maxHp*=q
 m.hp*=q}for(const h of ED.heroes)computeStats(h)}const VIEW_IDS=["iso","topdown","side"]
@@ -94360,6 +94563,7 @@ RUN.focus=retry?1:0
 const h=ED.hero,before=h.gold
 for(const q of ED.heroes)q.gold=RUN_kept(q.gold)
 RUN.paid=before-h.gold
+saveGame()
 if(!retry)goTown()
 else if(ED.mode==="proving")game.go("proving")
 else descend(RUN_retryDepth(h))}const DTH_touch=()=>ctlDevice()==="touch"
@@ -95228,9 +95432,10 @@ Object.assign(CHS,{id:id,t:0,sure:0,dir:d,turned:.16})
 UI.focus=0
 sfx("select",{vol:.5})}function CHS_acts(id){const save=characterSave(id),go=fresh=>()=>{selectCharacter(id)
 UI.closeAll()
-startGame(fresh)},look=[CAPS(TX("chooser.gallery")),()=>{selectCharacter(id)
+startGame(fresh,fresh&&CHS.sure>0)},look=[CAPS(TX("chooser.gallery")),()=>{selectCharacter(id)
 UI.closeAll()
 game.go("gallery")}]
+if(!save&&SAV_blocked(id))return[CHS.sure>0?[CAPS(TX("chooser.replace")),go(true),true]:[CAPS(TX("chooser.over")),()=>{CHS.sure=4}],look]
 if(!save)return[[CAPS(TX("chooser.begin")),go(true)],look]
 return[[CAPS(TX("chooser.continue")),go(false)],CHS.sure>0?[CAPS(TX("chooser.sure",{level:NUM(save.level||1)})),go(true),true]:[CAPS(TX("chooser.over")),()=>{CHS.sure=4}],look]}function CHS_pose(id,on,dt){const h=CHS_look(id),C=CHARACTERS[id],t=CHS.t,part=on?Math.floor(t/2.5)%4:0,u=t%2.5
 const s={x:0,y:0,z:0,vx:0,vy:0,facing:on?Math.PI/2-.3+Math.sin(t*.5)*.55:Math.PI/2-.25,pose:part===3?"cast":null}
@@ -95261,7 +95466,7 @@ g.clip()
 g._c=null
 try{hero.rig.draw(g,cx+slide,foot,CHS_VIEW)}finally{g.restore()
 g._c=null}if(!on)px.blend(g,over?.25:.5,"normal",()=>px.rect(g,x+1,y+1,w-2,foot+ry+2-y,"#0b0815"))
-const f=UI_tf({align:"center"}),yn=y+h-names,s=CAPS(save?TX("chooser.saved",{level:NUM(save.level||1),depth:NUM(save.maxDepth||1)}):TX("chooser.new"))
+const f=UI_tf({align:"center"}),yn=y+h-names,s=CAPS(save?TX("chooser.saved",{level:NUM(save.level||1),depth:NUM(save.maxDepth||1)}):SAV_blocked(id)?TX("chooser.unreadable"):TX("chooser.new"))
 px.rect(g,x+6,yn-3,w-12,1,on?T.deep:"#241d3a")
 RWS_txt(g,UI_fit(CAPS(C.name),w-6),cx,yn+1,on?T.lt:"#8a80a8",{align:"center"})
 RWS_txt(g,UI_fit(s,w-4,f),cx,yn+2+UI_lh(9),save?on?"#d8c8ff":"#6a6088":on?"#8fe3ff":"#56506e",f)}function CHS_words(g,[x,y,w,h]){const C=CHARACTERS[CHS.id],T=E.tones(C.color),lh=UI_lh(9),tf=UI_tf(),tl=UI_lh(tf.font?7:9,tf)
@@ -97264,21 +97469,7 @@ return ok},missed(){}}}})
 const feelCalls=h=>!!(h&&h.FLS&&h.FLS.calls>0&&!FLS_noticed(h.FLS))
 window.__edFeel={calls:feelCalls,feel:feel,open:feelOpen,WHEEL:FLS_WHEEL,KNOWN:FLS_KNOWN,BIG:FLS_BIG,K:FLS_K,of:FLS_of}
 let gpu=null
-function setupGPU(map){if(!gpu){gpu=game.enableGPU({map:map,ambient:[.15,.14,.24],wrap:.5,bands:6,enabled:OPT.gpu!==false})}gpu.map=map}const SAVE_KEYS=["character","level","xp","gold","pts","gear","bag","skills","slots","tree","potions","maxDepth","seenMech","kills","visits","stash","best","tips","newcomer","arts","deeds","hound","supper"]
-function saveGame(){const h=ED.hero
-if(!h||ED.demo||ED.mode==="gallery"||ED.mode==="playground"||HUB.active||PTY.vs)return
-saveHero(h)
-for(const q of ED.heroes)if(q!==h&&q.saveKey)saveHero(q,q.saveKey)}function saveHero(h,key=characterSaveKey(h.character)){const o={}
-for(const k of SAVE_KEYS)if(h[k]!==undefined)o[k]=h[k]
-o.v=1
-E.store.set(key,o)}function loadSave(identity=CHAR.selected,seat=0){const s=characterSave(identity,seat)
-if(!s||!s.v)return null
-let mx=0
-const scan=it=>{if(it&&it.uid>mx)mx=it.uid}
-Object.values(s.gear||{}).forEach(scan);(s.bag||[]).forEach(scan)
-const st=s.stash;(st&&Array.isArray(st.tabs)?st.tabs.flat():Array.isArray(st)?st:[]).forEach(scan)
-itemUid=Math.max(itemUid,mx+1)
-return s}function newHero(identity=CHAR.selected){const h=makeHero(null,identity)
+function setupGPU(map){if(!gpu){gpu=game.enableGPU({map:map,ambient:[.15,.14,.24],wrap:.5,bands:6,enabled:OPT.gpu!==false})}gpu.map=map}function newHero(identity=CHAR.selected){const h=makeHero(null,identity)
 for(const[slot,base]of[["weapon","longsword"],["chest","tunic"],["boots","shoes"],["cloak","cape"]]){const it=makeItem({base:base,rarity:0,ilvl:1,R:RNG(slot)})
 it.look.colors=Object.assign(it.look.colors||{},slot==="chest"?{cloth:"#2f8f86"}:slot==="cloak"?{cape:"#c8452f",capeIn:"#7a2622"}:slot==="boots"?{boot:"#6a4128"}:{})
 h.gear[slot]=it}const C=characterOf(h)
@@ -97490,13 +97681,13 @@ refreshPowers(h)
 computeStats(h)
 h.hp=h.maxHp
 dressHero(h)
-return h}return newHero(identity)}function startGame(fresh){const none=fresh||!characterSave()
-if(fresh)E.store.remove(characterSaveKey())
-const h=ED.hero=none?newHero():loadHeroOrNew()
+return h}return newHero(identity)}function startGame(fresh,replace=false){const old=characterSave(),h=ED.hero=fresh||!old?newHero():loadHeroOrNew()
 ED.savedLevel=null
-if(none){h.visits={}
+if(fresh||!old){const key=characterSaveKey()
+h.visits={}
 h.newcomer=1
-saveGame()}if(h.newcomer)descend(Math.max(1,h.maxDepth||1))
+SAV_begin(h,old,key)
+saveHero(h,key,replace)}if(h.newcomer)descend(Math.max(1,h.maxDepth||1))
 else goTown({arrive:"waystone"})}function titleHead(wrap=game.W-8,small=game.H<260){const C=characterOf(ED.titleHero),top=UI.frame.t,sc=small?3:4,lo={scale:sc},ly=top+(small?5:14)-UI_px(lo),sy=top+(small?34:50)
 const sub=CAPS(C.name)+"  •  "+C.title,sf=UI_tf({align:"center",shadow:"#05040a",outline:false,wrap:wrap}),rows=E.font.wrap(sub,wrap,sf)
 const logo="EMBERDEEP"
@@ -97689,8 +97880,7 @@ return}const waiting=updateUI(dt)
 const L0=ED.L,h=ED.hero,inp=game.input
 if(waiting){UI.prompt=UI.promptVerb=UI.promptFn=null
 if(!DEV.paused){townLife(dt)
-townServed(L0)}return}if((L0.saveT=(L0.saveT||0)+dt)>20){L0.saveT=0
-saveGame()}const chat=inp.pressed("click")&&!feelOpen(h)&&!(h.act&&h.act.slots)&&townChatTarget(L0,h)
+townServed(L0)}return}const chat=inp.pressed("click")&&!feelOpen(h)&&!(h.act&&h.act.slots)&&townChatTarget(L0,h)
 if(chat){inp.consumeAll()
 talkTo(chat)
 townLife(dt)
@@ -97845,8 +98035,7 @@ for(const q of ED.heroes)promptUse(q)
 const fell=PTY_down()
 if(fell){if(deathPanelDue(fell)&&!UI.isOpen("death"))UI.open("death")
 return}for(const q of ED.heroes){const K=heroKeys(q)
-if(K&&K.pressed("portal"))openTownPortal(q)}if((L0.saveT=(L0.saveT||0)+dt)>30){L0.saveT=0
-saveGame()}const B=ED.boss,nest=B&&B.HVY_from||B
+if(K&&K.pressed("portal"))openTownPortal(q)}const B=ED.boss,nest=B&&B.HVY_from||B
 if(B&&B.dormant&&nearHero(nest.x,nest.y,130))wakeBoss(B)
 if(L0.exit&&!L0.exit.open&&(!B||!B.alive)){L0.exit.open=true
 notify(CAPS(TX("scene.waystone_wakes")),"#6fd6cc",3)
@@ -113556,7 +113745,7 @@ if(m.boss&&m.bossDef&&REG.bosses[m.bossDef.id]===m.bossDef){d.b=m.bossDef.id
 if(ED.mode==="proving")d.v=PROVE.wave}if(m.arch.netBorn)d.o=m.arch.netBorn(m)
 return d}function netFoeMake(id,d){if(!d||!Object.hasOwn(REG.archetypes,d.k))return null
 if(Number.isInteger(d.v)&&d.v>0&&d.v<1e3&&proveBoss(d.v)!==d.b)return null
-return netMake(()=>hubSeeded("spawn:"+id,()=>{const m=d.b&&Object.hasOwn(REG.bosses,d.b)?spawnBoss(d.b,netNum(d.x),netNum(d.y),{}):spawnMonster(d.k,netNum(d.x),netNum(d.y),{level:d.l,el:d.e,elite:d.q||0,name:d.n,affixes:Array.isArray(d.a)?d.a:d.q?[]:undefined,scale:d.s,pal:d.p&&typeof d.p==="object"?d.p:undefined,instant:!!d.i})
+return netMake(()=>hubSeeded("spawn:"+id,()=>{const m=d.b&&Object.hasOwn(REG.bosses,d.b)?spawnBoss(d.b,netNum(d.x),netNum(d.y),{}):spawnMonster(d.k,netNum(d.x),netNum(d.y),{level:d.l,el:d.e,elite:d.q||0,name:d.n,affixes:Array.isArray(d.a)?d.a:d.q?[]:undefined,scale:d.s,pal:d.p&&typeof d.p==="object"?d.p:undefined,instant:!!d.i,roost:false})
 if(!m)return null
 if(!MOV.off)m.ph=netPh(id)
 if(m.boss)ED.boss=m
@@ -113580,7 +113769,8 @@ m.facing=r[3]
 m.vx=rate(0)
 m.vy=rate(1)
 m.vz=rate(2)
-m.air=!!(f&8)}if(!mine&&m.NET_spentReel)m.NET_spentReel=false
+m.air=!!(f&8)
+if(!m.air&&!m.act&&!m.vz&&netR1(m.z)===0)m.z=0}if(!mine&&m.NET_spentReel)m.NET_spentReel=false
 if(m.ai)m.ai.aware=!!(f&1)
 m.stunT=f&4?Math.max(m.stunT,.05):0
 m.untargetable=!!(f&16)
@@ -114561,6 +114751,10 @@ const scenes={title:titleScene,town:townScene,level:HUB.active?netScene(hubLevel
 for(const s of[scenes.town,scenes.level,scenes.proving])s.hud=SPL_hud
 game.views=VIEW_IDS.slice()
 const HALL_TO=h=>h==="hall"?"town":h==="gate"?"at/line/emberdeep":h==="wing/road"?"museum":h.startsWith("wing/")?"workshop":h
+SAV_boot()
+for(const ev of["pickup","served","potion"])BUS.on(ev,e=>SAV_changed(e.h))
+for(const ev of["levelClear","heroDie","bossDown"])BUS.on(ev,saveGame)
+BUS.on("step",SAV_tick)
 const link=HUB.active?"":HALL_TO((location.hash||"").slice(1)),dm=/^depth-(\d+)$/.exec(link),gm=/^gallery(?:\/([\w-]+)(?:\/([\w:.-]+))?)?$/.exec(link)
 const pm=/^(?:gallery\/)?playground(?:\/(?:yard|side))?(?:\/([\w-]+))?(?:\/(game|new))?(?:\/([\w-]+))?$/.exec(link)
 const smLink=/^scene\/([a-z0-9-]+)(?:\/(\d+))?$/.exec(link),sm=smLink&&Object.hasOwn(REG.scene,smLink[1])&&REG.scene[smLink[1]].clip?smLink:null
