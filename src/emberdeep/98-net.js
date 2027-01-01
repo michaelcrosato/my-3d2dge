@@ -469,7 +469,12 @@ function netFoePut(m, r, dt, rate) {
   const f = r[5] | 0, was = m.NET_f === undefined ? f : m.NET_f, boss = m.boss; m.NET_f = f; if (!m.NET_id) m.NET_id = NET.idOf(m);
   netActPut(m, netNum(r[13]), netNum(r[14]), netNum(r[15])); const mine = netMine(m);
   if (m.act?.net) EXE_spare(m, !!(f & 2048));   // (take the host's word. A client sees only its own player and may already be moving a body of its own.)
-  if (!mine) { m.x = r[0]; m.y = r[1]; m.z = r[2]; m.facing = r[3]; m.vx = rate(0); m.vy = rate(1); m.vz = rate(2); m.air = !!(f & 8); }
+  if (!mine) {
+    m.x = r[0]; m.y = r[1]; m.z = r[2]; m.facing = r[3]; m.vx = rate(0); m.vy = rate(1); m.vz = rate(2); m.air = !!(f & 8);
+    // The floor is exactly zero. Once at rest, a correction smaller than the record can carry
+    // must not leave a climber hanging just above or below it. Keep the whole arc in motion.
+    if (!m.air && !m.act && !m.vz && netR1(m.z) === 0) m.z = 0;
+  }
   // A kick has spent its opening here. While this copy still moves the body, the host's older reel must not
   // offer a second execution where it lands. Restore a survivor's reel without forgetting the strike (netFoeGone).
   if (!mine && m.NET_spentReel) m.NET_spentReel = false;

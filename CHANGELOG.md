@@ -5,7 +5,7 @@ merge: `node tools/version.mjs X.Y.Z` writes the number everywhere and opens its
 since the last release (`git log --oneline`). Every version before 0.180.0, one section a merge, is in git:
 `git show d7663b5d519a7541b638c0926e997f9742591919:CHANGELOG.md`.
 
-## 0.187.0 (2026-12-31)
+## 0.187.0 (2027-01-01)
 
 Emberdeep now takes a hero from one device to another. Open the same game on 52in1 with the same account and
 choose Continue. A game played offline still saves on that device.
@@ -15,6 +15,7 @@ choose Continue. A game played offline still saves on that device.
   for permission before replacement. The second device keeps its own controls, graphics, sound and language.
 - **Multiplayer.** A guest's unevenly delivered inputs play out at their original spacing. Other players take up
   their new room sooner. A short hitch in the display no longer asks a remote hero to make up every step at once.
+  A torch leaves the throwing hand on the swing. A climber's feet settle on the same floor for everyone.
 - **The fight.** Look for a marked knee. Tap to finish, hold and let go to throw. Codex can close from quill
   range. Climb a spent giant and fight from its back. The Cinder King braces with his blade. A close camera
   keeps each rider with the blow, including on a split screen. Wild beasts, sleeping packs, doors and gates

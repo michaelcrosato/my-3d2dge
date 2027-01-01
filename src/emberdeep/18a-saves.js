@@ -174,7 +174,9 @@ function SAV_household() {
   if (size < 900000) return;   // leave small households and their other heroes exactly as they were
   for (const { id, seat, key } of slots) {
     const saved = SAV_slot(id, seat);
-    if (saved && saved !== SAV_BAD && saved.gear && saved.bag) SAV_write(key, SAV_text(saved), false);
+    if (!saved || saved === SAV_BAD) continue;
+    const text = SAV_text({ character: id, ...heroStart(CHARACTERS[id]), ...saved });
+    if (text.length < SAV_cache.get(key).raw.length && SAV_parse(key, text) !== SAV_BAD) SAV_write(key, text, false);
   }
 }
 function SAV_begin(h, old, key) {

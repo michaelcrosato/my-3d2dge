@@ -147,13 +147,21 @@ good('unreadable and newer saves stay intact until an explicit replacement');
   b.clean(); good('all ' + bags.size + ' slots with 40 bag and 160 stash items each travel losslessly in ' + weight + ' bytes');
   assert.ok(Object.values(previous).join('').length > 1000000);
   previous[tome + ':p4'] = '{"v":99,"level":1}';
+  // Some earlier builds left new hero fields to their defaults. Packing must never turn a
+  // readable old slot into a v2 slot missing required fields, even when a sibling starts play.
+  const early = tome + ':p3', partial = JSON.parse(previous[early]); delete partial.slots; previous[early] = JSON.stringify(partial);
   const upgrade = await boot(previous); upgrade.leave(); assert.deepEqual(upgrade.rows(), previous);
   upgrade.press('confirm'); upgrade.step(80);
   const migrated = upgrade.rows();
   assert.equal(migrated[tome + ':p4'], previous[tome + ':p4']);
+  assert.equal(JSON.parse(migrated[early]).v, 2);
+  assert.deepEqual(JSON.parse(migrated[early]).slots, copy(X.newHero('codex').slots));
   assert.ok(Object.values(migrated).join('').length < 1000000);
   const result = await boot(migrated), friend = result.X.loadHeroOrNew('dan', 3);
   assert.deepEqual(copy([friend.bag, friend.stash]), bags.get('ed:save:dan:p4'));
+  const older = result.X.loadHeroOrNew('codex', 2);
+  assert.deepEqual(copy([older.bag.length, older.stash?.tabs.length]), [40, 4]);
+  assert.deepEqual(copy([older.bag, older.stash]), bags.get('ed:save:codex:p3'));
   good('an oversized v1 household fits on first play, with newer slots untouched');
 }
 console.log('ed-saves: all ' + passed + ' groups passed');

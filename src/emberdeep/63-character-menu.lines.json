@@ -5,7 +5,7 @@
     "chooser.saved": "Level {level}  •  Depth {depth}",
     "chooser.new": "No game yet",
     "chooser.unreadable": "Save unreadable",
-    "chooser.replace": "Replace? Again",
+    "chooser.replace": "Replace save?",
     "chooser.begin": "Begin",
     "chooser.continue": "Continue",
     "chooser.over": "Start over",
