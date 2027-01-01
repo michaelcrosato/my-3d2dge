@@ -94,6 +94,18 @@ for (const broken of ['x', 'null', '{"v":500,"level":10}', '{"v":1,"level":4,"ba
 }
 good('unreadable and newer saves stay intact until an explicit replacement');
 {
+  const a = await boot(first);
+  a.X.startGame(false); a.step(100);
+  const other = { ...a.get(), level: 15, gold: 3918 }; delete other.character;
+  a.w.localStorage.setItem(main, JSON.stringify(other));
+  const before = a.rows();
+  a.hide(); a.leave(); assert.deepEqual(a.rows(), before);
+  a.ED.hero.gold = 500; assert.equal(a.X.saveGame(), false);
+  a.leave(); assert.deepEqual(a.rows(), before, 'a second save attempt cannot claim a changed slot');
+  const b = await boot(a.rows()); assert.equal(b.ED.titleHero.gold, 3918); assert.equal(b.ED.titleHero.level, 15);
+  good('another writer changed this slot, so closing a stale page leaves it intact');
+}
+{
   const a = await boot(first, { blocked: true });
   a.X.startGame(true); a.step(110); a.ED.hero.gold = 5; a.hide(); a.leave();
   assert.equal(a.ED.mode, 'level'); assert.equal(a.X.saveGame(), false); assert.equal(a.rows()[main], first[main]); a.clean();
@@ -141,6 +153,10 @@ good('unreadable and newer saves stay intact until an explicit replacement');
     assert.deepEqual(a.rows(), before); Object.assign(a.ED, undo);
   }
   X.party.PTY.vs = {}; h.gold++; const before = a.rows(); a.hide(); a.leave(); assert.deepEqual(a.rows(), before);
+  // Testing a trial hero's skills against monsters disables rivalry while keeping the versus seats.
+  X.party.PTY.mode = 'versus'; X.party.PTY.vs = null; h.gold++; q.gold++;
+  a.step(3); a.hide(); a.leave(); assert.equal(X.party.saveHero(q, q.saveKey), false);
+  assert.deepEqual(a.rows(), before, 'temporary friendly fire rules never make trial heroes persistent');
   good('local guests keep separate slots, bots and borrowed, staged or competitive heroes never write progress');
 }
 {

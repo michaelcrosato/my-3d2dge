@@ -11,7 +11,9 @@ const SAV_map = v => !!v && typeof v === 'object' && !Array.isArray(v);
 const SAV_copy = x => JSON.parse(JSON.stringify(x));
 const SAV_counts = v => SAV_map(v) && Object.values(v).every(n => Number.isFinite(n) && n >= 0);
 const SAV_names = v => Array.isArray(v) && v.every(k => typeof k === 'string');
-const SAV_playing = () => !HUB.active && !ED.round && !ED.net && !ED.demo && !ED.staged && !PTY.vs && (ED.mode === 'level' || ED.mode === 'town' || ED.mode === 'proving');
+// The trial seats last for the whole match, even when the round's combat rules are off.
+const SAV_campaign = () => !HUB.active && !ED.round && !ED.net && !ED.demo && !ED.staged && !PTY.vs && PTY.mode !== 'versus' && !PTY.saved;
+const SAV_playing = () => SAV_campaign() && (ED.mode === 'level' || ED.mode === 'town' || ED.mode === 'proving');
 
 // Twelve full bags and stashes can exceed the account's 1 MB per game. In a large slot keep the
 // field names for each shape once and the words once. No roll, item id or empty cell is rebuilt by chance.
@@ -118,21 +120,27 @@ function SAV_slot(id, seat = 0) {
 }
 function SAV_blocked(id) { return SAV_slot(id) === SAV_BAD || SAV_read(SAV_BOOK) === SAV_BAD; }
 let SAV_warned = false;
-function SAV_write(key, text, replace) {
+function SAV_failed() {
+  if (!SAV_warned && SAV_playing()) { SAV_warned = true; notify(CAPS(TX('scene.save_failed')), '#ffb977', 4); }
+  return false;
+}
+function SAV_write(key, text, replace, expected) {
   const old = SAV_read(key);
   if (old === SAV_BAD && !replace) return false;
   const cached = SAV_cache.get(key);
+  // A different page may have saved this hero since our last write. Hiding this one must not
+  // roll that save back, even on a second attempt. A new hero or a reload starts with its own copy.
+  if (!replace && expected !== undefined && cached && !cached.blocked && cached.raw !== expected) return SAV_failed();
   // No deletion before a write. A refused replacement leaves the previous save on disk.
   if (cached && !cached.blocked) try {
     if (cached.raw !== text) localStorage.setItem(key, text);
-    if (cached.raw !== text || cached.temporary) SAV_cache.delete(key);
+    if (cached.raw !== text || cached.temporary) SAV_cache.set(key, { raw: text, data: SAV_parse(key, text) });
     return true;
   } catch { /* no room */ }
   // A guest can leave and rejoin this game even with storage off. Keep an independent copy for
   // this page only. Compare against the last value on disk so the next save still retries it.
   SAV_cache.set(key, { raw: cached?.raw ?? null, data: SAV_parse(key, text), temporary: true, blocked: true });
-  if (!SAV_warned && SAV_playing()) { SAV_warned = true; notify(CAPS(TX('scene.save_failed')), '#ffb977', 4); }
-  return false;
+  return SAV_failed();
 }
 function SAV_boot() {
   if (HUB.active) return;
@@ -182,7 +190,8 @@ function SAV_household() {
     const saved = SAV_slot(id, seat);
     if (!saved || saved === SAV_BAD) continue;
     const text = SAV_text({ character: id, ...heroStart(CHARACTERS[id]), ...saved });
-    if (text.length < SAV_cache.get(key).raw?.length && SAV_parse(key, text) !== SAV_BAD) SAV_write(key, text, false);
+    const was = SAV_cache.get(key).raw;
+    if (text.length < was?.length && SAV_parse(key, text) !== SAV_BAD) SAV_write(key, text, false, was);
   }
 }
 function SAV_begin(h, old, key) {
@@ -207,17 +216,19 @@ function SAV_tick() {
   }
 }
 function saveHero(h, key = characterSaveKey(h.character), replace = false) {
-  if (HUB.active || ED.demo || ED.staged || ED.round || ED.net || PTY.vs) return false;
-  SAV_last.set(h, { t: game.time, gold: h.gold, xp: h.xp, kills: h.kills, potions: h.potions });
-  const physical = SAV_key(key), old = SAV_read(physical);
+  if (!SAV_campaign() || h.vs) return false;
+  const physical = SAV_key(key), old = SAV_read(physical), prev = SAV_last.get(h);
+  const disk = prev?.key === key ? prev.disk : SAV_cache.get(physical)?.raw ?? null;
+  const mark = { key, disk, t: game.time, gold: h.gold, xp: h.xp, kills: h.kills, potions: h.potions };
+  SAV_last.set(h, mark);
   if (old && (old === SAV_BAD || old.character && old.character !== h.character) && !replace) return false;
   const text = SAV_text(h);
-  if (!SAV_write(physical, text, replace)) return false;
+  if (!SAV_write(physical, text, replace, disk)) return false;
+  mark.disk = text;
   return SAV_update(h, key, replace, old && old !== SAV_BAD ? old : null);
 }
 function saveGame() {
-  const h = ED.hero;
-  if (!h || !SAV_playing()) return false;
+  const h = ED.hero; if (!h || !SAV_playing()) return false;
   SAV_household();
   let kept = saveHero(h);
   for (const q of ED.heroes) if (q !== h && q.saveKey) kept = saveHero(q, q.saveKey) && kept;

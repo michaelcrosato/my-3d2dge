@@ -1174,7 +1174,7 @@ const DIFF_ROWS = [['heroDmg', TX('ui.diff.hero_dmg.name'), TX('ui.diff.hero_dmg
   ['density', TX('ui.diff.density.name'), TX('ui.diff.density.about'), -1], ['xp', TX('ui.diff.xp.name'), TX('ui.diff.xp.about'), 1], ['loot', TX('ui.diff.loot.name'), TX('ui.diff.loot.about'), 1]];
 /** set one difficulty value and make it felt at once: stats recompute, living monsters take the new life and speed */
 function setDiff(k, v) {
-  const was = DIFF[k] || 1; v = +clamp(v, .25, 4).toFixed(2); if (v === was) return; DIFF[k] = v; saveOpts();
+  const was = DIFF[k] || 1; v = +clamp(v, .25, 4).toFixed(2); if (v === was) return; DIFF[k] = v; saveOpts(); saveGame();   // the difficulty belongs to this campaign, other settings to this device
   const q = v / was;
   if (k === 'foeHp') for (const m of ED.foes) if (m.alive && m.maxHp) { m.maxHp *= q; m.hp *= q; }
   for (const h of ED.heroes) computeStats(h);

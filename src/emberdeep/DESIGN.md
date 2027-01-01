@@ -1929,7 +1929,8 @@ the choice between two saves. Both the standalone game and the play file have th
 - Starting over asks first. Replace the run in one write and keep its records. A newer or unreadable value stays untouched
   until a deliberate replacement. The title still opens and play continues when storage is unavailable.
   A guest can leave and rejoin with their hero during that game. Temporary copies stay in memory, never count
-  as saved and are tried again on the next save while the player is still there.
+  as saved and are tried again on the next save while the player is still there. If a different page has
+  replaced this slot since the last save, this page leaves the new value alone, even on exit.
 
 `node tools/ed-saves-test.mjs` exercises the slots, older builds, the page lifecycle, the storage limit and the transfer
 to a second device carrying only the named keys.

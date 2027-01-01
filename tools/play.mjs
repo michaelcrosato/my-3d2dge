@@ -214,20 +214,24 @@ function boot(ESC, MARK, HOLE, LINES, LISTS, HOME, EDITIONS) {
    *  it passes while the rest is still coming. The home's page is written over this one later and takes every listener with
    *  it, so those the engine adds are kept (ran), and open adds them again; and it doesn't see this page's splash, which it
    *  would take for its own. Not while a session is recorded or replayed (E.session): it goes by the page it starts in */
-  if (splash && !taped) window.__play.first = (h, of, hub) => {
-    if (of !== id) return;
-    const kept = [], sp = $('#e3-boot'), at = document.createComment(''), s = document.createElement('script'); if (sp) sp.replaceWith(at);
+  const early = (h, kept, connect) => {
+    const sp = $('#e3-boot'), at = document.createComment(''), s = document.createElement('script'); if (sp) sp.replaceWith(at);
     for (const t of [window, document]) t.addEventListener = (...a) => { kept.push([t, a]); EventTarget.prototype.addEventListener.apply(t, a); };
     try {
       s.textContent = text(h); document.head.appendChild(s);
-      // Overlap the welcome with loading the game. Capture the client's message listener too:
-      // document.open clears it, and the same window must still hear the card and the start.
-      if (round && window.My3D2dge) {
-        const session = document.createElement('script'); session.textContent = text(hub); document.head.appendChild(session);
-        window.My3D2dge.Hub.preconnect({ card: true });
-      }
+      if (connect) window.My3D2dge.Hub.preconnect({ card: true });
     } finally { for (const t of [window, document]) delete t.addEventListener; if (sp) at.replaceWith(sp); }
-    if (window.My3D2dge) ran = { h, hub: round ? hub : null, kept };
+  };
+  if (splash && !taped) window.__play.first = (h, of) => {
+    if (of !== id) return;
+    const kept = []; early(h, kept, false);
+    if (window.My3D2dge) ran = { h, kept };
+  };
+  // The session module comes next. Overlap its welcome with loading the game. Keep the client's
+  // message listener too: document.open clears it, and the same window must hear the card and start.
+  if (round && !taped) window.__play.connect = h => {
+    if (!ran) return;
+    early(h, ran.kept, true); ran.hub = h;
   };
   /** the home's own script, read as soon as the last of it is in (a script right after it calls this), while its small parts and its words are still on their way: the quarter of a second a slow phone
    *  takes to read two megabytes of it has then passed before the page is there, and only running it is left. It is a function for that, in brackets, which has a browser get it ready at once and not when it is called */
@@ -334,11 +338,14 @@ export function pack(root, { lists = ['list'], home = 'list' } = {}) {
   // one that it is all here: a player who came for it waits for a third of the file, not the whole (D251). Then the page with the playground, after the parts that only it has, in the same way
   if (home === OURS) for (const id of [OURS, WHOLE]) {
     const [engine, game] = told[id].map(m => m.slice(1, -1));
-    // The hub is a separate script. Offer its part with the core so a round can send its hello
-    // before the game arrives. Outside a round it still runs in its place on the page.
-    const hub = refs(text(OURS)).find(h => parts.get(h)?.trimStart().startsWith('/* ---- inlined from engine/modules/hub.js '));
-    if (!hub) throw new Error('tools/play.mjs: the home has no hub module for its session');
-    share(engine); share(hub); word('first', engine, id, hub); share(game); word('read', game, id);
+    share(engine); word('first', engine, id);
+    if (id === OURS) {
+      // The session is a separate module. Outside a round it still runs in its place on the page.
+      const hub = refs(text(id)).find(h => parts.get(h)?.trimStart().startsWith('/* ---- inlined from engine/modules/hub.js '));
+      if (!hub) throw new Error('tools/play.mjs: the home has no hub module for its session');
+      share(hub); word('connect', hub);
+    }
+    share(game); word('read', game, id);
     refs(text(id)).filter(h => id === OURS || !told[OURS].includes(MARK + h + MARK)).forEach(share); paged(id); word('come', id);
   }
   for (const h of parts.keys()) share(h);
