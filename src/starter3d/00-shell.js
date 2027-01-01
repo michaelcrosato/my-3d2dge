@@ -65,7 +65,7 @@ addEventListener('keydown', e => {
   else if (e.code === 'BracketLeft' || e.code === 'BracketRight') { game.rotateView(e.code === 'BracketLeft' ? -45 : 45); game.note(E.t('starter3d.note.turn', { angle: game.yaw })); }
 });
 /** a dark veil over the 3D picture (the title's lower third, a game over) */
-const veil = (g, r, y0, a = .55) => { g.save(); g.fillStyle = '#05030c'; g.globalAlpha = a; g.fillRect(0, y0, r.bw, r.bh - y0); g.restore(); g._c = null; };
+const veil = (g, r, y0, a = .55) => { g.save(); g.fillStyle = '#05030c'; g.globalAlpha = a; g.fillRect(0, y0, r.bw, r.bh - y0); g.restore(); E.px.reset(g); };
 
 /* ---- TITLE: a little stage in 3D, the slices' heroes on it in torchlight, the camera turning round them ---- */
 const TITLE_LEVEL = {

@@ -31,7 +31,7 @@
 //      tutorial card lie over none of them, nor the corner's, nor one another, on the screen (the tip aside on a phone 320
 //      high on its side); under an objective and a status column the toast and the prompt clear them too (but 320 high)
 //  28. fingers (tools/fixtures/fingers.html): a pinch zooms the camera and is kept, a drag scrolls a menu too long for the screen
-// (The 3D kits hold the touch buttons' columns, GAME OVER's flick and the toast over a card: tools/kit3d-test.mjs, 4.)
+//      with five and ten touch buttons: columns on a narrow phone, a six-line toast with and without a card
 // Usage: node tools/phone-test.mjs [kit ...]   (run node tools/build.mjs first; CHROMIUM_PATH picks a browser). Exit code 1
 // on failure. Each check prints what it measured, so a failure says what a player would have seen.
 import { chromium } from './browser.mjs';
@@ -452,9 +452,7 @@ talk.say('Which way?', { choices: ['THE NORTH ROAD', 'THE RIVER', 'THE OLD MILL'
 
 /* 26. the end menu's flicks: GAME OVER goes to the title on a sideways flick (one in its first moment, a dodge mashed as the
  * run ends, does nothing), and a real finger's flick that begins on the move stick's half backs out of it as one on the
- * other half does. (A kit of four or five touch buttons in two columns right of the middle, the stick's half steering in
- * play and the RTS's end menu stood on kits D274 took; the 3D kits hold the columns and GAME OVER's flick:
- * tools/kit3d-test.mjs, 4) */
+ * other half does. The columns above the stick's half are measured below, with the Shell's notices. */
 if (want('stick')) {
   console.log('the end menu\'s flicks');
   // (the flicks fed to the input on the game's own clock, input.feed('swipe'), so a busy machine's slow fingers neither
@@ -488,15 +486,15 @@ if (want('stick')) {
  * 320 high on its side, it reaches past the top, as it always did), the card never lying under the others (that is for
  * buttons with no room left above them); with a top HUD (an objective, a status column) the toast and the prompt clear it
  * too, but on a phone 320 high on its side, where they never had the room, or where the buttons stand over half the
- * height. (A toast of several lines where the card leaves it no room above stood on the platformer's side 640x360, which
- * D274 took, and on the Stealth kit, D268; the 3D kits hold it: tools/kit3d-test.mjs, 4) */
+ * height. The columns fixture adds the case where the buttons fill the screen, and a notice of six lines
+ * has to cover the card or prompt without moving it. */
 if (want('bands')) {
   console.log('the Shell\'s bands clear of the touch buttons and of one another');
   const PHONES = [[320, 568], [360, 640], [390, 844], [430, 932]], still = '.esh *{transition:none!important}';   // (where the bands end, not where they slide from)
   const turn = async (page, w, h) => { await turnTo(page, { width: w, height: h }); await page.waitForFunction(up => window.__game.game.screen.portrait === up, h > w, { polling: 'raf', timeout: 5000 }).catch(() => {}); await wait(150); };
   // every touch button shown, the mode's pieces up, a step for the shell to see them (as the game's next one would); what
   // each lies over: the touch buttons, the corner's, another piece, the top HUD (mode 'hud'), the screen's edges
-  const bands = mode => {
+  const bands = ({ mode, count }) => {
     const G = window.__game.game, I = G.input, sh = G.shell, R = e => { if (!e || !e.isConnected) return null; const q = e.getBoundingClientRect(), c = getComputedStyle(e); return q.width && q.height && c.display !== 'none' && c.visibility !== 'hidden' ? q : null; };
     const btns = [...document.querySelectorAll('[data-sys=touch] [data-act]')]; if (!btns.length || !sh || !sh.root) return null;
     for (const b of btns) if (b.dataset.act !== 'menu') I.touchSet(b.dataset.act, null, true);
@@ -515,10 +513,11 @@ if (want('bands')) {
     const targets = btns.concat([...document.querySelectorAll('[data-sys=corner] button')]).filter(R).map(b => [b.dataset.act || b.getAttribute('aria-label'), R(b)]);
     const box = I._touchEl && I._touchEl.getBoundingClientRect(), room = innerHeight > 320 && !(box && box.top < innerHeight / 2);   // (the top HUD cleared but on a phone 320 high, or where the buttons stand over half the height)
     const hud = top && room ? [['the objective', E3.obj], ['the status', E3.vit]].map(([k, e]) => [k, R(e)]).filter(p => p[1]) : [], under = E3.tut.classList.contains('esh-yield');
-    if (under) over.push('the card lies under the others');   // (only where the buttons leave it no room: none of the 2D kits)
+    const dense = count === 10;   // With ten buttons the card can yield to the other notices and a tip can pass the top.
+    if (under && !dense) over.push('the card lies under the others');
     pieces.forEach(([k, q], i) => {
-      for (const [n, p] of targets.concat(pieces.slice(i + 1), hud)) { const o = ov(q, p); if (o) over.push(`${k} over ${n} ${o}`); }
-      if ((k !== 'tip' || innerHeight > 320) && (q.left < -.5 || q.top < -.5 || q.right > innerWidth + .5 || q.bottom > innerHeight + .5)) over.push(`${k} off the screen at ${at(q)}`);   // (but the tip over a card and the prompt on a phone 320 high on its side: it reaches past the top, as it always did)
+      for (const [n, p] of targets.concat(pieces.slice(i + 1).filter(([n]) => !dense || !under || (k !== 'card' && n !== 'card')), hud)) { const o = ov(q, p); if (o) over.push(`${k} over ${n} ${o}`); }
+      if ((k !== 'tip' || (!dense && innerHeight > 320)) && (q.left < -.5 || q.top < -.5 || q.right > innerWidth + .5 || q.bottom > innerHeight + .5)) over.push(`${k} off the screen at ${at(q)}`);   // (but the tip over a card and the prompt on a phone 320 high on its side: it reaches past the top, as it always did)
     });
     sh.tutorial(null); sh.hud({}); return { n: btns.length, over };
   };
@@ -526,9 +525,72 @@ if (want('bands')) {
   for (const kit of KITS) {
     const { page, ctx, errors } = await open(kit, UP); await page.addStyleTag({ content: still }); await wait(300);
     let n = 0; const bad = [];
-    for (const [w, h] of PHONES.flatMap(([w, h]) => [[w, h], [h, w]])) for (const mode of ['all', 'hud']) { await turn(page, w, h); const r = await ev(page, bands, mode); if (!r) continue; n = Math.max(n, r.n); if (r.over.length) bad.push(`${w}x${h} ${mode}: ${r.over.join(', ')}`); }
+    for (const [w, h] of PHONES.flatMap(([w, h]) => [[w, h], [h, w]])) for (const mode of ['all', 'hud']) { await turn(page, w, h); const r = await ev(page, bands, { mode }); if (!r) continue; n = Math.max(n, r.n); if (r.over.length) bad.push(`${w}x${h} ${mode}: ${r.over.join(', ')}`); }
     if (n) { seen.push(kit); check(`bands ${kit}: the toast, prompt, tip and card clear of its ${n} touch buttons, the corner's and one another, and the toast and prompt of a top HUD, held either way`, !bad.length && !errors.length, bad.join('; ') + (errors.length ? ' errors: ' + errors.join(' | ') : '') || 'clear at 8 sizes'); }
     await ctx.close();
+  }
+  for (const count of [5, 10]) {
+    const page = await browser.newPage({ viewport: UP, deviceScaleFactor: 3, isMobile: true, hasTouch: true }), errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    await page.goto(pathToFileURL(resolve('tools/fixtures/columns.html')).href + '?' + count);
+    await page.waitForFunction(() => window.__game && __game.game.sceneName === 'play');
+    await page.addStyleTag({ content: still });
+    const bad = [];
+    for (const [w, h] of PHONES.flatMap(([w, h]) => [[w, h], [h, w]])) {
+      await turn(page, w, h);
+      for (const mode of ['all', 'hud']) {
+        const result = await ev(page, bands, { mode, count });
+        if (!result || result.over.length) bad.push([w, h, mode, result]);
+      }
+      const left = await ev(page, () => [...document.querySelectorAll('[data-sys=touch] [data-act]')].filter(b => b.dataset.act !== 'menu')
+        .map(b => b.getBoundingClientRect()).filter(r => r.width && r.height).map(r => Math.round(r.left)));
+      if (left.length !== count || (w < h && (left.some(x => x < w / 2) || new Set(left).size !== 2))) bad.push([w, h, left]);
+    }
+    check(`bands with ${count} buttons: two columns right of centre upright and clear notices either way`, !bad.length, bad.length ? JSON.stringify(bad) : '');
+    // Five buttons upright on a phone 320 wide, the card, a minimap and the prompt up, a toast of a title and six lines: the
+    // toast and the prompt on the screen and off the corner's buttons (the card lying under the toast while it's up, in its
+    // place), the card, its × and the minimap where they stood, and the card on top again as the toast goes
+    if (count === 5) {
+      await turnTo(page, { width: 320, height: 568 }); await page.waitForFunction(() => __game.game.screen.portrait, null, { polling: 'raf', timeout: 10000 }).catch(() => {}); await page.waitForTimeout(200);
+      const q = await page.evaluate(() => {
+        const G = __game.game, sh = G.shell, I = G.input, E3 = sh._els, h0 = sh.hud.bind(sh), map = { T: 16, w: 30, h: 20, version: 1, height: () => 0, cell: () => 0, floorAt: () => '' };
+        const show = () => { for (const b of document.querySelectorAll('[data-sys=touch] [data-act]')) if (b.dataset.act !== 'menu') I.touchSet(b.dataset.act, null, true); };
+        const R = e => { const q = e && e.getBoundingClientRect(); return q && q.width && q.height && !e.hidden ? [q.left, q.top, q.right, q.bottom].map(Math.round) : null; }, ov = (a, b) => a && b && Math.min(a[2], b[2]) - Math.max(a[0], b[0]) > .5 && Math.min(a[3], b[3]) - Math.max(a[1], b[1]) > .5;
+        sh.hud = s => h0(Object.assign({}, s, { prompt: { key: 'E', label: 'Take the ledger' }, minimap: { map, at: { x: 40, y: 40 } } })); sh.hud({});
+        sh.tutorial('Climb', 'Walk into a wall to climb it: Space at its face latches on, the stick climbs, Space leaps up', 60);
+        const snap = () => JSON.stringify([R(E3.tut), R(E3.tut.querySelector('.esh-x')), R(E3.mini), sh.root.style.getPropertyValue('--fl'), sh.root.style.getPropertyValue('--fr')]);
+        const step = () => { show(); sh._step(); sh._step(); }, away = () => { E3.toast.classList.remove('on'); sh._toastEnd = 0; step(); };
+        away(); const a = snap(), under0 = E3.tut.classList.contains('esh-yield');
+        sh.toast('Level up', 'Strength +1\nAgility +1\nStealth +1\nLuck +1\nWits +1\nGrit +1', 30); step();
+        const b = snap(), t = R(E3.toast), p = R(E3.pr), on = [...document.querySelectorAll('[data-sys=corner] button, [data-sys=touch] [data-act]')].filter(e => ov(t, R(e))).map(e => e.dataset.act || e.getAttribute('aria-label'));
+        away(); const c = snap(), under1 = E3.tut.classList.contains('esh-yield'); sh.tutorial(null); delete sh.hud; sh.hud({});
+        return { a, b, c, t, p, on, under: under0 || under1 };
+      });
+      const off = r => !r || r[1] < -.5;
+      check('six lines above a card and minimap', JSON.parse(q.a).slice(0, 3).every(Boolean) && !off(q.t) && !off(q.p) && !q.on.length && q.b === q.a && q.c === q.a && !q.under, JSON.stringify(q));
+    }
+    // Ten buttons, every one shown, the top HUD and the prompt up, no card, a toast of a title and six
+    // lines, upright at 320x568 and on its side at 568x320 and 640x360 (D121): the toast on the screen and off every button
+    // (the corner's too), the prompt on the screen or lying under the toast while it's up
+    if (count === 10) {
+      for (const [w, h] of [[320, 568], [568, 320], [640, 360]]) {
+        await turnTo(page, { width: w, height: h }); await page.waitForFunction(up => __game.game.screen.portrait === up, h > w, { polling: 'raf', timeout: 10000 }).catch(() => {}); await page.waitForTimeout(200);
+        const q = await page.evaluate(() => {
+          const G = __game.game, sh = G.shell, I = G.input, E3 = sh._els, F = sh._fit.getBoundingClientRect();
+          for (const b of document.querySelectorAll('[data-sys=touch] [data-act]')) if (b.dataset.act !== 'menu') I.touchSet(b.dataset.act, null, true);
+          sh.tutorial(null); sh.hud({ prompt: { key: 'E', label: 'Take the ledger' }, objective: { step: '01 / 02', title: 'Steal the ledger', text: 'On the brick roof, past the two guards' }, bars: [{ label: 'Health', value: 3, max: 5, kind: 'pips' }], counts: [['Guards down', 0]] });
+          sh.toast('Level up', 'Strength +1\nAgility +1\nStealth +1\nLuck +1\nWits +1\nGrit +1', 30); sh._step(); sh._step();
+          const R = e => { const q = e && e.getBoundingClientRect(), c = e && getComputedStyle(e); return q && q.width && q.height && c.visibility !== 'hidden' ? q : null; }, ov = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > .5 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > .5;
+          const t = R(E3.toast), p = R(E3.pr), sunk = E3.pr.classList.contains('esh-sunk'), top = F.top - 14, on = [];
+          for (const e of document.querySelectorAll('[data-sys=corner] button, [data-sys=touch] [data-act]')) { const b = R(e); if (t && b && ov(t, b)) on.push(e.dataset.act || e.getAttribute('aria-label')); }
+          const out = { t: t && [t.left, t.top, t.right, t.bottom].map(Math.round), on, past: !t || t.top < top - .5, prompt: !!p && p.top < top - .5, gone: !p && !sunk };
+          sh.hud({}); E3.toast.classList.remove('on'); sh._toastEnd = 0; sh._step(); return out;
+        });
+        check(`six lines above ten buttons at ${w}x${h}`, !q.past && !q.on.length && !q.prompt && !q.gone, JSON.stringify(q));
+      }
+    }
+    check(`touch fixture, ${count} buttons: no page error`, !errors.length, errors.join(', '));
+    await page.close();
   }
   check('bands: the kits with touch buttons measured (the shooter among them)', seen.includes('shooter'), seen.join(' ') || 'none');
 }

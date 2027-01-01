@@ -1950,7 +1950,7 @@ const SHOOT = (() => {
       g.globalAlpha = .5 * a; rect(0, y0 - 3, W, L.length * lh + 4, '#05030c'); g.globalAlpha = 1;
       L.forEach((t, i) => F.text(g, t, cx, y0 + i * lh, i === L.length - 1 && !world.camera.locked && kb ? '#e8e0c8' : '#ffffff', { align: 'center', outline: OL }));
     }
-    g._c = null;
+    E.px.reset(g);
   }
 
   /* =====================================================================
