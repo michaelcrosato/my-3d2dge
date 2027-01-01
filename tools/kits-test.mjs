@@ -1,7 +1,7 @@
 // The kits suite: every kit in dist/kits/ (node tools/build.mjs writes them), as a model gets it.
 //   1. its title: no errors, and its menu lists its one slice
-//   2. its proof: the slice's run(600) twice gives the same hash (a 2D slice's runs through the shell's proof(): a seeded
-//      Math.random, the game clock from 0, scripted keys; a 3D slice's is its own world.hash()), with no errors
+//   2. its proof: the slice's run(600) twice gives the same hash (the slice runs through the shell's proof(): a seeded
+//      Math.random, the game clock from 0, scripted keys), with no errors
 //   3. its bot, where its slice has one (bot(): it plays to the end through the game's own rules, as a player would, from
 //      a seed): the end it must reach (tools/kit-bots.mjs: BOTS, the shooter's horizontal stage to its battleship), with no
 //      errors
@@ -9,8 +9,7 @@
 //   4b. its words (AI Hub Languages v1, docs/LANGUAGES.md): its game-lines block passes the hub's checks (tools/lines.mjs),
 //      and it starts in each test language (en-XA, zh-XC, ar-XB) with no error; in en-XA, where every line is bracketed,
 //      every word its title and its slice draw is a line
-// Every kit opens from its file, as a player who downloaded it does, and loads nothing else (kit3d-test serves the 3D ones, on
-// WebGPU too). A 3D kit's first page has no WebGPU at all, not even its names, as Firefox on Linux: it starts on WebGL 2.
+// Every kit opens from its file, as a player who downloaded it does, and loads nothing else.
 //   --compare <dir>  also film each 2D kit, its title and its slice in play, beside the same kit in <dir> (the kits of
 //                    another build: the ones before a change) and fail on any pixel that differs (tools/filmstrip.mjs
 //                    --compare --expect-same): how a change that must not show proves it
@@ -29,9 +28,9 @@ const compare = opt('compare'), only = args.filter((a, i) => !a.startsWith('--')
 const problems = [], t0 = Date.now();
 const check = (name, ok, detail = '') => { console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${name}${detail ? ': ' + detail : ''}`); if (!ok) problems.push(name + (detail ? ': ' + detail : '')); };
 
-// the kits: my-3d2dge-<id>.html (2D) and my-3d2dge-3d-<id>.html (3D), the slice's id from the name
-const kits = readdirSync(K).filter(f => /^my-3d2dge-.+\.html$/.test(f)).sort().map(f => { const is3d = f.startsWith('my-3d2dge-3d-'); return { file: f, is3d, id: f.replace(/^my-3d2dge-(3d-)?|\.html$/g, '') }; })
-  .filter(k => !only.length || only.includes(k.id) || only.includes(k.file.replace(/^my-3d2dge-|\.html$/g, '')));
+// The slice's id comes from its file name.
+const kits = readdirSync(K).filter(f => /^my-3d2dge-.+\.html$/.test(f)).sort().map(file => ({ file, id: file.replace(/^my-3d2dge-|\.html$/g, '') }))
+  .filter(k => !only.length || only.includes(k.id));
 if (!kits.length) { console.error('no kits in dist/kits/ (run node tools/build.mjs)' + (only.length ? ' named ' + only.join(', ') : '')); process.exit(1); }
 
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--enable-unsafe-webgpu', '--enable-features=Vulkan', '--use-vulkan=swiftshader', '--use-webgpu-adapter=swiftshader', '--disable-vulkan-surface'] });
@@ -45,22 +44,15 @@ for (const k of kits) {
   page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
   const url = pathToFileURL(join(K, k.file)).href;
   page.on('request', r => { if (r.url().split(/[?#]/)[0] !== url && !/^(blob|data):/.test(r.url())) errors.push('it asked for ' + r.url()); });   // (one file, and what it makes itself)
-  if (k.is3d) await page.addInitScript(() => { delete Navigator.prototype.gpu; for (const n of ['GPUShaderStage', 'GPUBufferUsage', 'GPUTextureUsage', 'GPUMapMode', 'GPUColorWrite']) delete window[n]; });
   await page.goto(url);
-  try { await page.waitForFunction(() => window.__game && __game.game.sceneName === 'title', null, { timeout: k.is3d ? 120000 : 30000 }); }
+  try { await page.waitForFunction(() => window.__game && __game.game.sceneName === 'title', null, { timeout: 30000 }); }
   catch (e) { check(k.file + ': the title', false, 'it did not start: ' + errors.slice(0, 2).join(' | ')); await page.close(); continue; }
   const menu = await page.evaluate(() => __game.titleMenu && __game.titleMenu.items.map(x => typeof x === 'string' ? x : x.label));
   check(k.file + ': the title, its menu listing its one slice', !errors.length && Array.isArray(menu) && menu.length === 1, JSON.stringify(menu) + ' ' + errors.slice(0, 2).join(' | '));
-  if (k.is3d) {
-    const guide = await page.evaluate(() => { const at = id => document.getElementById(id); at('guideBtn').click(); const t = at('guideText').textContent; at('guideClose').click(); return t; });
-    check(k.file + ': its ? button opens the 3D engine\'s manual, then the card', /^my-3D2dge 3D v[\s\S]*\n# my-3D2dge API card/.test(guide), JSON.stringify(guide.slice(0, 60)));
-    await page.evaluate(id => __game.game.go(id, null, { fade: 0 }), k.id);
-    await page.waitForFunction(id => __game.game.sceneName === id && __game.scenes[id].world.stats.frames > 2, k.id, { timeout: 60000 }).catch(() => {});
-  }
   const proof = await page.evaluate(id => { const s = __game.scenes[id]; if (!s || typeof s.run !== 'function') return null; const g = __game.game, e0 = g.errors.length; const r = [s.run(600), s.run(600)]; return { r, errors: g.errors.slice(e0).map(e => e.where + ': ' + e.message) }; }, k.id).catch(e => ({ thrown: e.message }));
   check(`${k.file}: ${k.id}.run(600) twice, the same hash, no errors`, !!proof && !proof.thrown && proof.r[0] === proof.r[1] && proof.r[0] !== undefined && !proof.errors.length && !errors.length,
     !proof ? 'the slice has no run(n)' : proof.thrown || (proof.r.join(', then ') + (proof.errors.length ? ' ' + proof.errors.join(' | ') : '') + (errors.length ? ' ' + errors.slice(0, 2).join(' | ') : '')));
-  const B = k.is3d ? null : BOTS[k.id], hasBot = await page.evaluate(id => typeof __game.scenes[id].bot === 'function', k.id);
+  const B = BOTS[k.id], hasBot = await page.evaluate(id => typeof __game.scenes[id].bot === 'function', k.id);
   if (B || hasBot) {
     const r = await page.evaluate(id => { try { return __game.scenes[id].bot(); } catch (e) { return { thrown: e.message }; } }, k.id);
     check(`${k.file}: its bot ${B ? B.say : 'plays'}, with no errors`, !!B && !r.thrown && !r.errors && B.ok(r) && !errors.length, (B ? '' : 'no expectation in BOTS (tools/kit-bots.mjs) ') + JSON.stringify(r) + ' ' + errors.slice(0, 2).join(' | '));
@@ -72,16 +64,16 @@ for (const k of kits) {
   for (const L of ['en-XA', 'zh-XC', 'ar-XB']) {
     // (a 2D kit in a browser without WebGPU: its slice plays live here, and the starter's GPU lighting on the software adapter
     // threw "A valid external Instance reference no longer exists"; without it, the canvas lighting)
-    if (!k.is3d && !plain) plain = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
-    const p2 = await (k.is3d ? browser : plain).newPage({ viewport: { width: 960, height: 640 } }), e2 = [];
+    if (!plain) plain = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
+    const p2 = await plain.newPage({ viewport: { width: 960, height: 640 } }), e2 = [];
     p2.on('pageerror', e => e2.push(e.message));
     await p2.addInitScript(() => {   // (every text the fonts draw, noted as the engine arrives)
       const seen = window.__drawn = new Set(); let E0;
       Object.defineProperty(window, 'My3D2dge', { configurable: true, get() { return E0; }, set(E) { E0 = E; const f = E && E.font; if (!f || f._noted) return; f._noted = true; for (const m of ['text', 'title']) { const o = f[m]; f[m] = function (g, s, ...r) { seen.add(String(s)); return o.call(this, g, s, ...r); }; } } });
     });
-    await p2.goto(url + (k.is3d ? '?backend=webgl&' : '?') + 'lang=' + L);
-    const ok = await p2.waitForFunction(() => window.__game && __game.game.sceneName === 'title', null, { timeout: k.is3d ? 120000 : 30000 }).then(() => true, () => false);
-    if (ok) { await p2.waitForTimeout(600); await p2.evaluate(id => __game.game.go(id, null, { fade: 0 }), k.id); await p2.waitForTimeout(k.is3d ? 2500 : 1500); }
+    await p2.goto(url + '?lang=' + L);
+    const ok = await p2.waitForFunction(() => window.__game && __game.game.sceneName === 'title', null, { timeout: 30000 }).then(() => true, () => false);
+    if (ok) { await p2.waitForTimeout(600); await p2.evaluate(id => __game.game.go(id, null, { fade: 0 }), k.id); await p2.waitForTimeout(1500); }
     const r = await p2.evaluate(() => ({ lang: My3D2dge.lang.code, errors: __game.game.errors.map(e => e.message), drawn: [...window.__drawn] })).catch(e => ({ lang: '?', errors: [e.message], drawn: [] }));
     const bare = L === 'en-XA' ? r.drawn.filter(s => /\p{L}{3,}/u.test(s) && !/[[\]áéíóúñçÁÉÍÓÚÑÇ]/.test(s)) : [];   // (a line's text carries en-XA's brackets, or its accents on a row of a long one; a word of three letters or more)
     check(`${k.file}: in ${L} it starts with no error${L === 'en-XA' ? ', and every word it draws is a line' : ''}`, ok && r.lang === L && !r.errors.length && !e2.length && !bare.length,
@@ -98,7 +90,7 @@ const PLAY = {   // keys that play each slice for a few seconds (the slice's own
 if (compare) {
   console.log(`\nfilmed beside ${compare}`);
   const out = join(root, 'check-output/kits-test'); mkdirSync(out, { recursive: true });
-  for (const k of kits.filter(k => !k.is3d)) {
+  for (const k of kits) {
     const other = resolve(compare, k.file);
     if (!existsSync(other)) { check(`${k.file}: filmed beside ${other}`, false, 'not there'); continue; }
     for (const [what, hash, steps] of [['title', '', 'wait:1200 rec:12:10 press:ArrowDown wait:600'], ['play', '#' + k.id, PLAY[k.id] || 'wait:1500 rec:24:8 down:ArrowRight wait:1500 up:ArrowRight']]) {

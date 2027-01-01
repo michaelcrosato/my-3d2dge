@@ -3,18 +3,16 @@
 // <head>, each under an id; a translation step adds "game-translations" after it and changes nothing else.
 //   node tools/lines.mjs <page.html>            write the engine's own lines (its menus, notices: engine.* ids)
 //                                               into the page's game-lines block, keeping the game's own (a block is
-//                                               made if it has none); --modules a,b and --3d add those parts' lines
-//                                               (a page that loads the 3D engine gets its lines without --3d)
+//                                               made if it has none). --modules a,b adds those modules' lines.
 //   node tools/lines.mjs <page.html> --check    check its blocks as the hub will: valid JSON, ids of the right shape,
 //                                               lines that are text or plural forms of text (one and other at least
 //                                               in English, as 52in1's checker asks), translations with the
 //                                               original's ids and tags and each plural form their language needs
-//   node tools/lines.mjs --engine [--3d]        print the engine's lines (JSON)
-// The build (tools/build.mjs) writes each kit's block from its parts' lines files: src/starter/<part>.lines.json and
-// src/starter3d/<part>.lines.json ({ lines, notes, max, names, brief }), with the engine's lines and its modules'.
+//   node tools/lines.mjs --engine               print the engine's lines (JSON)
+// The build (tools/build.mjs) writes each kit's block from src/starter/<part>.lines.json
+// ({ lines, notes, max, names, brief }), with the engine's lines and its modules'.
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { join, dirname, resolve as resolvePath } from 'node:path';
-import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 import { load as loadEngine } from './engine-lib.mjs';
 
@@ -28,21 +26,12 @@ const OK = v => (typeof v === 'string' && v !== '') || (!!v && typeof v === 'obj
 let ENGINE = null;
 /** the engine's own lines (its menus, notices, key names) and its modules': { id: English } */
 export function engineAll() { if (!ENGINE) ENGINE = load().lang.engineLines(); return ENGINE; }
-/** the 3D engine's lines (its settings), read from its source as data (it needs three.js to run) */
-export function engine3dLines() {
-  const f = join(root, 'engine/my-3d2dge-3d.js'); if (!existsSync(f)) return {};
-  const src = readFileSync(f, 'utf8'), out = {};
-  const grab = (start, end) => { const i = src.indexOf(start); if (i < 0) return null; const j = src.indexOf(end, i); return vm.runInNewContext('(' + src.slice(i + start.length - 1, j + end.length - 1) + ')'); };
-  const specs = grab('World3D.SETTINGS = [', '\n];') || [];
-  for (const sp of specs) { const id = 'engine.setting.' + sp.key; out[id] = sp.label; if (sp.help) out[id + '.help'] = sp.help; for (const o of sp.options || []) out[id + '.' + o[0]] = o[1]; }
-  return out;
-}
-/** the engine's lines a page needs: the core's, the modules' it carries (ids engine.<module>.*), the 3D engine's on a 3D page */
-export function engineLines({ modules = [], threeD = false } = {}) {
+/** the core's lines and those of the modules a page carries (ids engine.<module>.*) */
+export function engineLines({ modules = [] } = {}) {
   const all = engineAll(), mods = new Set(modules === 'all' ? null : modules), named = /^engine\.([a-z0-9]+)\./, MOD = new Set(['arcade']);
   const out = {};
   for (const [k, v] of Object.entries(all)) { const m = named.exec(k); if (m && MOD.has(m[1]) && modules !== 'all' && !mods.has(m[1])) continue; out[k] = v; }
-  return threeD ? Object.assign(out, engine3dLines()) : out;
+  return out;
 }
 /** a part's lines file beside it (src/starter/30-shooter.js -> 30-shooter.lines.json), or null */
 export function partLines(file) { const f = join(root, file.replace(/\.js$/, '.lines.json')); return existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : null; }
@@ -196,12 +185,12 @@ export function check(html) {
 
 // the command line
 if (resolvePath(process.argv[1] || '') === fileURLToPath(import.meta.url)) {
-  const a = process.argv.slice(2), opt = n => { const i = a.indexOf(n); return i < 0 ? null : a[i + 1]; }, threeD = a.includes('--3d');
+  const a = process.argv.slice(2), opt = n => { const i = a.indexOf(n); return i < 0 ? null : a[i + 1]; };
   const mods = opt('--modules') ? opt('--modules').split(',') : [];
-  if (a.includes('--engine')) { console.log(JSON.stringify(engineLines({ modules: mods.length ? mods : 'all', threeD }), null, 1)); process.exit(0); }
+  if (a.includes('--engine')) { console.log(JSON.stringify(engineLines({ modules: mods.length ? mods : 'all' }), null, 1)); process.exit(0); }
   const file = a.find(x => !x.startsWith('--') && x !== opt('--modules'));
-  if (!file) { console.error('usage: node tools/lines.mjs <page.html> [--check] [--modules a,b] [--3d] | --engine [--3d]'); process.exit(2); }
-  const html = readFileSync(file, 'utf8'), is3d = threeD || /my-3d2dge-3d\.js/.test(html);   // (it loads the 3D engine, or inlines it)
+  if (!file) { console.error('usage: node tools/lines.mjs <page.html> [--check] [--modules a,b] | --engine'); process.exit(2); }
+  const html = readFileSync(file, 'utf8');
   if (a.includes('--check')) {
     const r = check(html);
     for (const e of r.errors) console.log('error: ' + e); for (const f of r.flags) console.log('look:  ' + f);
@@ -211,7 +200,7 @@ if (resolvePath(process.argv[1] || '') === fileURLToPath(import.meta.url)) {
   let block = null; try { block = readBlock(html); } catch (e) { console.error(file + ': its game-lines block is not valid JSON: ' + e.message); process.exit(1); }
   block = block || { version: 1, language: 'en', lines: {} };
   const own = Object.fromEntries(Object.entries(block.lines || {}).filter(([k]) => !k.startsWith('engine.')));
-  block.lines = Object.assign({}, own, engineLines({ modules: mods, threeD: is3d }));
+  block.lines = Object.assign({}, own, engineLines({ modules: mods }));
   writeFileSync(file, putBlock(html, block));
   console.log(`${file}: ${Object.keys(own).length} lines of the game's own, ${Object.keys(block.lines).length - Object.keys(own).length} of the engine's`);
 }

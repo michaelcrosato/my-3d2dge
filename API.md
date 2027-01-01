@@ -12,7 +12,7 @@ plays in every classic view.
    own: search it, never read it whole. Members go by their instance's name: `rig.`, `mover.`, `map.`, `talk.`. With the engine
    file alone, search that: the doc comment by a name says the same.
 3. **How to make a genre, a look, an animation good:** the guide, `AI_GUIDE.md`: a recipe for each genre. `dist/my-3d2dge.js` has it right after this card: search it.
-4. **Real 3D** (`E.World3D`) is a second file, `dist/my-3d2dge-3d.js`; its header is its manual.
+4. **Real 3D** (`E.World3D`) lives in [my-3dworlds](https://github.com/michaelcrosato/my-3dworlds). Read the header of `my-3dworlds/dist/my-3dworlds.js` for its manual and the scripts to load.
 
 **The engine is yours to change:** fix, extend or rewrite any of it.
 
@@ -569,7 +569,7 @@ Aim above SNES, level with the best PS1 and N64 2D games (Symphony of the Night,
 | Twin-stick (Smash TV) | `topdown` | Body or Mover, Bullets, `weapon: 'gun'`, `point: true`, `game.aimAngle` |
 | JRPG (Final Fantasy, EarthBound) | `topdown`, `side` battles | TileMap towns, Dialog with choices, Menu, saves in `E.store` |
 | Roguelike, tactics, strategy, sims | `iso`, `topdown` | rows made from `E.rng(seed)`, FlowField, `map.height`, `game.mouseGround()`, the minimap of E.Shell |
-| Survival horror, flight, first person | real 3D | the 3D engine |
+| Survival horror, flight, first person | real 3D | my-3dworlds |
 
 `AI_GUIDE.md` has a recipe for each, and for Bomberman, Sokoban, Breakout, Asteroids, Sonic, Prince of Persia, light guns and more.
 
@@ -598,7 +598,7 @@ In the repository (any file at `https://raw.githubusercontent.com/michaelcrosato
   `docs/CLIPS.md` lists them; `tools/anim-set.mjs` cuts a small set.
 - **Objects and materials**: `r.shape('barrel', x, y, 0, { facing })` draws a still object from any side; `E.MATERIALS` dresses floors (`floorMat`), walls (`face`, `roof`) and tiles (`mat`). `docs/ASSETS.md` is the card.
 - **Worked examples**: Emberdeep (`src/emberdeep/`), a whole game: 29 monster, boss and dummy bodies, 3 heroes, 30 skills, each registered with `def(kind, id, spec)`. `docs/CHARACTERS.md` is the recipe for a body that is no person.
-  Three smaller complete games: `src/starter/30-shooter.js` (a shoot-'em-up), `src/starter3d/10-action.js` and `src/starter3d/30-shooter.js` (real 3D).
+  For a smaller game see `src/starter/30-shooter.js` (a shoot-'em-up). The 3D examples are `my-3dworlds/src/games/10-action.js` and `my-3dworlds/src/games/30-shooter.js`.
 - **Modules** (`engine/modules/<name>.js`, all in `dist/my-3d2dge.js`, each header its manual): `arcade` (scores that float up, lives, credits, high-score tables, the attract mode), `dualsense` (light bar, adaptive triggers, gyro, speaker),
   `hub` and `hub-world` (up to four players on 52in1, each on their own device). `E.Hub.preconnect({ card: true })` can ask for the welcome while the page loads. Still call `E.Hub.join` and report ready after loading.
 

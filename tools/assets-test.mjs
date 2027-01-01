@@ -398,7 +398,7 @@ console.log('7. edge cases: broken parts, loops, edits, the floor, scale, sortin
 console.log('8. the games\' cut sets: what the code names is there, and nothing more');
 {
   const { readSet } = await import('./asset-lib.mjs');
-  const GAMES = { shooter: ['src/starter/30-shooter.js'], action3d: ['src/starter3d/10-action.js'], emberdeep: ['src/emberdeep/53-scenes.js', 'src/emberdeep/56-town.js'] };
+  const GAMES = { shooter: ['src/starter/30-shooter.js'], emberdeep: ['src/emberdeep/53-scenes.js', 'src/emberdeep/56-town.js'] };
   for (const [set, files] of Object.entries(GAMES)) {
     const S = readSet(join(root, 'src/assets/sets', set + '.js')), ids = new Set(Object.keys(S.shapes || {})), src = files.map(f => readFileSync(join(root, f), 'utf8')).join('\n');
     // named: 'set:id' written out, or D + 'id' where the file says const D = 'set:'

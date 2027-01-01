@@ -1102,11 +1102,11 @@ A part plays and tells these, and makes none of its own while one here says it. 
   Wren, the curator (D138), walks the road on the town's step machine (`TOWN.kit.npc`, `person`), greets, and tells the road a piece a talk.
   Past the hall's five slots the rest stand in the annex (`INSIDE.annex`, through an arch in the north wall: the Annex rule, D123).
 - **The Workshop's stations** (57-quarter.js; `git show c90d6af:docs/HANDOFF-MUSEUM.md` 3.5): the labs, chosen by the page each entry's play-file route opens (its `pid`; `QTR_workshop`):
-  the 2D kit (the shooter's page, `?play=shooter`) the great anvil and its hearth (the hero's swing near it strikes sparks:
-  BUS `strike`), the first 3D kit (`?play=3d-action`) a door ajar on a 3D world's light, the Tools the Playground's mannequin and the Asset Lab's shelf of samples (a crystal turning),
+  the first kit (the shooter's page, `?play=shooter`) the great anvil and its hearth (the hero's swing near it strikes sparks:
+  BUS `strike`), the Tools the Playground's mannequin and the Asset Lab's shelf of samples (a crystal turning),
   a Temporary prototype a scaffold with its question (`QTR_WS.spare`).
   Stations are pieces on the floor (`plinth: false`), drawn at the thing's level.
-  Every other kit is folded into its kind's station (D133; the 3D shooter at the door): its panel opens at its host's by `#at/<key>` only.
+  Further kits and prototypes share the great anvil. Each has its own panel, opened with `#at/<key>`.
 - **The play file's home** (D139; `tools/play.mjs`): at the play file's root Emberdeep's page is written over the root as a pick is, its title the first paint, the address's hash kept (every route above works there;
   at the root `#list` and a section's id, such as `#kits`, are the list's own).
   `TOWN.playFile()` tells the play file's copy from the game's own file (its Labs page's address, which the play file's build rewrites to its way home);

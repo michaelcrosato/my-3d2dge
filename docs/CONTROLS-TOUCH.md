@@ -71,5 +71,5 @@ them in how a tap is read.
   strays and comes back, two fingers at once, a tap right after the keys or a pad.
 - A sweep of every screen's targets at every size.
 - Notices against the buttons with a toast of one line and of several.
-- `tools/phone-test.mjs` and `tools/kit3d-test.mjs` do all of this for the kits; `tools/ed-controls-test.mjs` for
+- `tools/phone-test.mjs` does all of this for the kit; `tools/ed-controls-test.mjs` for
   Emberdeep's taps.

@@ -63,7 +63,7 @@ A missing, empty or broken translation shows the original line (the spec's Criti
 
 ## In this repository
 
-Each kit part's lines live beside it: `src/starter/<part>.lines.json` and `src/starter3d/<part>.lines.json`, as
+Each kit part's lines live beside it: `src/starter/<part>.lines.json`, as
 `{ "lines", "notes", "max", "names", "brief" }`; ids are the part's own (`starter.*` for the shell, `<slice>.*` for a
 slice, `action.<name>` for an action's name on the controls screen and its touch button). `tools/build.mjs` writes each
 page's block from its parts' files, the engine's lines and its modules' (`engine.<module>.*`, which a module registers

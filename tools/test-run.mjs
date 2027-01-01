@@ -16,7 +16,7 @@
 // What counts as changed: source files, not what the build writes (examples/, dist/, index.html) and not the changelog. A change to
 // the engine, the build, the engine's loader or the dependencies runs everything (package.json's scripts are none: a change to
 // them alone runs the quick checks); a change to a module (engine/modules/) runs contract and modules, and the kits,
-// kits-node and phone tests (kit3d, in 3D) of the kits that carry it; an asset set (src/assets/sets/) the same four
+// kits-node and phone tests of the kits that carry it. An asset set (src/assets/sets/) selects the same three suites
 // of the kits that inline it; a doc in a folder of code (a .md under src/ or engine/: Emberdeep's DESIGN.md and
 // TUNING.md) only a suite that names it whole (DOC, below). Three suites play every clip, every mode of 52in1's harness
 // or every shape of a shared world (ed-attract, hub, ed-net-sim): they run in their quick form, here and on main, unless their own files changed (quick and full, in the
@@ -113,7 +113,7 @@ const SUITES = [
   ['ed-party', 'node tools/ed-party-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/ed-party-test.mjs'], { mins: 10.5, parts: [['--only split', 2.7], ['--only versus,alone,lobby', 2.3], ['--only pads,halves,screen,rules,coming,touch,session', 5.5]] }],
   ['standard', 'node tools/standard-test.mjs', ['tools/standard-test.mjs'], { mins: 0.3 }],
   ['phone', 'node tools/phone-test.mjs', ['src/starter/', 'src/starter.template.html', 'tools/phone-test.mjs', 'tools/replay.mjs', 'tools/fixtures/touchless.html', 'tools/fixtures/fingers.html', 'tools/fixtures/columns.html'], { mins: 2.4, quiet: true }],
-  ['kits', 'node tools/kits-test.mjs', ['engine/my-3d2dge-3d.js', 'src/starter/', 'src/starter3d', 'src/starter.template.html', 'src/starter3d.template.html', 'vendor/three-', 'vendor/rapier', 'tools/kits-test.mjs', 'tools/kit-bots.mjs', 'tools/filmstrip.mjs'], { mins: 2.1 }],
+  ['kits', 'node tools/kits-test.mjs', ['src/starter/', 'src/starter.template.html', 'tools/kits-test.mjs', 'tools/kit-bots.mjs', 'tools/filmstrip.mjs'], { mins: 2.1 }],
   ['kits-node', 'node tools/kits-node-test.mjs', ['src/starter/', 'src/starter.template.html', 'tools/kits-node-test.mjs', 'tools/kit-bots.mjs', 'tools/page.mjs'], { cores: 1, mins: 0.8 }],   // (no browser: each 2D kit in a stand-in page, its bot to the end; under a minute)
   ['contract', 'node tools/contract-test.mjs', ['API.md', 'AI_GUIDE.md', 'API-INDEX.md', 'docs/ASSETS.md', 'docs/CLIPS.md', 'engine/modules/', 'tools/contract-test.mjs', 'vendor/hub/session.js', 'vendor/hub/round.js'], { mins: 0.5 }],   // (the cards' examples and paths; 52in1's client and its round.js: E.Hub's checks run over the one and against the other)
   ['card', 'node tools/card-test.mjs', ['API.md', 'tools/card-test.mjs']],   // (no browser: a second; every call the card writes down, made as it is written)
@@ -134,8 +134,8 @@ const SUITES = [
   ['ed-manners', 'node tools/ed-manners-test.mjs', ['src/emberdeep/', 'tools/ed-manners-test.mjs'], { mins: 1.3 }],
   ['determinism', 'node tools/determinism-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'src/starter/', 'src/starter.template.html', 'tools/fixtures/players.html', 'tools/filmstrip.mjs', 'tools/determinism-test.mjs'], { mins: 0.9 }],
   ['replay', 'node tools/replay-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'src/starter/', 'src/starter.template.html', 'src/labs.template.html', 'src/labs.json', 'tools/fixtures/players.html', 'tools/play.mjs', 'tools/shed.mjs', 'tools/replay.mjs', 'tools/replay-test.mjs', 'tools/ed-windows.mjs', 'engine/modules/dualsense.js'], { mins: 2.4 }],
-  ['assets', 'node tools/assets-test.mjs', ['tools/assets-test.mjs', 'tools/asset-', 'src/assets/', 'src/starter/30-shooter.js', 'src/starter3d/10-action.js', 'src/emberdeep/53-scenes.js', 'src/emberdeep/56-town.js']],   // (the games' cut sets against the code that names their shapes)
-  ['labs', 'node tools/labs-test.mjs', ['src/', 'engine/my-3d2dge-3d.js', 'tools/routes.json', 'tools/play.mjs', 'tools/shed.mjs', 'tools/labs-test.mjs', 'tools/ed-windows.mjs'], { mins: 1.6 }],
+  ['assets', 'node tools/assets-test.mjs', ['tools/assets-test.mjs', 'tools/asset-', 'src/assets/', 'src/starter/30-shooter.js', 'src/emberdeep/53-scenes.js', 'src/emberdeep/56-town.js']],   // (the games' cut sets against the code that names their shapes)
+  ['labs', 'node tools/labs-test.mjs', ['src/', 'tools/routes.json', 'tools/play.mjs', 'tools/shed.mjs', 'tools/labs-test.mjs', 'tools/ed-windows.mjs'], { mins: 1.6 }],
   // Emberhold's Lantern Quarter and the houses you walk into (git show c90d6af:docs/HANDOFF-MUSEUM.md, section 5): the town, going in and
   // out, the museum, the routes, the Workshop, and the play file's home (D139: its boot, the list, the returns)
   ['quarter', 'node tools/quarter-test.mjs', ['src/emberdeep/', 'src/emberdeep.template.html', 'src/labs.template.html', 'src/labs.json', 'tools/play.mjs', 'tools/shed.mjs', 'tools/quarter-test.mjs'], { mins: 2.4 }],
@@ -144,8 +144,8 @@ const SUITES = [
   ['audio', 'node tools/audio-test.mjs', ['tools/audio-test.mjs', 'tools/fixtures/audio.html'], { mins: 1.4, alone: true }],
   ['ed-sounds', 'node tools/ed-sounds.mjs --check', ['src/emberdeep/', 'src/emberdeep.template.html', 'tools/ed-sounds.mjs', 'tools/soft-audio.mjs', 'tools/page.mjs'], { cores: 1 }],   // (no browser: Emberdeep in tools/page.mjs, its sound into a card made of numbers: how loud, how sharp and how like another each sound of hands is)
   // 52in1's checker on Emberdeep's page and the play file, offline: every source either page carries (the play file every
-  // page, the kits' modules, the 3D engine and its libraries, the card the kits inline; the core is EVERYTHING's)
-  ['catalogue', 'node tools/catalogue-test.mjs', ['src/', 'engine/modules/', 'engine/my-3d2dge-3d.js', 'API.md', 'vendor/', 'tools/play.mjs', 'tools/shed.mjs', 'tools/catalogue-test.mjs', 'tools/vendor-hub.mjs']],   // (no browser: seconds)
+  // page, the kits' modules, the card the kits inline; the core is EVERYTHING's)
+  ['catalogue', 'node tools/catalogue-test.mjs', ['src/', 'engine/modules/', 'API.md', 'vendor/', 'tools/play.mjs', 'tools/shed.mjs', 'tools/catalogue-test.mjs', 'tools/vendor-hub.mjs']],   // (no browser: seconds)
   // 52in1 sessions (E.Hub and E.HubWorld, engine/modules/hub.js and hub-world.js): 52in1's own round, bridges and
   // client with the modules and their fixture, headless; then 52in1's harness in Chromium on the fixture,
   // and on the play file and Emberdeep's page: the whole of hub-check's plan on the play file, which 52in1 has,
@@ -167,29 +167,27 @@ const SUITES = [
   // taken and checked (Chromium, about a minute): what makes it (its clock is filmstrip's), and what its covers show
   // (the title, the staged scenes, the deep link #scene/ and the play file passing it on, the Hall of the Road's route)
   ['package', 'node tools/package.mjs --out check-output/package --test', ['tools/package.mjs', 'tools/stamp.mjs', 'tools/filmstrip.mjs', 'tools/catalogue-test.mjs', 'tools/vendor-hub.mjs', 'vendor/hub/', 'src/emberdeep/91-reel.js', 'src/emberdeep/91-attract.js', 'src/emberdeep/90-scenes.js', 'src/emberdeep/99-start.js', 'src/emberdeep/56-town.js', 'src/emberdeep/57-quarter.js', 'src/emberdeep.template.html', 'src/labs.template.html', 'tools/play.mjs', 'tools/shed.mjs'], { mins: 0.4 }],
-  ['kit3d', 'node tools/kit3d-test.mjs', ['engine/my-3d2dge-3d.js', 'src/starter3d', 'vendor/three-', 'vendor/rapier', 'tools/routes.json', 'tools/kit3d-test.mjs', 'tools/vendor-3d.mjs', 'tools/asset-lib.mjs', 'tools/check.mjs'], { mins: 7.3, parts: [['--only shapes', 3.3], ['--only kits', 1.4], ['--only phone', 2.1], ['--only quick,camera,fps,check', .5]] }]
 ];
 // changes that run everything: the engine (every page and suite uses it), the build, the engine's loader (every tool's),
-// the dependencies (package-lock.json, and package.json but for its scripts and its version: scriptsOnly); not the 3D engine
-// (only the 3D kits load it: kit3d covers it) and not a module (only dist/my-3d2dge.js and the kits that name it carry it: MODULE below)
-const EVERYTHING = ['engine/', 'tools/build.mjs', 'tools/slim.mjs', 'tools/engine-lib.mjs', 'tools/lines.mjs', 'tools/browser.mjs', 'package.json', 'package-lock.json'], NOT_EVERYTHING = ['engine/my-3d2dge-3d.js', 'engine/modules/'];
+// the dependencies (package-lock.json, and package.json but for its scripts and its version: scriptsOnly). Modules select their own kits below.
+const EVERYTHING = ['engine/', 'tools/build.mjs', 'tools/slim.mjs', 'tools/engine-lib.mjs', 'tools/lines.mjs', 'tools/browser.mjs', 'package.json', 'package-lock.json'], NOT_EVERYTHING = ['engine/modules/'];
 // a module's file (engine/modules/<name>.js) and the kits that carry it: the slices that name it, or a module that needs it
 const MODULE = /^engine\/modules\/([a-z0-9-]+)\.js$/;
 function carriers(names) {
-  const all = allModules(), out = { '2d': [], '3d': [] };
-  for (const [dir, kind] of [['src/starter', '2d'], ['src/starter3d', '3d']]) for (const f of readdirSync(dir).filter(f => /^[1-8]\d-.+\.js$/.test(f))) {
+  const all = allModules(), dir = 'src/starter', out = [];
+  for (const f of readdirSync(dir).filter(f => /^[1-8]\d-.+\.js$/.test(f))) {
     let mods = []; try { mods = resolveModules(sliceModules(readFileSync(dir + '/' + f, 'utf8')), all).map(m => m.name); } catch (e) { /* a module gone: its kits are the build's to report */ }
-    if (mods.some(m => names.includes(m))) out[kind].push(f.replace(/^\d+-|\.js$/g, ''));
+    if (mods.some(m => names.includes(m))) out.push(f.replace(/^\d+-|\.js$/g, ''));
   }
   return out;
 }
-// an asset set (src/assets/sets/<name>.js) and the kits that inline it: the kit templates' @inline-with lines (a slice, its set).
+// an asset set (src/assets/sets/<name>.js) and the kits that inline it: the kit template's @inline-with lines (a slice, its set).
 // The suites that read every set name the folder (assets; labs and catalogue, through the Asset Lab), Emberdeep's its own
 const SET = /^src\/assets\/sets\/[^/]+\.js$/;
 function inliners(files) {
-  const out = { '2d': [], '3d': [] };
-  for (const [tpl, kind] of [['src/starter.template.html', '2d'], ['src/starter3d.template.html', '3d']]) for (const [, slice, set] of readFileSync(tpl, 'utf8').matchAll(/<!-- @inline-with (\S+) (\S+) -->/g))
-    if (files.includes(set)) out[kind].push(slice.replace(/^\d+-|\.js$/g, ''));
+  const out = [];
+  for (const [, slice, set] of readFileSync('src/starter.template.html', 'utf8').matchAll(/<!-- @inline-with (\S+) (\S+) -->/g))
+    if (files.includes(set)) out.push(slice.replace(/^\d+-|\.js$/g, ''));
   return out;
 }
 // a doc in a folder of code (a .md under src/ or engine/: Emberdeep's DESIGN.md and TUNING.md, the modules' README) is none
@@ -244,15 +242,15 @@ else {
     const hit = files.filter(f => covers(paths, f)); if (hit.length) why[name] = hit.slice(0, 3).join(', ') + (hit.length > 3 ? ' and ' + (hit.length - 3) + ' more' : '');
     return hit.length > 0;
   }).map(s => s.slice());
-  // a module changed: the kits, kits-node and phone tests of the 2D kits that carry it, kits and kit3d for a 3D kit that does; an
-  // asset set: the kits, kits-node and phone tests (kit3d, in 3D) of the kits that inline it (unless something else asks for the whole suite)
+  // Run the three kit checks for each slice that carries a changed module or inlines a changed asset set.
   const mods = files.map(f => (MODULE.exec(f) || [])[1]).filter(Boolean), sets = files.filter(f => SET.test(f)), add = {};
   const more = (name, ids, because) => { if (!ids.length) return; const a = add[name] = add[name] || { ids: new Set(), why: [] }; ids.forEach(id => a.ids.add(id)); a.why.push(because + ': ' + ids.join(', ')); };
-  if (mods.length) { const k = carriers(mods), b = 'the kits that carry ' + mods.join(', '); more('phone', k['2d'], b); more('kits', [...k['2d'], ...k['3d'].map(x => '3d-' + x)], b); more('kits-node', k['2d'], b); more('kit3d', k['3d'], b); }
-  if (sets.length) { const k = inliners(sets), b = 'the kits that inline ' + sets.map(f => f.split('/').pop()).join(', '); more('phone', k['2d'], b); more('kits', [...k['2d'], ...k['3d'].map(x => '3d-' + x)], b); more('kits-node', k['2d'], b); more('kit3d', k['3d'], b); }
+  const addKits = (ids, cause) => { for (const name of ['phone', 'kits', 'kits-node']) more(name, ids, cause); };
+  if (mods.length) addKits(carriers(mods), 'the kits that carry ' + mods.join(', '));
+  if (sets.length) addKits(inliners(sets), 'the kits that inline ' + sets.map(f => f.split('/').pop()).join(', '));
   if (!all) for (const [name, a] of Object.entries(add)) {
     if (chosen.some(s => s[0] === name)) continue;
-    const suite = SUITES.find(s => s[0] === name).slice(); if (name !== 'kit3d') suite[1] += ' ' + [...a.ids].join(' ');
+    const suite = SUITES.find(s => s[0] === name).slice(); suite[1] += ' ' + [...a.ids].join(' ');
     chosen.push(suite); why[name] = a.why.join('; ');
   }
   // a suite with a quick form runs it, unless a change to one of its own files (full) asks for the whole

@@ -10,7 +10,7 @@
 // The play file (index.html, tools/play.mjs) is the same list with every page inside it, its home at its root Emberdeep
 // (D139), which loads nothing from outside the file; ?list is the list with no engine: its links are its own routes;
 // each page it carries is the page's own file, letter for letter, but for its links (its way home '?#<its id>', D127);
-// and opened from the file every route plays its page (a 3D page's world starts) without a page error, loading nothing
+// and opened from the file every route plays its page without a page error, loading nothing
 // but the file and the modules it makes. A page's All labs link comes back to its place in Emberdeep's quarter, and the
 // game's Every page to the list. It fails (exit code 1) on any of these.
 // Usage: node tools/labs-test.mjs        (run node tools/build.mjs first; CHROMIUM_PATH picks a browser)
@@ -154,12 +154,10 @@ if (JSON.stringify(Object.keys(got)) !== JSON.stringify(ids)) fail(`the play fil
 for (const [id, f] of carried) if (got[id] !== prepare(readFileSync(join(root, f), 'utf8'), ids, id)) fail(`the play file's ${id} is not ${f} as the play file carries it`);
 for (const [id, s] of Object.entries(got)) for (const m of s.matchAll(/(["'])([^"'\s<>]*\.html)([?#][^"'\s]*)?\1/g)) if (!/^https?:/.test(m[2])) fail(`the play file's ${id} links to ${m[2]}, a file it doesn't carry`);
 // every route plays its page, from the file: no page error, nothing loaded but the file itself and the modules it makes
-const threeD = new Set(ids.filter(id => (got[id] || '').includes('<script type="text/plain" data-lib="')));   // (the pages that carry the 3D engine's libraries)
 const titleOf2 = id => ((got[id] || '').match(/<title>([^<]*)<\/title>/) || [, ''])[1].replace(/&amp;/g, '&');
 const playRoute = async (href, p = page) => {
   const id = new URL(href).searchParams.get('play');
-  if (threeD.has(id)) await p.waitForFunction(() => window.My3D2dge && My3D2dge.World3D && My3D2dge.current, null, { timeout: 30000 }).catch(() => fail(`${href.replace(PLAY, 'index.html')}: the 3D world didn't start`));
-  else await p.waitForTimeout(400);
+  await p.waitForTimeout(400);
   if (await p.title() !== titleOf2(id)) fail(`${href.replace(PLAY, 'index.html')}: shows "${await p.title()}", not ${id} ("${titleOf2(id)}")`);
 };
 const played = await onTabs(routes, async (href, tab) => {
@@ -169,27 +167,40 @@ const played = await onTabs(routes, async (href, tab) => {
   for (const u of tab.outside) fail(`${href.replace(PLAY, 'index.html')}: loaded ${u}, outside the file`);
 });
 // each page keeps its own settings (and language): the pages share the play file's path, and the page it
-// plays names what each keeps. Vibration off in the shooter's page leaves 3D action's as it was, and is still off after
+// plays names what each keeps. Vibration off in the shooter's page leaves Emberdeep's as it was, and is still off after
 const settled = () => page.waitForFunction(() => window.My3D2dge && My3D2dge.current && My3D2dge.current.settings, null, { timeout: 30000 });
 await page.goto(PLAY + '?play=shooter'); await settled();
 const rumble = await page.evaluate(() => My3D2dge.current.settings.rumble);
 await page.evaluate(() => My3D2dge.current.settings.set('rumble', 0));
-await page.goto(PLAY + '?play=3d-action'); await settled();
+await page.goto(PLAY + '?play=emberdeep'); await settled();
 const other = await page.evaluate(() => My3D2dge.current.settings.rumble);
 await page.goto(PLAY + '?play=shooter'); await settled();
 const kept = await page.evaluate(() => My3D2dge.current.settings.rumble);
-if (other !== rumble || kept !== 0) fail(`the play file's pages share their settings: vibration turned off in the shooter's page reads ${other} in 3d-action (it should be ${rumble}) and ${kept} back in the shooter's (0)`);
-// the editions' old addresses (?play=2d and ?play=3d, retired with the kits D274 took) open the kit their #<slice> names,
-// its part too, the rest of the address kept (tools/play.mjs, EDITIONS)
+if (other !== rumble || kept !== 0) fail(`the play file's pages share their settings: vibration turned off in the shooter's page reads ${other} in Emberdeep (it should be ${rumble}) and ${kept} back in the shooter's (0)`);
+// The old 2D edition opens the kit its hash names, at the requested stage.
 let moved = 0;
-for (const [from, to, scene] of [['?play=2d#shooter/horizontal', '?play=shooter#shooter/horizontal', 'shooter-horizontal'], ['?play=3d#shooter', '?play=3d-shooter#shooter', 'shooter'], ['?play=3d', '?play=3d-action', 'title']]) {
+for (const [from, to, scene] of [['?play=2d#shooter/horizontal', '?play=shooter#shooter/horizontal', 'shooter-horizontal']]) {
   await page.goto('about:blank'); errors = [];
   await page.goto(PLAY + from);
   const at = await page.waitForFunction(scene => window.__game && __game.game && __game.game.sceneName === scene, scene, { timeout: 60000 }).then(() => true, () => false), url = page.url();
   if (!at || !url.endsWith(to) || errors.length) fail(`${from}: opened ${url.replace(PLAY, 'index.html')} at ${await page.evaluate(() => window.__game && __game.game && __game.game.sceneName).catch(() => '?')}, not ${to} at its ${scene} ${errors.slice(0, 2).join(' | ')}`); else moved++;
 }
-// served from a web address, a 2D and a 3D page play the same
-for (const r of ['/?play=emberdeep', '/?play=3d-action#action']) {
+// Bookmarks for the retired edition must leave a usable list and name the missing page.
+for (const id of ['3d-action', '3d-shooter', '3d', '3d#shooter']) {
+  await page.goto('about:blank'); errors = [];
+  await page.goto(PLAY + '?play=' + id);
+  const note = await page.evaluate(() => ({ missing: document.querySelector('.missing')?.textContent, list: !!document.querySelector('#line article') }));
+  if (!note.list || note.missing !== `This file has no page called ${id.split('#')[0]}. Here is everything it has.` || errors.length)
+    fail(`?play=${id}: ${JSON.stringify(note)} ${errors.join(' | ')}`);
+}
+for (const hash of ['at/kits/3d_action', 'at/kits/3d_shooter', '3d-action', '3d-shooter']) {
+  await page.goto('about:blank'); errors = [];
+  await page.goto(PLAY + '#' + hash);
+  const title = await page.waitForFunction(() => window.__ed?.game.sceneName === 'title').then(() => true, () => false);
+  if (!title || errors.length) fail(`#${hash}: expected the title with no errors. ${errors.join(' | ')}`);
+}
+// The main game and a kit open from a web address too.
+for (const r of ['/?play=emberdeep', '/?play=shooter#shooter']) {
   await page.goto('about:blank'); errors = [];
   await page.goto(SITE + r); await playRoute(SITE + r);
   for (const e of errors) fail(`${r} (served): page error: ${e}`);
@@ -241,4 +252,4 @@ if (!wide.shown || !wide.tiles) fail('asset-lab: #barrel did not show the barrel
 await browser.close();
 server.close();
 if (problems.length) { console.error('labs check FAILED:\n  ' + problems.join('\n  ')); process.exit(1); }
-console.log(`labs check passed: ${siteLinks.length} links (${opened} pages opened on the site, all found as files); the play file: ${ids.length} pages letter for letter, ${played} routes played from the file (${threeD.size} pages in 3D), each page's own settings, ${moved} of the editions' old addresses at their kits, the way back from 2; the way back from the Asset Lab and the game; the Asset Lab fits an upright phone`);
+console.log(`labs check passed: ${siteLinks.length} links (${opened} pages opened on the site, all found as files); the play file: ${ids.length} pages letter for letter, ${played} routes played from the file, each page's own settings, ${moved} old edition route, retired links at the list or title, the way back from 2; the way back from the Asset Lab and the game; the Asset Lab fits an upright phone`);

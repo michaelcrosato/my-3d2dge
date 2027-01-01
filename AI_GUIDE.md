@@ -97,7 +97,7 @@ The game's job is what fills the extra space, edge to edge, with the HUD over th
   Settings, Display, Show frame rate reads it on the device.
 
 ## Genre recipes
-Each builds its genre from the engine and its modules. Start from the card's quick start nearest to it (a 3D one from the 3D engine's manual), then change it into your game.
+Start from the card's quick start closest to your game. For real 3D, use [my-3dworlds](https://github.com/michaelcrosato/my-3dworlds). The header of `my-3dworlds/engine/my-3dworlds.js` has the 3D manual and quick start.
 
 **Side-scroller (Mario, Mega Man, Castlevania).** The card's second example is a whole one.
 - Enemies are boxes moved by `level.move(e, dt)` with your own gravity: turn at `hitWall`, and at ledges using `groundBelow`.
@@ -142,7 +142,7 @@ Each builds its genre from the engine and its modules. Start from the card's qui
   Moths fly in on `E.Path`s and turn with `r.sprite`'s `rot`; rocks drift with `E.wrap` and draw at every edge they cross.
 - Each game's demo is its own bot, playing the real rules; a remaster (light, rigs, glow) with the classic look one key and one setting away.
 
-**Flight, and into the screen (Pilotwings, Final Fantasy VI's airship, Space Harrier, After Burner).** The 3D engine.
+**Flight, and into the screen (Pilotwings, Final Fantasy VI's airship, Space Harrier, After Burner).** Use my-3dworlds.
 - The world: an open one (`terrain`: hills two kilometres across, a sky dome and fog) or a level of text rows.
   The craft is an actor with `fly: true` (no gravity) and a heading, a pitch, a roll and a speed of your own: the stick banks it (the bank turns it:
   `yaw += sin(roll) * k * dt`) and pitches it, a dive gaining speed and a climb losing it; each step set its `vx`, `vy` and `vz` from them.
@@ -254,7 +254,7 @@ guard.mind = new E.Suspicion(); guard.flow = new E.FlowField(map, { climb: 56, d
 - On a phone: `input.steer = 'drag'`; while `input.stickOn`, add up `input.drag()`: the shot goes the other way, its power the pull's length; let go fires.
 
 **Survival horror (Resident Evil, Alone in the Dark).**
-The 3D engine. Each room its own fixed camera (`camera.fixed` set from the room the hero stands in: boxes and poses of your own, the cut a few units into the next room so a border never flicks),
+Use my-3dworlds. Each room its own fixed camera (`camera.fixed` set from the room the hero stands in: boxes and poses of your own, the cut a few units into the next room so a border never flicks),
 tank controls if the player likes (up walks along `hero.facing`, left and right turn it), a pistol held to aim (`camera.lock(hero, foes)`), doors,
 an item box and a typewriter as things of your own (`E.World3D.THINGS.door = (pen, t) => ...`; a locked door opens when the bag holds its key), saves in `E.store`, a light at the hero's hand (`world.light`,
 placed each frame ahead of `hero.facing`) and fog.
@@ -268,7 +268,7 @@ placed each frame ahead of `hero.facing`) and fog.
   `game.allowJoin({ max: 4 })` lets players 2 to 4 in, each taking a side's next player.
 
 **First-person dungeon (Wizardry, Dungeon Master, Eye of the Beholder).**
-The 3D engine's `'fixed'` camera at the party's eyes over a level of 2 x 2 tiles a cell; each step and quarter turn eases the camera over a moment (`E.ease`), so the view glides.
+Use the `'fixed'` camera from my-3dworlds at the party's eyes over a level of 2 x 2 tiles a cell; each step and quarter turn eases the camera over a moment (`E.ease`), so the view glides.
 Gates are things of your own that rise (`E.World3D.THINGS`); the monsters step cell to cell toward the party; the automap is the cells the party has seen;
 in real time (Dungeon Master) or the dungeon waits for the party (Wizardry).
 The party's portraits sit under the view (`rig.drawPortrait`).
@@ -315,8 +315,8 @@ the reticle is drawn at the pointer.
 Reload by shooting off the screen (or a button); a pedal to take cover (a button that lowers the camera behind cover).
 Each enemy's shot is telegraphed by a ring that closes.
 
-**Indoor corridor shooter (Doom, GoldenEye 007) on the 3D engine.**
-Read the first person of `src/starter3d/30-shooter.js`: its gun, hitscan (`world.ray`), recoil and hit markers, with a level of text instead of its terrain (`level: { rows }`:
+**Indoor corridor shooter (Doom, GoldenEye 007) in my-3dworlds.**
+Read the first person of `my-3dworlds/src/games/30-shooter.js`: its gun, hitscan (`world.ray`), recoil and hit markers, with a level of text instead of its terrain (`level: { rows }`:
 corridors of walls, doors that slide or swing as that game's do, locked to keys, lifts as platforms).
 Monsters are mobs that walk the level's flow field toward you and fire when `world.clear` says they see you; the camera is `'fixed'` with `capture: true`, turned by `camera.takeMouse()`.
 GoldenEye adds aiming down the sights (the overlay's fov) and guards that react to where they are shot.

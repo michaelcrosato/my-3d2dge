@@ -5,15 +5,15 @@
 // id>) whatever the home. A pick opens ?play=<id> (and the page's own ?query and #part), and the bootstrap below writes
 // that page over the root: the same page the repository's own file is, as files load it, but read from this one.
 //   the pages: each lab the list names (examples/<id>.html), and each kit's page (dist/kits/my-3d2dge-<id>.html), by its
-//     name: shooter, 3d-action, 3d-shooter. The editions every slice was in (2d and 3d) retired with the kits D274 took:
-//     their addresses open the kit their #<slice> names (EDITIONS). Emberdeep's page is here twice: `emberdeep`,
+//     name. The old edition (?play=2d) retired with the kits D274 took.
+//     Its address opens the kit its #<slice> names (EDITIONS). Emberdeep's page is here twice: `emberdeep`,
 //     without its playground, and `playground`, whole (THE PLAYGROUND APART, below).
 //   each page's links to the others become routes (labs.html is the home, '?'; a page's own way home is '?#<its id>',
 //     so the home can bring the player back to its place: D127, Emberdeep's quarter since D139), and its module scripts
 //     are written inert: document.write never runs a module, so the bootstrap runs them, in their order, once the page
 //     is in
-//   a script body two pages share (the engine, in every lab; three.js and Rapier, which each 3D kit carries as text and
-//     makes modules of itself: packImportmap, tools/build.mjs) is kept once; every page and part sits in a
+//   a script body two pages share (such as the engine in every lab) is kept once.
+//     Each page and part sits in a
 //     <script type="text/plain">, with each '<' that could end it or open a comment there written as U+E000
 //   the home comes first, after its parts, and opens as soon as it is in, about a third of the file; the page with the playground comes next
 //     and opens as soon as that is; every other page opens
@@ -59,17 +59,12 @@ export function pages(root) {
   return [...ids.flatMap(id => [[id, 'examples/' + id + '.html']].concat(id === 'emberdeep' ? [['playground', 'examples/emberdeep.html']] : [])), ...kits.sort().map(id => [id, 'dist/kits/my-3d2dge-' + id + '.html'])];
 }
 
-/** the editions' old addresses (D274), from the kits' ids in name order: { 2d: { '': its first kit, <slice>: its kit },
- *  3d: ... }: ?play=2d#shooter/horizontal is the shooter's page there, ?play=3d#shooter the 3D shooter's, ?play=3d 3D
- *  action's */
+/** Compatibility with the old 2D edition. ?play=2d#shooter/horizontal still finds the Shooter kit. */
 export function editions(kits) {
-  const out = {};
-  for (const id of kits) { const ed = id.startsWith('3d-') ? '3d' : '2d', E = out[ed] || (out[ed] = { '': id }); E[id.replace(/^3d-/, '')] = id; }
-  return out;
+  return kits.length ? { '2d': { '': kits[0], ...Object.fromEntries(kits.map(id => [id, id])) } } : {};
 }
 
-/** the file a route plays: pageFile(root, 'shooter') is 'dist/kits/my-3d2dge-shooter.html' (null: none); an edition's old
- *  address (2d, 3d) the kit its hash names (pageFile(root, '3d', '#shooter') the 3D shooter's) */
+/** A route's page file, or null. The old 2d address takes its kit from the hash. */
 export const pageFile = (root, id, hash = '') => {
   const list = pages(root), all = editions(list.filter(p => p[1].startsWith('dist/kits/')).map(p => p[0])), E = Object.hasOwn(all, id) && all[id], s = hash.replace(/^#/, '').split('/')[0];
   if (E) id = (Object.hasOwn(E, s) && E[s]) || E[''];
@@ -172,7 +167,7 @@ function boot(ESC, MARK, HOLE, LINES, LISTS, HOME, EDITIONS) {
   // (the Moves playground's ?play=moves, and the name of the page that has the playground now; its side course and the Gallery's reel for it went, and their addresses open the yard)
   const PLAYGROUND = /^(gallery\/)?playground(\/|$)/, MOVED = new Map([['moves', () => 'playground'], ['playground', h => PLAYGROUND.test(h) ? h : 'playground' + (h && '/' + h)]]), was = q.get('play');
   if (!round && MOVED.has(was)) { if (HOME === 'emberdeep') q.delete('play'); else q.set('play', 'emberdeep'); const rest = q.toString(); location.replace(location.pathname + (rest ? '?' + rest : '') + '#' + MOVED.get(was)(hash())); return; }
-  // an edition's old address (D274: ?play=2d, ?play=3d, the pages of every slice): the kit its #<slice> names (the
+  // the old edition (D274: ?play=2d) opens the kit its #<slice> names (the
   // edition's first without one), the rest of the address kept: ?play=2d#shooter/horizontal is ?play=shooter#shooter/horizontal
   const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k) ? o[k] : null, ed = !round && own(EDITIONS, was);
   if (ed) { q.set('play', own(ed, hash().split('/')[0]) || ed['']); location.replace(location.pathname + '?' + q.toString() + location.hash); return; }
@@ -273,7 +268,7 @@ function boot(ESC, MARK, HOLE, LINES, LISTS, HOME, EDITIONS) {
     if (ours && !round && !taped) addEventListener('hashchange', () => { if (PLAYGROUND.test(hash()) !== there) location.reload(); });
     document.write(html); document.close();
     // document.write never runs a module, so the page's last one goes back in, importing the ones before it: they run in the
-    // page's order (put back side by side, Firefox runs each as it is ready: the game before the 3D engine it needs)
+    // page's order (put back side by side, Firefox may run a game before its dependencies)
     const inert = [...document.querySelectorAll('script[type="text/x-play-module"]')], last = inert.pop();
     if (last) {
       const s = document.createElement('script'), first = inert.map(o => 'import ' + JSON.stringify(URL.createObjectURL(new Blob([o.textContent], { type: 'text/javascript' }))) + ';');
