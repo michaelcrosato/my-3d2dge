@@ -70,7 +70,7 @@ In this repository; each is also a pattern to copy into another game's tests.
 - **`tools/standard-test.mjs`:** glyphs, labels, swipes, assists, the layout's device under a press, no Ctrl beside WASD.
 - **`tools/ed-controls-test.mjs`:** a game's controls end to end, with a pad stand-in and a stand-in for 52in1's
   companion (`window.AIHubSettings`), the DualSense's rows and its gyro included.
-- **`tools/kit3d-test.mjs`, `tools/audio-test.mjs`:** the 3D kits on phones; 52in1's volumes reaching the game.
+- `tools/audio-test.mjs` checks that 52in1's volumes reach the game.
 - **`tools/replay.mjs`, `tools/filmstrip.mjs`, `tools/check.mjs`:** a recorded session played back exactly, an
   animation as frames, a page opened and looked at.
 

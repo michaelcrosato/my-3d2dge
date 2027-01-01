@@ -43,8 +43,8 @@ import { mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 const only = process.argv.slice(2).filter(a => !a.startsWith('--'));
 const want = k => !only.length || only.includes(k);
 const UP = { width: 390, height: 844 }, SIDE = { width: 844, height: 390 };
-// the 2D kits, as the build writes them (dist/kits/my-3d2dge-<id>.html; the 3D ones are tools/kit3d-test.mjs's)
-const KITS = readdirSync(resolve('dist/kits')).filter(f => /^my-3d2dge-.+\.html$/.test(f) && !f.startsWith('my-3d2dge-3d-')).map(f => f.slice(10, -5)).sort();
+// The kits, as the build writes them (dist/kits/my-3d2dge-<id>.html)
+const KITS = readdirSync(resolve('dist/kits')).filter(f => /^my-3d2dge-.+\.html$/.test(f)).map(f => f.slice(10, -5)).sort();
 const problems = [], t0 = Date.now();
 const check = (name, ok, detail) => { console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${name}${detail ? ': ' + detail : ''}`); if (!ok) problems.push(name + (detail ? ': ' + detail : '')); };
 

@@ -12,13 +12,13 @@
 /examples/
 /index.html
 
-# the 3D engine's two pinned libraries, minified (three.js, Rapier), and 52in1's files (vendor/hub/): never edited here (CLAUDE.md)
+# 52in1's files (vendor/hub/): never edited here (CLAUDE.md)
 /vendor/
 
 # the asset store's imports from the CC0 libraries (tools/asset-import.mjs): rows of shapes and sprites, a megabyte and more
 # that a search for a word answers with. What each entry is stays searchable in its catalogue beside it
 # (src/assets/catalogs/*.json), which the find tool reads (tools/asset-find.mjs), and so do the games' own cuts
-# (src/assets/sets/emberdeep.js, shooter.js, action3d.js, tavern.js). To search an import, name it
+# (src/assets/sets/emberdeep.js, shooter.js, tavern.js). To search an import, name it
 # (rg barrel src/assets/sets/kenney-furniture.js), or rg -uu.
 /src/assets/sets/ambientcg.js
 /src/assets/sets/kaykit-*.js

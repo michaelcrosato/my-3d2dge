@@ -26,7 +26,7 @@ const icon = E.shapeSprite('chest', { view: 'iso' });
 - **sol.pushable = true** lets a Mover made with shove: true push and pull the solid (a number: its share of the speed).
   **map.solidFits(sol, x, y, z, o)** is true where it would fit: inside the map, clear of walls and of other solids, with
   floor on its own level (or another solid's top) under all of it.
-- **In 3D** the 3D engine draws the same entries, materials and boxes: `world.shape(id, x, y, z, o)` (its header).
+- **In 3D** [my-3dworlds](https://github.com/michaelcrosato/my-3dworlds) draws the same entries, materials and boxes: `world.shape(id, x, y, z, o)` (its header).
 - **Steep views** (top-down) draw shapes from the characters' lower angle, as rigs are drawn. The light comes from the
   viewer's upper left in every view.
 - **Glow and fire:** a material with glow: 1 ignores the light and stays bright in the dark; an entry's flames ([[x, y, z,

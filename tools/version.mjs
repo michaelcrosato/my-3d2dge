@@ -20,15 +20,13 @@ const PLACES = [
   ['package-lock.json', /("": \{\s*"name": "my-3d2dge",\s*"version": ")([^"]+)(")/],
   ['engine/my-3d2dge.js', /(\* my-3D2dge v)(\d+\.\d+\.\d+)()/],
   ['engine/my-3d2dge.js', /(const E = \{ version: ')([^']+)(')/],
-  ['engine/my-3d2dge-3d.js', /(my-3D2dge 3D v)(\d+\.\d+\.\d+)()/],
   ['API.md', /(# my-3D2dge API card \(v)([^)]+)(\))/],
   // every module's manual (engine/modules/), and the modules suite's fixture
   ...['engine/modules', 'tools/fixtures/modules'].flatMap(d => existsSync(join(root, d)) ? readdirSync(join(root, d)).filter(f => f.endsWith('.js')).sort().map(f => [d + '/' + f, /(my-3D2dge module [\w-]+ v)(\d+\.\d+\.\d+)()/]) : [])
 ];
 // copies tools/build.mjs makes: they must carry the same number (a bump without a rebuild leaves them behind)
 const BUILT = [
-  ['dist/my-3d2dge.js', /(const E = \{ version: ')([^']+)(')/],
-  ['dist/my-3d2dge-3d.js', /(my-3D2dge 3D v)(\d+\.\d+\.\d+)()/]
+  ['dist/my-3d2dge.js', /(const E = \{ version: ')([^']+)(')/]
 ];
 const read = f => readFileSync(join(root, f), 'utf8');
 const found = ([file, re]) => { const m = existsSync(join(root, file)) ? re.exec(read(file)) : null; return m ? m[2] : null; };

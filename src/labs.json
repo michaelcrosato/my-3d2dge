@@ -45,25 +45,13 @@
       "id": "kits",
       "title": "Starter kits",
       "short": "Kits",
-      "about": "Small games for an AI model to build from: one genre each, engine and API card included. The 3D ones put a real 3D world (three.js and Rapier) under the game.",
+      "about": "Small games for an AI model to build from: one genre each, engine and API card included.",
       "entries": [
         {
           "page": "dist/kits/my-3d2dge-shooter.html",
           "title": "Shooter",
           "what": "Vertical shoot-'em-up (Raiden, 1943): farmland, a river town and an air base; then a horizontal stage (Gradius, R-Type): a crystal cavern, a power bar, options, a cruiser and a core battleship. A continue, initials and a table.",
           "links": [["Stage 2", "#shooter/horizontal"]]
-        },
-        {
-          "page": "dist/kits/my-3d2dge-3d-action.html",
-          "title": "3D action",
-          "what": "A torch-lit hall in real 3D (Zelda 64, Diablo): a combo, a dash, a jump and a bolt against five waves, then a knight.",
-          "links": []
-        },
-        {
-          "page": "dist/kits/my-3d2dge-3d-shooter.html",
-          "title": "3D shooter",
-          "what": "An open world two kilometres across (Apex Legends without the multiplayer), first or third person: sprint, slide, vault, mantle, climb, ziplines, kick doors in; a rifle, a shotgun, a punch and grenades against raiders holding five outposts.",
-          "links": []
         }
       ]
     },

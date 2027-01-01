@@ -8,7 +8,7 @@
 // So a change to the engine or to a starter that stops a kit's game being played to its end shows where no browser
 // starts: a hero that a hit now drops onto spikes, a boss that can't be reached.
 // What it cannot see, and tools/kits-test.mjs (in a browser) does: a pixel (the stand-in page draws nothing: a draw's
-// errors show, no picture does), the 3D kits (they build their world with WebGL), a kit's size, its words
+// errors show, no picture does), a kit's size, its words
 // in the test languages, and --compare. A pass here is not a pass there: a browser
 // lays text out by its font, and a proof's hash here need not be a browser's.
 // Each kit plays in a process of its own (a kit that hangs or throws stops only itself), --jobs at a time (the
@@ -55,12 +55,9 @@ if (opt('one')) {
 } else {
   const K = opt('dir') ? resolve(opt('dir')) : join(root, 'dist/kits'), jobs = Math.max(1, +opt('jobs') || Math.min(8, availableParallelism())), limit = +opt('limit') || 900;
   const only = args.filter((a, i) => !a.startsWith('--') && !(i && VALUED.includes(args[i - 1].slice(2)) && args[i - 1].startsWith('--')));
-  const three = only.filter(k => k.startsWith('3d-'));
-  if (three.length) console.log(`${three.join(', ')}: a 3D kit builds its world with WebGL, which the stand-in page has none of: node tools/kits-test.mjs ${three.join(' ')} plays it, in a browser`);
-  if (three.length && three.length === only.length) process.exit(2);   // (nothing asked for that plays here)
-  const kits = (existsSync(K) ? readdirSync(K) : []).filter(f => /^my-3d2dge-.+\.html$/.test(f) && !f.startsWith('my-3d2dge-3d-')).sort().map(f => ({ file: f, id: f.replace(/^my-3d2dge-|\.html$/g, '') }))
+  const kits = (existsSync(K) ? readdirSync(K) : []).filter(f => /^my-3d2dge-.+\.html$/.test(f)).sort().map(f => ({ file: f, id: f.replace(/^my-3d2dge-|\.html$/g, '') }))
     .filter(k => !only.length || only.includes(k.id));
-  if (!kits.length) { console.error(`no 2D kits in ${K}${opt('dir') ? '' : ' (run node tools/build.mjs)'}${only.length ? ' named ' + only.filter(k => !three.includes(k)).join(', ') : ''}`); process.exit(1); }
+  if (!kits.length) { console.error(`no 2D kits in ${K}${opt('dir') ? '' : ' (run node tools/build.mjs)'}${only.length ? ' named ' + only.join(', ') : ''}`); process.exit(1); }
 
   const problems = [], t0 = Date.now();
   // a result as a line to read: a long list as its first and last few, a long line cut

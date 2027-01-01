@@ -7,8 +7,12 @@
 ## Play and judge
 
 - **The controls standard on the real devices** (a TV and a DualSense, a phone held both ways, a touch laptop): Emberdeep
-  and the kept kits (the 2D shooter, 3D action and the 3D shooter: D274; `git show c90d6af:docs/HANDOFF-CONTROLS.md`, 1;
+  and the Shooter kit (D274; `git show c90d6af:docs/HANDOFF-CONTROLS.md`, 1;
   `git show c90d6af:docs/HANDOFF-FINISH.md`, B1).
+
+- **The next 52in1 hand-in** will remove both 3D games from this listing. They remain in the live 0.187.0 hand-in
+  until then. A separate listing for [my-3dworlds](https://github.com/michaelcrosato/my-3dworlds) is an owner decision.
+  Before that hand-in, test both games with 52in1's own three.js and Rapier in Chromium, Firefox and WebKit.
 
 ## Questions whose defaults stand until you answer
 

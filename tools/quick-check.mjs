@@ -84,7 +84,7 @@ const walk = d => readdirSync(join(root, d), { withFileTypes: true }).flatMap(e 
   for (const e of r.entries) { const p = e.key.split(/[#.]/); for (let k = 1; k < p.length; k++) add(p.slice(0, k).join('.'), p[k].split(' ')[0]); }
   const BODIES = ['Mover', 'Platformer', 'Body'], IS = { E: ['E'], px: ['E.px'], game: ['Game'], input: ['Input'], cam: ['Game.cam'], r: ['Renderer'], map: ['TileMap'], level: ['PlatformMap'], hero: BODIES, mover: BODIES, rig: ['Humanoid'], audio: ['ChipAudio'],
     lights: ['Lighting'], particles: ['Particles'], talk: ['Dialog'], menu: ['Menu'], ui: ['Shell'], flow: ['FlowField'], shots: ['Bullets'], slash: ['Attack'], mind: ['Suspicion'], wheel: ['Wheel'], use: ['Use'] };
-  const ELSEWHERE = new Set(['E.World3D', 'game.js', 'r.viewport', 'rig.clips', 'hero.bumped']);   // (the 3D engine's; a file; set while the screen is split; mocap.js's; set by the level's move)
+  const ELSEWHERE = new Set(['E.World3D', 'game.js', 'r.viewport', 'rig.clips', 'hero.bumped']);   // (in my-3dworlds; a file; set while the screen is split; mocap.js's; set by the level's move)
   const has = (cs, n) => cs.some(c => own.has(c) && own.get(c).has(n));
   for (const m of card.matchAll(/(?<![\w.'/-])(?:game\.)?([A-Za-z]\w*)\.([A-Za-z]\w*)/g)) if (IS[m[1]] && !has(IS[m[1]], m[2]) && !ELSEWHERE.has(m[1] + '.' + m[2])) wrong.add(m[1] + '.' + m[2]);
   // the bodies' tables: every option, call and field of a row is the body's own (or the thing's it names), its sections the engine's

@@ -52,7 +52,7 @@ const ACCEPTED = [
     why: 'the DualSense module (engine/modules/dualsense.js) opens a controller itself only outside the hub; in 52in1 it never does, and reads window.AIHubSettings.dualsense, as the catalogue says of this engine' },
   // (the note names the file: index.html here, games/my-3d2dge-vX.Y.Z.html in the package)
   { pages: ['play'], test: (t, html) => { const m = /^(?:games\/)?[\w.-]+\.html:(\d+) shows a browser dialog/.exec(t); if (!m) return false; const hits = [...lineOf(html, +m[1]).matchAll(DIALOG)].map(h => h.index); const line = lineOf(html, +m[1]); return hits.length > 0 && hits.every(i => /^prompt\s*\(\s*'[a-z0-9]+',/.test(line.slice(i))); },
-    why: 'the kits\' own helper prompt(action, words), which names the player\'s key or button for an action (src/starter/00-shell.js, src/starter3d/00-shell.js): no browser dialog, though the checker\'s rule reads one in its name' },
+    why: 'the kits\' own helper prompt(action, words), which names the player\'s key or button for an action (src/starter/00-shell.js): no browser dialog, though the checker\'s rule reads one in its name' },
   // online only (--online, --library): the wall's own games, compared (git show c90d6af:docs/HANDOFF-52IN1.md, A7 and Parts L and M). Not
   // accepted, so they fail: "emberdeep is on the wall as ..." (Emberdeep's own page isn't handed in: D250), and any other
   // namesake

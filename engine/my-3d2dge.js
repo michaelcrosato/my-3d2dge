@@ -777,7 +777,7 @@ class Screen {
   /** how a fixed resolution fills the screen: 'sharp' | 'fill' | 'auto' (see scale) */
   setScale(v) { this.scale = v === 'sharp' || v === 'fill' ? v : 'auto'; this.resize(); }
   /** clear: true when the game's bg is null (or 'transparent'): the buffer and the canvas are cleared instead of filled,
-   *  so a picture under the canvas shows through the game's (a 3D world drawn by engine/my-3d2dge-3d.js) */
+   *  so a picture under the canvas shows through the game's (a 3D world drawn by my-3dworlds/engine/my-3dworlds.js) */
   get clear() { return this._o.bg == null || this._o.bg === 'transparent'; }
   /** memory: true while the frame is drawn in memory (section 4b); false: on the browser's canvas */
   get memory() { return this.ctx instanceof Mem2D && !this.ctx._stay; }
@@ -2453,7 +2453,7 @@ E.lang = {
   /** the engine's own lines by id, in English: put them in the page's game-lines block (tools/lines.mjs does) for the
    *  translation step to translate the menus with the game */
   engineLines() { return Object.assign({}, ENGINE_LINES); },
-  /** an engine part's own lines (the 3D engine's, a module's), English by id: engineLines() lists them with the rest */
+  /** an engine part's own lines (my-3dworlds' or a module's), English by id: engineLines() lists them with the rest */
   engine(lines) { for (const k in lines) if (/^engine\.[a-z0-9_]+(\.[a-z0-9_]+)*$/.test(k) && LANG_OK(lines[k])) ENGINE_LINES[k] = lines[k]; return this; }
 };
 /* the device's font, for the letters a pixel font lacks: a line is cut into runs, the pixel
@@ -2715,7 +2715,7 @@ class Lighting {
 class Particles {
   /** game.particles. game: its game; list: the live particles; max: at most this many at once (add() skips the rest);
    *  ground: null (the floor is z 0), or (x, y, z) -> the floor's height under a particle (a side-scroller's platforms,
-   *  a 3D level: engine/my-3d2dge-3d.js sets it), asked again when a particle enters a new 8-unit cell; textUnder: false
+   *  a 3D level: my-3dworlds/engine/my-3dworlds.js sets it), asked again when a particle enters a new 8-unit cell; textUnder: false
    *  (a 'text' particle, a damage number, draws over every r.overlay of the frame), or true to draw them under the
    *  game's own overlays (its HUD, its windows: a word floating up from the world never covers an open window) */
   constructor(game) { this._game = game; this.list = []; this.max = 900; this.ground = null; this.textUnder = false; }
@@ -3563,7 +3563,7 @@ let drawing = false;   // (a frame is being drawn: Game._frame's. What a figure 
    undefined". So an error shown says this too. Not a script the page adds as it runs (async) or minds itself (onerror) */
 const LOST = [];
 /* the errors on the screen, { title, msg, e }, each once: in play the last one; before it all of them (four at most), and one leads,
-   the first: it is the cause, and the others came of it (the 3D engine throws, then the game that needed it). A promise nobody
+   the first: it is the cause, and the others came of it (my-3dworlds throws, then the game that needed it). A promise nobody
    minded (LOOSE: a sound that may not play yet) leads only when nothing else broke. noted: whether it is a new one */
 const FAILS = [], LOOSE = 'unhandled promise rejection';
 const failLead = () => FAILS.find(f => f.title !== LOOSE) || FAILS[0];
@@ -3662,7 +3662,7 @@ class Game {
    * - expand: true makes res the least the screen shows and grows the picture to fill the window, any shape, no bars
    *   (expand: { maxW, maxH } stops it growing there)
    * - bg: the color behind everything, or null: the canvas is clear, and the game draws its HUD and menus over a picture
-   *   under it (a 3D world, engine/my-3d2dge-3d.js)
+   *   under it (a 3D world, my-3dworlds/engine/my-3dworlds.js)
    * - headless: no screen, renderer, sound or DOM input (tests, tools, a simulation in Node, where it is the default):
    *   scenes update and draw is skipped; drive it with advance() and input.press / release / tap / hold
    * - draw: true (headless): draw runs each advance on a stand-in renderer, its errors in game.errors
@@ -4022,7 +4022,7 @@ class Game {
    *  settings.shake */
   shake(a) { if (!this.reduceMotion) this._shakeAmt = Math.min(10, this._shakeAmt + a * clamp(this.settings.shake, 0, 1)); }
   /** how hard the screen shakes now (0 still, up to 10): shake() adds to it and it dies away. A camera of the game's own
-   *  (a 3D world's) shakes by it */
+   *  (a my-3dworlds scene's) shakes by it */
   get shaking() { return this._shakeAmt; }
   /**
    * everything a good hit needs in one call: hit-stop, shake, an impact star, sparks along the hit direction, a sound,
@@ -4468,7 +4468,7 @@ for (const k in STANDARD_SETTINGS) {   // their words are the engine's lines: en
 }
 for (const g of ['Display', 'Sound', 'Comfort', 'Controls', 'Controller', 'Touch', 'Game']) ENGINE_LINES['engine.group.' + idPart(g)] = g;
 /** a setting's words in the player's language (part: 'label', 'help', or an option's value): an engine's setting (the
- *  standard ones, the 3D engine's) shows its line; words a game gave of its own (en, not the engine's) stay as given */
+ *  standard ones, those of my-3dworlds) shows its line; words a game gave of its own (en, not the engine's) stay as given */
 const settingWords = (key, sp, part, en) => {
   const id = 'engine.setting.' + idPart(key) + (part === 'label' ? '' : '.' + (part === 'help' ? 'help' : idPart(part)));
   return en && ENGINE_LINES[id] === en ? E.t(id) : en;
@@ -21853,7 +21853,7 @@ ACTIONS.bump = { beats: [['in', .1]], stay: true, mask: 'upper', fade: .06, out:
  *      hero.play('legUp', { other: friend }), 'haulUp': the ledge ahead on the map it steps on; 'fling' with { other, at }.
  *    DRAWN AS ONE  E.asOne(a, b): figures, or bodies whose rig is one: a's draw paints b's parts among his own, b's own paints nothing; E.asOne(a, null) ends it. The state's oneWith (a figure) does it for as long as it is
  *      said: E.bear and the actions here say it. Both must be E.Humanoids: with any other figure each draws himself, and nothing is changed. One that is carried is drawn on his joints as they are, whatever he does. Any other two are one only
- *      while they are near enough to touch (25 from middle to middle, two of size 1), on one floor, and all of b has room in a's picture (section 9's scratch, at the zoom there is; a 3D engine's card). Further off, with one down a wall, or on
+ *      while they are near enough to touch (25 from middle to middle, two of size 1), on one floor, and all of b has room in a's picture (section 9's scratch, at the zoom there is; a card in my-3dworlds). Further off, with one down a wall, or on
  *      top of one with b nearer to the eye, each draws himself and is sorted among the walls and the others by himself. b's effects of its own drawing (a tint, a flash of the renderer's actor) do not show meanwhile; a portrait is its own; a
  *      snap of either ends it (the word begins it again). One who leaves the game says the word no more: a is alone again two steps later (one you joined yourself, by E.asOne, is yours to let go: E.asOne(a, null)). A state sent to another screen
  *      as text has every word but oneWith: say it there, oneWith: that screen's figure of him.
@@ -21881,7 +21881,7 @@ const SAID = new WeakSet();   // (the figures joined to another by the state's o
 // where b is from a, who draws both: its root (_oneD, and how high a is), and from that its head, hands and feet (_oneP), east, south and up, told at every step of either (me: whose step it is: a left-handed one's own south is the other way about meanwhile). Both draws of a frame go by it, whatever a renderer does with
 // a figure's place between two steps, so that one of them always has b, and never both
 const ENDS = ['hipC', 'head', 'handL', 'handR', 'footL', 'footR'], offBy = (a, b, me) => { const south = r => (r === me && lefty(r.o) ? -1 : 1), k = south(b); a._oneD = [b.x - a.x, k * b.y - south(a) * a.y, b.z - a.z, a.z]; a._oneP = ENDS.map(j => { const p = b._w(b.J[j], b.spin, 0); return [p[0], k * p[1], p[2]]; }); };
-// is b in a's picture now? One he has on him, always. Else while they are near enough to touch, on one floor, and there is room for all of b in it: that of a renderer's actor (section 9), or a 3D engine's card (32 units to each side of him, 46 up, 18 down). Where not, each draws himself, sorted among the
+// is b in a's picture now? One he has on him, always. Else while they are near enough to touch, on one floor, and there is room for all of b in it: that of a renderer's actor (section 9), or a card in my-3dworlds (32 units to each side of him, 46 up, 18 down). Where not, each draws himself, sorted among the
 // walls and the others as anybody is. So too on top of a wall or a roof where b stands nearer to the eye than a: a's picture is painted with the piece of roof he stands on, and the next piece would lie over b's feet
 HOOKS.oneNow = (a, eye) => {
   const b = a._one, D = a._oneD, v = b.o.size, k = Math.max(a.o.size, v); if (seatIn(a, b)) return true; if (Math.hypot(D[0], D[1]) > (a._oneLn ? 18 : 12.5) * (a.o.size + v) || (!a._oneLn && (D[2] < -2 * k || D[2] > 26 * k))) return false;   // (one floor, and no more than a step between: but where the one has hold of the other, up on it, thrown over it, by the foot)
@@ -27950,7 +27950,7 @@ E.shapeInfo = (id, o = {}) => {
   return { w: r.w, h: r.h, ox: r.ox, oy: r.oy, tris: r.tris, prims: r.prims, parts, colors: cols.size, pixels, bounds: shapeGeom(S, o).bounds.slice(), rgba: r.rgba };
 };
 /**
- * a shape's triangles, for a 3D renderer (the 3D engine's world.shape): E.shapeMesh(id | entry, { params, mats, seg })
+ * a shape's triangles, for a 3D renderer (world.shape in my-3dworlds): E.shapeMesh(id | entry, { params, mats, seg })
  * -> { groups: [{ mat, key, lid, curved, face, pos, nrm, uv }], bounds [x0, y0, z0, x1, y1, z1] } in the entry's own
  * units and frame (z up, its front +y, its own scale applied: place it with the placement's facing, scale and flip). The
  * same parts as r.shape draws; null for an unknown shape
@@ -30723,7 +30723,7 @@ class Shell {
   // objective, the corner's buttons), down to 64 px wide (--mw). Where the stack won't fit under the top HUD, the ways to
   // stand it are tried in turn: a narrow screen's prompt and tip as a wide one stands them and the toast over the tip
   // (the tip hidden under it while it's up), then the card lying under the others (esh-yield: only where nothing else
-  // leaves the toast and the prompt on the screen, 3D SHOOTER's ten buttons upright, a phone 320 high on its side with
+  // leaves the toast and the prompt on the screen, ten buttons upright, a phone 320 high on its side with
   // every piece up), never one that leaves them off the screen or on the top's buttons where another keeps them off (the
   // toast, which takes a tap, first); a stack that still won't fit reaches up over the objective and the status (they
   // take no taps). A tall toast that still leaves the screen, or a prompt over it, gives way in turn (D121): the prompt
@@ -31050,7 +31050,7 @@ const WGSL_FINAL = /* wgsl */`
   return vec4f(mix(lit, ov.rgb, ov.a), 1.0);
 }
 `;
-// three.js r182, which the 3D engine imports (a module, so it runs after this script), reads GPUShaderStage as it loads and
+// three.js r182, which my-3dworlds imports (a module, so it runs after this script), reads GPUShaderStage as it loads and
 // stops there in a browser without WebGPU: Firefox on Linux, any browser on a plain http address but localhost. WebGPU's own
 // three numbers, and it loads, and draws with WebGL 2
 if (typeof window !== 'undefined' && !window.GPUShaderStage) window.GPUShaderStage = { VERTEX: 1, FRAGMENT: 2, COMPUTE: 4 };

@@ -19,7 +19,7 @@ asset-sheet --grid                            contact sheets of a set, for curat
 (curate)     ->  src/assets/catalogs/<set>.json  "id": ["tags", "what it looks like"], $skip with reasons, $mats
 asset-import ->  src/assets/sets/<set>.js     the set: sources, materials, shapes, sprites, each entry with src, orig, fit
 asset-set    ->  a smaller set (a game's own), with the shapes and materials its entries use (src/assets/sets/tavern.js;
-                 emberdeep.js, Emberdeep's set dressing; shooter.js and action3d.js, the kits')
+                 emberdeep.js, Emberdeep's set dressing, and shooter.js for the kit)
 asset-find   ->  search every set and the core library
 ```
 
@@ -143,7 +143,7 @@ Cute Fantasy (no redistribution). The 0x72 and Ninja Adventure packs are CC0 but
   anything on a `map.solid` shape (a jar on a table) sorts after that shape.
 - **Cosmetic:** no gameplay reads a picture. Generators seed their noise from their params, never `Math.random`, so an
   entry draws the same pixels everywhere and filmstrip comparisons hold.
-- **In 3D** (`engine/my-3d2dge-3d.js`, `world.shape`): the same resolved parts as triangles (`E.shapeMesh`), each
+- **In 3D** (`my-3dworlds/engine/my-3dworlds.js`, `world.shape`): the same resolved parts as triangles (`E.shapeMesh`), each
   material's pattern a tile of one atlas (`E.materialTile`) on one toon material, instanced per kind; the box both
   engines collide with is `E.shapeBox`.
 
@@ -193,8 +193,8 @@ read as speckle; the card's recipe now says so. The first sheet drew shapes as s
 Every page that draws a world takes from the store or the core library:
 - **Emberdeep:** its set `emberdeep.js` dresses the dungeons (`53-scenes.js`) and the town.
 - **The 2D kit:** the shooter loads a cut of its own (`src/assets/sets/shooter.js`, 689 tokens), next to the core shapes it draws.
-- **The 3D kits:** 3D action's `action3d.js`, through `world.shape`.
-- **The 3D engine:** core shapes as one three.js mesh each (`world.shape`, from `E.shapeMesh`), solid from `E.shapeBox`; the two 3D prototypes that first did this were deleted in v0.51.4 (D44).
+- **Action in my-3dworlds** uses `my-3dworlds/src/assets/action3d.js` through `world.shape`.
+- **my-3dworlds:** core shapes as one three.js mesh each (`world.shape`, from `E.shapeMesh`), solid from `E.shapeBox`; the two 3D prototypes that first did this were deleted in v0.51.4 (D44).
 
 What still draws by its own code was reviewed against the store (v0.42.0):
 - **The core library (25 shapes, median 125 tokens).**

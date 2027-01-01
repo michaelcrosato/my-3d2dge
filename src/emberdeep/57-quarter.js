@@ -649,7 +649,7 @@ const QTR_DIO = {
 /* ---------- the Workshop's stations (M3): pieces on the floor (plinth: false), drawn at the thing's level, each lit and
  * moving on game time ---------- */
 Object.assign(QTR_DIO, {
-  /* the 2D kit (the shooter's): the great anvil on its block, a hearth of stone beside it whose coals breathe; the hero's
+  /* the first kit (the shooter's): the great anvil on its block, a hearth of stone beside it whose coals breathe; the hero's
    * swing near it strikes sparks off it (BUS strike, below) */
   anvil: { top: 22, plinth: false,
     draw(r, X) {
@@ -659,33 +659,6 @@ Object.assign(QTR_DIO, {
       r.queue(hx, hy, 6.7, g => { px.glow(g, 1); px.poly(g, r.groundPts(hx, hy, 2.6, 10, 6.7), f > .92 ? '#ffb347' : '#ff7a2a'); const [sx, sy] = r.w(hx, hy, 8); r.glowDisc(g, sx, sy, 9 * f, '#ff9a4a', .16); px.glow(g, 0); }, { emissive: true, bias: .002 });
     },
     light(r, X) { const t = game.time; L.add(X.x + 11, X.y - 4, 14, 52, .75 * (.9 + .1 * Math.sin(t * 6.3)), { color: '#ff9a4a', shadow: true }); L.heat(X.x + 11, X.y - 5, 40, 4, .5); } },
-  /* the 3D kits (3D action's, the 3D shooter folded into it): a doorway of dark oak, its door swung open toward the room,
-   * and through it a 3D world's light: a floor of lines running to the horizon, a sky's bands, a cube turning; the light
-   * spills out across the boards */
-  door3d: { top: 30, plinth: false,
-    draw(r, X) {
-      const K = TOWN.kit, x = X.x, y = X.y, t = game.time, hw = 6.5, zt = 25, oak = E.tones('#5a3a24');
-      r.queue(x, y - 1, 0, g => {
-        const P = (u, z) => [x + u, y - 1.2, z], W = (u, z) => K.W3(r, P(u, z));
-        if (K.faces(r, 0, 1)) {   // the world beyond: its sky's bands, its floor's lines to the horizon, a cube turning in it
-          const sky = ['#1a2a5e', '#2a4a8a', '#4a7ab8', '#8ac0e8'];
-          for (let i = 0; i < 4; i++) K.quad(r, g, [P(-hw, zt - (i + 1) * 3.6), P(hw, zt - (i + 1) * 3.6), P(hw, zt - i * 3.6), P(-hw, zt - i * 3.6)], sky[i]);
-          K.quad(r, g, [P(-hw, 0), P(hw, 0), P(hw, zt - 14.4), P(-hw, zt - 14.4)], '#1e2a44');
-          const hz = zt - 14.4, vp = W(0, hz);
-          for (let k = -4; k <= 4; k++) { const b = W(k * 1.8, 0); px.line(g, b[0], b[1], vp[0] + (b[0] - vp[0]) * .08, vp[1] + (b[1] - vp[1]) * .08, '#5ac8ff'); }
-          for (let k = 1; k < 5; k++) { const zz = hz * (1 - Math.pow(k / 5, .6)), a = W(-hw, zz), b = W(hw, zz); px.line(g, a[0], a[1], b[0], b[1], '#3a8ac8'); }
-          const c = W(1.5, hz + 3.2), s = r.view.scale * 1.6, a0 = t * .9, pts = [0, 1, 2, 3].map(i => [c[0] + Math.cos(a0 + i * Math.PI / 2) * s, c[1] + Math.sin(a0 + i * Math.PI / 2) * s * .5]);
-          px.poly(g, pts.map(p => [p[0], p[1] - s * .8]), '#ffd36a'); px.poly(g, [pts[0], pts[1], [pts[1][0], pts[1][1] - s * .8], [pts[0][0], pts[0][1] - s * .8]], '#c89030'); px.poly(g, [pts[1], pts[2], [pts[2][0], pts[2][1] - s * .8], [pts[1][0], pts[1][1] - s * .8]], '#a87020');
-        }
-        for (const u of [-hw - 1, hw + 1]) K.obox(r, g, x + u, y - 1, 0, zt + 1.6, 1, 1.4, 0, oak.lt, oak.base, { grain: 4 });   // its jambs
-        K.obox(r, g, x, y - 1, zt, zt + 2.6, hw + 2, 1.6, 0, oak.hi, oak.sh);                                                    // its lintel
-        const sw = .95 + .06 * Math.sin(t * .8), hx0 = x - hw, ex = hx0 + Math.cos(sw) * hw * 2, ey = y - 1 + Math.sin(sw) * hw * 2;   // the door, swung open on its west hinge
-        px.poly(g, [[hx0, y - 1, 0], [ex, ey, 0], [ex, ey, zt], [hx0, y - 1, zt]].map(p => K.W3(r, p)), oak.base);
-        for (let k = 1; k < 4; k++) { const u = k / 4; K.line3(r, g, [hx0 + (ex - hx0) * u, y - 1 + (ey - y + 1) * u, 1], [hx0 + (ex - hx0) * u, y - 1 + (ey - y + 1) * u, zt - 1], oak.sh); }
-        const kn = K.W3(r, [hx0 + (ex - hx0) * .85, y - 1 + (ey - y + 1) * .85, 11]); px.dot(g, kn[0], kn[1], '#e0b050');   // its ring
-      }, { bias: .002 });
-    },
-    light(r, X) { L.add(X.x, X.y + 6, 6, 46, .6 + .1 * Math.sin(game.time * 1.3), { color: '#7ab8ff' }); } },
   /* the Playground: a jointed wooden mannequin on a low stand, taking a pose in turn every 2.5 s of game time (the
    * engine's rig, seeded: it draws nothing from Math.random, and is stepped in update, never in draw) */
   mannequin: { top: 32, plinth: false,
@@ -930,33 +903,33 @@ function QTR_through(L0, h) { const K = TOWN.kit; if (!L0 || L0.leaving) return;
 
 /* =============================================================================
  * THE WORKSHOP'S STATIONS (M3; git show c90d6af:docs/HANDOFF-MUSEUM.md 3.5): the labs, chosen by the page each entry's
- * play-file route opens (its pid, the same in every copy): the first 2D kit (the shooter, ?play=shooter) the great anvil
- * and its hearth, the first 3D kit (?play=3d-action) a door ajar on a 3D world's light; the Tools (keep) the Playground
+ * play-file route opens (its pid, the same in every copy): the first kit (the shooter, ?play=shooter) the great anvil
+ * and its hearth, the Tools (keep) the Playground
  * (Emberdeep's, #playground) the mannequin posing on its stand and the Asset Lab's shelf of samples; a prototype
- * (temporary) a scaffold with its question. Every other kit is folded into its own kind's station (D133; the 3D shooter
- * at the door): no place of its own, its panel at its host's by address only (#at/kits/<slug>)
+ * (temporary) a scaffold with its question. Further kits and prototypes share the anvil's station,
+ * with their own panels reached by address (#at/<section>/<slug>).
  * ============================================================================= */
 /** the Workshop's slots (world units), every station facing south: the row along the north wall, the mannequin, the great
- *  anvil (under the tool rack), the door ajar, the Asset Lab's shelf; the spare one on the west, a prototype's scaffold's */
-const QTR_WS = { mannequin: [28, 30], great: [56, 30], door3d: [88, 30], shelf: [116, 30], spare: [[30, 64]] };
-/** the Workshop's layout from the list: its places (the stations) and its folded kits, each at its host's (what has no host
+ *  anvil (under the tool rack), the Asset Lab's shelf; the spare one on the west, a prototype's scaffold's */
+const QTR_WS = { mannequin: [28, 30], great: [56, 30], shelf: [116, 30], spare: [[30, 64]] };
+/** the Workshop's layout from the list: its places (the stations) and its folded entries, each at its host's (what has no host
  *  and no slot left, at the great anvil's, or the first station's there is) */
 function QTR_workshop() {
   const S = id => QTR_section(id), ents = id => S(id) ? S(id).entries : [], places = [], folded = [], spare = QTR_WS.spare.slice();
   const st = (e, look, at, sec) => { const X = QTR_place(e, 'workshop', 0, at[0], at[1], S(sec)); X.look = look; X.station = true; places.push(X); return X; };
-  const kits = ents('kits'), is3d = e => /^3d-/.test(e.pid || ''), great = kits.find(e => !is3d(e)) || null, far = kits.find(is3d) || null;
-  const G = great && st(great, 'anvil', QTR_WS.great, 'kits'), F = far && st(far, 'door3d', QTR_WS.door3d, 'kits');
+  const kits = ents('kits'), great = kits[0];
+  const G = great && st(great, 'anvil', QTR_WS.great, 'kits');
   for (const e of ents('keep')) { const look = e.pid === 'asset-lab' ? 'shelf' : /#playground\b/.test(e.route || '') ? 'mannequin' : null, at = look ? QTR_WS[look] : spare.shift(); if (at) st(e, look || 'bench', at, 'keep'); else folded.push([e, 'keep', null]); }
-  for (const e of ents('temporary')) { const at = spare.shift(); if (at) st(e, 'scaffold', at, 'temporary'); else folded.push([e, 'temporary', null]); }
-  for (const e of kits) if (e !== great && e !== far) folded.push([e, 'kits', is3d(e) ? F : G]);
-  return { places, folded: folded.map(([e, sec, by]) => { const host = by || G || places[0]; return Object.assign(QTR_place(e, 'workshop', 0, host.x, host.y, S(sec)), { folded: true, host, vx: host.vx, vy: host.vy, face: host.face }); }) };
+  for (const e of ents('temporary')) { const at = spare.shift(); if (at) st(e, 'scaffold', at, 'temporary'); else folded.push([e, 'temporary']); }
+  for (const e of kits.slice(1)) folded.push([e, 'kits']);
+  return { places, folded: folded.map(([e, sec]) => { const host = G || places[0]; return Object.assign(QTR_place(e, 'workshop', 0, host.x, host.y, S(sec)), { folded: true, host, vx: host.vx, vy: host.vy, face: host.face }); }) };
 }
 
 /* ---------- the routes (99-start.js): where an address of the quarter leads ----------
  * #quarter: Emberhold, in the archway's mouth facing up the lane; #at/<key>: the room of the place with that key (a
- * folded kit's: its host), he before it facing it, its panel open; #<page id> (a carried page's way home, the play file's
+ * folded entry's: its host), he before it facing it, its panel open; #<page id> (a carried page's way home, the play file's
  * ?#<id>): before its exhibit or station, nothing open (the one whose PLAY opened that page first, then the station whose
- * own page it is, then any: a folded kit's, at its host's). null: none of these (the title) */
+ * own page it is, then any: a folded entry's, at its host's). null: none of these (the title) */
 TOWN.route = link => {
   if (link === 'quarter') return { arrive: 'quarter' };
   const all = QTR_places(), at = /^at\/(.+)$/.exec(link);
