@@ -19,7 +19,8 @@ player's input, predict him, and draw the rest a little behind. Inert outside a 
 - input: { actions: ['jump', ...] (30), of() -> the input to read (game.input), extra() -> more (an aim), steady }.
   W.input(id) reads as game.input does (pressed, buffered, down, move ...): on the host any player's, each press once, its
   extra from another copy (check it; {} until he is in this place); on a client its own player's. steady: play the
-  guest's frames at their original spacing. On with avatar, off without it. Set false for immediate delivery.
+  guest's frames at their original spacing, even through several steps in one paint. With an avatar it is on
+  by default, buffering up to the view lag plus one stream frame. Without one it is off. Set false for immediate delivery.
 - avatar: { kind, get() -> o, at(rec) -> [x, y], put(o, x, y), snap(o), loose(o) }: a client's own predicted thing,
   its id S.me, moved by what it is off the host's (put: within its walls); draw it W.offset() off, gliding.
   loose: in a leap: none. W.moved(dx, dy, age): the host's shove.
@@ -80,6 +81,12 @@ const MOMENT = .005;                                      // two stamps this nea
 const BATCH = 15000, SOON = 8192, PART = 7000, SEEN = 256, ACTS = 30, MOST_WAIT = 90;
 const finite = v => typeof v === 'number' && isFinite(v);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+// Both directions of a stream run by the step, even if the hub's clock stood still for several
+// steps in one paint. Gain or lose at most a tenth of a step. Rejoin at once after a long pause.
+function streamTime(at, dt, now, want) {
+  const next = at + dt;
+  return now < 0 || want - next > HIDDEN ? want : Math.min(now, clamp(want, next - dt * .1, next + dt * .1));
+}
 const text = v => { try { return JSON.stringify(v); } catch (e) { return undefined; } };
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 const thing = v => v !== null && typeof v === 'object';
@@ -234,11 +241,8 @@ class HubWorld {
     } else {
       const tr = S.track(S.host);
       if (tr && tr.frames.length && finite(now)) {
-        // One paint can cost several steps. Advance by each step, steering towards the hub's clock at up to
-        // a tenth of time's pace. A tab waking from a long stall rejoins the stream at once.
-        const want = now - Math.max(0, tr.viewLag) - this.o.delay, next = this.now + dt;
-        const at = now < 0 || want - next > HIDDEN ? want : clamp(want, next - dt * .1, next + dt * .1);
-        this.now = Math.max(this.now, Math.min(now, at));
+        const want = now - Math.max(0, tr.viewLag) - this.o.delay;
+        this.now = Math.max(this.now, streamTime(this.now, dt, now, want));
         // A guest can only send input for the new place after adopting it. If its declaration is next,
         // go straight to that cut, never past an older event or ahead of the host.
         const q = this._ev[0];
@@ -248,7 +252,7 @@ class HubWorld {
     }
     this._t += dt;   // (the world's time: what this step will have moved it by, when next it is read)
   }
-  _input(id) { let I = this._inputs.get(id); if (!I) { this._inputs.set(id, I = new NetInput(this._acts)); I.id = id; I.wait = null; } return I; }
+  _input(id) { let I = this._inputs.get(id); if (!I) { this._inputs.set(id, I = new NetInput(this._acts)); I.id = id; I.through = -Infinity; } return I; }
   // a player's frames, each applied once in order of its number: one overtaken on the way is dropped (the next one's counts
   // had its presses); his keys let go once he is silent, by the hub's clock and the world's (a stall here is no silence of his)
   _listen(I, now, dt) {
@@ -263,8 +267,12 @@ class HubWorld {
   _ripe(I, now, dt) {
     const input = this.o.input;
     if (!input || !(input.steady ?? this.o.avatar) || this._hidden) return I.frames.splice(0);
-    const tr = this.S.track(I.id), want = tr ? Math.max(0, tr.lag) : 0; I.wait = I.wait === null ? want : clamp(want, I.wait - dt * .1, I.wait + dt * .1);
-    const q = I.frames.filter(f => !(f.t + I.wait > now)); I.frames = I.frames.filter(f => f.t + I.wait > now); return q;
+    const tr = this.S.track(I.id);
+    // A burst of late packets stays in the lag sample for two seconds. A predicted player should
+    // not keep paying for that whole burst once timely frames are coming again (Track.viewLag).
+    const lag = tr ? Math.max(0, this.o.avatar ? Math.min(tr.lag, tr.viewLag + FRAME) : tr.lag) : 0;
+    I.through = streamTime(I.through, dt, now, now - lag);
+    const q = I.frames.filter(f => !(f.t > I.through)); I.frames = I.frames.filter(f => f.t > I.through); return q;
   }
   // a host no step has run on for a while is in a hidden tab: its world goes on from this timer and, so that it moves as
   // often as they come, from the others' frames

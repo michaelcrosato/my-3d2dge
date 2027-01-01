@@ -13,6 +13,8 @@ choose Continue. A game played offline still saves on that device.
 - **Saves.** Each of the three heroes and each local guest has a slot. Older slots open where they did before.
   Personal bests and permanent town rewards survive a deliberate fresh start. A damaged or newer save waits
   for permission before replacement. The second device keeps its own controls, graphics, sound and language.
+  If the device refuses a save, you can play on and a guest can rejoin until you close the page. A warning tells
+  you when you would be leaving without a save.
 - **Multiplayer.** A guest's unevenly delivered inputs play out at their original spacing. Other players take up
   their new room sooner. A short hitch in the display no longer asks a remote hero to make up every step at once.
   A torch leaves the throwing hand on the swing. A climber's feet settle on the same floor for everyone.

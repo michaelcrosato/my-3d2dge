@@ -1814,6 +1814,35 @@ function hubWorlds(E) {
       N.step(120); let was = H.W.input(1).n, n = 0; N.step(600, c => { if (c === C && N.k < 700 && N.k % 37 === 0) { c.press('jump'); r.want++; } if (c !== H) return; const I = H.W.input(1); if (I.pressed('jump')) r.got++; n++; if (I.n !== was) { if (I.n - was > 2) r.two++; r.most = Math.max(r.most, n); n = 0; was = I.n; } }); return r; };
     const as = run(false), even = run(true); check(name('input.steady: a player\'s frames are read one at a time, evenly, whatever each took on its way; each press once'), as.two > 20 && even.two < as.two / 5 && even.most <= 6 && even.got === even.want && as.got === as.want, J({ as, even }));
   }
+  // A paint can cost six steps. The guest turned twice in that time. Read each direction in its
+  // own step, even though the host hears every packet before its next turn to paint.
+  {
+    const N = worldOf(E, { all: c => ({ kinds: {}, input: { actions: ['left', 'right'], of: () => c.input }, avatar: { kind: 'hero', get: () => null } }) });
+    const H = N.host, I = H.W.input(1), tr = new E.Hub.Track(), step = 1 / 60;
+    H.S.track = () => tr;
+    for (let i = -30; i < 0; i++) tr.push(i / 30, {}, i / 30 + .15, i + 30);
+    const send = (n, bits) => H.S.emit('frame', { w: 0, i: bits, p: [0, 0] }, 1, n / 30, n);
+    N.t = .151; send(0, 1); H.W.tick(step);
+    N.t += 6 * step; send(1, 2); send(2, 1); send(3, 0);
+    const steps = [];
+    for (let i = 0; i < 6; i++) { H.W.tick(step); steps.push(I.down('left') ? -1 : I.down('right') ? 1 : 0); }
+    check(name('a slow host painting six steps still walks a guest through both turns and the stop'), J(steps) === J([-1, 1, 1, -1, -1, 0]), J(steps));
+    N.t += .6; send(18, 2); H.W.tick(step);
+    check(name('a host returning after a long pause takes the latest due direction at once'), I.down('right') && I.n === 18);
+  }
+  // A burst of delayed frames should not hold up every fresh direction for the next two seconds.
+  {
+    const N = worldOf(E, { all: c => ({ kinds: {}, input: { actions: ['left'], of: () => c.input }, avatar: { kind: 'hero', get: () => null } }) });
+    const H = N.host, tr = new E.Hub.Track(); H.S.track = () => tr;
+    for (let i = -60; i < 0; i++) tr.push(i / 30, {}, i / 30 + (i < -50 ? .4 : .15), i + 60);
+    let began = 0;
+    for (let i = 1; i <= 30 && !began; i++) {
+      N.t = i / 60;
+      if (i === 9) H.S.emit('frame', { w: 0, i: 1, p: [1] }, 1, 0, 60);
+      H.W.tick(1 / 60); if (H.W.input(1).down('left')) began = i;
+    }
+    check(name('a guest on a clear link moves within one stream frame of the buffered view after a burst'), began >= 9 && began <= 15, J({ began, lag: tr.lag, view: tr.viewLag }));
+  }
   // A guest pushes right across the change of place. The new place must have its own input, even on a server.
   for (const server of [false, true]) {
     const n = server ? 2 : 4, N = worldOf(E, { server, n, seed: 11, lag: .15, jitter: .05, loss: .05, all: c => {
