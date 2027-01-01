@@ -104,11 +104,11 @@ function SAV_parse(key, raw) {
 // a live hero. Loading it makes a copy, so equipping a weapon in one view cannot edit the saved one.
 function SAV_read(key) {
   if (HUB.active) return null;
+  const prev = SAV_cache.get(key);
   let raw;
   try { raw = localStorage.getItem(key); }
-  catch { SAV_cache.delete(key); return null; }   // a blocked read cannot authorise an overwrite
-  const prev = SAV_cache.get(key);
-  if (prev && prev.raw === raw) return prev.data;
+  catch { if (prev) prev.blocked = true; return prev?.data || null; }   // a blocked read cannot authorise an overwrite
+  if (prev && prev.raw === raw) { prev.blocked = false; return prev.data; }
   const data = SAV_parse(key, raw);
   SAV_cache.set(key, { raw, data }); return data;
 }
@@ -122,9 +122,15 @@ function SAV_write(key, text, replace) {
   const old = SAV_read(key);
   if (old === SAV_BAD && !replace) return false;
   const cached = SAV_cache.get(key);
-  if (cached?.raw === text) return true;
   // No deletion before a write. A refused replacement leaves the previous save on disk.
-  if (cached) try { localStorage.setItem(key, text); SAV_cache.delete(key); return true; } catch { /* no room */ }
+  if (cached && !cached.blocked) try {
+    if (cached.raw !== text) localStorage.setItem(key, text);
+    if (cached.raw !== text || cached.temporary) SAV_cache.delete(key);
+    return true;
+  } catch { /* no room */ }
+  // A guest can leave and rejoin this game even with storage off. Keep an independent copy for
+  // this page only. Compare against the last value on disk so the next save still retries it.
+  SAV_cache.set(key, { raw: cached?.raw ?? null, data: SAV_parse(key, text), temporary: true, blocked: true });
   if (!SAV_warned && SAV_playing()) { SAV_warned = true; notify(CAPS(TX('scene.save_failed')), '#ffb977', 4); }
   return false;
 }
@@ -176,7 +182,7 @@ function SAV_household() {
     const saved = SAV_slot(id, seat);
     if (!saved || saved === SAV_BAD) continue;
     const text = SAV_text({ character: id, ...heroStart(CHARACTERS[id]), ...saved });
-    if (text.length < SAV_cache.get(key).raw.length && SAV_parse(key, text) !== SAV_BAD) SAV_write(key, text, false);
+    if (text.length < SAV_cache.get(key).raw?.length && SAV_parse(key, text) !== SAV_BAD) SAV_write(key, text, false);
   }
 }
 function SAV_begin(h, old, key) {

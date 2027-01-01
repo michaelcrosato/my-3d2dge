@@ -104,6 +104,24 @@ good('unreadable and newer saves stay intact until an explicit replacement');
   assert.equal(a.rows()[main], first[main]); good('a full device keeps the earlier slot and asks before quitting unsaved');
 }
 {
+  const a = await boot({}, { hash: '#town' }), X = a.X, s = a.w.localStorage;
+  const read = s.getItem, write = s.setItem, key = X.characterSaveKey('codex', 1);
+  const q = X.newHero('codex'); q.gold = 99;
+  s.getItem = s.setItem = () => { throw new Error('storage refused'); };
+  assert.equal(X.party.saveHero(q, key), false);
+  q.gold = 0;
+  const returned = X.loadHeroOrNew('codex', 1);
+  assert.equal(returned.gold, 99, 'a guest can leave and return while even reads are blocked');
+  assert.equal(X.party.saveHero(returned, key), false, 'a temporary copy is never reported as saved');
+  assert.equal(a.rows()[tome + ':p2'], undefined);
+  s.getItem = read; s.setItem = write;
+  assert.equal(X.party.saveHero(returned, key), true);
+  assert.equal(a.get(tome + ':p2').gold, 99);
+  const b = await boot(a.rows());
+  assert.equal(b.X.loadHeroOrNew('codex', 1).gold, 99);
+  a.clean(); b.clean(); good('a refused guest save lasts for this game and retries when storage returns');
+}
+{
   const a = await boot(first);
   a.X.startGame(false); a.step(72); a.ED.hero.gold = 200;
   a.X.party.kill(0); a.step(2); a.leave();
