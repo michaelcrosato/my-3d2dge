@@ -124,6 +124,26 @@ for (const [where, href] of [['served', SITE + '/'], ['file', PLAY]]) {
   for (const h of home) { const u = new URL(h); if (!u.searchParams.get('play') || u.pathname !== new URL(href).pathname) fail(`the play file (${where}) links to ${h}, not a route of its own`); }
   if (where === 'file') routes = [...new Set(home)];
 }
+// In a round, the hello and its listener must precede the game. The packed page replaces its
+// document before joining. One early connection must still be listening on the other side.
+{
+  const tab = await browser.newPage(), errors = [];
+  tab.on('pageerror', e => errors.push(e.message));
+  await tab.addInitScript(() => {
+    const calls = window.probe = { hello: [], heard: 0 };
+    window.AIHub = { active: true, on() {}, connect(o) {
+      calls.hello.push({ early: !!document.querySelector('script[data-part]') && !window.__play.game, card: o.card, seats: o.seats });
+      window.addEventListener('message', e => { if (e.data === 'after-open') calls.heard++; });
+      return new Promise(() => {});   // the welcome waits, the game still joins
+    } };
+  });
+  await tab.goto(PLAY);
+  await tab.waitForFunction(() => window.__ed && __ed.HUB.active);
+  const got = await tab.evaluate(() => { dispatchEvent(new MessageEvent('message', { data: 'after-open' })); return window.probe; });
+  if (errors.length || got.hello.length !== 1 || !got.hello[0].early || !got.hello[0].card || String(got.hello[0].seats) !== '1,4' || got.heard !== 1)
+    fail('the play file did not keep one early connection across document.open: ' + JSON.stringify({ got, errors }));
+  await tab.close();
+}
 // ?list: the list, with no engine at all
 await page.goto(PLAY + '?list');
 if (await page.textContent('h1') !== 'my-3D2dge' || (await links()).length !== siteLinks.length || await page.evaluate(() => !!window.My3D2dge)) fail('the play file\'s ?list is not the list alone (no engine)');

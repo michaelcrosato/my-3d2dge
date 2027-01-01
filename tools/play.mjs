@@ -214,7 +214,7 @@ function boot(ESC, MARK, HOLE, LINES, LISTS, HOME, EDITIONS) {
    *  it passes while the rest is still coming. The home's page is written over this one later and takes every listener with
    *  it, so those the engine adds are kept (ran), and open adds them again; and it doesn't see this page's splash, which it
    *  would take for its own. Not while a session is recorded or replayed (E.session): it goes by the page it starts in */
-  if (splash && !taped) window.__play.first = (h, of) => {
+  if (splash && !taped) window.__play.first = (h, of, hub) => {
     if (of !== id) return;
     const kept = [], sp = $('#e3-boot'), at = document.createComment(''), s = document.createElement('script'); if (sp) sp.replaceWith(at);
     for (const t of [window, document]) t.addEventListener = (...a) => { kept.push([t, a]); EventTarget.prototype.addEventListener.apply(t, a); };
@@ -222,9 +222,12 @@ function boot(ESC, MARK, HOLE, LINES, LISTS, HOME, EDITIONS) {
       s.textContent = text(h); document.head.appendChild(s);
       // Overlap the welcome with loading the game. Capture the client's message listener too:
       // document.open clears it, and the same window must still hear the card and the start.
-      if (round && window.My3D2dge) window.My3D2dge.Hub.preconnect({ card: true });
+      if (round && window.My3D2dge) {
+        const session = document.createElement('script'); session.textContent = text(hub); document.head.appendChild(session);
+        window.My3D2dge.Hub.preconnect({ card: true });
+      }
     } finally { for (const t of [window, document]) delete t.addEventListener; if (sp) at.replaceWith(sp); }
-    if (window.My3D2dge) ran = { h, kept };
+    if (window.My3D2dge) ran = { h, hub: round ? hub : null, kept };
   };
   /** the home's own script, read as soon as the last of it is in (a script right after it calls this), while its small parts and its words are still on their way: the quarter of a second a slow phone
    *  takes to read two megabytes of it has then passed before the page is there, and only running it is left. It is a function for that, in brackets, which has a browser get it ready at once and not when it is called */
@@ -238,7 +241,7 @@ function boot(ESC, MARK, HOLE, LINES, LISTS, HOME, EDITIONS) {
       if (there && !taped && came.emberdeep) return turn(true);
     }
     opened = true; const parts = {};   // (its scripts, each held here till the page comes to it: the page they are in goes)
-    let html = HOME === 'emberdeep' && ours && !came[id] ? null : page(id, ours && (h => { if (ran && h === ran.h) return ''; for (const k of h.split('/')) parts[k] = part(k); return '__play.run("' + h + '")'; }));
+    let html = HOME === 'emberdeep' && ours && !came[id] ? null : page(id, ours && (h => { if (ran && (h === ran.h || h === ran.hub)) return ''; for (const k of h.split('/')) parts[k] = part(k); return '__play.run("' + h + '")'; }));
     if (html === null && home) return toList('the file has no Emberdeep');
     if (html === null) { hide.remove(); const sp = $('#e3-boot'); if (sp) sp.remove(); document.body.insertAdjacentHTML('afterbegin', '<p class="missing">This file has no page called <b></b>. Here is everything it has.</p>'); $('.missing b').textContent = id; return; }
     /** one of its scripts, run where the page has it: a plain script put in runs at once, as the page's own would */
@@ -330,7 +333,12 @@ export function pack(root, { lists = ['list'], home = 'list' } = {}) {
   // the home first, after the parts it refers to and no others, a word to the bootstrap after its engine, one after the game's script and
   // one that it is all here: a player who came for it waits for a third of the file, not the whole (D251). Then the page with the playground, after the parts that only it has, in the same way
   if (home === OURS) for (const id of [OURS, WHOLE]) {
-    const [engine, game] = told[id].map(m => m.slice(1, -1)); share(engine); word('first', engine, id); share(game); word('read', game, id);
+    const [engine, game] = told[id].map(m => m.slice(1, -1));
+    // The hub is a separate script. Offer its part with the core so a round can send its hello
+    // before the game arrives. Outside a round it still runs in its place on the page.
+    const hub = refs(text(OURS)).find(h => parts.get(h)?.trimStart().startsWith('/* ---- inlined from engine/modules/hub.js '));
+    if (!hub) throw new Error('tools/play.mjs: the home has no hub module for its session');
+    share(engine); share(hub); word('first', engine, id, hub); share(game); word('read', game, id);
     refs(text(id)).filter(h => id === OURS || !told[OURS].includes(MARK + h + MARK)).forEach(share); paged(id); word('come', id);
   }
   for (const h of parts.keys()) share(h);
